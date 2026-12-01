@@ -1,0 +1,243 @@
+{
+  "citekey": "Park_2019",
+  "paper_info": {
+    "title": "Understanding the social adoption of smart TVs: the key role of product coolness",
+    "year": 2019,
+    "country_or_context": "South Korea",
+    "sample_size": "1176 respondents",
+    "main_method": "Structural equation modeling (SEM) with confirmatory factor analysis (CFA)",
+    "base_theories": [
+      "Coolness concept (Sundar et al.)",
+      "Technology acceptance model",
+      "Unified theory of acceptance and use of technology"
+    ]
+  },
+  "tested_relationships": [
+    {
+      "hypothesis_id": "H1",
+      "iv": "Attitude",
+      "iv_measure": "7-point Likert scale (3 items)",
+      "dv": "Intention to use",
+      "dv_measure": "7-point Likert scale (3 items)",
+      "mediator": null,
+      "moderator": null,
+      "relation_type": "associational",
+      "functional_form": "linear_positive",
+      "structural_role": "direct",
+      "estimator": "SEM",
+      "is_main_or_robustness": "main",
+      "page": 5,
+      "quote": "The analysis shows that the intention to use smart TVs was determined mainly by usersâ attitude toward them (H1, Î²=0.805, CR=15.105, p<0.001)"
+    },
+    {
+      "hypothesis_id": "H2",
+      "iv": "Attractiveness",
+      "iv_measure": "7-point Likert scale (3 items)",
+      "dv": "Attitude",
+      "dv_measure": "7-point Likert scale (3 items)",
+      "mediator": null,
+      "moderator": null,
+      "relation_type": "associational",
+      "functional_form": "linear_positive",
+      "structural_role": "direct",
+      "estimator": "SEM",
+      "is_main_or_robustness": "main",
+      "page": 5,
+      "quote": "attractiveness (H2, Î²=0.110, CR=4.129, p<0.001) had significant effects on attitude"
+    },
+    {
+      "hypothesis_id": "H3",
+      "iv": "Originality",
+      "iv_measure": "7-point Likert scale (3 items)",
+      "dv": "Attitude",
+      "dv_measure": "7-point Likert scale (3 items)",
+      "mediator": null,
+      "moderator": null,
+      "relation_type": "associational",
+      "functional_form": "linear_positive",
+      "structural_role": "direct",
+      "estimator": "SEM",
+      "is_main_or_robustness": "main",
+      "page": 5,
+      "quote": "originality (H3, Î²=0.621, CR=14.946, p<0.001) had significant effects on attitude"
+    },
+    {
+      "hypothesis_id": "H4",
+      "iv": "Subcultural appeal",
+      "iv_measure": "7-point Likert scale (3 items)",
+      "dv": "Attitude",
+      "dv_measure": "7-point Likert scale (3 items)",
+      "mediator": null,
+      "moderator": null,
+      "relation_type": "associational",
+      "functional_form": "not_significant",
+      "structural_role": "direct",
+      "estimator": "SEM",
+      "is_main_or_robustness": "main",
+      "page": 5,
+      "quote": "whereas the results do not show a relationship between subcultural appeal and attitude (H4, Î²=0.008, CR=0.338, p=0.735)"
+    },
+    {
+      "hypothesis_id": "H5",
+      "iv": "Utility",
+      "iv_measure": "7-point Likert scale (3 items)",
+      "dv": "Attitude",
+      "dv_measure": "7-point Likert scale (3 items)",
+      "mediator": null,
+      "moderator": null,
+      "relation_type": "associational",
+      "functional_form": "linear_positive",
+      "structural_role": "direct",
+      "estimator": "SEM",
+      "is_main_or_robustness": "main",
+      "page": 5,
+      "quote": "utility (H5, Î²=0.289, CR=7.710, p<0.01) had significant effects on attitude"
+    },
+    {
+      "hypothesis_id": "H6",
+      "iv": "Utility",
+      "iv_measure": "7-point Likert scale (3 items)",
+      "dv": "Intention to use",
+      "dv_measure": "7-point Likert scale (3 items)",
+      "mediator": null,
+      "moderator": null,
+      "relation_type": "associational",
+      "functional_form": "linear_positive",
+      "structural_role": "direct",
+      "estimator": "SEM",
+      "is_main_or_robustness": "main",
+      "page": 5,
+      "quote": "and their perceived utility (H6, Î²=0.128, CR=2.841, p<0.01)"
+    },
+    {
+      "hypothesis_id": "NA",
+      "iv": "Attractiveness",
+      "iv_measure": "7-point Likert scale (3 items)",
+      "dv": "Intention to use",
+      "dv_measure": "7-point Likert scale (3 items)",
+      "mediator": "Attitude (7-point Likert scale, 3 items)",
+      "moderator": null,
+      "relation_type": "associational",
+      "functional_form": "linear_positive",
+      "structural_role": "mediation",
+      "estimator": "SEM",
+      "is_main_or_robustness": "main",
+      "page": 6,
+      "quote": "As Table 6 indicates, originality and utility within the coolness concept had the greatest effects on the intention to use, whereas the effects of subcultural appeal and attractiveness were marginal."
+    },
+    {
+      "hypothesis_id": "NA",
+      "iv": "Originality",
+      "iv_measure": "7-point Likert scale (3 items)",
+      "dv": "Intention to use",
+      "dv_measure": "7-point Likert scale (3 items)",
+      "mediator": "Attitude (7-point Likert scale, 3 items)",
+      "moderator": null,
+      "relation_type": "associational",
+      "functional_form": "linear_positive",
+      "structural_role": "mediation",
+      "estimator": "SEM",
+      "is_main_or_robustness": "main",
+      "page": 6,
+      "quote": "As Table 6 indicates, originality and utility within the coolness concept had the greatest effects on the intention to use, whereas the effects of subcultural appeal and attractiveness were marginal."
+    },
+    {
+      "hypothesis_id": "NA",
+      "iv": "Subcultural appeal",
+      "iv_measure": "7-point Likert scale (3 items)",
+      "dv": "Intention to use",
+      "dv_measure": "7-point Likert scale (3 items)",
+      "mediator": "Attitude (7-point Likert scale, 3 items)",
+      "moderator": null,
+      "relation_type": "associational",
+      "functional_form": "linear_positive",
+      "structural_role": "mediation",
+      "estimator": "SEM",
+      "is_main_or_robustness": "main",
+      "page": 6,
+      "quote": "As Table 6 indicates, originality and utility within the coolness concept had the greatest effects on the intention to use, whereas the effects of subcultural appeal and attractiveness were marginal."
+    },
+    {
+      "hypothesis_id": "NA",
+      "iv": "Utility",
+      "iv_measure": "7-point Likert scale (3 items)",
+      "dv": "Intention to use",
+      "dv_measure": "7-point Likert scale (3 items)",
+      "mediator": "Attitude (7-point Likert scale, 3 items)",
+      "moderator": null,
+      "relation_type": "associational",
+      "functional_form": "linear_positive",
+      "structural_role": "mediation",
+      "estimator": "SEM",
+      "is_main_or_robustness": "main",
+      "page": 6,
+      "quote": "As Table 6 indicates, originality and utility within the coolness concept had the greatest effects on the intention to use, whereas the effects of subcultural appeal and attractiveness were marginal."
+    }
+  ],
+  "_snapshot": {
+    "label": "before_2a",
+    "extracted_at": "2026-11-14 23:06:26",
+    "quote_checks": [
+      {
+        "row_no": 1,
+        "verify_status": "PAGE_FIXED",
+        "verify_score": 94.4,
+        "verified_page": 4
+      },
+      {
+        "row_no": 2,
+        "verify_status": "UNVERIFIED",
+        "verify_score": 66.7,
+        "verified_page": null
+      },
+      {
+        "row_no": 3,
+        "verify_status": "UNVERIFIED",
+        "verify_score": 67.1,
+        "verified_page": null
+      },
+      {
+        "row_no": 4,
+        "verify_status": "PAGE_FIXED",
+        "verify_score": 94.2,
+        "verified_page": 6
+      },
+      {
+        "row_no": 5,
+        "verify_status": "UNVERIFIED",
+        "verify_score": 67.1,
+        "verified_page": null
+      },
+      {
+        "row_no": 6,
+        "verify_status": "PAGE_FIXED",
+        "verify_score": 88.3,
+        "verified_page": 4
+      },
+      {
+        "row_no": 7,
+        "verify_status": "VERIFIED",
+        "verify_score": 100.0,
+        "verified_page": 6
+      },
+      {
+        "row_no": 8,
+        "verify_status": "VERIFIED",
+        "verify_score": 100.0,
+        "verified_page": 6
+      },
+      {
+        "row_no": 9,
+        "verify_status": "VERIFIED",
+        "verify_score": 100.0,
+        "verified_page": 6
+      },
+      {
+        "row_no": 10,
+        "verify_status": "VERIFIED",
+        "verify_score": 100.0,
+        "verified_page": 6
+      }
+    ]
+  }
+}

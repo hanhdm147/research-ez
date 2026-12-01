@@ -1,0 +1,182 @@
+# core/extract_common.py
+"""Shared pieces of the extraction step: the prompt (v2 rules), reading pages from the DB,
+dropping the reference list, and reading / cleaning the model's JSON answer.
+Used by core/extract.py (Gemini) and core/extract_mistral.py (Mistral).
+(These lived in core/extract_groq.py before Groq was removed.)
+"""
+
+import json
+import re
+import sqlite3
+import time
+from typing import Callable, List, Optional, Tuple
+
+from pydantic import ValidationError
+
+from core.db import DB_PATH
+from core.schema import PaperInfo, TestedRelationship
+
+REFERENCES_RE = re.compile(r"^\s*(references|bibliography|reference list)\s*$",
+                           re.IGNORECASE | re.MULTILINE)
+
+JSON_TEMPLATE = """{
+  "citekey": "<citekey>",
+  "paper_info": {"title": "...", "year": 2024, "country_or_context": "...",
+                 "sample_size": "...", "main_method": "...", "base_theories": ["..."]},
+  "tested_relationships": [
+    {"hypothesis_id": "H1 or NA", "iv": "...", "iv_measure": "...", "dv": "...",
+     "dv_measure": "...", "mediator": null, "moderator": null,
+     "relation_type": "causal | associational | configurational",
+     "functional_form": "linear_positive | linear_negative | not_significant | nonlinear",
+     "structural_role": "direct | mediation | moderation",
+     "estimator": "...", "is_main_or_robustness": "main | robustness",
+     "page": 12, "quote": "exact sentence copied from that page"}
+  ]
+}"""
+
+
+PROMPT_VERSION = "v3.1"  # change when EXTRACTION_RULES change (used by the eval harness)
+
+EXTRACTION_RULES = """RULES
+1. Extract ONLY relationships that THIS paper tests with its OWN data. Do NOT extract
+   findings of other studies that the paper only cites (literature review, discussion).
+2. ONE row = ONE iv -> ONE dv, with at most one moderator OR one mediator.
+   If a model has several DVs, several IVs or several moderators, write one row for each
+   combination. Never write "A and B" or "A, B" in iv, dv or moderator.
+3. Besides the main hypotheses, ALSO extract: moderation / interaction / heterogeneity
+   analyses (e.g. "Treatment x Experience"), mediation analyses, subgroup results, and
+   additional analyses whose results are described in the text, even when their table is
+   in an (online) appendix. Checks of the main result (other samples, other estimators,
+   placebo tests) are "robustness"; everything else is "main".
+4. If one analysis gives different results for different DVs or groups, write separate
+   rows, each with its own functional_form. Never merge a significant and a
+   non-significant result into one row.
+5. functional_form = what the paper FOUND, not what it hypothesized.
+   direct: sign of the effect of iv on dv. moderation: sign of the interaction term
+   (iv x moderator) on dv. mediation: sign of the indirect effect.
+   Use "not_significant" when the paper reports no significant effect or an unsupported
+   hypothesis. Use "nonlinear" for U-shaped / inverted-U effects.
+6. moderator / mediator: write "Name (how it is measured)",
+   e.g. "Task complexity (1 if the number of product categories in a batch is above the median)".
+   Use null when there is none.
+7. quote: copy ONE sentence word for word from the RESULTS (results text, table note or
+   the paragraph reporting the finding) that shows this finding. Do NOT quote the
+   hypothesis statement (e.g. "H1: X will positively influence Y") or the literature review.
+   page: the PDF page of that sentence, taken from the '--- Page N ---' marker
+   (NOT the page number printed on the article).
+8. hypothesis_id: the paper's own label (H1, H2a, ...), or "NA" for analyses without one.
+9. Keep the answer SHORT (a long answer is slow):
+   - iv, dv: the variable name only, at most 8 words.
+   - iv_measure, dv_measure, estimator, and the "(how it is measured)" part of a moderator
+     or mediator: at most 15 words each. Never shorten the moderator NAME: for an
+     interaction, name every moderator (e.g. "Experience x Task complexity (...)").
+   - quote: at most 40 words, copied word for word as ONE continuous piece of the sentence
+     (you may stop before the end of a long sentence, but never paraphrase or skip words).
+   - paper_info: each text field at most 20 words.
+   - Write each relationship once; no text outside the JSON object.
+"""
+
+
+def build_prompt(citekey: str, paper_text: str) -> str:
+    """Prompt for one call that reads the whole paper."""
+    return f"""You are an expert research assistant in Business Administration.
+This is the full text of one academic paper (citekey: {citekey}).
+Fill "paper_info" from the paper.
+
+{EXTRACTION_RULES}
+Return ONLY one JSON object with this structure:
+{JSON_TEMPLATE.replace('<citekey>', citekey)}
+
+PAPER TEXT:
+{paper_text}"""
+
+
+def load_pages(citekey: str) -> List[Tuple[int, str]]:
+    conn = sqlite3.connect(DB_PATH)
+    rows = conn.execute(
+        "SELECT page_number, text FROM pages WHERE citekey = ? ORDER BY page_number",
+        (citekey,),
+    ).fetchall()
+    conn.close()
+    if not rows:
+        raise ValueError(f"No pages found for citekey '{citekey}' in database.")
+    return rows
+
+
+def drop_references(pages: List[Tuple[int, str]]) -> List[Tuple[int, str]]:
+    """Cut everything from the 'References' heading onwards (only after page 3)."""
+    kept = []
+    for page_num, text in pages:
+        match = REFERENCES_RE.search(text) if page_num > 3 else None
+        if match:
+            before = text[: match.start()].strip()
+            if before:
+                kept.append((page_num, before))
+            break
+        kept.append((page_num, text))
+    return kept
+
+
+def parse_chunk(text: str) -> Tuple[Optional[PaperInfo], List[TestedRelationship], int]:
+    """Parse one chunk answer. Bad relationships are dropped, not fatal."""
+    data = json.loads(text)
+    info = None
+    try:
+        info = PaperInfo(**data.get("paper_info", {}))
+    except (ValidationError, TypeError):
+        pass
+    good, dropped = [], 0
+    for rel in data.get("tested_relationships", []) or []:
+        try:
+            good.append(TestedRelationship(**rel))
+        except (ValidationError, TypeError):
+            dropped += 1
+    return info, good, dropped
+
+
+def dedupe(rels: List[TestedRelationship]) -> List[TestedRelationship]:
+    seen, out = set(), []
+    for r in rels:
+        # Only drop EXACT repeats (same test and same quote). Rows that differ only in a
+        # detail the short answer left out (e.g. a two-way vs a three-way interaction) stay.
+        key = (r.iv.lower().strip(), r.dv.lower().strip(), (r.mediator or "").lower(),
+               (r.moderator or "").lower(), r.functional_form, r.estimator.lower().strip(),
+               r.hypothesis_id.lower().strip(), " ".join(r.quote.lower().split()))
+        if key not in seen:
+            seen.add(key)
+            out.append(r)
+    return out
+
+
+def paper_text(citekey: str) -> str:
+    """Whole paper without the reference list, with '--- Page N ---' markers (PDF pages)."""
+    pages = drop_references(load_pages(citekey))
+    return "".join(f"\n--- Page {n} ---\n{t}\n" for n, t in pages)
+
+
+# ------------------------------------------------------------ progress events
+# Core modules never build user-facing sentences: they send an event CODE plus values,
+# and APP.py turns it into Vietnamese / English / Chinese text. The terminal gets an
+# English log line for debugging.
+StatusFn = Callable[[str, dict], None]
+
+
+def no_status(code: str, params: dict) -> None:
+    """Default callback: ignore progress events."""
+
+
+def emit(on_status: StatusFn, code: str, **params) -> None:
+    print(f"[extract {time.strftime('%H:%M:%S')}] {code} {params}")
+    on_status(code, params)
+
+
+def count_relationships_so_far(text: str) -> int:
+    """Rough live count while a JSON answer is still arriving: one '"iv"' key per row."""
+    return text.count('"iv"')
+
+
+def input_stats(citekey: str) -> Tuple[int, int]:
+    """(pages sent, estimated input tokens) for the progress display."""
+    pages = drop_references(load_pages(citekey))
+    chars = sum(len(t or "") for _, t in pages)
+    return len(pages), int(chars / 3.5)

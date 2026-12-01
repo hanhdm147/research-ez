@@ -1,0 +1,198 @@
+{
+  "citekey": "Knight_2026",
+  "paper_info": {
+    "title": "Human-Algorithm Collaboration in Gig Work: The Role of Experience, Skill Level, and Task Complexity",
+    "year": 2026,
+    "country_or_context": "United States, grocery delivery platform (Instacart)",
+    "sample_size": "6,000 gig workers, 139,045 batch-level observations across 160 store locations, June 2022 - September 2022",
+    "main_method": "Randomized Controlled Trial (RCT) / OLS Fixed Effects Regression",
+    "base_theories": [
+      "Skill-Biased Technological Change",
+      "Human-Algorithm Collaboration"
+    ]
+  },
+  "tested_relationships": [
+    {
+      "hypothesis_id": "NA",
+      "iv": "Wayfinding technology access",
+      "iv_measure": "Binary indicator for shopper access to ML and algorithm-enabled decision-support wayfinding tool in the app",
+      "dv": "Batch refund rate",
+      "dv_measure": "Percentage of ordered items in a batch that were refunded",
+      "mediator": null,
+      "moderator": null,
+      "relation_type": "causal",
+      "functional_form": "linear_negative",
+      "structural_role": "direct",
+      "estimator": "OLS with store and date fixed effects",
+      "is_main_or_robustness": "main",
+      "page": 11,
+      "quote": "In Table 1, column (1), we find that the task-support technology reduces the batch refund rate by 0.22 percentage points, corresponding to a 3.83% relative decrease in the refund rate."
+    },
+    {
+      "hypothesis_id": "NA",
+      "iv": "Wayfinding technology access",
+      "iv_measure": "Binary indicator for shopper access to ML and algorithm-enabled decision-support wayfinding tool in the app",
+      "dv": "Batch picking time",
+      "dv_measure": "Time spent picking items from a batch (in seconds)",
+      "mediator": null,
+      "moderator": null,
+      "relation_type": "causal",
+      "functional_form": "linear_negative",
+      "structural_role": "direct",
+      "estimator": "OLS with store and date fixed effects",
+      "is_main_or_robustness": "main",
+      "page": 11,
+      "quote": "In addition, Table 1, column (2) indicates that the treatment also improves the efficiency of the grocery delivery service by reducing batch picking time by 53.5 seconds, which corresponds to a 3.29% improvement."
+    },
+    {
+      "hypothesis_id": "NA",
+      "iv": "Wayfinding technology access",
+      "iv_measure": "Binary indicator for shopper access to ML and algorithm-enabled decision-support wayfinding tool in the app",
+      "dv": "Batch refund rate",
+      "dv_measure": "Percentage of ordered items in a batch that were refunded",
+      "mediator": null,
+      "moderator": "Shopper experience",
+      "relation_type": "causal",
+      "functional_form": "linear_negative",
+      "structural_role": "moderation",
+      "estimator": "OLS with store and date fixed effects",
+      "is_main_or_robustness": "main",
+      "page": 12,
+      "quote": "Specifically, from the first column of the table, it follows that for every additional hundred batches of experience, the batch refund rate decreases by approximately 3.8% for shoppers in the treatment group."
+    },
+    {
+      "hypothesis_id": "NA",
+      "iv": "Wayfinding technology access",
+      "iv_measure": "Binary indicator for shopper access to ML and algorithm-enabled decision-support wayfinding tool in the app",
+      "dv": "Batch picking time",
+      "dv_measure": "Time spent picking items from a batch (in seconds)",
+      "mediator": null,
+      "moderator": "Shopper experience",
+      "relation_type": "causal",
+      "functional_form": "linear_negative",
+      "structural_role": "moderation",
+      "estimator": "OLS with store and date fixed effects",
+      "is_main_or_robustness": "main",
+      "page": 12,
+      "quote": "In Table 2, in the second column we observe that for every additional hundred batches of experience, the batch picking time decreases by roughly 5.5% for shoppers using the wayfinding technology."
+    },
+    {
+      "hypothesis_id": "NA",
+      "iv": "Wayfinding technology access",
+      "iv_measure": "Binary indicator for shopper access to ML and algorithm-enabled decision-support wayfinding tool in the app",
+      "dv": "Batch refund rate",
+      "dv_measure": "Percentage of ordered items in a batch that were refunded",
+      "mediator": null,
+      "moderator": "Lower skill level",
+      "relation_type": "causal",
+      "functional_form": "linear_negative",
+      "structural_role": "moderation",
+      "estimator": "OLS with store and date fixed effects",
+      "is_main_or_robustness": "main",
+      "page": 12,
+      "quote": "It follows from Table 3, column (1) that—all other things being equal—the impact of this technology on the reduction of the refund rate is much more significant for the lower-skilled workers."
+    },
+    {
+      "hypothesis_id": "NA",
+      "iv": "Wayfinding technology access",
+      "iv_measure": "Binary indicator for shopper access to ML and algorithm-enabled decision-support wayfinding tool in the app",
+      "dv": "Batch picking time",
+      "dv_measure": "Time spent picking items from a batch (in seconds)",
+      "mediator": null,
+      "moderator": "Lower skill level",
+      "relation_type": "causal",
+      "functional_form": "linear_negative",
+      "structural_role": "moderation",
+      "estimator": "OLS with store and date fixed effects",
+      "is_main_or_robustness": "main",
+      "page": 12,
+      "quote": "In the same way, the treatment effect on batch picking time is 62% greater for lower-skilled workers compared with higher-skilled workers."
+    },
+    {
+      "hypothesis_id": "NA",
+      "iv": "Wayfinding technology access",
+      "iv_measure": "Binary indicator for shopper access to ML and algorithm-enabled decision-support wayfinding tool in the app",
+      "dv": "Work volume",
+      "dv_measure": "Number of batches completed by a shopper on a particular day",
+      "mediator": null,
+      "moderator": null,
+      "relation_type": "causal",
+      "functional_form": "linear_positive",
+      "structural_role": "direct",
+      "estimator": "OLS with date fixed effects",
+      "is_main_or_robustness": "main",
+      "page": 18,
+      "quote": "In Online Appendix Table A.6, the first column demonstrates that the wayfinding technology boosts the daily work volume, as measured by the number of batches completed, by 3.16%."
+    },
+    {
+      "hypothesis_id": "NA",
+      "iv": "Wayfinding technology access",
+      "iv_measure": "Binary indicator for shopper access to ML and algorithm-enabled decision-support wayfinding tool in the app",
+      "dv": "Store exploration",
+      "dv_measure": "Binary indicator equal to one if a shopper completes tasks from more than one store on a given day",
+      "mediator": null,
+      "moderator": null,
+      "relation_type": "causal",
+      "functional_form": "linear_positive",
+      "structural_role": "direct",
+      "estimator": "OLS with date fixed effects",
+      "is_main_or_robustness": "main",
+      "page": 18,
+      "quote": "In the Online Appendix Table A.6, the final column reveals that the ML and algorithm-enabled technology results in a 32.5% relative increase in the likelihood of shoppers working across multiple stores."
+    }
+  ],
+  "_snapshot": {
+    "label": "v1_baseline",
+    "extracted_at": "2026-11-14 19:48:33",
+    "quote_checks": [
+      {
+        "row_no": 1,
+        "verify_status": "VERIFIED",
+        "verify_score": 100.0,
+        "verified_page": 11
+      },
+      {
+        "row_no": 2,
+        "verify_status": "VERIFIED",
+        "verify_score": 100.0,
+        "verified_page": 11
+      },
+      {
+        "row_no": 3,
+        "verify_status": "VERIFIED",
+        "verify_score": 100.0,
+        "verified_page": 12
+      },
+      {
+        "row_no": 4,
+        "verify_status": "VERIFIED",
+        "verify_score": 100.0,
+        "verified_page": 12
+      },
+      {
+        "row_no": 5,
+        "verify_status": "VERIFIED",
+        "verify_score": 100.0,
+        "verified_page": 12
+      },
+      {
+        "row_no": 6,
+        "verify_status": "VERIFIED",
+        "verify_score": 100.0,
+        "verified_page": 12
+      },
+      {
+        "row_no": 7,
+        "verify_status": "PAGE_FIXED",
+        "verify_score": 100.0,
+        "verified_page": 19
+      },
+      {
+        "row_no": 8,
+        "verify_status": "PAGE_FIXED",
+        "verify_score": 100.0,
+        "verified_page": 19
+      }
+    ]
+  }
+}

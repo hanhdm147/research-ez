@@ -1,0 +1,176 @@
+{
+  "citekey": "Lalicic_2021",
+  "paper_info": {
+    "title": "Consumers’ reasons and perceived value co-creation of using artificial intelligence-enabled travel service agents",
+    "year": 2021,
+    "country_or_context": "Austria / Travel services / AI chatbots",
+    "sample_size": "99 business students",
+    "main_method": "Structural Equation Modeling (SEM)",
+    "base_theories": [
+      "Behavioral Reasoning Theory",
+      "Service-Dominant Logic"
+    ]
+  },
+  "tested_relationships": [
+    {
+      "hypothesis_id": "H1a",
+      "iv": "Consumer values",
+      "iv_measure": "Openness to change scale (stimulation and self-direction)",
+      "dv": "Reasons for",
+      "dv_measure": "Second-order construct (personalization, convenience, superior functionality, ubiquity)",
+      "mediator": null,
+      "moderator": null,
+      "relation_type": "causal",
+      "functional_form": "linear_positive",
+      "structural_role": "direct",
+      "estimator": "SEM (WLSMV)",
+      "is_main_or_robustness": "main",
+      "page": 6,
+      "quote": "The (standardized) influence of value on reasons for are positive and significant (β = 0.317, p < .001), thus, hypothesis 1a is accepted."
+    },
+    {
+      "hypothesis_id": "H1b",
+      "iv": "Consumer values",
+      "iv_measure": "Openness to change scale (stimulation and self-direction)",
+      "dv": "Reasons against",
+      "dv_measure": "Second-order construct (tradition barrier, privacy concerns, technology anxiety, need for personal interaction)",
+      "mediator": null,
+      "moderator": null,
+      "relation_type": "causal",
+      "functional_form": "not_significant",
+      "structural_role": "direct",
+      "estimator": "SEM (WLSMV)",
+      "is_main_or_robustness": "main",
+      "page": 6,
+      "quote": "However, values does not significantly influence reasons against (β = 0.023, p = .875), thus, hypothesis 1b is rejected."
+    },
+    {
+      "hypothesis_id": "H2",
+      "iv": "Consumer values",
+      "iv_measure": "Openness to change scale (stimulation and self-direction)",
+      "dv": "Perceived value co-creation",
+      "dv_measure": "3-item scale measuring worthwhileness, value, and deal quality of AI travel planning",
+      "mediator": null,
+      "moderator": null,
+      "relation_type": "causal",
+      "functional_form": "not_significant",
+      "structural_role": "direct",
+      "estimator": "SEM (WLSMV)",
+      "is_main_or_robustness": "main",
+      "page": 6,
+      "quote": "Hypothesis 2 is rejected as values do not significantly influence perceived value co-creation (β = -0.026, p = .652)."
+    },
+    {
+      "hypothesis_id": "H3a",
+      "iv": "Reasons for",
+      "iv_measure": "Second-order construct (personalization, convenience, superior functionality, ubiquity)",
+      "dv": "Perceived value co-creation",
+      "dv_measure": "3-item scale measuring worthwhileness, value, and deal quality of AI travel planning",
+      "mediator": null,
+      "moderator": null,
+      "relation_type": "causal",
+      "functional_form": "linear_positive",
+      "structural_role": "direct",
+      "estimator": "SEM (WLSMV)",
+      "is_main_or_robustness": "main",
+      "page": 6,
+      "quote": "Perceived value co-creation is significantly influenced by reasons for (H3a: β = 0.986, p < .001) and reasons against (H3b: β = -0.105, p < .071), whereby the latter is just close to the specified α–level thus, accepting hypotheses 3a and closely 3b."
+    },
+    {
+      "hypothesis_id": "H3b",
+      "iv": "Reasons against",
+      "iv_measure": "Second-order construct (tradition barrier, privacy concerns, technology anxiety, need for personal interaction)",
+      "dv": "Perceived value co-creation",
+      "dv_measure": "3-item scale measuring worthwhileness, value, and deal quality of AI travel planning",
+      "mediator": null,
+      "moderator": null,
+      "relation_type": "causal",
+      "functional_form": "linear_negative",
+      "structural_role": "direct",
+      "estimator": "SEM (WLSMV)",
+      "is_main_or_robustness": "main",
+      "page": 6,
+      "quote": "Perceived value co-creation is significantly influenced by reasons for (H3a: β = 0.986, p < .001) and reasons against (H3b: β = -0.105, p < .071), whereby the latter is just close to the specified α–level thus, accepting hypotheses 3a and closely 3b."
+    },
+    {
+      "hypothesis_id": "NA",
+      "iv": "Consumer values",
+      "iv_measure": "Openness to change scale (stimulation and self-direction)",
+      "dv": "Perceived value co-creation",
+      "dv_measure": "3-item scale measuring worthwhileness, value, and deal quality of AI travel planning",
+      "mediator": "Reasons for (Second-order construct based on personalization, convenience, ubiquity, and super functionality)",
+      "moderator": null,
+      "relation_type": "causal",
+      "functional_form": "linear_positive",
+      "structural_role": "mediation",
+      "estimator": "SEM (WLSMV)",
+      "is_main_or_robustness": "main",
+      "page": 6,
+      "quote": "As both regression paths, values on reasons for, and reasons for on perceived value co-creation are highly significant, the mediating effect can be accepted."
+    },
+    {
+      "hypothesis_id": "H4",
+      "iv": "Perceived value co-creation",
+      "iv_measure": "3-item scale measuring worthwhileness, value, and deal quality of AI travel planning",
+      "dv": "Behavioral intentions",
+      "dv_measure": "3-item scale measuring intent to continue and use AI technology in the near future",
+      "mediator": null,
+      "moderator": null,
+      "relation_type": "causal",
+      "functional_form": "linear_positive",
+      "structural_role": "direct",
+      "estimator": "SEM (WLSMV)",
+      "is_main_or_robustness": "main",
+      "page": 6,
+      "quote": "Hypothesis 4 is accepted as perceived value co-creation significantly influences behavioral intentions (β = 0.722, p < .001)."
+    }
+  ],
+  "_snapshot": {
+    "label": "before_v3",
+    "extracted_at": "2026-11-14 20:14:52",
+    "quote_checks": [
+      {
+        "row_no": 1,
+        "verify_status": "VERIFIED",
+        "verify_score": 100.0,
+        "verified_page": 6
+      },
+      {
+        "row_no": 2,
+        "verify_status": "VERIFIED",
+        "verify_score": 100.0,
+        "verified_page": 6
+      },
+      {
+        "row_no": 3,
+        "verify_status": "VERIFIED",
+        "verify_score": 100.0,
+        "verified_page": 6
+      },
+      {
+        "row_no": 4,
+        "verify_status": "VERIFIED",
+        "verify_score": 100.0,
+        "verified_page": 6
+      },
+      {
+        "row_no": 5,
+        "verify_status": "VERIFIED",
+        "verify_score": 100.0,
+        "verified_page": 6
+      },
+      {
+        "row_no": 6,
+        "verify_status": "VERIFIED",
+        "verify_score": 100.0,
+        "verified_page": 6
+      },
+      {
+        "row_no": 7,
+        "verify_status": "VERIFIED",
+        "verify_score": 100.0,
+        "verified_page": 6
+      }
+    ]
+  }
+}

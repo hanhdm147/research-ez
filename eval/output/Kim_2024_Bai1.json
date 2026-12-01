@@ -1,0 +1,64 @@
+{
+  "citekey": "Kim_2024_Bai1",
+  "paper_info": {
+    "title": "Decision authority and the returns to algorithms",
+    "year": 2024,
+    "country_or_context": "United States",
+    "sample_size": "174 inspected restaurants (from 674 top-20 ranked restaurants), February 1 to March 25, 2016",
+    "main_method": "OLS regression with inspector fixed effects",
+    "base_theories": [
+      "Heuristics",
+      "Organizational Economics"
+    ]
+  },
+  "tested_relationships": [
+    {
+      "hypothesis_id": "NA",
+      "iv": "Data-rich algorithm recommendation",
+      "iv_measure": "Binary variable indicating restaurant was ranked in top-20 by the data-rich algorithm only",
+      "dv": "Total violations",
+      "dv_measure": "Weighted sum of Level I (1 point), Level II (2 points), and Level III (5 points) violations",
+      "mediator": null,
+      "moderator": null,
+      "relation_type": "causal",
+      "functional_form": "linear_positive",
+      "structural_role": "direct",
+      "estimator": "OLS",
+      "is_main_or_robustness": "main",
+      "page": 12,
+      "quote": "Our estimates of the gains from algorithms over inspectors, β and γ, are 4.94 (p = .001) and 5.17 (p = .006), respectively, which represents a difference of targeting a restaurant with one more Level III violation."
+    },
+    {
+      "hypothesis_id": "NA",
+      "iv": "Data-poor algorithm recommendation",
+      "iv_measure": "Binary variable indicating restaurant was ranked in top-20 by the data-poor algorithm only",
+      "dv": "Total violations",
+      "dv_measure": "Weighted sum of Level I (1 point), Level II (2 points), and Level III (5 points) violations",
+      "mediator": null,
+      "moderator": null,
+      "relation_type": "causal",
+      "functional_form": "linear_positive",
+      "structural_role": "direct",
+      "estimator": "OLS",
+      "is_main_or_robustness": "main",
+      "page": 12,
+      "quote": "Our estimates of the gains from algorithms over inspectors, β and γ, are 4.94 (p = .001) and 5.17 (p = .006), respectively, which represents a difference of targeting a restaurant with one more Level III violation."
+    },
+    {
+      "hypothesis_id": "NA",
+      "iv": "Algorithmic sophistication (Data-rich vs. Data-poor algorithm)",
+      "iv_measure": "Dummy variable for data-rich algorithm relative to data-poor algorithm on the subsample of restaurants ranked by each algorithm alone",
+      "dv": "Total violations",
+      "dv_measure": "Weighted sum of Level I (1 point), Level II (2 points), and Level III (5 points) violations",
+      "mediator": null,
+      "moderator": null,
+      "relation_type": "causal",
+      "functional_form": "not_significant",
+      "structural_role": "direct",
+      "estimator": "OLS",
+      "is_main_or_robustness": "main",
+      "page": 12,
+      "quote": "The difference between the two algorithms (approximately 0.8 with p = .79 in both specifications) suggests that the gains in our setting came from integrating any data into the process, rather than using more data or sophisticated algorithms."
+    }
+  ]
+}

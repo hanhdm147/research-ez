@@ -1,0 +1,111 @@
+{
+  "citekey": "Kim_2023",
+  "paper_info": {
+    "title": "Decision authority and the returns to algorithms",
+    "year": 2024,
+    "country_or_context": "United States, municipal Inspectional Services Department (restaurant health inspections)",
+    "sample_size": "174 inspected restaurants (from 1,042 assigned/674 top-20 ranked), 2016 pilot; plus survey of 55 inspectional departments",
+    "main_method": "Field experiment and OLS regression with inspector fixed effects",
+    "base_theories": [
+      "Heuristics",
+      "Organizational Economics",
+      "Decision Making"
+    ]
+  },
+  "tested_relationships": [
+    {
+      "hypothesis_id": "NA",
+      "iv": "Data-rich algorithm selection",
+      "iv_measure": "Dummy variable indicating restaurant was ranked in top-20 by the data-rich algorithm alone",
+      "dv": "Total weighted violations",
+      "dv_measure": "Weighted sum of Level I, Level II, and Level III health code violations found during inspection",
+      "mediator": null,
+      "moderator": null,
+      "relation_type": "causal",
+      "functional_form": "linear_positive",
+      "structural_role": "direct",
+      "estimator": "OLS with inspector fixed effects",
+      "is_main_or_robustness": "main",
+      "page": 12,
+      "quote": "Our estimates of the gains from algorithms over inspectors, β and γ, are 4.94 (p = .001) and 5.17 (p = .006), respectively, which represents a difference of targeting a restaurant with one more Level III violation."
+    },
+    {
+      "hypothesis_id": "NA",
+      "iv": "Data-poor algorithm selection",
+      "iv_measure": "Dummy variable indicating restaurant was ranked in top-20 by the data-poor algorithm alone",
+      "dv": "Total weighted violations",
+      "dv_measure": "Weighted sum of Level I, Level II, and Level III health code violations found during inspection",
+      "mediator": null,
+      "moderator": null,
+      "relation_type": "causal",
+      "functional_form": "linear_positive",
+      "structural_role": "direct",
+      "estimator": "OLS with inspector fixed effects",
+      "is_main_or_robustness": "main",
+      "page": 12,
+      "quote": "Our estimates of the gains from algorithms over inspectors, β and γ, are 4.94 (p = .001) and 5.17 (p = .006), respectively, which represents a difference of targeting a restaurant with one more Level III violation."
+    },
+    {
+      "hypothesis_id": "NA",
+      "iv": "Algorithmic sophistication",
+      "iv_measure": "Comparison between data-rich algorithm (random forest with Yelp data) and data-poor algorithm (historical average violations)",
+      "dv": "Total weighted violations",
+      "dv_measure": "Weighted sum of Level I, Level II, and Level III health code violations found during inspection",
+      "mediator": null,
+      "moderator": null,
+      "relation_type": "causal",
+      "functional_form": "not_significant",
+      "structural_role": "direct",
+      "estimator": "OLS with inspector fixed effects",
+      "is_main_or_robustness": "main",
+      "page": 12,
+      "quote": "The difference between the two algorithms (approximately 0.8 with p = .79 in both specifications) suggests that the gains in our setting came from integrating any data into the process, rather than using more data or sophisticated algorithms."
+    },
+    {
+      "hypothesis_id": "NA",
+      "iv": "Algorithmic recommendation vs. inspector ranking",
+      "iv_measure": "Categorical source of restaurant ranking (algorithm-only top-20 vs. inspector-only top-20)",
+      "dv": "Inspector compliance rate",
+      "dv_measure": "Percentage of top-20 ranked restaurants in category actually inspected by inspectors",
+      "mediator": null,
+      "moderator": null,
+      "relation_type": "causal",
+      "functional_form": "linear_negative",
+      "structural_role": "direct",
+      "estimator": "Descriptive statistics",
+      "is_main_or_robustness": "main",
+      "page": 15,
+      "quote": "Inspectors were less likely to inspect algorithmically-ranked restaurants compared to those that they themselves had ranked."
+    }
+  ],
+  "_snapshot": {
+    "label": "v1_baseline",
+    "extracted_at": "2026-11-14 19:12:49",
+    "quote_checks": [
+      {
+        "row_no": 1,
+        "verify_status": "VERIFIED",
+        "verify_score": 100.0,
+        "verified_page": 12
+      },
+      {
+        "row_no": 2,
+        "verify_status": "VERIFIED",
+        "verify_score": 100.0,
+        "verified_page": 12
+      },
+      {
+        "row_no": 3,
+        "verify_status": "VERIFIED",
+        "verify_score": 100.0,
+        "verified_page": 12
+      },
+      {
+        "row_no": 4,
+        "verify_status": "VERIFIED",
+        "verify_score": 100.0,
+        "verified_page": 15
+      }
+    ]
+  }
+}

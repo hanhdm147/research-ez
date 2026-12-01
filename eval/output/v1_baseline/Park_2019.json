@@ -1,0 +1,154 @@
+{
+  "citekey": "Park_2019",
+  "paper_info": {
+    "title": "Understanding the social adoption of smart TVs: the key role of product coolness",
+    "year": 2019,
+    "country_or_context": "South Korea",
+    "sample_size": "1,176 respondents",
+    "main_method": "Structural Equation Modeling",
+    "base_theories": [
+      "Technology Acceptance Model",
+      "Unified Theory of Acceptance and Use of Technology"
+    ]
+  },
+  "tested_relationships": [
+    {
+      "hypothesis_id": "H1",
+      "iv": "Attitude",
+      "iv_measure": "3-item 7-point Likert scale measuring user attitude toward smart TVs",
+      "dv": "Intention to use",
+      "dv_measure": "3-item 7-point Likert scale measuring intention to use smart TVs",
+      "mediator": null,
+      "moderator": null,
+      "relation_type": "causal",
+      "functional_form": "linear_positive",
+      "structural_role": "direct",
+      "estimator": "SEM",
+      "is_main_or_robustness": "main",
+      "page": 2,
+      "quote": "Users’ attitude toward smart TVs has positive effects on their intention to use them."
+    },
+    {
+      "hypothesis_id": "H2",
+      "iv": "Attractiveness",
+      "iv_measure": "3-item 7-point Likert scale measuring aesthetic and attractive features of smart TVs",
+      "dv": "Attitude",
+      "dv_measure": "3-item 7-point Likert scale measuring user attitude toward smart TVs",
+      "mediator": null,
+      "moderator": null,
+      "relation_type": "causal",
+      "functional_form": "linear_positive",
+      "structural_role": "direct",
+      "estimator": "SEM",
+      "is_main_or_robustness": "main",
+      "page": 2,
+      "quote": "Attractiveness has positive effects on attitude toward smart TVs."
+    },
+    {
+      "hypothesis_id": "H3",
+      "iv": "Originality",
+      "iv_measure": "3-item 7-point Likert scale measuring uniqueness and originality of smart TVs",
+      "dv": "Attitude",
+      "dv_measure": "3-item 7-point Likert scale measuring user attitude toward smart TVs",
+      "mediator": null,
+      "moderator": null,
+      "relation_type": "causal",
+      "functional_form": "linear_positive",
+      "structural_role": "direct",
+      "estimator": "SEM",
+      "is_main_or_robustness": "main",
+      "page": 3,
+      "quote": "Originality has positive effects on a user’s attitude toward smart TVs."
+    },
+    {
+      "hypothesis_id": "H4",
+      "iv": "Subcultural appeal",
+      "iv_measure": "3-item 7-point Likert scale measuring subcultural appeal of smart TVs",
+      "dv": "Attitude",
+      "dv_measure": "3-item 7-point Likert scale measuring user attitude toward smart TVs",
+      "mediator": null,
+      "moderator": null,
+      "relation_type": "causal",
+      "functional_form": "not_significant",
+      "structural_role": "direct",
+      "estimator": "SEM",
+      "is_main_or_robustness": "main",
+      "page": 3,
+      "quote": "Subcultural appeal has positive effects on attitude toward smart TVs."
+    },
+    {
+      "hypothesis_id": "H5",
+      "iv": "Utility",
+      "iv_measure": "3-item 7-point Likert scale measuring perceived utility of smart TVs",
+      "dv": "Attitude",
+      "dv_measure": "3-item 7-point Likert scale measuring user attitude toward smart TVs",
+      "mediator": null,
+      "moderator": null,
+      "relation_type": "causal",
+      "functional_form": "linear_positive",
+      "structural_role": "direct",
+      "estimator": "SEM",
+      "is_main_or_robustness": "main",
+      "page": 3,
+      "quote": "Utility has positive effects on attitude toward smart TVs."
+    },
+    {
+      "hypothesis_id": "H6",
+      "iv": "Utility",
+      "iv_measure": "3-item 7-point Likert scale measuring perceived utility of smart TVs",
+      "dv": "Intention to use",
+      "dv_measure": "3-item 7-point Likert scale measuring intention to use smart TVs",
+      "mediator": null,
+      "moderator": null,
+      "relation_type": "causal",
+      "functional_form": "linear_positive",
+      "structural_role": "direct",
+      "estimator": "SEM",
+      "is_main_or_robustness": "main",
+      "page": 3,
+      "quote": "Utility has positive effects on the intention to use smart TVs."
+    }
+  ],
+  "_snapshot": {
+    "label": "v1_baseline",
+    "extracted_at": "2026-11-14 19:31:46",
+    "quote_checks": [
+      {
+        "row_no": 1,
+        "verify_status": "VERIFIED",
+        "verify_score": 100.0,
+        "verified_page": 2
+      },
+      {
+        "row_no": 2,
+        "verify_status": "VERIFIED",
+        "verify_score": 100.0,
+        "verified_page": 2
+      },
+      {
+        "row_no": 3,
+        "verify_status": "VERIFIED",
+        "verify_score": 100.0,
+        "verified_page": 3
+      },
+      {
+        "row_no": 4,
+        "verify_status": "VERIFIED",
+        "verify_score": 100.0,
+        "verified_page": 3
+      },
+      {
+        "row_no": 5,
+        "verify_status": "VERIFIED",
+        "verify_score": 100.0,
+        "verified_page": 3
+      },
+      {
+        "row_no": 6,
+        "verify_status": "VERIFIED",
+        "verify_score": 100.0,
+        "verified_page": 3
+      }
+    ]
+  }
+}

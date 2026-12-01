@@ -1,0 +1,170 @@
+# Research EZ (Research Gap Copilot) – Project Handoff
+
+*Updated: 01/12/2026 · rewritten from the code of 17/11 and the real data in `research_gap.db`*
+*Read together with: `Research_Gap_Copilot_Guidebook.md` (v0.2, overall design) and `Research_Gap_Copilot_Proposal-Huynh_Dang_Minh_Han.pptx` (AIoT course proposal, with the committed targets).*
+*Order of trust when they disagree: **code > handoff > guidebook > proposal**.*
+
+---
+
+## 1. Summary
+
+A Streamlit web app that runs locally on Windows (`C:\Users\hanhd\research-gap-copilot`, with `.venv`, Python 3.14, Streamlit 1.67). It helps PhD students do a literature review and find research gaps. Project name: **Research EZ** (earlier names: Research Gap Copilot, Research IZ; the folder keeps the name `research-gap-copilot`).
+
+Main flow: find papers (OpenAlex) → upload PDFs (a DOI is required) → AI extracts the "tested relationships" X → Y (**prompt v3.1**) → automatic quote check (rapidfuzz) → the user **reviews** → **variable normalization** into standard constructs (with polarity and construct families) → **knowledge graph** (NetworkX) + **gap map** (Plotly) → (not built yet) **gap-finding chat agent**.
+
+**Progress:** Steps 0–5 are in the code and have tests. **Not built yet:** Step 6 (the 💬 Chat for Gaps tab still shows "coming soon"), the "Time Machine" evaluation, the evaluation from the proposal (10 test questions), README polish and the demo video.
+
+**Pilot topic:** algorithm aversion / human-algorithm collaboration.
+
+**Check on 01/12 (on a copy of the code, Python 3.13, Linux):** `python -m pytest tests eval -q` → **37 passed**; `python smoke_test_langgraph.py` → OK (interrupt, reject loop, resume, checkpointer). Not yet re-run on the Windows machine.
+
+**GitHub:** private repository `hanhdm147/research-ez` (first commit `681d756`, 01/12/2026). `.gitignore` keeps `.env`, `.venv`, `*.db`, `data/papers/` and `*.bak*` out of the repository.
+
+---
+
+## 2. File structure (from the current code)
+
+```
+research-gap-copilot/
+├── APP.py                    # Streamlit: 7 tabs + sidebar, 3 languages (VN/EN/TW)
+├── .env                      # OPENROUTER_API_KEY, OPENROUTER_MODELS, GEMINI_API_KEY (or GOOGLE_API_KEY),
+│                             # GEMINI_USE_VERTEX, GEMINI_MODEL, GEMINI_FALLBACK_MODEL, OPENALEX_API_KEY,
+│                             # PAPER_SOURCE_DIRS (written by the app). NEVER copy this file's content anywhere.
+├── .env.example              # variable names only, no values
+├── .gitignore
+├── requirements.txt
+├── research_gap.db           # SQLite (+ copies research_gap.db.bak_*)
+├── smoke_test_langgraph.py   # tests LangGraph interrupt/resume/checkpointer, no API needed
+├── check_relationships.py    # prints the number of relationships per paper
+├── check_verify.py           # prints the quote-check labels
+├── Research_Gap_Copilot_Handoff.md / _Guidebook.md / _Proposal-...pptx / New_Chat_Prompt.md
+├── data/papers/<ID>.pdf      # copies of the PDFs
+├── data/run_times.json       # last analysis time per paper (for the timer)
+├── eval/
+│   ├── run_eval.py           # harness: compares extraction with the answer keys
+│   ├── check_gold.py         # checks the answer-key files
+│   ├── snapshot.py           # python eval/snapshot.py <label> → eval/output/<label>/<citekey>.json
+│   ├── show_run_info.py
+│   ├── gold/                 # Kim_2023.json, Knight_2026.json (+ *_review.csv)
+│   ├── output/               # v1_baseline, before_v3, v3, before_2a
+│   ├── results/              # <time>_<label>_summary.csv / _matches.csv
+│   └── test_run_eval.py, test_step2a.py
+├── tests/                    # test_edit_delete, test_families, test_graph, test_normalize,
+│                             # test_openalex, test_review_tab, test_upload_doi
+└── core/
+    ├── db.py                 # all SQLite tables; init_db adds missing columns/tables
+    ├── ingest.py             # PyMuPDF reads each page → pages
+    ├── paper_id.py           # detects author/year/journal/DOI, makes the ID
+    ├── local_files.py        # Windows file picker, open folder
+    ├── schema.py             # Pydantic: PaperInfo, TestedRelationship, ConstructSuggestionList, FamilySuggestionList…
+    ├── extract_common.py     # PROMPT v3.1 (PROMPT_VERSION), build_prompt, drop_references, parse_chunk, dedupe, emit
+    ├── extract_openrouter.py # OpenRouter (main): SSE streaming, sends ":free" models only
+    ├── openrouter_models.py  # checks the key, free calls left, lists :free models (context ≥100K)
+    ├── extract.py            # chain OpenRouter → Gemini (main → fallback), streaming
+    ├── gemini_client.py      # Gemini client (Developer API / Vertex), is_daily_quota()
+    ├── gemini_models.py      # lists Gemini models
+    ├── llm.py                # ask_json(): one short JSON question, OpenRouter :free → Gemini, checked with Pydantic
+    ├── verify.py             # quote check: VERIFIED / PAGE_FIXED / UNVERIFIED
+    ├── review.py             # review-tab helpers: find edited cells, mark the quote on the page
+    ├── normalize.py          # Step 3 v2: variable → standard construct + polarity; group constructs into families
+    ├── openalex.py           # Step 1b: snowballing from one DOI (backward + forward), scoring, cost count
+    ├── graph.py              # Step 5A: graph from APPROVED relationships + CONFIRMED variables; signs turned by polarity
+    └── gap_map.py            # Step 5B: X × Y grid, cell status, Plotly figure
+```
+
+`*.bak*` files are backups made before each file replacement; they can be deleted once things are stable (Git history now does this job). Groq was removed completely. The `Claude outputs/` folder holds only old drafts.
+
+---
+
+## 3. Database (`research_gap.db`)
+
+| Table | Main content |
+|---|---|
+| `papers` | citekey (PK), pdf_filename, first_author, year, title, journal, authors, doi, sha256, meta_source, original_path, extracted_at, extraction_json |
+| `pages` | (citekey, page_number) PK, text — **page numbers are always PDF page numbers** |
+| `relationships` | id, citekey, row_no, hypothesis_id, iv, iv_measure, dv, dv_measure, mediator, moderator, relation_type, functional_form, structural_role, estimator, is_main_or_robustness, page, quote, source, approved, created_at, verify_status, verify_score, verified_page. UNIQUE(citekey, row_no). Stores the **original** names and measures |
+| `variables` | var_key, raw_name, measure, construct, polarity (+1/−1), status (`suggested`/`confirmed`), source, ai_definition, updated_at. One variable = one (original name, measure) pair |
+| `constructs` | name, definition, family, family_polarity, family_status, family_source, merge_into |
+| `families` | name, definition (construct families) |
+| `candidates` | reading list from OpenAlex: openalex_id, doi, title, year, journal, cited_by_count, work_type, direction, seed_doi, score, oa_pdf_url… |
+
+- `mark_extracted()` saves the JSON and replaces the paper's relationships in one write, then checks the quotes.
+- No ON DELETE CASCADE; `delete_paper()` / `rename_paper()` handle pages, relationships and the PDF file themselves (approval marks are kept when the ID changes).
+- Only relationships with `approved = 1` go into normalization and the graph; only `confirmed` variables are counted.
+
+**Real data on 01/12:**
+- 7 papers in the library. Analyzed: Knight_2026, Liu_2026, Wang_2023, Liu_2025, Basu_2026. **Not analyzed:** Kim_2023, Taudien_2026.
+- 74 relationships (Basu 14, Knight 22, Liu_2025 16, Liu_2026 9, Wang 13); 73 approved; only 1 UNVERIFIED (Liu_2026).
+- 80 variables (60 confirmed, 20 suggested); 44 constructs; **no construct families yet** (the `families` table is empty).
+- 3 papers on the reading list (classic algorithm-aversion papers: Dietvorst 2015, 2018; the ridesharing paper).
+- `data/papers/` still has PDFs not loaded yet: Arora_2024, Jussupow_2024, Lalicic_2021, Park_2019, and 3 duplicate files `Paper1/2/3.pdf` (should be deleted).
+
+---
+
+## 4. LLM and extraction
+
+**Providers:** OpenRouter (main, `:free` models only) → Gemini (fallback: main model → fallback model). Model names are not hard-coded; they are chosen in the sidebar and saved to `.env`. `core/llm.py` uses the same chain for short questions (normalization, grouping).
+- OpenRouter (noted 14/11): `nvidia/nemotron-3-ultra-550b-a55b:free`, `nvidia/nemotron-3.5-super-vl:free`, `google/gemma-4-26b-a4b-it:free`; 50 calls/day, 20 calls/minute (a one-time 10 USD top-up → 1,000 calls/day). Sends `models` = fallback list; only `:free` IDs, so nothing is charged.
+- Gemini (noted 14/11): `gemini-3.8-flash` (20 calls/day) + `gemini-3.5-flash-lite` (500 calls/day). Daily quota error → switch model; each model is tried twice.
+- OpenAlex (checked 17/11): needs a free API key, budget 1 USD/day; fetching one work = free, a list call = 0.0001 USD.
+- Tried and dropped: Groq, Mistral, NVIDIA build, Cerebras/SambaNova/GitHub Models.
+- ⚠️ The model names, limits and prices above may have changed: check the official documentation before relying on them.
+
+**Prompt v3.1** (`core/extract_common.py`): 9 rules. One row = 1 IV → 1 DV; also extract moderation/heterogeneity/mediation/subgroup/appendix results; split significant / non-significant results; functional_form is the result found (for moderation rows, the sign of the interaction term); moderator written as "Name (measure)"; quote taken from the results section, not from the hypothesis sentence; PDF page numbers; length limits (variable name ≤ 8 words, measure ≤ 15 words, quote ≤ 40 words) but moderator names are never shortened.
+
+**Harness (`eval/run_eval.py`, run of 14/11):**
+- Knight_2026: core recall 1.0, precision 1.0, sign accuracy 1.0 (27 rows: 15 VERIFIED, 11 PAGE_FIXED, 1 UNVERIFIED).
+- Kim_2023: core recall 0.6, precision 1.0, sign accuracy 0.875 (4 core relationships missed).
+
+---
+
+## 5. Interface (`APP.py`, 7 tabs)
+
+- **Sidebar:** OpenRouter (key, up to 3 models in priority order, free calls left); Gemini (key, main and fallback models); OpenAlex key; language switch VN/EN/TW.
+- **📑 Manage Papers:** file picker (Windows dialog) or drag-and-drop; DOI → Crossref → Gemini reads page 1; **every paper must have a DOI** ("Find DOI by title" button via Crossref, filled in automatically only when the title is ≥ 90% similar); library with **Edit / Delete** (changing the ID updates it everywhere; warning if the paper has an answer key).
+- **🔎 Find Papers:** enter a seed DOI (or pick one from the library) + keywords → backward/forward citations from OpenAlex; score 0–100 = 50% topic fit + 30% impact + 20% recency; filters for direction, year, score, open PDF, hide papers already in the library; save to the **reading list** (CSV export).
+- **🧪 Analyze Paper:** confirmation pop-up before overwriting; buttons locked while running; the job lives in `session_state.job`; timer + previous run time; streaming count of characters / relationships.
+- **✅ Review Relationships:** `st.data_editor` writes to the DB; labels 🟢 VERIFIED / 🔵 PAGE_FIXED / 🟡 UNVERIFIED; filters; "Approve all matched rows"; view the quote highlighted on the PDF page; warning when edited cells are not saved.
+- **🔀 Normalize Variables:** table of variables from approved relationships; AI suggests construct + polarity in batches (only new variables are sent); the user ticks to confirm; **construct dictionary** (rename, type an existing name to merge, definitions); **🧩 Construct families** section; Excel export.
+- **🕸️ Knowledge Graph:** **🗺️ Gap map** (rows X, columns Y; + / − / ⚡ mixed / ○ not significant / ∿ nonlinear / empty cell = possible gap); filters for year, main results only, estimator, relation type; view at construct or family level; click a cell to see its tests with quotes; network view; graph JSON download.
+- **💬 Chat for Gaps:** shows "coming soon" only (Step 6).
+- **Conventions:** every UI text has all 3 languages. Processing code only sends **event codes + numbers** (`emit`); `APP.py` translates them. The tab stays the same after a rerun (`st.tabs(key="main_tab", on_change="rerun")`); widgets must have a `key`.
+
+---
+
+## 6. Decisions made
+
+- No Graphify (the first proposal used Graphify; guidebook v0.2 dropped it). The graph is built with NetworkX from **approved** relationships.
+- Three creative features: Gap map (done), Critic agent (OpenAlex), From gap to research model; evaluation with the "Time Machine".
+- The LLM only reads and writes text; gaps must come from Python functions that query the graph; every gap must be approved by the user (`interrupt()`).
+- Course project: "missing is better than wrong"; **improve the prompt** rather than ask the user to fix things by hand. The "Import JSON" button was dropped.
+- Quality is measured with the harness and the test questions, not by feeling.
+- Everything in the GitHub repository (docs, comments, commit messages) is written in **English**, because the advisor reads English. The app's UI keeps all 3 languages.
+
+**Targets committed in the proposal (AIoT course):** on 10 test questions: ≥ 80% top-3 accuracy, ≥ 90% citation accuracy, 100% complete Gap Card fields; compared with a Vector RAG baseline; answers written before running, based on gaps stated by the papers' own authors.
+
+---
+
+## 7. Next steps (in order)
+
+1. **Prepare data for Step 6:** analyze Kim_2023, Taudien_2026 (and if time allows: Jussupow_2024, Arora_2024); review; confirm the 20 suggested variables; run construct grouping. Delete `Paper1/2/3.pdf`.
+2. **Step 6a – Python gap functions** (MVP from the guidebook: type 1 conflicting evidence, 2 knowledge void, 3 context, 5 measurement, 8 author-stated) on the existing graph; with tests.
+3. **Step 6b – LangGraph agent:** router → query → Gap Agent writes a Gap Card → `interrupt()` approve / edit / reject → save to `approved_gaps` (new table). Uses `core/llm.py`. "Ask the agent about this cell" button from the gap map.
+4. **Step 6c – Critic agent** (OpenAlex, labels 🟢/🟡/🔴, always states how many papers were read and the search date).
+5. **Step 6d – From gap to model** (diagram + hypotheses + measurement table with pages).
+6. **Evaluation:** 10 test questions from the proposal + Vector RAG baseline; "Time Machine" (year slider).
+7. README, clean up `.bak` files, demo video.
+
+---
+
+## 8. Working lessons
+
+- Claude **writes files directly into the project folder**, keeps CRLF, and says clearly which files are NEW / REPLACED. Before Git: a `.bak` copy before overwriting; with Git: one commit per finished step (commit messages in English).
+- Before coding: say what the step does and its completion criteria, then wait for approval. After each step: update the handoff (in English).
+- Test with fake data or a copy of the DB (pytest, AppTest for Streamlit); say clearly what could not be tested with the real API.
+- Never guess model names, prices or API usage: read the official documentation first.
+- PowerShell commands must start with `cd C:\Users\hanhd\research-gap-copilot` (a new PowerShell window opens in `C:\WINDOWS\system32`), then activate `.venv`.
+- `google-genai` must be installed directly (the code has `from google.genai import ...`); before, it was only installed indirectly.
+- Downloading a file from the browser into a folder that already has a file with the same name gives `db-1.py`: delete the old file first, then rename.
+- The Gemini client must be kept in a variable while calling the API.
+- `st.rerun()` jumps back to the first tab if `st.tabs` has no `key`. A widget without a `key` loses its value when the language changes; while a loop is running, the layout must stay stable so that elements are redrawn in the right place.

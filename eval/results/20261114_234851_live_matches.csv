@@ -1,0 +1,73 @@
+﻿label,citekey,gold_id,priority,gold_rel,gold_form,gold_page,result,pred_row,pred_rel,pred_form,score,quote_check,quote_page
+live,Kim_2023,M01,core,Data-rich algorithm ranking (vs. inspector ranking) -> Total violations,linear_positive,12,found,1,Algorithm type -> Total violations,linear_positive,97.6,VERIFIED,12
+live,Kim_2023,M02,core,Data-poor algorithm ranking (vs. inspector ranking) -> Total violations,linear_positive,12,missed,,,,,,
+live,Kim_2023,M03,core,Algorithm sophistication (data-rich vs. data-poor) -> Total violations,not_significant,12,found,2,Algorithm sophistication -> Total violations,not_significant,103.0,PAGE_FIXED,12
+live,Kim_2023,M04,optional,Ranked by both algorithms (vs. inspector only) -> Total violations,linear_positive,12,optional_not_found,,,,,,
+live,Kim_2023,M05,optional,Ranked by all three methods (vs. inspector only) -> Total violations,linear_positive,12,optional_not_found,,,,,,
+live,Kim_2023,M06,optional,Ranked by inspector and one algorithm (vs. inspector only) -> Total violations,not_significant,12,optional_not_found,,,,,,
+live,Kim_2023,M07,core,Algorithm ranking (vs. inspector ranking) -> Distance between ranked restaurants,linear_positive,14,missed,,,,,,
+live,Kim_2023,M08,core,Algorithm ranking (vs. inspector ranking) -> Days since last inspection,linear_negative,14,missed,,,,,,
+live,Kim_2023,M09,core,Algorithm ranking (vs. inspector ranking) -> Restaurant popularity,not_significant,14,found,7,Ranking method -> Restaurant popularity,not_significant,103.0,PAGE_FIXED,14
+live,Kim_2023,M10,core,Algorithm ranking (vs. inspector ranking) -> Probability of being inspected,linear_negative,17,found,3,Ranking method -> Inspection compliance,linear_negative,103.0,VERIFIED,17
+live,Kim_2023,M11,optional,Algorithm ranking (vs. inspector ranking) -> Rank position of inspected restaurants,not_significant,18,optional_not_found,,,,,,
+live,Kim_2023,M12,optional,Data-rich algorithm ranking (vs. inspector ranking) -> Total violations [mod: Rank],not_significant,19,optional_not_found,,,,,,
+live,Kim_2023,M13,optional,Data-poor algorithm ranking (vs. inspector ranking) -> Total violations [mod: Rank],not_significant,19,optional_not_found,,,,,,
+live,Kim_2023,M14,optional,Data-rich algorithm ranking (vs. inspector ranking) -> Total violations,linear_positive,19,optional_not_found,,,,,,
+live,Kim_2023,M15,optional,Data-poor algorithm ranking (vs. inspector ranking) -> Total violations,linear_positive,19,optional_not_found,,,,,,
+live,Kim_2023,M16,core,Inspector discretion (inspected vs. skipped restaurants) -> Travel distance,linear_positive,21,found_wrong_sign,4,Inspector discretion -> Travel distance,linear_negative,101.0,VERIFIED,21
+live,Kim_2023,M17,core,Inspector discretion (inspected vs. skipped restaurants) -> Days since last inspection,not_significant,22,found,5,Inspector discretion -> Days overdue,not_significant,103.0,VERIFIED,22
+live,Kim_2023,M18,core,Inspector discretion (inspected vs. skipped restaurants) -> Restaurant popularity,not_significant,22,missed,,,,,,
+live,Kim_2023,M19,optional,Algorithm ranking (vs. inspector ranking) -> Violation severity,linear_positive,22,found,6,Ranking method -> Violation severity,linear_positive,102.0,UNVERIFIED,16
+live,Kim_2023,M20,optional,Days since last inspection -> Probability of being inspected,not_significant,22,optional_not_found,,,,,,
+live,Kim_2023,M21,optional,Restaurant age -> Prioritized by inspectors (vs. algorithms),linear_positive,23,optional_not_found,,,,,,
+live,Kim_2023,M22,optional,Chain restaurant -> Prioritized by inspectors (vs. algorithms),linear_positive,23,optional_not_found,,,,,,
+live,Kim_2023,M23,optional,Seafood restaurant -> Prioritized by inspectors (vs. algorithms),linear_positive,23,optional_not_found,,,,,,
+live,Kim_2023,M24,optional,Inspector tenure -> Use of algorithmic recommendations,nonlinear,26,found,8,Inspector tenure -> Algorithm usage,nonlinear,103.0,UNVERIFIED,25
+live,Knight_2026,K01,core,Wayfinding technology (treatment) -> Batch refund rate,linear_negative,11,found,1,Wayfinding technology access -> Batch refund rate,linear_negative,101.7,VERIFIED,11
+live,Knight_2026,K02,core,Wayfinding technology (treatment) -> Batch picking time,linear_negative,11,found,2,Wayfinding technology access -> Batch picking time,linear_negative,101.7,VERIFIED,11
+live,Knight_2026,K03,core,Wayfinding technology (treatment) -> Batch refund rate [mod: Experience],linear_negative,12,found,3,Wayfinding technology access -> Batch refund rate [mod: Experience (number of batches fulfilled at store pre-treatment)],linear_negative,102.2,VERIFIED,12
+live,Knight_2026,K04,core,Wayfinding technology (treatment) -> Batch picking time [mod: Experience],linear_negative,12,found,4,Wayfinding technology access -> Batch picking time [mod: Experience (number of batches fulfilled at store pre-treatment)],linear_negative,102.2,VERIFIED,12
+live,Knight_2026,K05,optional,Wayfinding technology (treatment) -> Batch refund rate,not_significant,12,optional_not_found,,,,,,
+live,Knight_2026,K06,optional,Wayfinding technology (treatment) -> Batch picking time,linear_positive,12,optional_not_found,,,,,,
+live,Knight_2026,K07,optional,Experience -> Batch refund rate,linear_negative,12,optional_not_found,,,,,,
+live,Knight_2026,K08,optional,Experience -> Batch picking time,linear_negative,12,optional_not_found,,,,,,
+live,Knight_2026,K09,core,Wayfinding technology (treatment) -> Batch refund rate [mod: Lower skilled],linear_negative,12,found,5,Wayfinding technology access -> Batch refund rate [mod: Lower Skilled (1 if pre-treatment refund rate above median)],linear_negative,102.2,PAGE_FIXED,12
+live,Knight_2026,K10,core,Wayfinding technology (treatment) -> Batch picking time [mod: Lower skilled],linear_negative,12,found,6,Wayfinding technology access -> Batch picking time [mod: Lower Skilled (1 if pre-treatment picking time above median)],linear_negative,102.2,PAGE_FIXED,12
+live,Knight_2026,K11,optional,Lower skilled -> Batch refund rate,linear_positive,12,optional_not_found,,,,,,
+live,Knight_2026,K12,optional,Lower skilled -> Batch picking time,linear_positive,12,optional_not_found,,,,,,
+live,Knight_2026,K13,core,Wayfinding technology (treatment) -> Batch refund rate [mod: Task complexity high],linear_negative,13,found,7,Wayfinding technology access -> Batch refund rate [mod: Task Complexity High (1 if product categories in batch above median)],linear_negative,102.2,VERIFIED,13
+live,Knight_2026,K14,core,Wayfinding technology (treatment) -> Batch picking time [mod: Task complexity high],linear_negative,13,found,8,Wayfinding technology access -> Batch picking time [mod: Task Complexity High (1 if product categories in batch above median)],linear_negative,102.2,VERIFIED,13
+live,Knight_2026,K15,optional,Task complexity high -> Batch picking time,linear_positive,13,optional_not_found,,,,,,
+live,Knight_2026,K16,core,Wayfinding technology (treatment) -> Batch refund rate [mod: Workload high],linear_negative,13,found,9,Wayfinding technology access -> Batch refund rate [mod: Workload High (1 if daily batches above median)],linear_negative,102.2,PAGE_FIXED,13
+live,Knight_2026,K17,core,Wayfinding technology (treatment) -> Batch picking time [mod: Workload high],linear_negative,13,found,10,Wayfinding technology access -> Batch picking time [mod: Workload High (1 if daily batches above median)],linear_negative,102.2,PAGE_FIXED,13
+live,Knight_2026,K18,optional,Wayfinding technology (treatment) -> Batch refund rate,linear_negative,13,optional_not_found,,,,,,
+live,Knight_2026,K19,optional,Wayfinding technology (treatment) -> Batch picking time,linear_negative,13,optional_not_found,,,,,,
+live,Knight_2026,K20,optional,Wayfinding technology (treatment) -> Batch refund rate,linear_negative,13,optional_not_found,,,,,,
+live,Knight_2026,K21,optional,Wayfinding technology (treatment) -> Batch picking time,linear_negative,13,optional_not_found,,,,,,
+live,Knight_2026,K22,core,Wayfinding technology (treatment) -> Batch refund rate [mod: Experience x Lower skilled],linear_negative,14,found,11,Wayfinding technology access -> Batch refund rate [mod: Experience x Lower Skilled (experience batches x pre-treatment skill)],linear_negative,102.2,VERIFIED,14
+live,Knight_2026,K23,core,Wayfinding technology (treatment) -> Batch picking time [mod: Experience x Lower skilled],linear_negative,14,found,12,Wayfinding technology access -> Batch picking time [mod: Experience x Lower Skilled (experience batches x pre-treatment skill)],linear_negative,102.2,VERIFIED,14
+live,Knight_2026,K24,core,Wayfinding technology (treatment) -> Batch picking time [mod: Experience x Task complexity high],linear_negative,14,found,13,Wayfinding technology access -> Batch picking time [mod: Experience x Task Complexity High (experience batches x product categories above median)],linear_negative,102.2,VERIFIED,14
+live,Knight_2026,K25,core,Wayfinding technology (treatment) -> Batch refund rate [mod: Experience x Task complexity high],not_significant,14,found,14,Wayfinding technology access -> Batch refund rate [mod: Experience x Task Complexity High (experience batches x product categories above median)],not_significant,102.2,VERIFIED,14
+live,Knight_2026,K26,core,Wayfinding technology (treatment) -> Interquartile difference of batch refund rate,linear_negative,15,found,15,Wayfinding technology access -> Interquartile difference of batch refund rate,linear_negative,101.7,VERIFIED,15
+live,Knight_2026,K27,core,Wayfinding technology (treatment) -> Interquartile difference of batch picking time,not_significant,15,found,16,Wayfinding technology access -> Interquartile difference of batch picking time,not_significant,101.7,VERIFIED,15
+live,Knight_2026,K28,optional,Routing feature activation -> Batch refund rate,linear_negative,16,optional_not_found,,,,,,
+live,Knight_2026,K29,optional,Routing feature activation -> Batch picking time,linear_negative,16,optional_not_found,,,,,,
+live,Knight_2026,K30,optional,Wayfinding technology (treatment) -> Task complexity high,not_significant,16,optional_not_found,,,,,,
+live,Knight_2026,K31,optional,Experience -> Relative technology usage,linear_negative,16,found,23,Experience -> Relative technology usage,linear_negative,103.0,VERIFIED,16
+live,Knight_2026,K32,optional,Experience -> Technology usage,linear_negative,16,found,24,Experience -> Technology usage,linear_negative,103.0,VERIFIED,16
+live,Knight_2026,K33,optional,Experience -> Technology interaction period,linear_negative,17,found,25,Experience -> Technology interaction period,linear_negative,103.0,PAGE_FIXED,17
+live,Knight_2026,K34,optional,Experience -> Technology fine-tuning cost,linear_negative,17,found,26,Experience -> Technology fine-tuning cost,linear_negative,103.0,VERIFIED,17
+live,Knight_2026,K35,optional,Experience -> Technology usage variation,linear_positive,18,found,27,Experience -> Technology usage variation,linear_positive,103.0,PAGE_FIXED,18
+live,Knight_2026,K36,optional,Experience -> Technology usage,linear_negative,10,optional_not_found,,,,,,
+live,Knight_2026,K37,core,Wayfinding technology (treatment) -> Work volume,linear_positive,19,found,17,Wayfinding technology access -> Daily work volume,linear_positive,101.7,PAGE_FIXED,19
+live,Knight_2026,K38,core,Wayfinding technology (treatment) -> Number of picked items,linear_positive,19,found,18,Wayfinding technology access -> Daily picked items,linear_positive,101.7,PAGE_FIXED,19
+live,Knight_2026,K39,core,Wayfinding technology (treatment) -> Store exploration,linear_positive,19,found,19,Wayfinding technology access -> Store exploration,linear_positive,101.7,PAGE_FIXED,19
+live,Knight_2026,K40,core,Wayfinding technology (treatment) -> Work volume [mod: Experience],linear_positive,19,found,20,Wayfinding technology access -> Daily work volume [mod: Experience (pre-treatment batches at store)],linear_positive,102.2,UNVERIFIED,19
+live,Knight_2026,K41,core,Wayfinding technology (treatment) -> Number of picked items [mod: Experience],linear_positive,20,found,21,Wayfinding technology access -> Daily picked items [mod: Experience (pre-treatment batches at store)],linear_positive,102.2,PAGE_FIXED,20
+live,Knight_2026,K42,core,Wayfinding technology (treatment) -> Store exploration [mod: Experience],linear_positive,20,found,22,Wayfinding technology access -> Store exploration [mod: Experience (pre-treatment batches at store)],linear_positive,102.2,PAGE_FIXED,20
+live,Knight_2026,K43,optional,Wayfinding technology (treatment) -> Work volume,not_significant,20,optional_not_found,,,,,,
+live,Knight_2026,K44,optional,Wayfinding technology (treatment) -> Number of picked items,linear_negative,20,optional_not_found,,,,,,
+live,Knight_2026,K45,optional,Wayfinding technology (treatment) -> Store exploration,linear_positive,20,optional_not_found,,,,,,
+live,Knight_2026,K46,optional,Experience -> Work volume,linear_positive,20,optional_not_found,,,,,,
+live,Knight_2026,K47,optional,Experience -> Number of picked items,linear_positive,20,optional_not_found,,,,,,
+live,Knight_2026,K48,optional,Experience -> Store exploration,linear_positive,20,optional_not_found,,,,,,

@@ -1,0 +1,720 @@
+{
+  "citekey": "Kim_2023",
+  "status": "reviewed",
+  "drafted_by": "Claude, read from the PDF text only (model output not used)",
+  "drafted_at": "2026-11-14",
+  "scope_notes": [
+    "No hypotheses in this paper: hypothesis_id is NA everywhere.",
+    "core = must be found; optional = may be found (not counted as missing or extra).",
+    "The reference group in Table 1 is 'restaurants ranked in the top-20 by inspectors alone'.",
+    "Section 6 (interviews with 55 departments) is mostly qualitative; only the tenure pattern is listed (optional).",
+    "Robustness tables B1/B2 are only summarised in the text ('qualitatively robust'): not listed."
+  ],
+  "variables": {
+    "Total violations": "weighted sum of violations: Level I = 1, Level II = 2, Level III = 5 points",
+    "Data-rich algorithm ranking (vs. inspector ranking)": "restaurant ranked top-20 only by the random-forest algorithm (historical violations + Yelp data)",
+    "Data-poor algorithm ranking (vs. inspector ranking)": "restaurant ranked top-20 only by the historical-average algorithm",
+    "Algorithm ranking (vs. inspector ranking)": "restaurant ranked top-20 by an algorithm instead of by the inspector",
+    "Inspector discretion (inspected vs. skipped restaurants)": "restaurants the inspector chose to inspect vs. docket restaurants left uninspected"
+  },
+  "relationships": [
+    {
+      "gold_id": "M01",
+      "priority": "core",
+      "hypothesis_id": "NA",
+      "iv": "Data-rich algorithm ranking (vs. inspector ranking)",
+      "iv_aliases": [
+        "Data-rich algorithm",
+        "Data-rich algorithm only",
+        "Random forest algorithm",
+        "Algorithm (data-rich)"
+      ],
+      "dv": "Total violations",
+      "dv_aliases": [
+        "Weighted violations",
+        "Number of violations",
+        "Health code violations",
+        "Violations found"
+      ],
+      "moderator": null,
+      "moderator_aliases": [],
+      "mediator": null,
+      "structural_role": "direct",
+      "functional_form": "linear_positive",
+      "relation_type": "causal",
+      "is_main_or_robustness": "main",
+      "page": 12,
+      "evidence": "OLS with inspector FE (Table 1, col 2)",
+      "quote": "Our estimates of the gains from algorithms over inspectors, β and γ, are 4.94 (p = .001) and 5.17 (p = .006), respectively",
+      "note": "Table 1: data-rich 4.94, data-poor 5.17 (the text's β/γ order is swapped vs. eq. 1)."
+    },
+    {
+      "gold_id": "M02",
+      "priority": "core",
+      "hypothesis_id": "NA",
+      "iv": "Data-poor algorithm ranking (vs. inspector ranking)",
+      "iv_aliases": [
+        "Data-poor algorithm",
+        "Data-poor algorithm only",
+        "Historical average algorithm",
+        "Algorithm (data-poor)"
+      ],
+      "dv": "Total violations",
+      "dv_aliases": [
+        "Weighted violations",
+        "Number of violations",
+        "Health code violations",
+        "Violations found"
+      ],
+      "moderator": null,
+      "moderator_aliases": [],
+      "mediator": null,
+      "structural_role": "direct",
+      "functional_form": "linear_positive",
+      "relation_type": "causal",
+      "is_main_or_robustness": "main",
+      "page": 12,
+      "evidence": "OLS with inspector FE (Table 1, col 2)",
+      "quote": "Our estimates of the gains from algorithms over inspectors, β and γ, are 4.94 (p = .001) and 5.17 (p = .006), respectively",
+      "note": ""
+    },
+    {
+      "gold_id": "M03",
+      "priority": "core",
+      "hypothesis_id": "NA",
+      "iv": "Algorithm sophistication (data-rich vs. data-poor)",
+      "iv_aliases": [
+        "Algorithm sophistication",
+        "Data-rich vs data-poor algorithm",
+        "Algorithmic sophistication"
+      ],
+      "dv": "Total violations",
+      "dv_aliases": [
+        "Weighted violations",
+        "Number of violations",
+        "Health code violations",
+        "Violations found"
+      ],
+      "moderator": null,
+      "moderator_aliases": [],
+      "mediator": null,
+      "structural_role": "direct",
+      "functional_form": "not_significant",
+      "relation_type": "causal",
+      "is_main_or_robustness": "main",
+      "page": 12,
+      "evidence": "OLS with inspector FE (Table 1, cols 3-4)",
+      "quote": "The difference between the two algorithms (approximately 0.8 with p = .79 in both specifications)",
+      "note": ""
+    },
+    {
+      "gold_id": "M04",
+      "priority": "optional",
+      "hypothesis_id": "NA",
+      "iv": "Ranked by both algorithms (vs. inspector only)",
+      "iv_aliases": [
+        "Both algorithms"
+      ],
+      "dv": "Total violations",
+      "dv_aliases": [
+        "Weighted violations",
+        "Number of violations",
+        "Health code violations",
+        "Violations found"
+      ],
+      "moderator": null,
+      "moderator_aliases": [],
+      "mediator": null,
+      "structural_role": "direct",
+      "functional_form": "linear_positive",
+      "relation_type": "causal",
+      "is_main_or_robustness": "main",
+      "page": 12,
+      "evidence": "OLS with inspector FE (Table 1, col 2)",
+      "quote": "Restaurants ranked highly by both algorithms (but not inspectors) had 6.8 more violations on average compared to inspectors alone",
+      "note": ""
+    },
+    {
+      "gold_id": "M05",
+      "priority": "optional",
+      "hypothesis_id": "NA",
+      "iv": "Ranked by all three methods (vs. inspector only)",
+      "iv_aliases": [
+        "All methods"
+      ],
+      "dv": "Total violations",
+      "dv_aliases": [
+        "Weighted violations",
+        "Number of violations",
+        "Health code violations",
+        "Violations found"
+      ],
+      "moderator": null,
+      "moderator_aliases": [],
+      "mediator": null,
+      "structural_role": "direct",
+      "functional_form": "linear_positive",
+      "relation_type": "causal",
+      "is_main_or_robustness": "main",
+      "page": 12,
+      "evidence": "OLS with inspector FE (Table 1, col 2)",
+      "quote": "restaurants ranked highly by all three methods had 6.3 more violations",
+      "note": ""
+    },
+    {
+      "gold_id": "M06",
+      "priority": "optional",
+      "hypothesis_id": "NA",
+      "iv": "Ranked by inspector and one algorithm (vs. inspector only)",
+      "iv_aliases": [
+        "Inspector + data-rich algorithm only",
+        "Inspector + data-poor algorithm only",
+        "Inspector + one algorithm"
+      ],
+      "dv": "Total violations",
+      "dv_aliases": [
+        "Weighted violations",
+        "Number of violations",
+        "Health code violations",
+        "Violations found"
+      ],
+      "moderator": null,
+      "moderator_aliases": [],
+      "mediator": null,
+      "structural_role": "direct",
+      "functional_form": "not_significant",
+      "relation_type": "causal",
+      "is_main_or_robustness": "main",
+      "page": 12,
+      "evidence": "OLS with inspector FE (Table 1, col 2)",
+      "quote": "Being ranked highly by inspectors and one of the algorithms provided limited gains relative to inspectors alone",
+      "note": ""
+    },
+    {
+      "gold_id": "M07",
+      "priority": "core",
+      "hypothesis_id": "NA",
+      "iv": "Algorithm ranking (vs. inspector ranking)",
+      "iv_aliases": [
+        "Algorithm ranking",
+        "Ranking method",
+        "Algorithmic recommendation",
+        "Algorithm vs inspector",
+        "Algorithm type"
+      ],
+      "dv": "Distance between ranked restaurants",
+      "dv_aliases": [
+        "Travel distance",
+        "Distance",
+        "Travel cost"
+      ],
+      "moderator": null,
+      "moderator_aliases": [],
+      "mediator": null,
+      "structural_role": "direct",
+      "functional_form": "linear_positive",
+      "relation_type": "associational",
+      "is_main_or_robustness": "main",
+      "page": 14,
+      "evidence": "Comparison of means (Figure 2)",
+      "quote": "inspectors listed restaurants in closer proximity to each other compared to",
+      "note": "Algorithm lists imply longer travel (0.77-0.82 vs 0.45 miles)."
+    },
+    {
+      "gold_id": "M08",
+      "priority": "core",
+      "hypothesis_id": "NA",
+      "iv": "Algorithm ranking (vs. inspector ranking)",
+      "iv_aliases": [
+        "Algorithm ranking",
+        "Ranking method",
+        "Algorithmic recommendation",
+        "Algorithm vs inspector",
+        "Algorithm type"
+      ],
+      "dv": "Days since last inspection",
+      "dv_aliases": [
+        "Days overdue",
+        "Overdue inspections",
+        "Inspection overdue"
+      ],
+      "moderator": null,
+      "moderator_aliases": [],
+      "mediator": null,
+      "structural_role": "direct",
+      "functional_form": "linear_negative",
+      "relation_type": "associational",
+      "is_main_or_robustness": "main",
+      "page": 14,
+      "evidence": "Comparison of means (Table 2 Panel A)",
+      "quote": "were more likely to rank more overdue restaurants compared to algorithms",
+      "note": ""
+    },
+    {
+      "gold_id": "M09",
+      "priority": "core",
+      "hypothesis_id": "NA",
+      "iv": "Algorithm ranking (vs. inspector ranking)",
+      "iv_aliases": [
+        "Algorithm ranking",
+        "Ranking method",
+        "Algorithmic recommendation",
+        "Algorithm vs inspector",
+        "Algorithm type"
+      ],
+      "dv": "Restaurant popularity",
+      "dv_aliases": [
+        "Popularity",
+        "Yelp reviews and ratings",
+        "Review count",
+        "Yelp rating"
+      ],
+      "moderator": null,
+      "moderator_aliases": [],
+      "mediator": null,
+      "structural_role": "direct",
+      "functional_form": "not_significant",
+      "relation_type": "associational",
+      "is_main_or_robustness": "main",
+      "page": 14,
+      "evidence": "Comparison of means (Table 2 Panel A)",
+      "quote": "were substantially more likely to prioritize popular restaurants as proxied by Yelp reviews and ratings",
+      "note": ""
+    },
+    {
+      "gold_id": "M10",
+      "priority": "core",
+      "hypothesis_id": "NA",
+      "iv": "Algorithm ranking (vs. inspector ranking)",
+      "iv_aliases": [
+        "Algorithm ranking",
+        "Ranking method",
+        "Algorithmic recommendation",
+        "Algorithm vs inspector",
+        "Algorithm type"
+      ],
+      "dv": "Probability of being inspected",
+      "dv_aliases": [
+        "Inspection compliance",
+        "Inspector compliance",
+        "Inspection likelihood",
+        "Following recommendations"
+      ],
+      "moderator": null,
+      "moderator_aliases": [],
+      "mediator": null,
+      "structural_role": "direct",
+      "functional_form": "linear_negative",
+      "relation_type": "associational",
+      "is_main_or_robustness": "main",
+      "page": 17,
+      "evidence": "Share inspected by method (Table 3)",
+      "quote": "inspectors were only two-thirds as likely to inspect restaurants based on the algorithms relative to their own rankings",
+      "note": ""
+    },
+    {
+      "gold_id": "M11",
+      "priority": "optional",
+      "hypothesis_id": "NA",
+      "iv": "Algorithm ranking (vs. inspector ranking)",
+      "iv_aliases": [
+        "Algorithm ranking",
+        "Ranking method",
+        "Algorithmic recommendation",
+        "Algorithm vs inspector",
+        "Algorithm type"
+      ],
+      "dv": "Rank position of inspected restaurants",
+      "dv_aliases": [
+        "Rank",
+        "Ranking position"
+      ],
+      "moderator": null,
+      "moderator_aliases": [],
+      "mediator": null,
+      "structural_role": "direct",
+      "functional_form": "not_significant",
+      "relation_type": "causal",
+      "is_main_or_robustness": "robustness",
+      "page": 18,
+      "evidence": "OLS (Table 4, col 1)",
+      "quote": "restaurants ranked by inspectors alone occupying higher ranking positions",
+      "note": "Selection check."
+    },
+    {
+      "gold_id": "M12",
+      "priority": "optional",
+      "hypothesis_id": "NA",
+      "iv": "Data-rich algorithm ranking (vs. inspector ranking)",
+      "iv_aliases": [
+        "Data-rich algorithm",
+        "Data-rich algorithm only",
+        "Random forest algorithm",
+        "Algorithm (data-rich)"
+      ],
+      "dv": "Total violations",
+      "dv_aliases": [
+        "Weighted violations",
+        "Number of violations",
+        "Health code violations",
+        "Violations found"
+      ],
+      "moderator": "Rank",
+      "moderator_aliases": [
+        "Ranking position"
+      ],
+      "mediator": null,
+      "structural_role": "moderation",
+      "functional_form": "not_significant",
+      "relation_type": "causal",
+      "is_main_or_robustness": "robustness",
+      "page": 19,
+      "evidence": "OLS (Table 4, col 2)",
+      "quote": "We find that coefficients on interactions with rank are fairly small",
+      "note": ""
+    },
+    {
+      "gold_id": "M13",
+      "priority": "optional",
+      "hypothesis_id": "NA",
+      "iv": "Data-poor algorithm ranking (vs. inspector ranking)",
+      "iv_aliases": [
+        "Data-poor algorithm",
+        "Data-poor algorithm only",
+        "Historical average algorithm",
+        "Algorithm (data-poor)"
+      ],
+      "dv": "Total violations",
+      "dv_aliases": [
+        "Weighted violations",
+        "Number of violations",
+        "Health code violations",
+        "Violations found"
+      ],
+      "moderator": "Rank",
+      "moderator_aliases": [
+        "Ranking position"
+      ],
+      "mediator": null,
+      "structural_role": "moderation",
+      "functional_form": "not_significant",
+      "relation_type": "causal",
+      "is_main_or_robustness": "robustness",
+      "page": 19,
+      "evidence": "OLS (Table 4, col 2)",
+      "quote": "We find that coefficients on interactions with rank are fairly small",
+      "note": ""
+    },
+    {
+      "gold_id": "M14",
+      "priority": "optional",
+      "hypothesis_id": "NA",
+      "iv": "Data-rich algorithm ranking (vs. inspector ranking)",
+      "iv_aliases": [
+        "Data-rich algorithm",
+        "Data-rich algorithm only",
+        "Random forest algorithm",
+        "Algorithm (data-rich)"
+      ],
+      "dv": "Total violations",
+      "dv_aliases": [
+        "Weighted violations",
+        "Number of violations",
+        "Health code violations",
+        "Violations found"
+      ],
+      "moderator": null,
+      "moderator_aliases": [],
+      "mediator": null,
+      "structural_role": "direct",
+      "functional_form": "linear_positive",
+      "relation_type": "causal",
+      "is_main_or_robustness": "robustness",
+      "page": 19,
+      "evidence": "OLS with inspector FE, inspections up to 2022 (Table 5)",
+      "quote": "with gains of 2.3–3.3 more violations flagged by the data-rich algorithm",
+      "note": ""
+    },
+    {
+      "gold_id": "M15",
+      "priority": "optional",
+      "hypothesis_id": "NA",
+      "iv": "Data-poor algorithm ranking (vs. inspector ranking)",
+      "iv_aliases": [
+        "Data-poor algorithm",
+        "Data-poor algorithm only",
+        "Historical average algorithm",
+        "Algorithm (data-poor)"
+      ],
+      "dv": "Total violations",
+      "dv_aliases": [
+        "Weighted violations",
+        "Number of violations",
+        "Health code violations",
+        "Violations found"
+      ],
+      "moderator": null,
+      "moderator_aliases": [],
+      "mediator": null,
+      "structural_role": "direct",
+      "functional_form": "linear_positive",
+      "relation_type": "causal",
+      "is_main_or_robustness": "robustness",
+      "page": 19,
+      "evidence": "OLS with inspector FE, inspections up to 2022 (Table 5)",
+      "quote": "and 4.3–5.4 by the data-poor algorithm",
+      "note": ""
+    },
+    {
+      "gold_id": "M16",
+      "priority": "core",
+      "hypothesis_id": "NA",
+      "iv": "Inspector discretion (inspected vs. skipped restaurants)",
+      "iv_aliases": [
+        "Inspector discretion",
+        "Decision authority",
+        "Inspector choice",
+        "Inspected vs not inspected",
+        "Inspector override"
+      ],
+      "dv": "Travel distance",
+      "dv_aliases": [
+        "Distance traveled",
+        "Distance to next restaurant",
+        "Travel cost"
+      ],
+      "moderator": null,
+      "moderator_aliases": [],
+      "mediator": null,
+      "structural_role": "direct",
+      "functional_form": "linear_positive",
+      "relation_type": "associational",
+      "is_main_or_robustness": "main",
+      "page": 21,
+      "evidence": "Comparison of distributions (Figure 4; robust in Figure B3)",
+      "quote": "inspectors often had an algorithmically-ranked restaurant in closer proximity (a median distance of 0.1 vs. 0.6 miles) than the next restaurant they traveled to",
+      "note": "Inspectors' own choices meant travelling farther than the closest skipped algorithm-ranked restaurant."
+    },
+    {
+      "gold_id": "M17",
+      "priority": "core",
+      "hypothesis_id": "NA",
+      "iv": "Inspector discretion (inspected vs. skipped restaurants)",
+      "iv_aliases": [
+        "Inspector discretion",
+        "Decision authority",
+        "Inspector choice",
+        "Inspected vs not inspected",
+        "Inspector override"
+      ],
+      "dv": "Days since last inspection",
+      "dv_aliases": [
+        "Days overdue",
+        "Overdue inspections"
+      ],
+      "moderator": null,
+      "moderator_aliases": [],
+      "mediator": null,
+      "structural_role": "direct",
+      "functional_form": "not_significant",
+      "relation_type": "associational",
+      "is_main_or_robustness": "main",
+      "page": 22,
+      "evidence": "Comparison of means (Table 2 Panel B; Figure 5)",
+      "quote": "We do not find substantial differences in the days overdue or the number of reviews and ratings between inspected and non-inspected restaurants on average",
+      "note": ""
+    },
+    {
+      "gold_id": "M18",
+      "priority": "core",
+      "hypothesis_id": "NA",
+      "iv": "Inspector discretion (inspected vs. skipped restaurants)",
+      "iv_aliases": [
+        "Inspector discretion",
+        "Decision authority",
+        "Inspector choice",
+        "Inspected vs not inspected",
+        "Inspector override"
+      ],
+      "dv": "Restaurant popularity",
+      "dv_aliases": [
+        "Popularity",
+        "Yelp reviews and ratings",
+        "Review count"
+      ],
+      "moderator": null,
+      "moderator_aliases": [],
+      "mediator": null,
+      "structural_role": "direct",
+      "functional_form": "not_significant",
+      "relation_type": "associational",
+      "is_main_or_robustness": "main",
+      "page": 22,
+      "evidence": "Comparison of means (Table 2 Panel B)",
+      "quote": "We do not find substantial differences in the days overdue or the number of reviews and ratings between inspected and non-inspected restaurants on average",
+      "note": ""
+    },
+    {
+      "gold_id": "M19",
+      "priority": "optional",
+      "hypothesis_id": "NA",
+      "iv": "Algorithm ranking (vs. inspector ranking)",
+      "iv_aliases": [
+        "Algorithm ranking",
+        "Ranking method",
+        "Algorithmic recommendation",
+        "Algorithm vs inspector",
+        "Algorithm type"
+      ],
+      "dv": "Violation severity",
+      "dv_aliases": [
+        "Level III violations",
+        "Violations by severity",
+        "Serious violations"
+      ],
+      "moderator": null,
+      "moderator_aliases": [],
+      "mediator": null,
+      "structural_role": "direct",
+      "functional_form": "linear_positive",
+      "relation_type": "associational",
+      "is_main_or_robustness": "main",
+      "page": 22,
+      "evidence": "Comparison of means (Table 2 Panel C)",
+      "quote": "ranked restaurants that were inspected had more violations in all three risk levels",
+      "note": "Paper calls the differences marginal in magnitude."
+    },
+    {
+      "gold_id": "M20",
+      "priority": "optional",
+      "hypothesis_id": "NA",
+      "iv": "Days since last inspection",
+      "iv_aliases": [
+        "Days overdue"
+      ],
+      "dv": "Probability of being inspected",
+      "dv_aliases": [
+        "Inspection decision",
+        "Inspected"
+      ],
+      "moderator": null,
+      "moderator_aliases": [],
+      "mediator": null,
+      "structural_role": "direct",
+      "functional_form": "not_significant",
+      "relation_type": "associational",
+      "is_main_or_robustness": "main",
+      "page": 22,
+      "evidence": "Figure 5 (algorithm-ranked restaurants)",
+      "quote": "the difference on average is not substantial (17.96 days, p = .617)",
+      "note": ""
+    },
+    {
+      "gold_id": "M21",
+      "priority": "optional",
+      "hypothesis_id": "NA",
+      "iv": "Restaurant age",
+      "iv_aliases": [
+        "Older businesses",
+        "Business age"
+      ],
+      "dv": "Prioritized by inspectors (vs. algorithms)",
+      "dv_aliases": [
+        "Inspector ranking",
+        "Inspector prioritization",
+        "Ranked by inspector"
+      ],
+      "moderator": null,
+      "moderator_aliases": [],
+      "mediator": null,
+      "structural_role": "direct",
+      "functional_form": "linear_positive",
+      "relation_type": "associational",
+      "is_main_or_robustness": "main",
+      "page": 23,
+      "evidence": "Comparison of means (Table 2 Panel A)",
+      "quote": "prioritize older businesses in their rankings, and chains and seafood restaurants to a lesser extent",
+      "note": "Exploratory evidence on inspectors' priors."
+    },
+    {
+      "gold_id": "M22",
+      "priority": "optional",
+      "hypothesis_id": "NA",
+      "iv": "Chain restaurant",
+      "iv_aliases": [
+        "Chain",
+        "Chains"
+      ],
+      "dv": "Prioritized by inspectors (vs. algorithms)",
+      "dv_aliases": [
+        "Inspector ranking",
+        "Inspector prioritization",
+        "Ranked by inspector"
+      ],
+      "moderator": null,
+      "moderator_aliases": [],
+      "mediator": null,
+      "structural_role": "direct",
+      "functional_form": "linear_positive",
+      "relation_type": "associational",
+      "is_main_or_robustness": "main",
+      "page": 23,
+      "evidence": "Comparison of means (Table 2 Panel A)",
+      "quote": "prioritize older businesses in their rankings, and chains and seafood restaurants to a lesser extent",
+      "note": "Exploratory evidence on inspectors' priors."
+    },
+    {
+      "gold_id": "M23",
+      "priority": "optional",
+      "hypothesis_id": "NA",
+      "iv": "Seafood restaurant",
+      "iv_aliases": [
+        "Seafood"
+      ],
+      "dv": "Prioritized by inspectors (vs. algorithms)",
+      "dv_aliases": [
+        "Inspector ranking",
+        "Inspector prioritization",
+        "Ranked by inspector"
+      ],
+      "moderator": null,
+      "moderator_aliases": [],
+      "mediator": null,
+      "structural_role": "direct",
+      "functional_form": "linear_positive",
+      "relation_type": "associational",
+      "is_main_or_robustness": "main",
+      "page": 23,
+      "evidence": "Comparison of means (Table 2 Panel A)",
+      "quote": "prioritize older businesses in their rankings, and chains and seafood restaurants to a lesser extent",
+      "note": "Exploratory evidence on inspectors' priors."
+    },
+    {
+      "gold_id": "M24",
+      "priority": "optional",
+      "hypothesis_id": "NA",
+      "iv": "Inspector tenure",
+      "iv_aliases": [
+        "Tenure",
+        "Inspector experience",
+        "Years of experience"
+      ],
+      "dv": "Use of algorithmic recommendations",
+      "dv_aliases": [
+        "Algorithm usage",
+        "Algorithm use"
+      ],
+      "moderator": null,
+      "moderator_aliases": [],
+      "mediator": null,
+      "structural_role": "direct",
+      "functional_form": "nonlinear",
+      "relation_type": "associational",
+      "is_main_or_robustness": "main",
+      "page": 26,
+      "evidence": "Interview data from another department (Section 6)",
+      "quote": "inspectors at either end of their tenure were less likely to use algorithmic",
+      "note": "Inverted U: 57%, 75%, 86%, 100%, 50% across tenure bins."
+    }
+  ]
+}

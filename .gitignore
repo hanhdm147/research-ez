@@ -1,0 +1,18 @@
+# Secrets and environment
+.env
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Local data (contains text from papers) and copyrighted PDFs
+*.db
+*.db.bak*
+data/papers/
+data/deleted/
+
+# Backups and drafts
+*.bak
+*.bak[0-9]*
+*.bak_*
+Claude outputs/
