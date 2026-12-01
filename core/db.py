@@ -161,6 +161,24 @@ def init_db() -> None:
             added_at       TEXT DEFAULT (datetime('now', 'localtime'))
         )
     """)
+    # Gap Cards the reviewer approved or edited (step 6b). gap_id comes from core/gaps.py and is
+    # stable between runs, so a gap is stored once. card_json = the full card with its citations.
+    c.execute("""
+        CREATE TABLE IF NOT EXISTS approved_gaps (
+            gap_id            TEXT PRIMARY KEY,
+            gap_type          INTEGER NOT NULL,
+            x                 TEXT,
+            y                 TEXT,
+            title             TEXT NOT NULL,
+            description       TEXT NOT NULL,
+            research_question TEXT NOT NULL,
+            novelty_label     TEXT,
+            status            TEXT NOT NULL,
+            question          TEXT,
+            card_json         TEXT NOT NULL,
+            created_at        TEXT DEFAULT (datetime('now', 'localtime'))
+        )
+    """)
     conn.commit()
     conn.close()
     sync_relationships_from_extractions()
@@ -903,3 +921,34 @@ def list_papers() -> List[Dict]:
 if __name__ == "__main__":
     init_db()
     print(f"Database initialized: {DB_PATH}")
+
+
+def save_approved_gap(card: Dict, question: str = "") -> bool:
+    """Store one approved / edited Gap Card. True if it is new, False if this gap was saved before
+    (the first version is kept; nothing is overwritten)."""
+    conn = get_connection()
+    try:
+        cur = conn.execute(
+            "INSERT OR IGNORE INTO approved_gaps (gap_id, gap_type, x, y, title, description, "
+            "research_question, novelty_label, status, question, card_json) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (card["gap_id"], card["gap_type"], card.get("x"), card.get("y"), card["title"],
+             card["description"], card["research_question"], card.get("novelty_label"), card["status"],
+             question, json.dumps(card, ensure_ascii=False)))
+        conn.commit()
+        return cur.rowcount == 1
+    finally:
+        conn.close()
+
+
+def list_approved_gaps() -> List[Dict]:
+    """Approved gaps, oldest first; the full card is under 'card'."""
+    conn = get_connection()
+    conn.row_factory = sqlite3.Row
+    try:
+        rows = [dict(r) for r in conn.execute("SELECT * FROM approved_gaps ORDER BY created_at, gap_id")]
+    finally:
+        conn.close()
+    for r in rows:
+        r["card"] = json.loads(r.pop("card_json"))
+    return rows

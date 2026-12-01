@@ -108,3 +108,19 @@ class FamilySuggestion(BaseModel):
 
 class FamilySuggestionList(BaseModel):
     items: List[FamilySuggestion]
+
+
+# ---------------------------------------------------------------- step 6b: gap agent (LangGraph)
+class RouterAnswer(BaseModel):
+    """How the router reads a question. Names outside the construct list are dropped afterwards."""
+    gap_types: List[int] = Field(default_factory=list, description="Gap types asked for (1-8); empty = any.")
+    x: Optional[str] = Field(default=None, description="Cause, exactly as in the construct list, or null.")
+    y: Optional[str] = Field(default=None, description="Effect, exactly as in the construct list, or null.")
+    keywords: List[str] = Field(default_factory=list, description="Up to 6 content words of the question.")
+
+
+class GapCardText(BaseModel):
+    """The only part of a Gap Card the AI writes; type, X, Y and citations come from core/gaps.py."""
+    title: str = Field(description="At most 15 words.")
+    description: str = Field(description="2-4 sentences: what is known and what is missing.")
+    research_question: str = Field(description="One sentence.")

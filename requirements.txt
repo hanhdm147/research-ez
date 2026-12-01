@@ -12,6 +12,7 @@ openpyxl
 python-dotenv
 networkx
 langgraph
+langgraph-checkpoint-sqlite
 langchain
 langchain-core
 langchain-google-genai

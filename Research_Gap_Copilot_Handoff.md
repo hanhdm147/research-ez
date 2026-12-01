@@ -12,13 +12,13 @@ A Streamlit web app that runs locally on Windows (`C:\Users\hanhd\research-gap-c
 
 Main flow: find papers (OpenAlex) → upload PDFs (a DOI is required) → AI extracts the "tested relationships" X → Y (**prompt v3.1**) → automatic quote check (rapidfuzz) → the user **reviews** → **variable normalization** into standard constructs (with polarity and construct families) → **knowledge graph** (NetworkX) + **gap map** (Plotly) → (not built yet) **gap-finding chat agent**.
 
-**Progress:** Steps 0–5 are in the code and have tests. **Not built yet:** Step 6 (the 💬 Chat for Gaps tab still shows "coming soon"), the "Time Machine" evaluation, the evaluation from the proposal (10 test questions), README polish and the demo video.
+**Progress:** Steps 0–5, 6a and the core of 6b (agent) are in the code and have tests. **Not built yet:** the 💬 Chat for Gaps tab, steps 6c and 6d, the "Time Machine" evaluation, the evaluation from the proposal (10 test questions), README polish and the demo video.
 
 **Pilot topic:** algorithm aversion / human-algorithm collaboration.
 
 **Check on 01/12 (on a copy of the code, Python 3.13, Linux):** `python -m pytest tests eval -q` → **37 passed**; `python smoke_test_langgraph.py` → OK (interrupt, reject loop, resume, checkpointer).
 
-**Check on 01/12 (Windows machine, Python 3.14, real folder):** `python -m pytest tests eval -q` -> **37 passed**, with `.env` and `research_gap.db` unchanged (same hash). Before the fix, `test_families.py::test_ai_jobs` failed because `APP.py` loads the real `.env` with `override=True`, so the real keys replaced the fake ones. `smoke_test_langgraph.py` was not re-run on Windows.
+**Check on 01/12 (Windows machine, Python 3.14, real folder):** `python -m pytest tests eval -q` -> **37 passed**, with `.env` and `research_gap.db` unchanged (same hash). Before the fix, `test_families.py::test_ai_jobs` failed because `APP.py` loads the real `.env` with `override=True`, so the real keys replaced the fake ones. `smoke_test_langgraph.py` re-run on Windows on 01/12: OK. After 6a and 6b-1: **93 passed** (same command).
 
 **Test safety net:** `tests/conftest.py` (pytest only) removes keys/models from the environment, replaces `load_dotenv` / `set_key` / `unset_key` with no-ops, blocks every connection outside localhost (8 attempts with fake keys are blocked and listed at the end of the run), and makes a test fail when a `check()` fails (before, `check()` only printed FAIL). Running a file directly (`python tests/test_x.py`) or only `pytest eval` does **not** use it: run `python -m pytest tests eval -q`.
 
@@ -73,7 +73,9 @@ research-gap-copilot/
     ├── normalize.py          # Step 3 v2: variable → standard construct + polarity; group constructs into families
     ├── openalex.py           # Step 1b: snowballing from one DOI (backward + forward), scoring, cost count
     ├── graph.py              # Step 5A: graph from APPROVED relationships + CONFIRMED variables; signs turned by polarity
-    └── gap_map.py            # Step 5B: X × Y grid, cell status, Plotly figure
+    ├── gap_map.py            # Step 5B: X × Y grid, cell status, Plotly figure
+    ├── gaps.py               # Step 6a: deterministic gap finders (types 1, 2, 3, 5, 8), no LLM
+    └── agent.py              # Step 6b: LangGraph agent (router → query → Gap Card → review)
 ```
 
 `*.bak*` files are backups made before each file replacement; they can be deleted once things are stable (Git history now does this job). Groq was removed completely. The `Claude outputs/` folder holds only old drafts.
@@ -90,6 +92,7 @@ research-gap-copilot/
 | `variables` | var_key, raw_name, measure, construct, polarity (+1/−1), status (`suggested`/`confirmed`), source, ai_definition, updated_at. One variable = one (original name, measure) pair |
 | `constructs` | name, definition, family, family_polarity, family_status, family_source, merge_into |
 | `families` | name, definition (construct families) |
+| `approved_gaps` | Gap Cards approved or edited by the reviewer (step 6b): gap_id (PK, stable id from `core/gaps.py`), gap_type, x, y, title, description, research_question, novelty_label, status (`approved`/`edited`), question, card_json (citations included). The first saved version is kept, never overwritten |
 | `candidates` | reading list from OpenAlex: openalex_id, doi, title, year, journal, cited_by_count, work_type, direction, seed_doi, score, oa_pdf_url… |
 
 - `mark_extracted()` saves the JSON and replaces the paper's relationships in one write, then checks the quotes.
@@ -152,8 +155,12 @@ research-gap-copilot/
 ## 7. Next steps (in order)
 
 1. **Prepare data for Step 6:** analyze Kim_2023, Taudien_2026 (and if time allows: Jussupow_2024, Arora_2024); review; confirm the 20 suggested variables; run construct grouping. Delete `Paper1/2/3.pdf`.
-2. **Step 6a – Python gap functions** (MVP from the guidebook: type 1 conflicting evidence, 2 knowledge void, 3 context, 5 measurement, 8 author-stated) on the existing graph; with tests.
-3. **Step 6b – LangGraph agent:** router → query → Gap Agent writes a Gap Card → `interrupt()` approve / edit / reject → save to `approved_gaps` (new table). Uses `core/llm.py`. "Ask the agent about this cell" button from the gap map.
+2. **Step 6a – Python gap functions: DONE** (PR #1 merged 01/12, `core/gaps.py`, `tests/test_gaps.py`). Types 1, 2 (bridge, common_untested, moderator_coverage), 3, 5, 8. On the real DB (01/12, read-only copy): 22 gaps = type 1: 1, moderator_coverage: 4, type 8: 17 (15 of them mention no construct), types 3 and 5: 0. A pair seen in one paper does not count for types 2, 3, 5.
+3. **Step 6b – LangGraph agent** (design approved 01/12): `router` → `query` → `fill` / `write_card` → `citation_check` → `critic` (stub until 6c) → `approval` = `interrupt()` → `save` (`approved_gaps`) or `reject`.
+   - At most 3 cards per question, reviewed one by one; reject takes the next gap until none is left. Router asks back once only when neither X nor Y is found; types 4, 6, 7 are reported as not supported.
+   - The LLM writes only title, description and research question. Type, X, Y and citations are copied by Python (`novelty_label = not_checked` until 6c). A paper named in the text must be in the citations: 2 rewrites, then the gap is skipped; 3 skipped gaps stop the run.
+   - Pending reviews survive a restart: SQLite checkpointer in its own file `agent_checkpoints.db` (library `langgraph-checkpoint-sqlite`). Decisions carry the `gap_id` of the card, so a double click never approves the next one.
+   - **6b-1 core (`core/agent.py`, `tests/test_agent.py`): DONE.** Tested with a fake LLM and on a copy of the real DB; not tested with a real LLM.
 4. **Step 6c – Critic agent** (OpenAlex, labels 🟢/🟡/🔴, always states how many papers were read and the search date).
 5. **Step 6d – From gap to model** (diagram + hypotheses + measurement table with pages).
 6. **Evaluation:** 10 test questions from the proposal + Vector RAG baseline; "Time Machine" (year slider).

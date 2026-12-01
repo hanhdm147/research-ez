@@ -7,6 +7,8 @@ __pycache__/
 
 # Local data (contains text from papers) and copyrighted PDFs
 *.db
+*.db-wal
+*.db-shm
 *.db.bak*
 data/papers/
 data/deleted/
