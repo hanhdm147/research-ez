@@ -22,6 +22,7 @@ from dotenv import load_dotenv, set_key, unset_key
 from pathlib import Path
 
 from core.db import (delete_paper, doi_owner, get_paper, paper_counts, rename_paper, update_paper_info)
+from core.db import list_approved_gaps
 from core.db import (approved_relationships, list_constructs, list_variables, rename_construct, save_variables,
                      set_construct_definition)
 from core.llm import LLMUnavailable
@@ -1048,7 +1049,195 @@ GRAPH_TEXT = {
     },
 }
 
-for _extra in (UPLOAD_TEXT, REVIEW_TEXT, OPENALEX_TEXT, DOI_TEXT, EDIT_TEXT, NORM_TEXT, GRAPH_TEXT):
+# Strings of the 💬 Chat for Gaps tab (step 6b).
+AGENT_TEXT = {
+    "🇻🇳 Tiếng Việt": {
+        "ag_header": "### 💬 Chat Tìm Gap",
+        "ag_intro": "Hỏi về một cặp X → Y hoặc một chủ đề. Gap do hàm Python tính từ quan hệ **đã duyệt**; AI chỉ viết lại thành Gap Card (tối đa 3 thẻ). Không gì được lưu cho tới khi bạn duyệt.",
+        "ag_missing_lib": "Thiếu thư viện cho agent: {err}. Chạy `pip install -r requirements.txt` trong .venv rồi tải lại trang.",
+        "ag_question": "Câu hỏi của bạn",
+        "ag_placeholder": "Ví dụ: Còn khoảng trống nào về Transparency → Trust?",
+        "ag_ask": "🔎 Tìm gap (gọi AI)",
+        "ag_need_key": "Cần API key ở thanh bên để AI viết Gap Card.",
+        "ag_empty_q": "Hãy nhập câu hỏi trước.",
+        "ag_open": "Câu hỏi đang chờ duyệt",
+        "ag_open_none": "— Chọn để mở lại —",
+        "ag_current": "**Câu hỏi:** {q}",
+        "ag_clarify": "Câu hỏi chưa nêu rõ khái niệm X hoặc Y nào có trong đồ thị. Hãy ghi thêm, hoặc để trống để tìm theo từ khóa.",
+        "ag_clarify_input": "Bổ sung (X, Y hoặc chủ đề)",
+        "ag_clarify_send": "Tiếp tục",
+        "ag_not_found": "Không tìm thấy gap phù hợp trong dữ liệu đã duyệt. Hệ thống không bịa thêm gap.",
+        "ag_unsupported": "Loại gap {types} chưa được hỗ trợ (chỉ có loại 1, 2, 3, 5, 8).",
+        "ag_llm_down": "AI không trả lời được nên chưa viết đủ thẻ. Kiểm tra key, model hoặc lượt miễn phí còn lại rồi hỏi lại.",
+        "ag_skipped": "Đã bỏ qua {n} gap không viết được thẻ đạt yêu cầu.",
+        "ag_failed": "Agent gặp lỗi: {err}",
+        "ag_stopped": "Agent dừng đột ngột.",
+        "ag_card_of": "Thẻ {i}/{n}",
+        "ag_meta": "Loại {t}: {name} · Độ mạnh: {s} · Novelty: {nov}",
+        "ag_type_1": "Bằng chứng trái ngược",
+        "ag_type_2": "Khoảng trống kiến thức",
+        "ag_type_3": "Bối cảnh",
+        "ag_type_5": "Cách đo",
+        "ag_type_8": "Tác giả tự nêu",
+        "ag_str_high": "cao",
+        "ag_str_medium": "trung bình",
+        "ag_str_low": "thấp",
+        "ag_nov_not_checked": "chưa kiểm tra",
+        "ag_f_title": "Tiêu đề",
+        "ag_f_description": "Mô tả",
+        "ag_f_research_question": "Câu hỏi nghiên cứu",
+        "ag_citations": "Trích dẫn ({n}, chép từ dữ liệu, AI không sửa được)",
+        "ag_c_paper": "Paper",
+        "ag_c_page": "Trang",
+        "ag_c_quote": "Câu trích",
+        "ag_approve": "✅ Duyệt và lưu",
+        "ag_approve_help": "Nếu bạn đã sửa chữ, bản sửa sẽ được lưu.",
+        "ag_reject": "❌ Bỏ, lấy gap kế tiếp",
+        "ag_empty_field": "Tiêu đề, mô tả và câu hỏi nghiên cứu không được để trống.",
+        "ag_st_approved": "✅ đã duyệt",
+        "ag_st_edited": "✏️ đã sửa và duyệt",
+        "ag_st_rejected": "❌ đã bỏ",
+        "ag_st_pending": "⏳ chờ duyệt",
+        "ag_done": "Đã xem xong các thẻ của câu hỏi này.",
+        "ag_saved_list": "📌 Gap đã duyệt ({n})",
+        "ag_c_type": "Loại",
+        "ag_c_status": "Trạng thái",
+        "ag_c_date": "Ngày lưu",
+        "ag_cell_btn": "💬 Hỏi agent về ô này",
+        "ag_cell_q": "Còn khoảng trống nghiên cứu nào về {x} → {y}?",
+        "msg_busy_agent": "⏳ Agent đang tìm gap. Các nút tạm khóa cho tới khi xong.",
+        "ev_agent_router": "Đọc câu hỏi",
+        "ev_agent_query": "Tìm được {n} gap phù hợp bằng Python",
+        "ev_agent_write": "Viết Gap Card (lần {attempt})",
+        "ev_agent_saved": "Đã lưu gap được duyệt",
+        "ev_agent_already_saved": "Gap này đã được lưu trước đó",
+    },
+    "🇬🇧 English": {
+        "ag_header": "### 💬 Chat for Gaps",
+        "ag_intro": "Ask about an X → Y pair or a topic. Gaps are computed by Python from **approved** relationships; the AI only writes them up as Gap Cards (at most 3). Nothing is saved until you approve.",
+        "ag_missing_lib": "A library for the agent is missing: {err}. Run `pip install -r requirements.txt` in .venv, then reload the page.",
+        "ag_question": "Your question",
+        "ag_placeholder": "For example: what is still missing about Transparency → Trust?",
+        "ag_ask": "🔎 Find gaps (calls AI)",
+        "ag_need_key": "An API key in the sidebar is needed so the AI can write Gap Cards.",
+        "ag_empty_q": "Please type a question first.",
+        "ag_open": "Questions waiting for review",
+        "ag_open_none": "— Select to reopen —",
+        "ag_current": "**Question:** {q}",
+        "ag_clarify": "The question names no X or Y construct of the graph. Add one, or leave it empty to search by keywords.",
+        "ag_clarify_input": "More detail (X, Y or topic)",
+        "ag_clarify_send": "Continue",
+        "ag_not_found": "No matching gap was found in the approved data. The app does not make one up.",
+        "ag_unsupported": "Gap type {types} is not supported yet (only types 1, 2, 3, 5, 8).",
+        "ag_llm_down": "The AI could not answer, so not every card was written. Check the key, the model or the free calls left, then ask again.",
+        "ag_skipped": "{n} gap(s) were skipped: no acceptable card could be written.",
+        "ag_failed": "The agent failed: {err}",
+        "ag_stopped": "The agent stopped unexpectedly.",
+        "ag_card_of": "Card {i}/{n}",
+        "ag_meta": "Type {t}: {name} · Strength: {s} · Novelty: {nov}",
+        "ag_type_1": "Conflicting evidence",
+        "ag_type_2": "Knowledge void",
+        "ag_type_3": "Context",
+        "ag_type_5": "Measurement",
+        "ag_type_8": "Author-stated",
+        "ag_str_high": "high",
+        "ag_str_medium": "medium",
+        "ag_str_low": "low",
+        "ag_nov_not_checked": "not checked yet",
+        "ag_f_title": "Title",
+        "ag_f_description": "Description",
+        "ag_f_research_question": "Research question",
+        "ag_citations": "Citations ({n}, copied from the data, the AI cannot change them)",
+        "ag_c_paper": "Paper",
+        "ag_c_page": "Page",
+        "ag_c_quote": "Quote",
+        "ag_approve": "✅ Approve and save",
+        "ag_approve_help": "If you changed the text, your version is saved.",
+        "ag_reject": "❌ Reject, take the next gap",
+        "ag_empty_field": "Title, description and research question cannot be empty.",
+        "ag_st_approved": "✅ approved",
+        "ag_st_edited": "✏️ edited and approved",
+        "ag_st_rejected": "❌ rejected",
+        "ag_st_pending": "⏳ waiting",
+        "ag_done": "All cards of this question were reviewed.",
+        "ag_saved_list": "📌 Approved gaps ({n})",
+        "ag_c_type": "Type",
+        "ag_c_status": "Status",
+        "ag_c_date": "Saved on",
+        "ag_cell_btn": "💬 Ask the agent about this cell",
+        "ag_cell_q": "What research gaps are there about {x} → {y}?",
+        "msg_busy_agent": "⏳ The agent is working. Buttons are locked until it finishes.",
+        "ev_agent_router": "Reading the question",
+        "ev_agent_query": "Python found {n} matching gap(s)",
+        "ev_agent_write": "Writing a Gap Card (attempt {attempt})",
+        "ev_agent_saved": "Approved gap saved",
+        "ev_agent_already_saved": "This gap was saved before",
+    },
+    "🇹🇼 繁體中文": {
+        "ag_header": "### 💬 尋找研究缺口",
+        "ag_intro": "可詢問某組 X → Y 或某個主題。缺口由 Python 從**已核准**的關係計算，AI 只負責撰寫成缺口卡（最多 3 張）。未經您核准不會儲存任何內容。",
+        "ag_missing_lib": "缺少代理所需的函式庫：{err}。請在 .venv 執行 `pip install -r requirements.txt` 後重新載入頁面。",
+        "ag_question": "您的問題",
+        "ag_placeholder": "例如：Transparency → Trust 還有哪些研究缺口？",
+        "ag_ask": "🔎 尋找缺口（呼叫 AI）",
+        "ag_need_key": "需要在側邊欄填入 API 金鑰，AI 才能撰寫缺口卡。",
+        "ag_empty_q": "請先輸入問題。",
+        "ag_open": "等待審閱的問題",
+        "ag_open_none": "— 選擇以重新開啟 —",
+        "ag_current": "**問題：** {q}",
+        "ag_clarify": "問題中未提到圖譜裡的 X 或 Y 概念。請補充，或留空以關鍵字搜尋。",
+        "ag_clarify_input": "補充說明（X、Y 或主題）",
+        "ag_clarify_send": "繼續",
+        "ag_not_found": "在已核准的資料中找不到符合的缺口。系統不會自行編造。",
+        "ag_unsupported": "尚不支援缺口類型 {types}（僅支援 1、2、3、5、8）。",
+        "ag_llm_down": "AI 無法回應，因此未能寫完所有卡片。請檢查金鑰、模型或剩餘免費次數後再試。",
+        "ag_skipped": "已略過 {n} 個無法寫出合格卡片的缺口。",
+        "ag_failed": "代理發生錯誤：{err}",
+        "ag_stopped": "代理意外停止。",
+        "ag_card_of": "卡片 {i}/{n}",
+        "ag_meta": "類型 {t}：{name} · 強度：{s} · 新穎性：{nov}",
+        "ag_type_1": "證據矛盾",
+        "ag_type_2": "知識空白",
+        "ag_type_3": "情境",
+        "ag_type_5": "測量方式",
+        "ag_type_8": "作者自述",
+        "ag_str_high": "高",
+        "ag_str_medium": "中",
+        "ag_str_low": "低",
+        "ag_nov_not_checked": "尚未檢查",
+        "ag_f_title": "標題",
+        "ag_f_description": "描述",
+        "ag_f_research_question": "研究問題",
+        "ag_citations": "引文（{n} 筆，直接取自資料，AI 無法更動）",
+        "ag_c_paper": "論文",
+        "ag_c_page": "頁",
+        "ag_c_quote": "引文",
+        "ag_approve": "✅ 核准並儲存",
+        "ag_approve_help": "若您修改了文字，將儲存您的版本。",
+        "ag_reject": "❌ 拒絕，換下一個缺口",
+        "ag_empty_field": "標題、描述與研究問題不可為空。",
+        "ag_st_approved": "✅ 已核准",
+        "ag_st_edited": "✏️ 修改後核准",
+        "ag_st_rejected": "❌ 已拒絕",
+        "ag_st_pending": "⏳ 待審閱",
+        "ag_done": "此問題的卡片已全部審閱。",
+        "ag_saved_list": "📌 已核准的缺口（{n}）",
+        "ag_c_type": "類型",
+        "ag_c_status": "狀態",
+        "ag_c_date": "儲存日期",
+        "ag_cell_btn": "💬 向代理詢問此格",
+        "ag_cell_q": "關於 {x} → {y} 還有哪些研究缺口？",
+        "msg_busy_agent": "⏳ 代理正在尋找缺口，完成前按鈕暫時鎖定。",
+        "ev_agent_router": "解讀問題",
+        "ev_agent_query": "Python 找到 {n} 個符合的缺口",
+        "ev_agent_write": "撰寫缺口卡（第 {attempt} 次）",
+        "ev_agent_saved": "已儲存核准的缺口",
+        "ev_agent_already_saved": "此缺口先前已儲存",
+    },
+}
+
+for _extra in (UPLOAD_TEXT, REVIEW_TEXT, OPENALEX_TEXT, DOI_TEXT, EDIT_TEXT, NORM_TEXT, GRAPH_TEXT,
+               AGENT_TEXT):
     for _lang, _strings in _extra.items():
         LANGUAGES[_lang].update(_strings)
 
@@ -1086,6 +1275,7 @@ BUSY = JOB is not None
 if BUSY:
     _kind = JOB.get("kind", "analysis")
     st.info(text["msg_busy"].format(key=JOB["citekey"]) if _kind == "analysis" else text[f"msg_busy_{_kind}"])
+AG_AREA = None  # where the chat tab shows the progress of the agent (filled in that tab)
 NM_AREAS = {}   # where the normalization tab shows the progress of its AI jobs (filled in that tab)
 
 
@@ -1961,6 +2151,137 @@ def follow_norm(job):
     st.rerun()  # redraw the page with every button unlocked
 
 
+# ---- the gap agent (step 6b): same pattern, one job per question or per reviewer decision
+def run_agent_worker(q, op, thread_id, payload, level, openrouter_choice, gemini_choice):
+    """Background thread. op = 'start' (payload = question) or 'resume' (payload = answer).
+    The checkpoint file keeps the state, so each job opens it and closes it again."""
+    from contextlib import closing
+
+    from core import agent
+    from core.gaps import load_inputs
+    from core.llm import ask_json
+
+    def status(code, params):
+        q.put(("event", code, params))
+
+    def ask(prompt, schema):
+        return ask_json(prompt, schema, openrouter_models=openrouter_choice, gemini_models=gemini_choice,
+                        on_status=status)[0]
+    try:
+        saver = agent.open_checkpointer()
+        with closing(saver.conn):
+            inputs = lambda: load_inputs(families=family_map() if level == "family" else None)  # noqa: E731
+            graph = agent.build_agent(ask, saver, inputs=inputs, on_status=status)
+            if op == "start":
+                agent.start(graph, payload, thread_id)
+            else:
+                agent.resume(graph, thread_id, payload)
+    except Exception as e:  # noqa: BLE001 - shown to the user
+        q.put(("error", e))
+        return
+    q.put(("result", {}))
+
+
+def start_agent(op, thread_id, payload, level="construct"):
+    q = queue.Queue()
+    worker = threading.Thread(target=run_agent_worker, daemon=True,
+                              args=(q, op, thread_id, payload, level, openrouter_choice, gemini_choice))
+    worker.start()
+    st.session_state.job = {"kind": "agent", "thread": worker, "queue": q, "started_at": time.time(), "log": []}
+
+
+def follow_agent(job):
+    """Progress of an agent job until it ends, then unlock the page."""
+    timer_box, status_box = st.empty(), st.empty()
+    if job["log"]:
+        status_box.markdown(render_log(job["log"], running=True))
+    outcome = None
+    while outcome is None:
+        try:
+            msg = job["queue"].get(timeout=0.3)
+            if msg[0] == "event":
+                job["log"].append((msg[1], msg[2]))
+                status_box.markdown(render_log(job["log"], running=True))
+            else:
+                outcome = str(msg[1]) if msg[0] == "error" else ""
+        except queue.Empty:
+            if not job["thread"].is_alive() and job["queue"].empty():
+                outcome = text["ag_stopped"]
+        timer_box.markdown(text["timer"].format(elapsed=fmt_duration(time.time() - job["started_at"])))
+    if outcome:
+        st.session_state.ag_error = outcome[:400]
+    st.session_state.job = None
+    st.rerun()  # redraw the page with every button unlocked
+
+
+def ask_agent_about(question, level):
+    """Callback of the gap-map button: fill in the question and open the chat tab (no AI call yet)."""
+    st.session_state.ag_q = question
+    st.session_state.ag_level = level
+    st.session_state.ag_thread = None
+    st.session_state.main_tab = text["tab_chat"]
+
+
+def ag_card_meta(card):
+    return text["ag_meta"].format(t=card["gap_type"], name=text.get(f"ag_type_{card['gap_type']}", ""),
+                                  s=text.get(f"ag_str_{card['strength']}", card["strength"]),
+                                  nov=text.get(f"ag_nov_{card['novelty_label']}", card["novelty_label"]))
+
+
+def show_agent_run(run, thread_id):
+    """One question: messages, the card waiting for the reviewer, and the cards already decided."""
+    if run["outcome"] == "not_found":
+        st.info(text["ag_not_found"])
+    if run["route"].get("unsupported"):
+        st.info(text["ag_unsupported"].format(types=", ".join(str(t) for t in run["route"]["unsupported"])))
+    if run["outcome"] == "llm_unavailable":
+        st.warning(text["ag_llm_down"])
+    if run["skipped"]:
+        st.caption(text["ag_skipped"].format(n=len(run["skipped"])))
+    waiting = run["pending"]
+    if waiting and waiting["kind"] == "clarify":
+        st.info(text["ag_clarify"])
+        with st.form(key=f"ag_clarify_{thread_id}"):
+            extra = st.text_input(text["ag_clarify_input"], key=f"ag_extra_{thread_id}")
+            if st.form_submit_button(text["ag_clarify_send"], key=f"ag_clarify_go_{thread_id}", disabled=BUSY):
+                start_agent("resume", thread_id, {"text": extra}, st.session_state.get("ag_level", "construct"))
+                st.rerun()
+    elif waiting:
+        card = waiting["card"]
+        shown = [c for c in run["cards"] if c["status"] != "rejected"]
+        with st.container(border=True, key="ag_card"):
+            st.markdown(f"**{text['ag_card_of'].format(i=shown.index(card) + 1, n=len(shown))}**"
+                        + (f" · {card['x']}" if card["x"] else "") + (f" → {card['y']}" if card["y"] else ""))
+            st.caption(ag_card_meta(card))
+            edits = {}
+            for name, height in (("title", None), ("description", 140), ("research_question", 80)):
+                field = st.text_input if height is None else st.text_area
+                edits[name] = field(text[f"ag_f_{name}"], value=card[name], disabled=BUSY,
+                                    key=f"ag_{name}_{thread_id}_{card['gap_id']}",
+                                    **({} if height is None else {"height": height}))
+            with st.expander(text["ag_citations"].format(n=len(card["citations"])), expanded=True):
+                st.dataframe(pd.DataFrame([{text["ag_c_paper"]: c["citekey"], text["ag_c_page"]: c["page"],
+                                            text["ag_c_quote"]: c["quote"]} for c in card["citations"]]),
+                             hide_index=True, width="stretch")
+            row = st.container(horizontal=True)
+            ok = row.button(text["ag_approve"], key="ag_approve", type="primary", disabled=BUSY,
+                            help=text["ag_approve_help"])
+            no = row.button(text["ag_reject"], key="ag_reject", disabled=BUSY)
+            if ok and any(not v.strip() for v in edits.values()):
+                st.error(text["ag_empty_field"])
+            elif ok or no:
+                changed = any(edits[k].strip() != card[k] for k in edits)
+                decision = "reject" if no else ("edit" if changed else "approve")
+                start_agent("resume", thread_id, {"decision": decision, "gap_id": card["gap_id"], "card": edits},
+                            st.session_state.get("ag_level", "construct"))
+                st.rerun()
+    elif run["cards"]:
+        st.success(text["ag_done"])
+    for c in run["cards"]:
+        if c["status"] != "pending":
+            st.markdown(f"{text['ag_st_' + c['status']]} · {c['title']}")
+
+
 def show_outcome(out):
     """Steps and messages of the last finished analysis."""
     st.progress(100, text=f"{text['pg_done']} 100%")
@@ -2564,6 +2885,8 @@ with tab3:
                 st.markdown(text["gm_pair_header"].format(x=x, y=y))
                 if not c or not c["n"]:
                     st.info(text["gm_pair_empty"])
+                st.button(text["ag_cell_btn"], key="ag_cell", disabled=BUSY, on_click=ask_agent_about,
+                          args=(text["ag_cell_q"].format(x=x, y=y), "family" if gm_fams else "construct"))
                 if c:
                     if c["n"]:
                         st.markdown(text["gm_pair_counts"].format(n=c["n"], pos=c["pos"], neg=c["neg"], ns=c["ns"],
@@ -2589,7 +2912,66 @@ with tab3:
                                                          indent=2).encode("utf-8"),
                                file_name="knowledge_graph.json", mime="application/json", key="gm_json")
 with tab4:
-    st.info(text["coming_soon"].format(step=6))
+    st.markdown(text["ag_header"])
+    st.caption(text["ag_intro"])
+    try:  # imported here so a missing library only affects this tab, not the whole app
+        from core import agent as gap_agent
+    except ImportError as e:
+        st.error(text["ag_missing_lib"].format(err=e))
+        gap_agent = None
+    if gap_agent:
+        ag_thread = st.session_state.get("ag_thread")
+        # while a job runs, the last view is shown again (locked), so the layout stays stable
+        ag_open, ag_run = st.session_state.get("ag_view", ([], None)) if BUSY else ([], None)
+        if gap_agent.has_checkpoints() and not BUSY:
+            ag_saver = gap_agent.open_checkpointer()
+            try:
+                ag_graph = gap_agent.build_agent(None, ag_saver)   # reading only: no LLM is called
+                ag_open = gap_agent.open_reviews(ag_graph)
+                if ag_thread is None and not st.session_state.get("ag_q") and ag_open:
+                    ag_thread = ag_open[0]["thread_id"]            # continue where the user stopped
+                if ag_thread:
+                    ag_run = gap_agent.result(ag_graph, ag_thread)
+            finally:
+                ag_saver.conn.close()
+        st.session_state.ag_view = (ag_open, ag_run)
+        if not (openrouter_key or gemini_key):
+            st.caption(text["ag_need_key"])
+        ag_q = st.text_area(text["ag_question"], key="ag_q", placeholder=text["ag_placeholder"], height=80,
+                            disabled=BUSY, on_change=lambda: st.session_state.update(ag_level="construct"))
+        if st.button(text["ag_ask"], key="ag_ask", type="primary",
+                     disabled=BUSY or not (openrouter_key or gemini_key)):
+            if not ag_q.strip():
+                st.warning(text["ag_empty_q"])
+            else:
+                ag_new = f"q-{time.time_ns()}"
+                st.session_state.ag_thread, st.session_state.ag_view = ag_new, ([], None)
+                start_agent("start", ag_new, ag_q.strip(), st.session_state.get("ag_level", "construct"))
+                st.rerun()
+        if ag_open:
+            ids = [o["thread_id"] for o in ag_open if o["thread_id"] != ag_thread]
+            names = {o["thread_id"]: o["question"] for o in ag_open}
+            if ids:
+                ag_pick = st.selectbox(text["ag_open"], [""] + ids, key="ag_open_pick", disabled=BUSY,
+                                       format_func=lambda i: names.get(i) or text["ag_open_none"])
+                if ag_pick and not BUSY:
+                    st.session_state.ag_thread = ag_pick
+                    st.rerun()
+        AG_AREA = st.container()
+        if st.session_state.get("ag_error") and not BUSY:
+            st.error(text["ag_failed"].format(err=st.session_state.pop("ag_error")))
+        if ag_run:
+            if ag_run.get("question"):
+                st.markdown(text["ag_current"].format(q=ag_run["question"]))
+            show_agent_run(ag_run, ag_thread)
+        ag_saved = list_approved_gaps()
+        if ag_saved:
+            with st.expander(text["ag_saved_list"].format(n=len(ag_saved))):
+                st.dataframe(pd.DataFrame([{
+                    text["ag_f_title"]: g["title"], text["ag_c_type"]: text.get(f"ag_type_{g['gap_type']}", g["gap_type"]),
+                    text["ag_f_research_question"]: g["research_question"],
+                    text["ag_c_status"]: text.get(f"ag_st_{g['status']}", g["status"]),
+                    text["ag_c_date"]: g["created_at"]} for g in ag_saved]), hide_index=True, width="stretch")
 
 
 # ============================================================ running analysis
@@ -2598,6 +2980,9 @@ if BUSY:
     if JOB.get("kind", "analysis") == "analysis":
         with progress_area:
             follow_analysis(JOB)
+    elif JOB["kind"] == "agent":
+        with AG_AREA or st.container():
+            follow_agent(JOB)
     else:
         with NM_AREAS.get(JOB["kind"]) or NM_AREAS.get("norm") or st.container():
             follow_norm(JOB)

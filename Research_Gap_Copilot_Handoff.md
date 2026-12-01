@@ -10,15 +10,15 @@
 
 A Streamlit web app that runs locally on Windows (`C:\Users\hanhd\research-gap-copilot`, with `.venv`, Python 3.14, Streamlit 1.67). It helps PhD students do a literature review and find research gaps. Project name: **Research EZ** (earlier names: Research Gap Copilot, Research IZ; the folder keeps the name `research-gap-copilot`).
 
-Main flow: find papers (OpenAlex) → upload PDFs (a DOI is required) → AI extracts the "tested relationships" X → Y (**prompt v3.1**) → automatic quote check (rapidfuzz) → the user **reviews** → **variable normalization** into standard constructs (with polarity and construct families) → **knowledge graph** (NetworkX) + **gap map** (Plotly) → (not built yet) **gap-finding chat agent**.
+Main flow: find papers (OpenAlex) → upload PDFs (a DOI is required) → AI extracts the "tested relationships" X → Y (**prompt v3.1**) → automatic quote check (rapidfuzz) → the user **reviews** → **variable normalization** into standard constructs (with polarity and construct families) → **knowledge graph** (NetworkX) + **gap map** (Plotly) → **gap-finding chat agent** (step 6b; critic 6c and research model 6d not built yet).
 
-**Progress:** Steps 0–5, 6a and the core of 6b (agent) are in the code and have tests. **Not built yet:** the 💬 Chat for Gaps tab, steps 6c and 6d, the "Time Machine" evaluation, the evaluation from the proposal (10 test questions), README polish and the demo video.
+**Progress:** Steps 0–5, 6a and 6b (agent + 💬 Chat for Gaps tab) are in the code and have tests. **Not built yet:** steps 6c and 6d, the "Time Machine" evaluation, the evaluation from the proposal (10 test questions), README polish and the demo video.
 
 **Pilot topic:** algorithm aversion / human-algorithm collaboration.
 
 **Check on 01/12 (on a copy of the code, Python 3.13, Linux):** `python -m pytest tests eval -q` → **37 passed**; `python smoke_test_langgraph.py` → OK (interrupt, reject loop, resume, checkpointer).
 
-**Check on 01/12 (Windows machine, Python 3.14, real folder):** `python -m pytest tests eval -q` -> **37 passed**, with `.env` and `research_gap.db` unchanged (same hash). Before the fix, `test_families.py::test_ai_jobs` failed because `APP.py` loads the real `.env` with `override=True`, so the real keys replaced the fake ones. `smoke_test_langgraph.py` re-run on Windows on 01/12: OK. After 6a and 6b-1: **93 passed** (same command).
+**Check on 01/12 (Windows machine, Python 3.14, real folder):** `python -m pytest tests eval -q` -> **37 passed**, with `.env` and `research_gap.db` unchanged (same hash). Before the fix, `test_families.py::test_ai_jobs` failed because `APP.py` loads the real `.env` with `override=True`, so the real keys replaced the fake ones. `smoke_test_langgraph.py` re-run on Windows on 01/12: OK. After 6a and 6b: **107 passed** (same command).
 
 **Test safety net:** `tests/conftest.py` (pytest only) removes keys/models from the environment, replaces `load_dotenv` / `set_key` / `unset_key` with no-ops, blocks every connection outside localhost (8 attempts with fake keys are blocked and listed at the end of the run), and makes a test fail when a `check()` fails (before, `check()` only printed FAIL). Running a file directly (`python tests/test_x.py`) or only `pytest eval` does **not** use it: run `python -m pytest tests eval -q`.
 
@@ -134,7 +134,7 @@ research-gap-copilot/
 - **✅ Review Relationships:** `st.data_editor` writes to the DB; labels 🟢 VERIFIED / 🔵 PAGE_FIXED / 🟡 UNVERIFIED; filters; "Approve all matched rows"; view the quote highlighted on the PDF page; warning when edited cells are not saved.
 - **🔀 Normalize Variables:** table of variables from approved relationships; AI suggests construct + polarity in batches (only new variables are sent); the user ticks to confirm; **construct dictionary** (rename, type an existing name to merge, definitions); **🧩 Construct families** section; Excel export.
 - **🕸️ Knowledge Graph:** **🗺️ Gap map** (rows X, columns Y; + / − / ⚡ mixed / ○ not significant / ∿ nonlinear / empty cell = possible gap); filters for year, main results only, estimator, relation type; view at construct or family level; click a cell to see its tests with quotes; network view; graph JSON download.
-- **💬 Chat for Gaps:** shows "coming soon" only (Step 6).
+- **💬 Chat for Gaps:** ask a question, review up to 3 Gap Cards one by one, see the approved gaps (step 6b; novelty is "not checked" until 6c).
 - **Conventions:** every UI text has all 3 languages. Processing code only sends **event codes + numbers** (`emit`); `APP.py` translates them. The tab stays the same after a rerun (`st.tabs(key="main_tab", on_change="rerun")`); widgets must have a `key`.
 
 ---
@@ -161,6 +161,8 @@ research-gap-copilot/
    - The LLM writes only title, description and research question. Type, X, Y and citations are copied by Python (`novelty_label = not_checked` until 6c). A paper named in the text must be in the citations: 2 rewrites, then the gap is skipped; 3 skipped gaps stop the run.
    - Pending reviews survive a restart: SQLite checkpointer in its own file `agent_checkpoints.db` (library `langgraph-checkpoint-sqlite`). Decisions carry the `gap_id` of the card, so a double click never approves the next one.
    - **6b-1 core (`core/agent.py`, `tests/test_agent.py`): DONE.** Tested with a fake LLM and on a copy of the real DB; not tested with a real LLM.
+   - **6b-2 tab 💬 Chat for Gaps (`APP.py`, `tests/test_agent_tab.py`): DONE.** Question → cards → approve (an edited text is saved as `edited`) / reject; unfinished reviews are listed and the newest one reopens after a restart; list of approved gaps; button "Ask the agent about this cell" on the gap map (fills in the question, calls no AI). Same thread + queue + BUSY pattern as the other AI jobs. Tested with AppTest (fake LLM, 3 languages) and by hand in a browser on a copy of the app and DB without keys. **Not tested with a real LLM: the quality of the card texts is unknown.**
+   - **6b-3 (not done):** write the cards of the 10 test questions as a run file for `eval/score_questions.py` (PR #3). Needs PR #3 merged, the answer key and free calls, so ask the user first.
 4. **Step 6c – Critic agent** (OpenAlex, labels 🟢/🟡/🔴, always states how many papers were read and the search date).
 5. **Step 6d – From gap to model** (diagram + hypotheses + measurement table with pages).
 6. **Evaluation:** 10 test questions from the proposal + Vector RAG baseline; "Time Machine" (year slider).

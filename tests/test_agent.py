@@ -255,6 +255,10 @@ def test_invented_paper_is_refused_then_rewritten(temp_db, monkeypatch):
     assert "unknown_paper" in llm.prompts[-1][1]
 
 
+def test_limits_are_the_agreed_ones():
+    assert (ag.TOP_K, ag.MAX_RETRIES, ag.MAX_SKIPPED) == (3, 2, 3)
+
+
 def test_write_card_stops_after_two_retries(temp_db, monkeypatch):
     llm = FakeLLM(cards=[BAD])
     r = ag.start(agent(monkeypatch, llm, [make_gap(1)]), "q", "t")

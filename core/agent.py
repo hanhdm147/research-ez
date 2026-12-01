@@ -352,6 +352,11 @@ def open_checkpointer(path: Optional[str] = None) -> SqliteSaver:
     return SqliteSaver(sqlite3.connect(path, check_same_thread=False))
 
 
+def has_checkpoints() -> bool:
+    """False when no question was ever asked (so the UI does not create an empty file)."""
+    return Path(db.DB_PATH).with_name(CHECKPOINT_NAME).exists()
+
+
 def _config(thread_id: str) -> dict:
     return {"configurable": {"thread_id": thread_id}, "recursion_limit": RECURSION_LIMIT}
 
@@ -367,9 +372,27 @@ def pending(graph, thread_id: str) -> Optional[dict]:
 def result(graph, thread_id: str) -> dict:
     """Plain summary of a run for the UI and the evaluation."""
     s = graph.get_state(_config(thread_id)).values
-    return {"pending": pending(graph, thread_id), "outcome": s.get("outcome") or "",
+    return {"question": s.get("question") or "", "pending": pending(graph, thread_id), "outcome": s.get("outcome") or "",
             "route": s.get("route") or {}, "cards": s.get("cards") or [],
             "skipped": s.get("skipped") or [], "saved": s.get("saved") or []}
+
+
+def open_reviews(graph, limit: int = 20) -> List[dict]:
+    """Questions still waiting for the reviewer, newest first (also after an app restart):
+    [{'thread_id', 'question', 'kind'}]."""
+    saver = graph.checkpointer
+    saver.setup()
+    with saver.lock:
+        ids = [r[0] for r in saver.conn.execute(
+            "SELECT thread_id FROM checkpoints WHERE checkpoint_ns = '' GROUP BY thread_id "
+            "ORDER BY MAX(checkpoint_id) DESC LIMIT ?", (limit,))]
+    out = []
+    for tid in ids:
+        p = pending(graph, tid)
+        if p:
+            q = graph.get_state(_config(tid)).values.get("question") or ""
+            out.append({"thread_id": tid, "question": q.splitlines()[0] if q else "", "kind": p["kind"]})
+    return out
 
 
 def start(graph, question: str, thread_id: str, allow_ask: bool = True) -> dict:
