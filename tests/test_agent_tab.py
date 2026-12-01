@@ -165,6 +165,48 @@ def test_not_found_and_unsupported(app):
     assert any("Không tìm thấy gap" in i.value for i in at.info)
 
 
+def test_critic_result_is_shown_and_related_papers_can_be_saved(app, monkeypatch):
+    import core.novelty as nv
+    import core.openalex as oa
+    from core.schema import NoveltyVerdict, NoveltyVerdicts
+    run, fake = app
+    add_data(1)
+    monkeypatch.setenv("OPENALEX_API_KEY", "fake-key-for-tests")
+    monkeypatch.setattr(oa, "get_budget", lambda *a, **k: None)
+
+    class Client:
+        def __init__(self, key):
+            self.cost_usd = 0.0
+
+        def get(self, path, params=None):
+            return {"results": [{"id": f"https://openalex.org/W{i}", "doi": f"https://doi.org/10.1/{i}",
+                                 "title": f"Outside {i}", "publication_year": 2024,
+                                 "abstract_inverted_index": {"text": [0]}} for i in (1, 2, 3)], "meta": {}}
+    monkeypatch.setattr(nv, "Client", Client)
+
+    def fake_ask(prompt, schema, **kwargs):
+        if schema is NoveltyVerdicts:
+            v = [NoveltyVerdict(n=1, verdict="similar", why="other context"), NoveltyVerdict(n=2, verdict="unrelated"),
+                 NoveltyVerdict(n=3, verdict="unrelated")]
+            return NoveltyVerdicts(verdicts=v), "Fake", "fake"
+        return fake(prompt, schema)
+    monkeypatch.setattr(llm, "ask_json", fake_ask)
+    at = ask(run())
+    captions = [c.value for c in at.caption]
+    assert any("đã làm một phần" in c for c in captions) and any("tóm tắt của 3 paper" in c for c in captions)
+    next(b for b in at.button if (b.key or "").startswith("ag_related_")).click().run()
+    assert not at.exception and [c["title"] for c in db.list_candidates()] == ["Outside 1"]
+
+
+
+
+def test_missing_openalex_key_is_explained(app):
+    run, _ = app
+    add_data(1)
+    at = ask(run())
+    assert any("Chưa có OpenAlex API key" in c.value for c in at.caption)
+
+
 def test_llm_down_is_reported(app):
     run, fake = app
     add_data(1)

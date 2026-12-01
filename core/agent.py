@@ -4,6 +4,7 @@
     router   -> clarify (interrupt, at most once) -> router   neither X nor Y found in the question
     router   -> END                                           only gap types 4 / 6 / 7 asked for
     fill     -> approval (interrupt)                          TOP_K cards ready, or no gap left
+    critic   -> write_card                                    "may already be done": rewritten once, narrower
     approval -> save -> fill                                  approve / edit
     approval -> reject -> fill                                the next gap takes the free place
 
@@ -37,7 +38,8 @@ TOP_K = 3                  # Gap Cards per question (proposal: top-3)
 MAX_RETRIES = 2            # write_card is asked again at most 2 times
 MAX_SKIPPED = 3            # stop after this many gaps that could not be written (saves free calls)
 UNSUPPORTED_TYPES = (4, 6, 7)          # Guidebook types without a finder function
-NOVELTY_NOT_CHECKED = "not_checked"    # until step 6c
+NOVELTY_NOT_CHECKED = "not_checked"    # no critic, or the critic could not decide (core/novelty.py)
+NOVELTY_DONE = "maybe_done"            # sends the card back to write_card, once per gap
 TEXT_FIELDS = ("title", "description", "research_question")
 DECISIONS = ("approve", "edit", "reject")
 STRENGTH_RANK = {"high": 0, "medium": 1, "low": 2}
@@ -58,6 +60,8 @@ class State(TypedDict, total=False):
     draft: Optional[dict]  # its text
     attempts: int
     problem: str
+    revised: bool          # this gap was already sent back by the critic
+    fallback: Optional[dict]  # the card before the rewrite, kept if the rewrite fails
     cards: List[dict]
     skipped: List[dict]
     stop_fill: bool
@@ -170,7 +174,8 @@ def make_card(gap: dict, draft: dict) -> dict:
             "reason_code": gap["reason_code"], "x": gap.get("x"), "y": gap.get("y"),
             "strength": gap.get("strength"), **{f: draft[f].strip() for f in TEXT_FIELDS},
             "citations": citations_of(gap), "novelty_label": NOVELTY_NOT_CHECKED,
-            "related_papers": [], "status": "pending"}
+            "related_papers": [], "novelty": {}, "search_queries": list(draft.get("search_queries") or []),
+            "params": gap.get("params") or {}, "status": "pending"}
 
 
 # ------------------------------------------------------------------ prompts
@@ -186,20 +191,26 @@ def router_prompt(question: str, nodes: List[str]) -> str:
             'Return JSON: {"gap_types": [], "x": null, "y": null, "keywords": []}')
 
 
-def card_prompt(gap: dict, citations: List[dict], question: str, problem: str = "") -> str:
+def card_prompt(gap: dict, citations: List[dict], question: str, problem: str = "",
+                done: Optional[List[dict]] = None) -> str:
     facts = [f"Gap type: {gap['type']} ({gap['type_code']}), rule: {gap['reason_code']}",
              f"X: {gap.get('x') or '-'}", f"Y: {gap.get('y') or '-'}", f"Details: {gap.get('params')}",
              f"Tests: {gap.get('n_tests')}, papers: {gap.get('n_papers')}, strength: {gap.get('strength')}"]
     quotes = [f"[{c['citekey']}, p. {c['page']}] {c['quote']}" for c in citations]
     fix = (f"Your previous answer was refused ({problem}). Fill every field and name only papers "
            "listed below.\n" if problem else "")
+    if done:
+        fix += ("These outside papers may already have studied the gap; narrow it (for example the context, "
+                "measure or moderator in the facts), but do not name them:\n"
+                + "\n".join(f"- {p.get('title')} ({p.get('year')})" for p in done) + "\n")
     return ("Write up ONE research gap that a Python program computed from a set of papers. Rules:\n"
             "- Use only the facts and quotes below. Never add a relationship, result or paper.\n"
             "- The program read only this set of papers: never claim that nobody has studied it.\n"
             "- English. title: at most 15 words. description: 2-4 sentences, what is known and what is "
-            f"missing. research_question: one sentence.\n{fix}\nUser question: {question}\n\nFacts:\n"
+            "missing. research_question: one sentence. search_queries: 2-3 plain literature searches of 3-6 "
+            f"words each, to check whether someone already studied this gap.\n{fix}\nUser question: {question}\n\nFacts:\n"
             + "\n".join(facts) + "\n\nQuotes:\n" + "\n".join(quotes)
-            + '\n\nReturn JSON: {"title": "", "description": "", "research_question": ""}')
+            + '\n\nReturn JSON: {"title": "", "description": "", "research_question": "", "search_queries": [""]}')
 
 
 # ------------------------------------------------------------------ graph
@@ -257,7 +268,7 @@ def build_agent(ask: Callable[[str, type], object], checkpointer,
         kept = [c for c in state["cards"] if c["status"] != "rejected"]
         if state["queue"] and len(kept) < TOP_K and not state["stop_fill"]:
             return {"gap": state["queue"][0], "queue": state["queue"][1:], "draft": None, "attempts": 0,
-                    "problem": ""}
+                    "problem": "", "revised": False, "fallback": None}
         return {"gap": None}
 
     def after_fill(state: State) -> str:
@@ -272,10 +283,12 @@ def build_agent(ask: Callable[[str, type], object], checkpointer,
         n = state["attempts"] + 1
         on_status("agent_write", {"attempt": n, "gap_id": gap["gap_id"]})
         try:
-            text = ask(card_prompt(gap, cites, state["question"], state["problem"]), GapCardText)
+            done = (state.get("fallback") or {}).get("related_papers")
+            text = ask(card_prompt(gap, cites, state["question"], state["problem"], done), GapCardText)
         except LLMUnavailable:
             return {"draft": None, "problem": "llm_unavailable", "attempts": n}
-        return {"draft": {f: getattr(text, f) for f in TEXT_FIELDS}, "problem": "", "attempts": n}
+        draft = {f: getattr(text, f) for f in (*TEXT_FIELDS, "search_queries")}
+        return {"draft": draft, "problem": "", "attempts": n}
 
     def citation_check(state: State) -> dict:
         problem = state["problem"] or check_draft(state["draft"], citations_of(state["gap"]))
@@ -284,6 +297,9 @@ def build_agent(ask: Callable[[str, type], object], checkpointer,
         final = problem in ("no_citation", "llm_unavailable")
         if not final and state["attempts"] <= MAX_RETRIES:
             return {"problem": problem}
+        if state.get("fallback"):      # the narrower version failed: keep the first card, with its label
+            return {"problem": "give_up", "cards": state["cards"] + [state["fallback"]], "fallback": None,
+                    "stop_fill": problem == "llm_unavailable"}
         skipped = state["skipped"] + [{"gap_id": state["gap"]["gap_id"], "problem": problem}]
         out = {"problem": "give_up", "skipped": skipped,
                "stop_fill": problem == "llm_unavailable" or len(skipped) >= MAX_SKIPPED}
@@ -295,8 +311,13 @@ def build_agent(ask: Callable[[str, type], object], checkpointer,
         return {"": "critic", "give_up": "fill"}.get(state["problem"], "write_card")
 
     def critic_node(state: State) -> dict:
-        card = state["cards"][-1]
-        return {"cards": state["cards"][:-1] + [{**card, **critic(card, state["gap"])}]}
+        card = {**state["cards"][-1], **critic(state["cards"][-1], state["gap"])}
+        if card["novelty_label"] == NOVELTY_DONE and not state["revised"]:
+            return {"cards": state["cards"][:-1], "fallback": card, "revised": True, "attempts": 0}
+        return {"cards": state["cards"][:-1] + [card], "fallback": None}
+
+    def after_critic(state: State) -> str:
+        return "write_card" if state.get("fallback") else "fill"
 
     def approval(state: State) -> dict:
         decision = interrupt({"kind": "approval", "card": _pending_card(state)})
@@ -337,7 +358,7 @@ def build_agent(ask: Callable[[str, type], object], checkpointer,
     g.add_conditional_edges("fill", after_fill, ["write_card", "approval", END])
     g.add_edge("write_card", "citation_check")
     g.add_conditional_edges("citation_check", after_check, ["critic", "fill", "write_card"])
-    g.add_edge("critic", "fill")
+    g.add_conditional_edges("critic", after_critic, ["write_card", "fill"])
     g.add_conditional_edges("approval", after_approval, ["approval", "reject", "save"])
     g.add_edge("reject", "fill")
     g.add_edge("save", "fill")

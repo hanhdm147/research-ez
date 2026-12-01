@@ -1082,7 +1082,7 @@ AGENT_TEXT = {
         "ag_str_high": "cao",
         "ag_str_medium": "trung bình",
         "ag_str_low": "thấp",
-        "ag_nov_not_checked": "chưa kiểm tra",
+        "ag_nov_not_checked": "⚪ chưa kiểm tra",
         "ag_f_title": "Tiêu đề",
         "ag_f_description": "Mô tả",
         "ag_f_research_question": "Câu hỏi nghiên cứu",
@@ -1111,6 +1111,30 @@ AGENT_TEXT = {
         "ev_agent_write": "Viết Gap Card (lần {attempt})",
         "ev_agent_saved": "Đã lưu gap được duyệt",
         "ev_agent_already_saved": "Gap này đã được lưu trước đó",
+        "ag_nov_looks_new": "🟢 có vẻ mới",
+        "ag_nov_partly_done": "🟡 đã làm một phần",
+        "ag_nov_maybe_done": "🔴 có thể đã có người làm",
+        "ag_nov_basis": "Dựa trên tóm tắt của {n} paper (tìm thấy {found}) trên OpenAlex, tìm ngày {date}. Chỉ đọc tóm tắt nên có thể sai.",
+        "ag_nov_queries": "Từ khóa đã tìm: {q}",
+        "ag_nov_why_no_key": "Chưa có OpenAlex API key ở thanh bên.",
+        "ag_nov_why_no_query": "Không tạo được từ khóa tìm kiếm.",
+        "ag_nov_why_no_abstract": "Không tìm được paper nào có tóm tắt.",
+        "ag_nov_why_too_few": "Đọc được quá ít tóm tắt để kết luận.",
+        "ag_nov_why_incomplete": "OpenAlex trả kết quả chưa đầy đủ.",
+        "ag_nov_why_llm_unavailable": "AI không đọc được các tóm tắt.",
+        "ag_nov_why_openalex": "OpenAlex báo lỗi ({code}).",
+        "ag_related": "📚 Paper liên quan ngoài thư viện ({n})",
+        "ag_c_verdict": "Đánh giá",
+        "ag_c_why": "Lý do (AI)",
+        "ag_c_year": "Năm",
+        "ag_c_doi": "DOI",
+        "ag_verdict_same": "🔴 trùng",
+        "ag_verdict_similar": "🟡 gần giống",
+        "ag_save_related": "📥 Thêm vào danh sách đọc",
+        "ag_related_saved": "Đã thêm {n} paper mới vào danh sách đọc (tab Tìm tài liệu).",
+        "ev_critic_search": "Critic tìm trên OpenAlex ({n} lượt)",
+        "ev_critic_read": "Critic đọc {n} tóm tắt",
+        "ev_critic_label": "Critic xong: đọc {read}/{found} paper",
     },
     "🇬🇧 English": {
         "ag_header": "### 💬 Chat for Gaps",
@@ -1143,7 +1167,7 @@ AGENT_TEXT = {
         "ag_str_high": "high",
         "ag_str_medium": "medium",
         "ag_str_low": "low",
-        "ag_nov_not_checked": "not checked yet",
+        "ag_nov_not_checked": "⚪ not checked",
         "ag_f_title": "Title",
         "ag_f_description": "Description",
         "ag_f_research_question": "Research question",
@@ -1172,6 +1196,30 @@ AGENT_TEXT = {
         "ev_agent_write": "Writing a Gap Card (attempt {attempt})",
         "ev_agent_saved": "Approved gap saved",
         "ev_agent_already_saved": "This gap was saved before",
+        "ag_nov_looks_new": "🟢 looks new",
+        "ag_nov_partly_done": "🟡 partly done",
+        "ag_nov_maybe_done": "🔴 may already be done",
+        "ag_nov_basis": "Based on the abstracts of {n} papers ({found} found) on OpenAlex, searched on {date}. Abstracts only, so it can be wrong.",
+        "ag_nov_queries": "Searches: {q}",
+        "ag_nov_why_no_key": "No OpenAlex API key in the sidebar.",
+        "ag_nov_why_no_query": "No search query could be made.",
+        "ag_nov_why_no_abstract": "No paper with an abstract was found.",
+        "ag_nov_why_too_few": "Too few abstracts were read to decide.",
+        "ag_nov_why_incomplete": "OpenAlex returned incomplete results.",
+        "ag_nov_why_llm_unavailable": "The AI could not read the abstracts.",
+        "ag_nov_why_openalex": "OpenAlex reported an error ({code}).",
+        "ag_related": "📚 Related papers outside the library ({n})",
+        "ag_c_verdict": "Verdict",
+        "ag_c_why": "Why (AI)",
+        "ag_c_year": "Year",
+        "ag_c_doi": "DOI",
+        "ag_verdict_same": "🔴 same",
+        "ag_verdict_similar": "🟡 similar",
+        "ag_save_related": "📥 Add to the reading list",
+        "ag_related_saved": "{n} new paper(s) added to the reading list (Find Papers tab).",
+        "ev_critic_search": "Critic searches OpenAlex ({n} searches)",
+        "ev_critic_read": "Critic reads {n} abstracts",
+        "ev_critic_label": "Critic done: {read} of {found} papers read",
     },
     "🇹🇼 繁體中文": {
         "ag_header": "### 💬 尋找研究缺口",
@@ -1204,7 +1252,7 @@ AGENT_TEXT = {
         "ag_str_high": "高",
         "ag_str_medium": "中",
         "ag_str_low": "低",
-        "ag_nov_not_checked": "尚未檢查",
+        "ag_nov_not_checked": "⚪ 尚未檢查",
         "ag_f_title": "標題",
         "ag_f_description": "描述",
         "ag_f_research_question": "研究問題",
@@ -1233,6 +1281,30 @@ AGENT_TEXT = {
         "ev_agent_write": "撰寫缺口卡（第 {attempt} 次）",
         "ev_agent_saved": "已儲存核准的缺口",
         "ev_agent_already_saved": "此缺口先前已儲存",
+        "ag_nov_looks_new": "🟢 看似新穎",
+        "ag_nov_partly_done": "🟡 部分已有研究",
+        "ag_nov_maybe_done": "🔴 可能已有人研究",
+        "ag_nov_basis": "依據 OpenAlex 上 {n} 篇論文的摘要（共找到 {found} 篇），搜尋日期 {date}。僅讀摘要，可能有誤。",
+        "ag_nov_queries": "搜尋詞：{q}",
+        "ag_nov_why_no_key": "側邊欄尚未設定 OpenAlex API 金鑰。",
+        "ag_nov_why_no_query": "無法產生搜尋詞。",
+        "ag_nov_why_no_abstract": "找不到含摘要的論文。",
+        "ag_nov_why_too_few": "可讀摘要太少，無法判斷。",
+        "ag_nov_why_incomplete": "OpenAlex 回傳的結果不完整。",
+        "ag_nov_why_llm_unavailable": "AI 無法判讀摘要。",
+        "ag_nov_why_openalex": "OpenAlex 回報錯誤（{code}）。",
+        "ag_related": "📚 文獻庫外的相關論文（{n}）",
+        "ag_c_verdict": "判斷",
+        "ag_c_why": "理由（AI）",
+        "ag_c_year": "年份",
+        "ag_c_doi": "DOI",
+        "ag_verdict_same": "🔴 相同",
+        "ag_verdict_similar": "🟡 相近",
+        "ag_save_related": "📥 加入閱讀清單",
+        "ag_related_saved": "已將 {n} 篇新論文加入閱讀清單（尋找文獻分頁）。",
+        "ev_critic_search": "評審在 OpenAlex 搜尋（{n} 次）",
+        "ev_critic_read": "評審閱讀 {n} 篇摘要",
+        "ev_critic_label": "評審完成：已讀 {read}/{found} 篇",
     },
 }
 
@@ -2152,7 +2224,7 @@ def follow_norm(job):
 
 
 # ---- the gap agent (step 6b): same pattern, one job per question or per reviewer decision
-def run_agent_worker(q, op, thread_id, payload, level, openrouter_choice, gemini_choice):
+def run_agent_worker(q, op, thread_id, payload, level, openrouter_choice, gemini_choice, openalex_key):
     """Background thread. op = 'start' (payload = question) or 'resume' (payload = answer).
     The checkpoint file keeps the state, so each job opens it and closes it again."""
     from contextlib import closing
@@ -2160,6 +2232,7 @@ def run_agent_worker(q, op, thread_id, payload, level, openrouter_choice, gemini
     from core import agent
     from core.gaps import load_inputs
     from core.llm import ask_json
+    from core.novelty import make_critic
 
     def status(code, params):
         q.put(("event", code, params))
@@ -2171,7 +2244,8 @@ def run_agent_worker(q, op, thread_id, payload, level, openrouter_choice, gemini
         saver = agent.open_checkpointer()
         with closing(saver.conn):
             inputs = lambda: load_inputs(families=family_map() if level == "family" else None)  # noqa: E731
-            graph = agent.build_agent(ask, saver, inputs=inputs, on_status=status)
+            critic = make_critic(ask, openalex_key, library_dois, on_status=status)
+            graph = agent.build_agent(ask, saver, inputs=inputs, critic=critic, on_status=status)
             if op == "start":
                 agent.start(graph, payload, thread_id)
             else:
@@ -2185,7 +2259,7 @@ def run_agent_worker(q, op, thread_id, payload, level, openrouter_choice, gemini
 def start_agent(op, thread_id, payload, level="construct"):
     q = queue.Queue()
     worker = threading.Thread(target=run_agent_worker, daemon=True,
-                              args=(q, op, thread_id, payload, level, openrouter_choice, gemini_choice))
+                              args=(q, op, thread_id, payload, level, openrouter_choice, gemini_choice, openalex_key))
     worker.start()
     st.session_state.job = {"kind": "agent", "thread": worker, "queue": q, "started_at": time.time(), "log": []}
 
@@ -2228,6 +2302,31 @@ def ag_card_meta(card):
                                   nov=text.get(f"ag_nov_{card['novelty_label']}", card["novelty_label"]))
 
 
+def show_novelty(card, thread_id):
+    """What the critic checked (how many abstracts, which day) and the close papers it found."""
+    nov = card.get("novelty") or {}
+    reason = nov.get("reason") or ""
+    if reason.startswith("openalex_"):
+        st.caption(text["ag_nov_why_openalex"].format(code=reason[len("openalex_"):]))
+    elif reason:
+        st.caption(text[f"ag_nov_why_{reason}"])
+    if nov.get("n_read"):
+        st.caption(text["ag_nov_basis"].format(n=nov["n_read"], found=nov["n_found"], date=nov["searched_on"]))
+    if nov.get("queries"):
+        st.caption(text["ag_nov_queries"].format(q=" | ".join(nov["queries"])))
+    related = card.get("related_papers") or []
+    if related:
+        with st.expander(text["ag_related"].format(n=len(related))):
+            st.dataframe(pd.DataFrame([{
+                text["ag_f_title"]: p["title"], text["ag_c_year"]: p["year"],
+                text["ag_c_verdict"]: text[f"ag_verdict_{p['verdict']}"], text["ag_c_why"]: p["why"],
+                text["ag_c_doi"]: f"https://doi.org/{p['doi']}" if p["doi"] else ""} for p in related]),
+                hide_index=True, width="stretch", column_config={text["ag_c_doi"]: st.column_config.LinkColumn()})
+            if st.button(text["ag_save_related"], key=f"ag_related_{thread_id}_{card['gap_id']}", disabled=BUSY):
+                n_new = save_candidates([{**p, "direction": "novelty"} for p in related], "")
+                st.success(text["ag_related_saved"].format(n=n_new))
+
+
 def show_agent_run(run, thread_id):
     """One question: messages, the card waiting for the reviewer, and the cards already decided."""
     if run["outcome"] == "not_found":
@@ -2253,6 +2352,7 @@ def show_agent_run(run, thread_id):
             st.markdown(f"**{text['ag_card_of'].format(i=shown.index(card) + 1, n=len(shown))}**"
                         + (f" · {card['x']}" if card["x"] else "") + (f" → {card['y']}" if card["y"] else ""))
             st.caption(ag_card_meta(card))
+            show_novelty(card, thread_id)
             edits = {}
             for name, height in (("title", None), ("description", 140), ("research_question", 80)):
                 field = st.text_input if height is None else st.text_area

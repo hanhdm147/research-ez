@@ -10,15 +10,15 @@
 
 A Streamlit web app that runs locally on Windows (`C:\Users\hanhd\research-gap-copilot`, with `.venv`, Python 3.14, Streamlit 1.67). It helps PhD students do a literature review and find research gaps. Project name: **Research EZ** (earlier names: Research Gap Copilot, Research IZ; the folder keeps the name `research-gap-copilot`).
 
-Main flow: find papers (OpenAlex) → upload PDFs (a DOI is required) → AI extracts the "tested relationships" X → Y (**prompt v3.1**) → automatic quote check (rapidfuzz) → the user **reviews** → **variable normalization** into standard constructs (with polarity and construct families) → **knowledge graph** (NetworkX) + **gap map** (Plotly) → **gap-finding chat agent** (step 6b; critic 6c and research model 6d not built yet).
+Main flow: find papers (OpenAlex) → upload PDFs (a DOI is required) → AI extracts the "tested relationships" X → Y (**prompt v3.1**) → automatic quote check (rapidfuzz) → the user **reviews** → **variable normalization** into standard constructs (with polarity and construct families) → **knowledge graph** (NetworkX) + **gap map** (Plotly) → **gap-finding chat agent** (steps 6b and 6c; research model 6d not built yet).
 
-**Progress:** Steps 0–5, 6a and 6b (agent + 💬 Chat for Gaps tab) are in the code and have tests. **Not built yet:** steps 6c and 6d, the "Time Machine" evaluation, the evaluation from the proposal (10 test questions), README polish and the demo video.
+**Progress:** Steps 0–5, 6a, 6b (agent + 💬 Chat for Gaps tab) and 6c (critic) are in the code and have tests. **Not built yet:** step 6d, the "Time Machine" evaluation, the evaluation from the proposal (10 test questions), README polish and the demo video.
 
 **Pilot topic:** algorithm aversion / human-algorithm collaboration.
 
 **Check on 01/12 (on a copy of the code, Python 3.13, Linux):** `python -m pytest tests eval -q` → **37 passed**; `python smoke_test_langgraph.py` → OK (interrupt, reject loop, resume, checkpointer).
 
-**Check on 01/12 (Windows machine, Python 3.14, real folder):** `python -m pytest tests eval -q` -> **37 passed**, with `.env` and `research_gap.db` unchanged (same hash). Before the fix, `test_families.py::test_ai_jobs` failed because `APP.py` loads the real `.env` with `override=True`, so the real keys replaced the fake ones. `smoke_test_langgraph.py` re-run on Windows on 01/12: OK. After 6a and 6b: **107 passed** (same command).
+**Check on 01/12 (Windows machine, Python 3.14, real folder):** `python -m pytest tests eval -q` -> **37 passed**, with `.env` and `research_gap.db` unchanged (same hash). Before the fix, `test_families.py::test_ai_jobs` failed because `APP.py` loads the real `.env` with `override=True`, so the real keys replaced the fake ones. `smoke_test_langgraph.py` re-run on Windows on 01/12: OK. After 6a, 6b and 6c: **145 passed** (same command).
 
 **Test safety net:** `tests/conftest.py` (pytest only) removes keys/models from the environment, replaces `load_dotenv` / `set_key` / `unset_key` with no-ops, blocks every connection outside localhost (8 attempts with fake keys are blocked and listed at the end of the run), and makes a test fail when a `check()` fails (before, `check()` only printed FAIL). Running a file directly (`python tests/test_x.py`) or only `pytest eval` does **not** use it: run `python -m pytest tests eval -q`.
 
@@ -75,7 +75,8 @@ research-gap-copilot/
     ├── graph.py              # Step 5A: graph from APPROVED relationships + CONFIRMED variables; signs turned by polarity
     ├── gap_map.py            # Step 5B: X × Y grid, cell status, Plotly figure
     ├── gaps.py               # Step 6a: deterministic gap finders (types 1, 2, 3, 5, 8), no LLM
-    └── agent.py              # Step 6b: LangGraph agent (router → query → Gap Card → review)
+    ├── agent.py              # Step 6b: LangGraph agent (router → query → Gap Card → critic → review)
+    └── novelty.py            # Step 6c: critic, searches OpenAlex and labels each card before the review
 ```
 
 `*.bak*` files are backups made before each file replacement; they can be deleted once things are stable (Git history now does this job). Groq was removed completely. The `Claude outputs/` folder holds only old drafts.
@@ -134,7 +135,7 @@ research-gap-copilot/
 - **✅ Review Relationships:** `st.data_editor` writes to the DB; labels 🟢 VERIFIED / 🔵 PAGE_FIXED / 🟡 UNVERIFIED; filters; "Approve all matched rows"; view the quote highlighted on the PDF page; warning when edited cells are not saved.
 - **🔀 Normalize Variables:** table of variables from approved relationships; AI suggests construct + polarity in batches (only new variables are sent); the user ticks to confirm; **construct dictionary** (rename, type an existing name to merge, definitions); **🧩 Construct families** section; Excel export.
 - **🕸️ Knowledge Graph:** **🗺️ Gap map** (rows X, columns Y; + / − / ⚡ mixed / ○ not significant / ∿ nonlinear / empty cell = possible gap); filters for year, main results only, estimator, relation type; view at construct or family level; click a cell to see its tests with quotes; network view; graph JSON download.
-- **💬 Chat for Gaps:** ask a question, review up to 3 Gap Cards one by one, see the approved gaps (step 6b; novelty is "not checked" until 6c).
+- **💬 Chat for Gaps:** ask a question, review up to 3 Gap Cards one by one, see the approved gaps (step 6b; each card shows the novelty label of the critic, step 6c).
 - **Conventions:** every UI text has all 3 languages. Processing code only sends **event codes + numbers** (`emit`); `APP.py` translates them. The tab stays the same after a rerun (`st.tabs(key="main_tab", on_change="rerun")`); widgets must have a `key`.
 
 ---
@@ -156,14 +157,18 @@ research-gap-copilot/
 
 1. **Prepare data for Step 6:** analyze Kim_2023, Taudien_2026 (and if time allows: Jussupow_2024, Arora_2024); review; confirm the 20 suggested variables; run construct grouping. Delete `Paper1/2/3.pdf`.
 2. **Step 6a – Python gap functions: DONE** (PR #1 merged 01/12, `core/gaps.py`, `tests/test_gaps.py`). Types 1, 2 (bridge, common_untested, moderator_coverage), 3, 5, 8. On the real DB (01/12, read-only copy): 22 gaps = type 1: 1, moderator_coverage: 4, type 8: 17 (15 of them mention no construct), types 3 and 5: 0. A pair seen in one paper does not count for types 2, 3, 5.
-3. **Step 6b – LangGraph agent** (design approved 01/12): `router` → `query` → `fill` / `write_card` → `citation_check` → `critic` (stub until 6c) → `approval` = `interrupt()` → `save` (`approved_gaps`) or `reject`.
+3. **Step 6b – LangGraph agent** (design approved 01/12): `router` → `query` → `fill` / `write_card` → `citation_check` → `critic` (6c) → `approval` = `interrupt()` → `save` (`approved_gaps`) or `reject`.
    - At most 3 cards per question, reviewed one by one; reject takes the next gap until none is left. Router asks back once only when neither X nor Y is found; types 4, 6, 7 are reported as not supported.
-   - The LLM writes only title, description and research question. Type, X, Y and citations are copied by Python (`novelty_label = not_checked` until 6c). A paper named in the text must be in the citations: 2 rewrites, then the gap is skipped; 3 skipped gaps stop the run.
+   - The LLM writes only title, description and research question. Type, X, Y and citations are copied by Python (`novelty_label` comes from the critic, 6c). A paper named in the text must be in the citations: 2 rewrites, then the gap is skipped; 3 skipped gaps stop the run.
    - Pending reviews survive a restart: SQLite checkpointer in its own file `agent_checkpoints.db` (library `langgraph-checkpoint-sqlite`). Decisions carry the `gap_id` of the card, so a double click never approves the next one.
    - **6b-1 core (`core/agent.py`, `tests/test_agent.py`): DONE.** Tested with a fake LLM and on a copy of the real DB; not tested with a real LLM.
    - **6b-2 tab 💬 Chat for Gaps (`APP.py`, `tests/test_agent_tab.py`): DONE.** Question → cards → approve (an edited text is saved as `edited`) / reject; unfinished reviews are listed and the newest one reopens after a restart; list of approved gaps; button "Ask the agent about this cell" on the gap map (fills in the question, calls no AI). Same thread + queue + BUSY pattern as the other AI jobs. Tested with AppTest (fake LLM, 3 languages) and by hand in a browser on a copy of the app and DB without keys. **Not tested with a real LLM: the quality of the card texts is unknown.**
    - **6b-3 (not done):** write the cards of the 10 test questions as a run file for `eval/score_questions.py` (PR #3). Needs PR #3 merged, the answer key and free calls, so ask the user first.
-4. **Step 6c – Critic agent** (OpenAlex, labels 🟢/🟡/🔴, always states how many papers were read and the search date).
+4. **Step 6c – Critic agent: DONE** (`core/novelty.py`, `tests/test_novelty.py`). Runs in the `critic` node, before `interrupt()`.
+   - Plan and done criteria: at most 3 searches per check; about 10 results each; the LLM only classifies title + abstract (same / similar / unrelated), Python makes the label; 🟢 looks_new / 🟡 partly_done / 🔴 maybe_done / ⚪ not_checked; the card states how many abstracts were read and the search date; 🔴 is rewritten once, narrower, and the first card is kept if the rewrite fails; every API problem gives ⚪ with a reason instead of an error.
+   - 🟢 needs at least 3 abstracts read and a complete search (`meta.timed_out` false). Papers of the library are left out. Related papers can be added to the reading list.
+   - The search words are written together with the card (no extra LLM call). LLM calls per question: 1 router + 2 per card (write, judge), up to 4 when a card is rewritten. OpenAlex: a search costs $0.001, so at most about $0.018 per question of the $1 daily budget (docs read 01/12 on help.openalex.org).
+   - Not done: Semantic Scholar as backup for missing abstracts, a cache of search results. Not tested with the real OpenAlex search or a real LLM.
 5. **Step 6d – From gap to model** (diagram + hypotheses + measurement table with pages).
 6. **Evaluation:** 10 test questions from the proposal + Vector RAG baseline; "Time Machine" (year slider).
 7. README, clean up `.bak` files, demo video.

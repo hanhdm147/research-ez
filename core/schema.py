@@ -124,3 +124,16 @@ class GapCardText(BaseModel):
     title: str = Field(description="At most 15 words.")
     description: str = Field(description="2-4 sentences: what is known and what is missing.")
     research_question: str = Field(description="One sentence.")
+    search_queries: List[str] = Field(default_factory=list, description="2-3 short literature searches, 3-6 words each.")
+
+
+# ---------------------------------------------------------------- step 6c: critic (OpenAlex)
+class NoveltyVerdict(BaseModel):
+    """One outside paper judged from its abstract. n = the number of the paper in the list."""
+    n: int
+    verdict: Literal["same", "similar", "unrelated"]
+    why: str = Field(default="", description="At most 15 words.")
+
+
+class NoveltyVerdicts(BaseModel):
+    verdicts: List[NoveltyVerdict]
