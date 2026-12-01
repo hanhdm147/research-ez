@@ -146,8 +146,11 @@ def _explaining_factors(tests: Sequence[Dict], contexts: Optional[Dict[str, str]
 
 def find_conflicting_evidence(tests: List[Dict], contexts: Optional[Dict[str, str]] = None) -> List[Dict]:
     """Type 1: pairs whose counted tests disagree (positive vs negative / not significant / nonlinear).
-    details: sign counts, papers, moderators tested on that pair, explaining factors.
-    score = number of counted tests."""
+    Same rule as the gap map's "mixed" cell (direct + mediation rows). Because a mediation row may
+    report an indirect effect rather than X -> Y itself, details also say whether the conflict
+    remains among the direct rows alone (mixed_without_mediation); the agent should say so.
+    details: sign counts, papers, n_mediation, mixed_without_mediation, moderators tested on that
+    pair, explaining factors. score = number of counted tests (+ 1 when the conflict is robust)."""
     moderation = defaultdict(set)
     for t in tests:
         if t.get("role") not in COUNTED_ROLES:
@@ -158,10 +161,17 @@ def find_conflicting_evidence(tests: List[Dict], contexts: Optional[Dict[str, st
         counts = _sign_counts(ts)
         if cell_status(counts["pos"], counts["neg"], counts["ns"], counts["nonlinear"]) != "mixed":
             continue
+        direct = [t for t in ts if t.get("role") == "direct"]
+        dc = _sign_counts(direct)
         details = {"n_tests": len(ts), **counts, "papers": _papers(ts),
+                   "n_mediation": len(ts) - len(direct),
+                   # mediation rows may report an indirect effect, not X -> Y itself; the conflict is
+                   # only "robust" when it is still there among the direct rows alone
+                   "mixed_without_mediation": cell_status(dc["pos"], dc["neg"], dc["ns"], dc["nonlinear"]) == "mixed",
                    "moderators_tested": sorted(moderation.get((x, y), set())),
                    "explained_by": _explaining_factors(ts, contexts)}
-        gaps.append(_gap(1, "mixed_results", x, y, details, [evidence(t) for t in ts], len(ts)))
+        gaps.append(_gap(1, "mixed_results", x, y, details, [evidence(t) for t in ts],
+                          len(ts) + (1 if details["mixed_without_mediation"] else 0)))
     return gaps
 
 

@@ -114,7 +114,19 @@ def test_conflicting_evidence():
     assert d["moderators_tested"] == ["Experience"]
     assert d["explained_by"] == [{"factor": "estimator", "groups": {"anova": "0", "ols": "+"}}]
     assert len(g["evidence"]) == 3          # the moderation row is not evidence for X -> Y
+    assert (d["n_mediation"], d["mixed_without_mediation"]) == (0, True)
     assert_evidence_complete(gaps)
+
+
+def test_conflict_only_through_mediation_is_flagged():
+    """Direct rows agree (+); only a mediation row (maybe an indirect effect) disagrees."""
+    tests = [t("X", "Y", "P1"), t("X", "Y", "P2"), dict(t("X", "Y", "P3", sign="0"), role="mediation")]
+    gaps = gp.find_conflicting_evidence(tests)
+    assert len(gaps) == 1                    # same rule as the gap map's mixed cell
+    d = gaps[0]["details"]
+    assert (d["n_mediation"], d["mixed_without_mediation"]) == (1, False)
+    robust = gp.find_conflicting_evidence([t("X", "Y", "P1"), t("X", "Y", "P2", sign="-")])[0]
+    assert (robust["score"], gaps[0]["score"]) == (3.0, 3.0)   # 2 tests + 1 (robust) vs 3 tests + 0
 
 
 def test_unapproved_row_is_ignored():
