@@ -16,7 +16,11 @@ Main flow: find papers (OpenAlex) → upload PDFs (a DOI is required) → AI ext
 
 **Pilot topic:** algorithm aversion / human-algorithm collaboration.
 
-**Check on 01/12 (on a copy of the code, Python 3.13, Linux):** `python -m pytest tests eval -q` → **37 passed**; `python smoke_test_langgraph.py` → OK (interrupt, reject loop, resume, checkpointer). Not yet re-run on the Windows machine.
+**Check on 01/12 (on a copy of the code, Python 3.13, Linux):** `python -m pytest tests eval -q` → **37 passed**; `python smoke_test_langgraph.py` → OK (interrupt, reject loop, resume, checkpointer).
+
+**Check on 01/12 (Windows machine, Python 3.14, real folder):** `python -m pytest tests eval -q` -> **37 passed**, with `.env` and `research_gap.db` unchanged (same hash). Before the fix, `test_families.py::test_ai_jobs` failed because `APP.py` loads the real `.env` with `override=True`, so the real keys replaced the fake ones. `smoke_test_langgraph.py` was not re-run on Windows.
+
+**Test safety net:** `tests/conftest.py` (pytest only) removes keys/models from the environment, replaces `load_dotenv` / `set_key` / `unset_key` with no-ops, blocks every connection outside localhost (8 attempts with fake keys are blocked and listed at the end of the run), and makes a test fail when a `check()` fails (before, `check()` only printed FAIL). Running a file directly (`python tests/test_x.py`) or only `pytest eval` does **not** use it: run `python -m pytest tests eval -q`.
 
 **GitHub:** private repository `hanhdm147/research-ez` (first commit `681d756`, 01/12/2026). `.gitignore` keeps `.env`, `.venv`, `*.db`, `data/papers/` and `*.bak*` out of the repository.
 
@@ -49,7 +53,7 @@ research-gap-copilot/
 │   ├── output/               # v1_baseline, before_v3, v3, before_2a
 │   ├── results/              # <time>_<label>_summary.csv / _matches.csv
 │   └── test_run_eval.py, test_step2a.py
-├── tests/                    # test_edit_delete, test_families, test_graph, test_normalize,
+├── tests/                    # conftest (blocks .env + network), test_edit_delete, test_families, test_graph, test_normalize,
 │                             # test_openalex, test_review_tab, test_upload_doi
 └── core/
     ├── db.py                 # all SQLite tables; init_db adds missing columns/tables
