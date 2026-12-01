@@ -137,3 +137,15 @@ class NoveltyVerdict(BaseModel):
 
 class NoveltyVerdicts(BaseModel):
     verdicts: List[NoveltyVerdict]
+
+
+# ---------------------------------------------------------------- step 6d: research model
+class Hypothesis(BaseModel):
+    """The sentence of one relationship. The relationship itself is fixed by core/research_model.py."""
+    id: str = Field(description="The id given in the list, e.g. 'H1'.")
+    text: str = Field(description="One hypothesis sentence.")
+    theory: str = Field(default="", description="A theory copied from the list, or empty.")
+
+
+class HypothesisList(BaseModel):
+    items: List[Hypothesis]

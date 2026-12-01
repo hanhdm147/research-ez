@@ -10,15 +10,15 @@
 
 A Streamlit web app that runs locally on Windows (`C:\Users\hanhd\research-gap-copilot`, with `.venv`, Python 3.14, Streamlit 1.67). It helps PhD students do a literature review and find research gaps. Project name: **Research EZ** (earlier names: Research Gap Copilot, Research IZ; the folder keeps the name `research-gap-copilot`).
 
-Main flow: find papers (OpenAlex) → upload PDFs (a DOI is required) → AI extracts the "tested relationships" X → Y (**prompt v3.1**) → automatic quote check (rapidfuzz) → the user **reviews** → **variable normalization** into standard constructs (with polarity and construct families) → **knowledge graph** (NetworkX) + **gap map** (Plotly) → **gap-finding chat agent** (steps 6b and 6c; research model 6d not built yet).
+Main flow: find papers (OpenAlex) → upload PDFs (a DOI is required) → AI extracts the "tested relationships" X → Y (**prompt v3.1**) → automatic quote check (rapidfuzz) → the user **reviews** → **variable normalization** into standard constructs (with polarity and construct families) → **knowledge graph** (NetworkX) + **gap map** (Plotly) → **gap-finding chat agent** (step 6b) with a novelty check (6c) → **research model** (6d).
 
-**Progress:** Steps 0–5, 6a, 6b (agent + 💬 Chat for Gaps tab) and 6c (critic) are in the code and have tests. **Not built yet:** step 6d, the "Time Machine" evaluation, the evaluation from the proposal (10 test questions), README polish and the demo video.
+**Progress:** Steps 0–5 and 6a–6d (gap finders, agent + 💬 Chat for Gaps tab, critic, research model) are in the code and have tests; step 6 has only run with fake LLMs so far. **Not built yet:** the run file of 6b-3, the "Time Machine" evaluation, the evaluation from the proposal (10 test questions), README polish and the demo video.
 
 **Pilot topic:** algorithm aversion / human-algorithm collaboration.
 
 **Check on 01/12 (on a copy of the code, Python 3.13, Linux):** `python -m pytest tests eval -q` → **37 passed**; `python smoke_test_langgraph.py` → OK (interrupt, reject loop, resume, checkpointer).
 
-**Check on 01/12 (Windows machine, Python 3.14, real folder):** `python -m pytest tests eval -q` -> **37 passed**, with `.env` and `research_gap.db` unchanged (same hash). Before the fix, `test_families.py::test_ai_jobs` failed because `APP.py` loads the real `.env` with `override=True`, so the real keys replaced the fake ones. `smoke_test_langgraph.py` re-run on Windows on 01/12: OK. After 6a, 6b and 6c: **145 passed** (same command).
+**Check on 01/12 (Windows machine, Python 3.14, real folder):** `python -m pytest tests eval -q` -> **37 passed**, with `.env` and `research_gap.db` unchanged (same hash). Before the fix, `test_families.py::test_ai_jobs` failed because `APP.py` loads the real `.env` with `override=True`, so the real keys replaced the fake ones. `smoke_test_langgraph.py` re-run on Windows on 01/12: OK. After 6a–6d: **186 passed** (same command).
 
 **Test safety net:** `tests/conftest.py` (pytest only) removes keys/models from the environment, replaces `load_dotenv` / `set_key` / `unset_key` with no-ops, blocks every connection outside localhost (8 attempts with fake keys are blocked and listed at the end of the run), and makes a test fail when a `check()` fails (before, `check()` only printed FAIL). Running a file directly (`python tests/test_x.py`) or only `pytest eval` does **not** use it: run `python -m pytest tests eval -q`.
 
@@ -76,7 +76,8 @@ research-gap-copilot/
     ├── gap_map.py            # Step 5B: X × Y grid, cell status, Plotly figure
     ├── gaps.py               # Step 6a: deterministic gap finders (types 1, 2, 3, 5, 8), no LLM
     ├── agent.py              # Step 6b: LangGraph agent (router → query → Gap Card → critic → review)
-    └── novelty.py            # Step 6c: critic, searches OpenAlex and labels each card before the review
+    ├── novelty.py            # Step 6c: critic, searches OpenAlex and labels each card before the review
+    └── research_model.py     # Step 6d: approved gap → research model (own LangGraph), Excel / Word export
 ```
 
 `*.bak*` files are backups made before each file replacement; they can be deleted once things are stable (Git history now does this job). Groq was removed completely. The `Claude outputs/` folder holds only old drafts.
@@ -94,6 +95,7 @@ research-gap-copilot/
 | `constructs` | name, definition, family, family_polarity, family_status, family_source, merge_into |
 | `families` | name, definition (construct families) |
 | `approved_gaps` | Gap Cards approved or edited by the reviewer (step 6b): gap_id (PK, stable id from `core/gaps.py`), gap_type, x, y, title, description, research_question, novelty_label, status (`approved`/`edited`), question, card_json (citations included). The first saved version is kept, never overwritten |
+| `research_models` | Research models approved by the reviewer (step 6d): thread_id (PK), gap_id, model_json, created_at |
 | `candidates` | reading list from OpenAlex: openalex_id, doi, title, year, journal, cited_by_count, work_type, direction, seed_doi, score, oa_pdf_url… |
 
 - `mark_extracted()` saves the JSON and replaces the paper's relationships in one write, then checks the quotes.
@@ -135,7 +137,7 @@ research-gap-copilot/
 - **✅ Review Relationships:** `st.data_editor` writes to the DB; labels 🟢 VERIFIED / 🔵 PAGE_FIXED / 🟡 UNVERIFIED; filters; "Approve all matched rows"; view the quote highlighted on the PDF page; warning when edited cells are not saved.
 - **🔀 Normalize Variables:** table of variables from approved relationships; AI suggests construct + polarity in batches (only new variables are sent); the user ticks to confirm; **construct dictionary** (rename, type an existing name to merge, definitions); **🧩 Construct families** section; Excel export.
 - **🕸️ Knowledge Graph:** **🗺️ Gap map** (rows X, columns Y; + / − / ⚡ mixed / ○ not significant / ∿ nonlinear / empty cell = possible gap); filters for year, main results only, estimator, relation type; view at construct or family level; click a cell to see its tests with quotes; network view; graph JSON download.
-- **💬 Chat for Gaps:** ask a question, review up to 3 Gap Cards one by one, see the approved gaps (step 6b; each card shows the novelty label of the critic, step 6c).
+- **💬 Chat for Gaps:** ask a question, review up to 3 Gap Cards one by one, see the approved gaps (step 6b; each card shows the novelty label of the critic, step 6c); build a research model from an approved gap and download it as Excel or Word (6d).
 - **Conventions:** every UI text has all 3 languages. Processing code only sends **event codes + numbers** (`emit`); `APP.py` translates them. The tab stays the same after a rerun (`st.tabs(key="main_tab", on_change="rerun")`); widgets must have a `key`.
 
 ---
@@ -169,7 +171,10 @@ research-gap-copilot/
    - 🟢 needs at least 3 abstracts read and a complete search (`meta.timed_out` false). Papers of the library are left out. Related papers can be added to the reading list.
    - The search words are written together with the card (no extra LLM call). LLM calls per question: 1 router + 2 per card (write, judge), up to 4 when a card is rewritten. OpenAlex: a search costs $0.001, so at most about $0.018 per question of the $1 daily budget (docs read 01/12 on help.openalex.org).
    - Not done: Semantic Scholar as backup for missing abstracts, a cache of search results. Not tested with the real OpenAlex search or a real LLM.
-5. **Step 6d – From gap to model** (diagram + hypotheses + measurement table with pages).
+5. **Step 6d – From gap to model: DONE** (`core/research_model.py`, `tests/test_research_model.py`, section at the bottom of the chat tab). Own LangGraph and own checkpoint file (`model_checkpoints.db`): `load` → `write` → `check` → `approval` (`interrupt()`) → `save` (table `research_models`).
+   - Plan and done criteria: from one approved gap, Python builds the diagram (Graphviz DOT, shown by `st.graphviz_chart`), the edges and directions, the measures with paper and PDF page, the theories (`base_theories` of the approved papers) and the methods used; the LLM writes only the hypothesis sentences and may pick a theory from that list; a sentence that misses a construct, goes against the direction or names an unknown paper is asked again (2 retries), then a template sentence is used; nothing is saved before approval; Excel and Word export.
+   - A direction is given only when every direct test of the pair has the same sign. Author-stated gaps without X and Y ask the user for the pair.
+   - Limits: the page of a measure is the page of the result that uses it; "methods" are facts, not a recommendation (gap type 4 has no finder); the Word file holds the model as text lines, not as a picture, and was checked as valid XML but not opened in Word. Not tested with a real LLM.
 6. **Evaluation:** 10 test questions from the proposal + Vector RAG baseline; "Time Machine" (year slider).
 7. README, clean up `.bak` files, demo video.
 

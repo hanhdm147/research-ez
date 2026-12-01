@@ -179,6 +179,16 @@ def init_db() -> None:
             created_at        TEXT DEFAULT (datetime('now', 'localtime'))
         )
     """)
+    # Research models approved by the reviewer (step 6d). thread_id = the run that made the model,
+    # so a repeated click stores it once; one gap can have several models.
+    c.execute("""
+        CREATE TABLE IF NOT EXISTS research_models (
+            thread_id  TEXT PRIMARY KEY,
+            gap_id     TEXT NOT NULL,
+            model_json TEXT NOT NULL,
+            created_at TEXT DEFAULT (datetime('now', 'localtime'))
+        )
+    """)
     conn.commit()
     conn.close()
     sync_relationships_from_extractions()
@@ -951,4 +961,29 @@ def list_approved_gaps() -> List[Dict]:
         conn.close()
     for r in rows:
         r["card"] = json.loads(r.pop("card_json"))
+    return rows
+
+
+def save_research_model(thread_id: str, model: Dict) -> bool:
+    """Store one approved research model; False if this run was saved before."""
+    conn = get_connection()
+    try:
+        cur = conn.execute("INSERT OR IGNORE INTO research_models (thread_id, gap_id, model_json) VALUES (?, ?, ?)",
+                           (thread_id, model["gap_id"], json.dumps(model, ensure_ascii=False)))
+        conn.commit()
+        return cur.rowcount == 1
+    finally:
+        conn.close()
+
+
+def list_research_models() -> List[Dict]:
+    """Approved research models, newest first; the full model is under 'model'."""
+    conn = get_connection()
+    conn.row_factory = sqlite3.Row
+    try:
+        rows = [dict(r) for r in conn.execute("SELECT * FROM research_models ORDER BY created_at DESC, thread_id DESC")]
+    finally:
+        conn.close()
+    for r in rows:
+        r["model"] = json.loads(r.pop("model_json"))
     return rows

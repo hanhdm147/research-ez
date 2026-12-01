@@ -198,8 +198,6 @@ def test_critic_result_is_shown_and_related_papers_can_be_saved(app, monkeypatch
     assert not at.exception and [c["title"] for c in db.list_candidates()] == ["Outside 1"]
 
 
-
-
 def test_missing_openalex_key_is_explained(app):
     run, _ = app
     add_data(1)

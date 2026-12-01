@@ -22,7 +22,7 @@ from dotenv import load_dotenv, set_key, unset_key
 from pathlib import Path
 
 from core.db import (delete_paper, doi_owner, get_paper, paper_counts, rename_paper, update_paper_info)
-from core.db import list_approved_gaps
+from core.db import list_approved_gaps, list_research_models
 from core.db import (approved_relationships, list_constructs, list_variables, rename_construct, save_variables,
                      set_construct_definition)
 from core.llm import LLMUnavailable
@@ -1135,6 +1135,46 @@ AGENT_TEXT = {
         "ev_critic_search": "Critic tìm trên OpenAlex ({n} lượt)",
         "ev_critic_read": "Critic đọc {n} tóm tắt",
         "ev_critic_label": "Critic xong: đọc {read}/{found} paper",
+        "rm_header": "#### 🧩 Từ gap ra mô hình nghiên cứu",
+        "rm_intro": "Chọn một gap **đã duyệt**. Python dựng sơ đồ, bảng đo, lý thuyết và phương pháp từ dữ liệu đã duyệt; AI chỉ viết câu giả thuyết.",
+        "rm_note": "Đây là bản nháp để bàn với giáo viên hướng dẫn, chưa phải mô hình cuối cùng.",
+        "rm_gap": "Gap đã duyệt",
+        "rm_need_pair": "Gap này chưa có đủ X và Y. Hãy chọn một cặp khái niệm.",
+        "rm_x": "X (nguyên nhân)",
+        "rm_y": "Y (kết quả)",
+        "rm_same": "X và Y phải khác nhau.",
+        "rm_build": "🧩 Dựng mô hình (gọi AI)",
+        "rm_hyps": "Giả thuyết",
+        "rm_template": "AI không trả lời đạt yêu cầu nên câu này dùng mẫu có sẵn.",
+        "rm_theory": "Lý thuyết nền: {t}",
+        "rm_measures": "Thang đo đã dùng",
+        "rm_page_note": "Trang là trang PDF của kết quả có dùng thang đo đó.",
+        "rm_no_measure": "Chưa có thang đo trong dữ liệu đã duyệt",
+        "rm_theories": "Lý thuyết trong các paper",
+        "rm_methods": "Phương pháp đã dùng",
+        "rm_c_construct": "Khái niệm",
+        "rm_c_variable": "Biến gốc",
+        "rm_c_measure": "Cách đo",
+        "rm_c_theory": "Lý thuyết",
+        "rm_c_method": "Phương pháp",
+        "rm_c_n": "Số kiểm định",
+        "rm_c_text": "Nội dung",
+        "rm_c_id": "Mã",
+        "rm_model": "Mô hình",
+        "rm_citations": "Trích dẫn của gap",
+        "rm_note_label": "Lưu ý",
+        "rm_diagram_alt": "Sơ đồ mô hình nghiên cứu",
+        "rm_approve": "✅ Duyệt và lưu mô hình",
+        "rm_reject": "❌ Bỏ mô hình",
+        "rm_empty": "Câu giả thuyết không được để trống.",
+        "rm_saved": "📌 Mô hình đã duyệt ({n})",
+        "rm_pick": "Mô hình",
+        "rm_xlsx": "⬇️ Excel",
+        "rm_docx": "⬇️ Word",
+        "rm_gap_gone": "Không tìm thấy gap này trong danh sách đã duyệt.",
+        "ev_model_structure": "Dựng cấu trúc mô hình ({n} giả thuyết)",
+        "ev_model_write": "Viết giả thuyết (lần {attempt})",
+        "ev_model_saved": "Đã lưu mô hình",
     },
     "🇬🇧 English": {
         "ag_header": "### 💬 Chat for Gaps",
@@ -1220,6 +1260,46 @@ AGENT_TEXT = {
         "ev_critic_search": "Critic searches OpenAlex ({n} searches)",
         "ev_critic_read": "Critic reads {n} abstracts",
         "ev_critic_label": "Critic done: {read} of {found} papers read",
+        "rm_header": "#### 🧩 From gap to research model",
+        "rm_intro": "Choose an **approved** gap. Python builds the diagram, the measures, the theories and the methods from approved data; the AI only writes the hypothesis sentences.",
+        "rm_note": "This is a draft to discuss with your advisor, not a final model.",
+        "rm_gap": "Approved gap",
+        "rm_need_pair": "This gap has no complete X and Y. Choose a pair of constructs.",
+        "rm_x": "X (cause)",
+        "rm_y": "Y (effect)",
+        "rm_same": "X and Y must be different.",
+        "rm_build": "🧩 Build model (calls AI)",
+        "rm_hyps": "Hypotheses",
+        "rm_template": "The AI gave no usable answer, so this sentence is a template.",
+        "rm_theory": "Base theory: {t}",
+        "rm_measures": "Measures used",
+        "rm_page_note": "The page is the PDF page of the result that uses the measure.",
+        "rm_no_measure": "No measure in the approved data",
+        "rm_theories": "Theories in the papers",
+        "rm_methods": "Methods used",
+        "rm_c_construct": "Construct",
+        "rm_c_variable": "Original variable",
+        "rm_c_measure": "Measure",
+        "rm_c_theory": "Theory",
+        "rm_c_method": "Method",
+        "rm_c_n": "Tests",
+        "rm_c_text": "Text",
+        "rm_c_id": "ID",
+        "rm_model": "Model",
+        "rm_citations": "Citations of the gap",
+        "rm_note_label": "Note",
+        "rm_diagram_alt": "Research model diagram",
+        "rm_approve": "✅ Approve and save the model",
+        "rm_reject": "❌ Reject the model",
+        "rm_empty": "A hypothesis cannot be empty.",
+        "rm_saved": "📌 Approved models ({n})",
+        "rm_pick": "Model",
+        "rm_xlsx": "⬇️ Excel",
+        "rm_docx": "⬇️ Word",
+        "rm_gap_gone": "This gap is not in the approved list.",
+        "ev_model_structure": "Building the model structure ({n} hypotheses)",
+        "ev_model_write": "Writing the hypotheses (attempt {attempt})",
+        "ev_model_saved": "Model saved",
     },
     "🇹🇼 繁體中文": {
         "ag_header": "### 💬 尋找研究缺口",
@@ -1305,6 +1385,46 @@ AGENT_TEXT = {
         "ev_critic_search": "評審在 OpenAlex 搜尋（{n} 次）",
         "ev_critic_read": "評審閱讀 {n} 篇摘要",
         "ev_critic_label": "評審完成：已讀 {read}/{found} 篇",
+        "rm_header": "#### 🧩 從缺口到研究模型",
+        "rm_intro": "選擇一個**已核准**的缺口。Python 依已核准的資料建立模型圖、測量表、理論與方法；AI 只撰寫假說句子。",
+        "rm_note": "這是與指導教授討論用的草稿，並非最終模型。",
+        "rm_gap": "已核准的缺口",
+        "rm_need_pair": "此缺口缺少完整的 X 與 Y，請選擇一組概念。",
+        "rm_x": "X（原因）",
+        "rm_y": "Y（結果）",
+        "rm_same": "X 與 Y 必須不同。",
+        "rm_build": "🧩 建立模型（呼叫 AI）",
+        "rm_hyps": "假說",
+        "rm_template": "AI 未給出可用答案，此句使用範本。",
+        "rm_theory": "基礎理論：{t}",
+        "rm_measures": "已使用的測量",
+        "rm_page_note": "頁碼為使用該測量之結果所在的 PDF 頁。",
+        "rm_no_measure": "已核准資料中無測量",
+        "rm_theories": "論文中的理論",
+        "rm_methods": "已使用的方法",
+        "rm_c_construct": "概念",
+        "rm_c_variable": "原始變數",
+        "rm_c_measure": "測量方式",
+        "rm_c_theory": "理論",
+        "rm_c_method": "方法",
+        "rm_c_n": "檢驗數",
+        "rm_c_text": "內容",
+        "rm_c_id": "代碼",
+        "rm_model": "模型",
+        "rm_citations": "缺口引文",
+        "rm_note_label": "注意",
+        "rm_diagram_alt": "研究模型圖",
+        "rm_approve": "✅ 核准並儲存模型",
+        "rm_reject": "❌ 拒絕模型",
+        "rm_empty": "假說不可為空。",
+        "rm_saved": "📌 已核准的模型（{n}）",
+        "rm_pick": "模型",
+        "rm_xlsx": "⬇️ Excel",
+        "rm_docx": "⬇️ Word",
+        "rm_gap_gone": "已核准清單中找不到此缺口。",
+        "ev_model_structure": "建立模型結構（{n} 個假說）",
+        "ev_model_write": "撰寫假說（第 {attempt} 次）",
+        "ev_model_saved": "模型已儲存",
     },
 }
 
@@ -2225,7 +2345,8 @@ def follow_norm(job):
 
 # ---- the gap agent (step 6b): same pattern, one job per question or per reviewer decision
 def run_agent_worker(q, op, thread_id, payload, level, openrouter_choice, gemini_choice, openalex_key):
-    """Background thread. op = 'start' (payload = question) or 'resume' (payload = answer).
+    """Background thread. op = 'start' (payload = question), 'resume' (payload = answer),
+    'model' (payload = {gap_id, pair}) or 'model_resume' (payload = answer).
     The checkpoint file keeps the state, so each job opens it and closes it again."""
     from contextlib import closing
 
@@ -2241,6 +2362,17 @@ def run_agent_worker(q, op, thread_id, payload, level, openrouter_choice, gemini
         return ask_json(prompt, schema, openrouter_models=openrouter_choice, gemini_models=gemini_choice,
                         on_status=status)[0]
     try:
+        if op.startswith("model"):
+            from core import research_model
+            saver = research_model.open_checkpointer()
+            with closing(saver.conn):
+                graph = research_model.build_model_graph(ask, saver, on_status=status)
+                if op == "model":
+                    research_model.start(graph, payload["gap_id"], thread_id, payload["pair"])
+                else:
+                    research_model.resume(graph, thread_id, payload)
+            q.put(("result", {}))
+            return
         saver = agent.open_checkpointer()
         with closing(saver.conn):
             inputs = lambda: load_inputs(families=family_map() if level == "family" else None)  # noqa: E731
@@ -2380,6 +2512,122 @@ def show_agent_run(run, thread_id):
     for c in run["cards"]:
         if c["status"] != "pending":
             st.markdown(f"{text['ag_st_' + c['status']]} · {c['title']}")
+
+
+def show_model(model):
+    """The parts of a research model that nobody edits: diagram, measures, theories, methods."""
+    st.graphviz_chart(model["dot"], alt=text["rm_diagram_alt"])
+    lab = model_labels()
+    st.markdown(f"**{text['rm_measures']}**")
+    st.caption(text["rm_page_note"])
+    st.dataframe(pd.DataFrame(
+        [{lab["construct"]: r["construct"], lab["variable"]: r["variable"], lab["measure"]: r["measure"],
+          lab["paper"]: r["citekey"], lab["page"]: str(r["page"])} for r in model["measures"]]
+        + [{lab["construct"]: c, lab["variable"]: "", lab["measure"]: text["rm_no_measure"], lab["paper"]: "",
+            lab["page"]: ""} for c in model["no_measure"]]), hide_index=True, width="stretch")
+    if model["theories"]:
+        st.markdown(f"**{text['rm_theories']}:** "
+                    + "; ".join(f"{r['theory']} ({', '.join(r['papers'])})" for r in model["theories"]))
+    if model["methods"]:
+        st.markdown(f"**{text['rm_methods']}:** "
+                    + "; ".join(f"{r['method']} ({', '.join(r['papers'])})" for r in model["methods"]))
+
+
+def model_labels():
+    """Words for the exported files (core/research_model.py holds no UI text)."""
+    return {"model": text["rm_model"], "hypotheses": text["rm_hyps"], "measures": text["rm_measures"],
+            "theories": text["rm_theories"], "methods": text["rm_methods"], "citations": text["rm_citations"],
+            "id": text["rm_c_id"], "text": text["rm_c_text"], "theory": text["rm_c_theory"],
+            "construct": text["rm_c_construct"], "variable": text["rm_c_variable"], "measure": text["rm_c_measure"],
+            "paper": text["ag_c_paper"], "page": text["ag_c_page"], "quote": text["ag_c_quote"],
+            "method": text["rm_c_method"], "n_tests": text["rm_c_n"], "title": text["ag_f_title"],
+            "question": text["ag_f_research_question"], "no_measure": text["rm_no_measure"],
+            "note": text["rm_note"], "note_label": text["rm_note_label"]}
+
+
+def show_model_section(saved_gaps):
+    """Build a research model from an approved gap, review it, download it (step 6d)."""
+    from core import research_model as rmod
+    st.divider()
+    st.markdown(text["rm_header"])
+    st.caption(text["rm_intro"])
+    by_id = {g["gap_id"]: g for g in saved_gaps}
+    run = st.session_state.get("rm_view") if BUSY else None
+    rm_thread = st.session_state.get("rm_thread")
+    if rmod.checkpoint_path().exists() and not BUSY:
+        saver = rmod.open_checkpointer()
+        try:
+            graph = rmod.build_model_graph(None, saver)   # reading only: no LLM is called
+            rm_thread = rm_thread or next(iter(rmod.pending_models(graph)), None)
+            run = rmod.result(graph, rm_thread) if rm_thread else None
+        finally:
+            saver.conn.close()
+    st.session_state.rm_view = run
+    if run and run["pending"]:
+        model = run["model"]
+        with st.container(border=True, key="rm_card"):
+            st.markdown(f"**{model['title']}**")
+            st.caption(text["rm_note"])
+            st.markdown(f"**{text['rm_hyps']}**")
+            texts = {}
+            for h in model["hypotheses"]:
+                texts[h["id"]] = st.text_area(h["id"], value=h["text"], height=80, disabled=BUSY,
+                                              key=f"rm_{h['id']}_{rm_thread}")
+                if h["theory"]:
+                    st.caption(text["rm_theory"].format(t=h["theory"]))
+                if h["source"] == "template":
+                    st.caption(text["rm_template"])
+            show_model(model)
+            row = st.container(horizontal=True)
+            ok = row.button(text["rm_approve"], key="rm_approve", type="primary", disabled=BUSY)
+            no = row.button(text["rm_reject"], key="rm_reject", disabled=BUSY)
+            if ok and any(not v.strip() for v in texts.values()):
+                st.error(text["rm_empty"])
+            elif ok or no:
+                start_agent("model_resume", rm_thread, {"decision": "approve" if ok else "reject", "texts": texts})
+                st.rerun()
+    else:
+        if run and run["outcome"] == "gap_not_found":
+            st.error(text["rm_gap_gone"])
+        gid = st.selectbox(text["rm_gap"], list(by_id), key="rm_gap", disabled=BUSY,
+                           format_func=lambda i: by_id[i]["title"] if i in by_id else i)
+        pair = {}
+        if gid and rmod.needs_pair(by_id[gid]["card"]):
+            st.info(text["rm_need_pair"])
+            names = sorted({v["construct"] for v in list_variables().values()
+                            if v["status"] == "confirmed" and (v["construct"] or "").strip()})
+            c1, c2 = st.columns(2)
+            known = by_id[gid]["card"].get("x")
+            pair = {"x": c1.selectbox(text["rm_x"], names, key=f"rm_x_{gid}", disabled=BUSY,
+                                      index=names.index(known) if known in names else 0),
+                    "y": c2.selectbox(text["rm_y"], names, key=f"rm_y_{gid}", disabled=BUSY)}
+        if st.button(text["rm_build"], key="rm_build", disabled=BUSY or not gid):
+            if pair and (not pair["x"] or not pair["y"] or pair["x"] == pair["y"]):
+                st.warning(text["rm_same"])
+            else:
+                new = f"m-{time.time_ns()}"
+                st.session_state.rm_thread, st.session_state.rm_view = new, None
+                start_agent("model", new, {"gap_id": gid, "pair": pair})
+                st.rerun()
+    models = list_research_models()
+    if models:
+        with st.expander(text["rm_saved"].format(n=len(models))):
+            by_thread = {m["thread_id"]: m for m in models}
+            tid = st.selectbox(text["rm_pick"], list(by_thread), key="rm_pick",
+                               format_func=lambda i: f"{by_thread[i]['model']['title']} · {by_thread[i]['created_at']}"
+                               if i in by_thread else i)
+            model = by_thread[tid]["model"]
+            for h in model["hypotheses"]:
+                st.markdown(f"**{h['id']}.** {h['text']}" + (f" *({h['theory']})*" if h["theory"] else ""))
+            show_model(model)
+            st.caption(text["rm_note"])
+            row = st.container(horizontal=True)
+            row.download_button(text["rm_xlsx"], rmod.to_xlsx(model, model_labels()), key="rm_xlsx",
+                                file_name="research_model.xlsx",
+                                mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+            row.download_button(text["rm_docx"], rmod.to_docx(model, model_labels()), key="rm_docx",
+                                file_name="research_model.docx",
+                                mime="application/vnd.openxmlformats-officedocument.wordprocessingml.document")
 
 
 def show_outcome(out):
@@ -3072,6 +3320,7 @@ with tab4:
                     text["ag_f_research_question"]: g["research_question"],
                     text["ag_c_status"]: text.get(f"ag_st_{g['status']}", g["status"]),
                     text["ag_c_date"]: g["created_at"]} for g in ag_saved]), hide_index=True, width="stretch")
+            show_model_section(ag_saved)
 
 
 # ============================================================ running analysis

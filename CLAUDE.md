@@ -19,7 +19,7 @@ A new PowerShell window opens in `C:\WINDOWS\system32`, so always start with `cd
 cd C:\Users\hanhd\research-gap-copilot
 .\.venv\Scripts\Activate.ps1          # if blocked: Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
 pip install -r requirements.txt
-python -m pytest tests eval -q        # all tests (currently 145)
+python -m pytest tests eval -q        # all tests (currently 186)
 python smoke_test_langgraph.py        # LangGraph interrupt/resume check, no API needed
 streamlit run APP.py                  # run the app
 python eval/run_eval.py               # extraction harness against eval/gold/
@@ -28,7 +28,7 @@ python eval/run_eval.py               # extraction harness against eval/gold/
 ## Code map
 
 - `APP.py` – the whole Streamlit UI (7 tabs + sidebar) and all UI strings.
-- `core/db.py` – every SQLite table (`papers`, `pages`, `relationships`, `variables`, `constructs`, `families`, `candidates`); `init_db()` adds missing tables/columns. `DB_PATH` is a module variable.
+- `core/db.py` – every SQLite table (`papers`, `pages`, `relationships`, `variables`, `constructs`, `families`, `candidates`, `approved_gaps`, `research_models`); `init_db()` adds missing tables/columns. `DB_PATH` is a module variable.
 - `core/extract*.py` – extraction: prompt v3.1 (`PROMPT_VERSION` in `extract_common.py`), OpenRouter `:free` models first, then Gemini.
 - `core/llm.py` – `ask_json()` for short JSON questions, same provider chain, answer checked with a Pydantic schema.
 - `core/verify.py` – quote check: VERIFIED / PAGE_FIXED / UNVERIFIED.
