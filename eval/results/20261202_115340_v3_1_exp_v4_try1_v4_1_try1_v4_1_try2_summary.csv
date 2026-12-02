@@ -1,0 +1,12 @@
+﻿label,citekey,model,prompt,n_pred,verified,page_fixed,unverified,hyp_quotes,broken,unverified_why,fill_study,fill_sample,fill_effect,design,gold,gold_core,gold_optional,matched_core,matched_optional,missed_core,extra,swapped,sign_wrong,recall_core,precision,sign_acc,found_core_ids,study_ok
+v3_1_exp,Kim_2023,nvidia/nemotron-3.5-super-vl:free,v3.1,7,4,3,0,0,0,,0.0,0.0,0.0,0.0,reviewed,10,14,4,3,6,0,0,2,0.4,1.0,0.7142857142857143,M01 M02 M08 M10,
+v3_1_exp,Li_2026,nvidia/nemotron-3.5-super-vl:free,v3.1,15,13,2,0,0,0,,0.0,0.0,0.0,0.0,draft,16,5,11,3,5,1,0,4,0.6875,0.9333333333333333,0.7142857142857143,L01 L02 L04 L08 L10 L11 L12 L15 L16 L17 L20,0.0
+v4_try1,Kim_2023,nvidia/nemotron-3.5-super-vl:free,v4,3,0,3,0,0,0,,0.0,1.0,1.0,0.6666666666666666,reviewed,10,14,3,0,7,0,0,0,0.3,1.0,1.0,M01 M02 M03,
+v4_try1,Knight_2026,nvidia/nemotron-3.5-super-vl:free,v4,26,5,20,1,0,0,paraphrased=1,0.0,1.0,0.7307692307692307,0.576923076923077,reviewed,22,26,22,4,0,0,0,0,1.0,1.0,1.0,K01 K02 K03 K04 K09 K10 K13 K14 K16 K17 K22 K23 K24 K25 K26 K27 K37 K38 K39 K40 K41 K42,
+v4_try1,Li_2026,nvidia/nemotron-3.5-super-vl:free,v4,22,22,0,0,0,0,,1.0,1.0,1.0,1.0,draft,16,5,15,4,1,3,0,1,0.9375,0.8636363636363636,0.9473684210526315,L01 L02 L04 L05 L06 L08 L10 L11 L12 L13 L14 L15 L16 L17 L20,1.0
+v4_1_try1,Kim_2023,nvidia/nemotron-3.5-super-vl:free,v4.1,5,1,4,0,0,0,,0.0,1.0,0.8,0.6,reviewed,10,14,4,1,6,0,0,1,0.4,1.0,0.8,M01 M02 M10 M17,
+v4_1_try1,Knight_2026,nvidia/nemotron-3.5-super-vl:free,v4.1,20,6,13,1,0,0,page_break=1,0.0,1.0,0.4,0.4666666666666666,reviewed,22,26,18,2,4,0,0,0,0.8181818181818182,1.0,1.0,K01 K02 K03 K04 K09 K10 K13 K14 K16 K17 K26 K27 K37 K38 K39 K40 K41 K42,
+v4_1_try1,Li_2026,nvidia/nemotron-3.5-super-vl:free,v4.1,19,19,0,0,0,0,,1.0,1.0,1.0,1.0,draft,16,5,13,3,3,3,0,1,0.8125,0.8421052631578947,0.9375,L01 L02 L04 L05 L06 L10 L11 L12 L13 L14 L15 L16 L17,1.0
+v4_1_try2,Kim_2023,nvidia/nemotron-3.5-super-vl:free,v4.1,7,4,3,0,0,0,,0.0,1.0,1.0,0.6666666666666666,reviewed,10,14,4,3,6,0,0,1,0.4,1.0,0.8571428571428571,M01 M02 M08 M10,
+v4_1_try2,Knight_2026,nvidia/nemotron-3.5-super-vl:free,v4.1,22,17,5,0,0,0,,0.0,1.0,0.3181818181818182,0.4393939393939394,reviewed,22,26,18,4,4,0,0,0,0.8181818181818182,1.0,1.0,K01 K02 K03 K04 K09 K10 K13 K14 K16 K17 K26 K27 K37 K38 K39 K40 K41 K42,
+v4_1_try2,Li_2026,nvidia/nemotron-3.5-super-vl:free,v4.1,18,18,0,0,0,0,,1.0,1.0,1.0,1.0,draft,16,5,15,3,1,0,0,1,0.9375,1.0,0.9444444444444444,L01 L02 L04 L05 L06 L08 L10 L11 L12 L13 L14 L15 L16 L17 L20,1.0

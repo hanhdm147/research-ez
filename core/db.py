@@ -13,6 +13,11 @@ REL_EXTRA_COLUMNS = {
     "verify_status": "TEXT",   # VERIFIED / PAGE_FIXED / UNVERIFIED (NULL = not checked yet)
     "verify_score": "REAL",    # best rapidfuzz similarity, 0-100
     "verified_page": "INTEGER",  # PDF page where the quote was found ('page' keeps the AI's value)
+    # prompt v4: study design details (NULL for rows extracted with older prompts)
+    "study_id": "TEXT",
+    "conditions": "TEXT",
+    "sample": "TEXT",
+    "effect_size": "TEXT",
 }
 
 # Columns added after the first version. init_db() adds them to old databases.
@@ -247,6 +252,7 @@ REL_FIELDS = [
     "hypothesis_id", "iv", "iv_measure", "dv", "dv_measure", "mediator", "moderator",
     "relation_type", "functional_form", "structural_role", "estimator",
     "is_main_or_robustness", "page", "quote",
+    "study_id", "conditions", "sample", "effect_size",  # prompt v4
 ]
 
 
@@ -408,7 +414,8 @@ def repair_broken_characters() -> Dict[str, int]:
 # are never written from there.
 EDITABLE_REL_FIELDS = ["approved", "hypothesis_id", "iv", "iv_measure", "dv", "dv_measure",
                        "mediator", "moderator", "relation_type", "functional_form",
-                       "structural_role", "estimator", "is_main_or_robustness", "page", "quote"]
+                       "structural_role", "estimator", "is_main_or_robustness", "page", "quote",
+                       "study_id", "conditions", "sample", "effect_size"]
 RECHECK_FIELDS = {"page", "quote"}  # changing these means the quote must be checked again
 
 

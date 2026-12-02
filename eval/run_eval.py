@@ -17,6 +17,10 @@ What is measured, per paper and per label
   - why UNVERIFIED: table_numbers / stitched / page_break / paraphrased / not_found
   - hyp_quotes  : quotes that look like a hypothesis statement (rule 7 of the prompt)
   - broken      : quotes with broken characters such as "Î²"
+  - design      : (prompt v4) share of rows with study_id, sample and effect_size filled in
+                  (mean of the three fill rates)
+  - study_ok    : among matched rows whose gold row names a study, share with the same study
+                  label ("Study 2" == "study 2"; null == single study)
 Papers without a gold file still get the quote numbers.
 
 Matching (no AI call, same result every run)
@@ -95,10 +99,13 @@ def load_pages(citekey: str) -> Dict[int, str]:
 
 
 # ============================================================ name similarity
-def norm_name(text: Optional[str]) -> str:
-    """'Experience (number of batches)' -> 'experience'; '×' -> 'x'."""
+def norm_name(text: Optional[str], keep_brackets: bool = False) -> str:
+    """'Experience (number of batches)' -> 'experience'; '×' -> 'x'.
+    keep_brackets=True keeps the text in brackets (prompt v4 writes the compared levels
+    there: 'Ranking method (data-rich algorithm vs. inspector ranking)')."""
     t = (text or "").lower().replace("×", " x ").replace("*", " x ")
-    t = re.sub(r"\([^)]*\)", " ", t)          # drop "(how it is measured)"
+    if not keep_brackets:
+        t = re.sub(r"\([^)]*\)", " ", t)      # drop "(how it is measured)"
     t = re.sub(r"[^a-z0-9#%x ]+", " ", t)
     return " ".join(t.split())
 
@@ -107,14 +114,15 @@ def name_sim(pred: Optional[str], gold: str, aliases: List[str]) -> float:
     """Best similarity of a model name with the gold name or one of its aliases.
     Mean of token_sort and token_set: 'refund rate' vs 'batch refund rate' scores high, but
     'batch refund rate' vs 'interquartile difference of batch refund rate' does not reach 100."""
-    p = norm_name(pred)
-    if not p:
-        return 0.0
     best = 0.0
-    for g in [gold, *aliases]:
-        g = norm_name(g)
-        if g:
-            best = max(best, (fuzz.token_sort_ratio(p, g) + fuzz.token_set_ratio(p, g)) / 2)
+    for keep in (False, True):  # with and without the text in brackets; the best counts
+        p = norm_name(pred, keep)
+        if not p:
+            continue
+        for g in [gold, *aliases]:
+            g = norm_name(g, keep)
+            if g:
+                best = max(best, (fuzz.token_sort_ratio(p, g) + fuzz.token_set_ratio(p, g)) / 2)
     return best
 
 
@@ -251,6 +259,25 @@ def check_quotes(rels: List[dict], pages: Dict[int, str]) -> List[dict]:
     return rels
 
 
+# ============================================================ design fields (prompt v4)
+DESIGN_FIELDS = ("study_id", "sample", "effect_size")
+
+
+def design_fill(rels: List[dict]) -> dict:
+    """Share of rows with each design field filled in, and their mean ('design')."""
+    if not rels:
+        return {"fill_study": None, "fill_sample": None, "fill_effect": None, "design": None}
+    rates = [sum(bool(str(r.get(f) or "").strip()) for r in rels) / len(rels) for f in DESIGN_FIELDS]
+    return {"fill_study": rates[0], "fill_sample": rates[1], "fill_effect": rates[2],
+            "design": sum(rates) / len(rates)}
+
+
+def study_key(label: Optional[str]) -> str:
+    """'Study 2A' -> 'study 2a'; None / '' / 'NA' -> ''."""
+    t = " ".join(str(label or "").lower().split())
+    return "" if t in ("", "na", "n/a", "none", "null") else t
+
+
 # ============================================================ one paper, one label
 def evaluate_paper(citekey: str, label: str, pred: dict, gold: Optional[dict],
                    pages: Dict[int, str]) -> Tuple[dict, List[dict]]:
@@ -267,6 +294,7 @@ def evaluate_paper(citekey: str, label: str, pred: dict, gold: Optional[dict],
         if r["_reason"]:
             reasons[r["_reason"]] = reasons.get(r["_reason"], 0) + 1
     s["unverified_why"] = " ".join(f"{k}={v}" for k, v in sorted(reasons.items()))
+    s.update(design_fill(rels))
     detail: List[dict] = []
     if not gold:
         s.update(gold="-", gold_core=None)
@@ -287,6 +315,9 @@ def evaluate_paper(citekey: str, label: str, pred: dict, gold: Optional[dict],
              precision=len(matched) / len(rels) if rels else None,
              sign_acc=sign_ok / len(matched) if matched else None,
              found_core_ids=" ".join(g[gi]["gold_id"] for gi in sorted(matched_core)))
+    with_study = [(pi, gi) for pi, gi in matched if g[gi].get("study")]
+    s["study_ok"] = (sum(study_key(rels[pi].get("study_id")) == study_key(g[gi]["study"])
+                         for pi, gi in with_study) / len(with_study)) if with_study else None
 
     def pred_text(r):
         mod = f" [mod: {r.get('moderator')}]" if r.get("moderator") else ""
@@ -407,9 +438,10 @@ def main() -> None:
                   f"{s.get('matched_core', '-')}/{s['gold_core']}" if s.get("gold_core") is not None else "-",
                   pct(s.get("recall_core")), pct(s.get("precision")), pct(s.get("sign_acc")),
                   s.get("extra", "-"), f"{s['verified']}/{s['page_fixed']}/{s['unverified']}",
-                  s["unverified_why"] or "-", s["hyp_quotes"], s["broken"]] for s in summaries],
+                  s["unverified_why"] or "-", s["hyp_quotes"], s["broken"],
+                  pct(s.get("design")), pct(s.get("study_ok"))] for s in summaries],
                 ["paper", "label", "model", "prompt", "rows", "core found", "recall", "precision",
-                 "sign ok", "extra", "V/PF/U", "why U", "hyp", "broken"])
+                 "sign ok", "extra", "V/PF/U", "why U", "hyp", "broken", "design", "study ok"])
 
     tot = overall(summaries)
     if tot:

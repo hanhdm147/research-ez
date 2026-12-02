@@ -363,6 +363,8 @@ REVIEW_TEXT = {
         "rev_c_role": "Vai trò", "rev_c_form": "Kết quả", "rev_c_type": "Loại quan hệ",
         "rev_c_est": "Phương pháp ước lượng", "rev_c_main": "Chính / Robustness",
         "rev_c_page": "Trang (AI ghi)", "rev_c_found": "Trang tìm thấy", "rev_c_quote": "Câu trích",
+        "rev_c_study": "Nghiên cứu (study)", "rev_c_cond": "Điều kiện / nhóm", "rev_c_sample": "Mẫu",
+        "rev_c_effect": "Thống kê / effect size",
         "rev_status_help": "🟢 VERIFIED: câu trích khớp đúng trang · 🔵 PAGE_FIXED: khớp ở trang khác · 🟡 UNVERIFIED: không tìm thấy trong paper",
         "rev_save": "💾 Lưu thay đổi",
         "rev_approve_all": "✅ Duyệt tất cả dòng đã khớp",
@@ -395,6 +397,8 @@ REVIEW_TEXT = {
         "rev_c_role": "Role", "rev_c_form": "Result", "rev_c_type": "Relation type",
         "rev_c_est": "Estimator", "rev_c_main": "Main / Robustness",
         "rev_c_page": "Page (AI)", "rev_c_found": "Page found", "rev_c_quote": "Quote",
+        "rev_c_study": "Study", "rev_c_cond": "Conditions / group", "rev_c_sample": "Sample",
+        "rev_c_effect": "Statistic / effect size",
         "rev_status_help": "🟢 VERIFIED: quote found on its page · 🔵 PAGE_FIXED: found on another page · 🟡 UNVERIFIED: not found in the paper",
         "rev_save": "💾 Save changes",
         "rev_approve_all": "✅ Approve all matched rows",
@@ -427,6 +431,8 @@ REVIEW_TEXT = {
         "rev_c_role": "角色", "rev_c_form": "結果", "rev_c_type": "關係類型",
         "rev_c_est": "估計方法", "rev_c_main": "主要 / 穩健性",
         "rev_c_page": "頁碼（AI）", "rev_c_found": "找到的頁碼", "rev_c_quote": "引文",
+        "rev_c_study": "研究（Study）", "rev_c_cond": "實驗條件 / 組別", "rev_c_sample": "樣本",
+        "rev_c_effect": "統計量 / 效果量",
         "rev_status_help": "🟢 VERIFIED：引文在該頁找到 · 🔵 PAGE_FIXED：在其他頁找到 · 🟡 UNVERIFIED：論文中找不到",
         "rev_save": "💾 儲存變更",
         "rev_approve_all": "✅ 核准所有相符的列",
@@ -2734,9 +2740,9 @@ REV_OPTIONS = {
     "relation_type": ["causal", "associational", "configurational"],
     "is_main_or_robustness": ["main", "robustness"],
 }
-REV_COLUMNS = ["approved", "status", "row_no", "hypothesis_id", "iv", "iv_measure", "moderator",
-               "mediator", "dv", "dv_measure", "structural_role", "functional_form", "relation_type",
-               "estimator", "is_main_or_robustness", "page", "verified_page", "quote"]
+REV_COLUMNS = ["approved", "status", "row_no", "study_id", "hypothesis_id", "iv", "iv_measure", "moderator",
+               "mediator", "dv", "dv_measure", "conditions", "structural_role", "functional_form", "relation_type",
+               "estimator", "sample", "effect_size", "is_main_or_robustness", "page", "verified_page", "quote"]
 REV_READ_ONLY = ["status", "row_no", "verified_page"]
 REV_EDITABLE = [c for c in REV_COLUMNS if c not in REV_READ_ONLY]
 
@@ -2797,6 +2803,7 @@ with tab_rev:
                         "approved": cfg.CheckboxColumn(text["rev_c_approved"], width="small"),
                         "status": cfg.TextColumn(text["rev_c_status"], help=text["rev_status_help"]),
                         "row_no": cfg.NumberColumn(text["rev_c_row"], width="small"),
+                        "study_id": cfg.TextColumn(text["rev_c_study"], width="small"),
                         "hypothesis_id": cfg.TextColumn(text["rev_c_hyp"], width="small"),
                         "iv": cfg.TextColumn(text["rev_c_iv"]),
                         "iv_measure": cfg.TextColumn(text["rev_c_iv_m"]),
@@ -2808,6 +2815,9 @@ with tab_rev:
                         "functional_form": cfg.SelectboxColumn(text["rev_c_form"], options=REV_OPTIONS["functional_form"]),
                         "relation_type": cfg.SelectboxColumn(text["rev_c_type"], options=REV_OPTIONS["relation_type"]),
                         "estimator": cfg.TextColumn(text["rev_c_est"]),
+                        "conditions": cfg.TextColumn(text["rev_c_cond"]),
+                        "sample": cfg.TextColumn(text["rev_c_sample"]),
+                        "effect_size": cfg.TextColumn(text["rev_c_effect"]),
                         "is_main_or_robustness": cfg.SelectboxColumn(text["rev_c_main"],
                                                                      options=REV_OPTIONS["is_main_or_robustness"]),
                         "page": cfg.NumberColumn(text["rev_c_page"], min_value=1, step=1, width="small"),

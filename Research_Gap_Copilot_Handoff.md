@@ -1,6 +1,6 @@
 # Research EZ (Research Gap Copilot) – Project Handoff
 
-*Updated: 01/12/2026 · rewritten from the code of 17/11 and the real data in `research_gap.db`*
+*Updated: 02/12/2026 (AP1: prompt v4.1) · rewritten from the code of 17/11 and the real data in `research_gap.db`*
 *Read together with: `Research_Gap_Copilot_Guidebook.md` (v0.2, overall design) and `Research_Gap_Copilot_Proposal-Huynh_Dang_Minh_Han.pptx` (AIoT course proposal, with the committed targets).*
 *Order of trust when they disagree: **code > handoff > guidebook > proposal**.*
 
@@ -90,7 +90,7 @@ research-gap-copilot/
 |---|---|
 | `papers` | citekey (PK), pdf_filename, first_author, year, title, journal, authors, doi, sha256, meta_source, original_path, extracted_at, extraction_json |
 | `pages` | (citekey, page_number) PK, text — **page numbers are always PDF page numbers** |
-| `relationships` | id, citekey, row_no, hypothesis_id, iv, iv_measure, dv, dv_measure, mediator, moderator, relation_type, functional_form, structural_role, estimator, is_main_or_robustness, page, quote, source, approved, created_at, verify_status, verify_score, verified_page. UNIQUE(citekey, row_no). Stores the **original** names and measures |
+| `relationships` | id, citekey, row_no, hypothesis_id, iv, iv_measure, dv, dv_measure, mediator, moderator, relation_type, functional_form, structural_role, estimator, is_main_or_robustness, page, quote, source, approved, created_at, verify_status, verify_score, verified_page, study_id, conditions, sample, effect_size (last 4 from prompt v4; NULL for older rows). UNIQUE(citekey, row_no). Stores the **original** names and measures |
 | `variables` | var_key, raw_name, measure, construct, polarity (+1/−1), status (`suggested`/`confirmed`), source, ai_definition, updated_at. One variable = one (original name, measure) pair |
 | `constructs` | name, definition, family, family_polarity, family_status, family_source, merge_into |
 | `families` | name, definition (construct families) |
@@ -120,11 +120,29 @@ research-gap-copilot/
 - Tried and dropped: Groq, Mistral, NVIDIA build, Cerebras/SambaNova/GitHub Models.
 - ⚠️ The model names, limits and prices above may have changed: check the official documentation before relying on them.
 
-**Prompt v3.1** (`core/extract_common.py`): 9 rules. One row = 1 IV → 1 DV; also extract moderation/heterogeneity/mediation/subgroup/appendix results; split significant / non-significant results; functional_form is the result found (for moderation rows, the sign of the interaction term); moderator written as "Name (measure)"; quote taken from the results section, not from the hypothesis sentence; PDF page numbers; length limits (variable name ≤ 8 words, measure ≤ 15 words, quote ≤ 40 words) but moderator names are never shortened.
+**Prompt v4.1** (`core/extract_common.py`, AP1, 02/12): rules 1–9 of v3.1 plus rule 10 (every row: `study_id`, `sample`, `effect_size` as printed), rule 11 (experiments and group comparisons: iv = "Factor (level A vs. level B)", same name in every study, linear_positive = higher in level A; one row per study × dv for each main effect, interaction, simple effect (level in `conditions`) and mediation; a factor with > 2 groups gives one row per group vs. the reference group; groups compared on several outcomes give one row per outcome; interaction sign with a factor moderator = larger iv effect in the moderator's FIRST level, whatever dummy coding the paper used; no manipulation checks / pretests) and rule 12 (no tested relationship → empty list). The 4 new fields are optional in `TestedRelationship`, are stored in 4 new `relationships` columns (added by `init_db()`), can be edited in the ✅ Review tab (labels in 3 languages) and take part in `dedupe()`.
+
+**Prompt v3.1** (previous version): 9 rules. One row = 1 IV → 1 DV; also extract moderation/heterogeneity/mediation/subgroup/appendix results; split significant / non-significant results; functional_form is the result found (for moderation rows, the sign of the interaction term); moderator written as "Name (measure)"; quote taken from the results section, not from the hypothesis sentence; PDF page numbers; length limits (variable name ≤ 8 words, measure ≤ 15 words, quote ≤ 40 words) but moderator names are never shortened.
 
 **Harness (`eval/run_eval.py`, run of 14/11):**
 - Knight_2026: core recall 1.0, precision 1.0, sign accuracy 1.0 (27 rows: 15 VERIFIED, 11 PAGE_FIXED, 1 UNVERIFIED).
 - Kim_2023: core recall 0.6, precision 1.0, sign accuracy 0.875 (4 core relationships missed).
+
+**AP1 runs (02/12, all with `nvidia/nemotron-3.5-super-vl:free`, snapshots in `eval/output/`, made with the new `eval/extract_to_snapshot.py`, which never writes to the database; table in `eval/results/20261202_115340_*`):**
+
+| paper (core rows) | v3.1 | v4 run 1 | v4.1 run 1 | v4.1 run 2 |
+|---|---|---|---|---|
+| Li_2026 (16, new experimental key) | 69% | 94% | 81% | 94% |
+| Kim_2023 (10, field pilot) | 40% | 30% | 40% | 40% |
+| Knight_2026 (22, field experiment) | 82% (live) / 100% (`before_2a`) | 100% | 82% | 82% |
+| all three: precision / sign accuracy | – | 94% / 98% | 93% / 95% | 100% / 96% |
+
+- Li_2026 reaches the ≥ 0.8 target in every v4 run; the new design fields are filled on 100% of its rows and the study label is right on 100% of matched rows.
+- Kim_2023 does **not** improve: the model returns only 3–7 rows (the key has 10 core rows), so the problem is too few rows, not the experiment rules. Next idea: a second pass that asks only for the result tables, or a stronger model.
+- Knight_2026 varies between runs: the 4 three-way interactions (K22–K25, p.14) are missed in 3 of 5 runs, with v3.1 as well, so this is run-to-run variance of the free model, not a v4 regression.
+- Harness changes: names are compared with and without the text in brackets (v4 puts the compared levels there), new columns `design` (share of rows with study_id, sample, effect_size) and `study ok` (same study label as the key). For a single-study paper `study_id` is null, so `design` is at most 67% there.
+- Answer key `eval/gold/Li_2026.json` (MISQ 2026, 3 studies, 21 rows: 16 core, 5 optional) is still **draft**: Hân should review it (`eval/gold/Li_2026_review.csv`). L01 (Study 1, Uti-Hed index, negative) is matched to the model's "Experience type (utilitarian vs. hedonic)" with a positive sign: both are right, the index simply runs the other way, so it shows as a sign error.
+- Li_2026 was added to the library from the PDF Hân sent (DOI 10.25300/MISQ/2025/19133); it is **not analyzed** in the app. A copy of the database before this step: `research_gap.db.bak_before_ap1`.
 
 ---
 
@@ -175,8 +193,11 @@ research-gap-copilot/
    - Plan and done criteria: from one approved gap, Python builds the diagram (Graphviz DOT, shown by `st.graphviz_chart`), the edges and directions, the measures with paper and PDF page, the theories (`base_theories` of the approved papers) and the methods used; the LLM writes only the hypothesis sentences and may pick a theory from that list; a sentence that misses a construct, goes against the direction or names an unknown paper is asked again (2 retries), then a template sentence is used; nothing is saved before approval; Excel and Word export.
    - A direction is given only when every direct test of the pair has the same sign. Author-stated gaps without X and Y ask the user for the pair.
    - Limits: the page of a measure is the page of the result that uses it; "methods" are facts, not a recommendation (gap type 4 has no finder); the Word file holds the model as text lines, not as a picture, and was checked as valid XML but not opened in Word. Not tested with a real LLM.
-6. **Evaluation:** 10 test questions from the proposal + Vector RAG baseline; "Time Machine" (year slider).
-7. README, clean up `.bak` files, demo video.
+6. **Improvement plan (doc "Research EZ – improvement proposals", order 1→3→4→5→2→6→7→8):**
+   - **AP1 – experimental papers: DONE in part (02/12, branch `claude/project-thread-8jjm8x`).** Prompt v4.1, 4 design fields, key Li_2026, `eval/extract_to_snapshot.py`, `tests/test_prompt_v4.py`. Target met for Li_2026, not for Kim_2023 (see section 4). Open: review the Li_2026 key; Hou 2025 and von Zahn 2025 keys once their PDFs are in `data/papers/`; a fix for papers where the model returns too few rows (Kim_2023).
+   - Ding 2026 (research agenda) and Jussupow 2024 (research note) have no experiments: use them for the "no tested relationships" check (AP4, prompt rule 12).
+7. **Evaluation:** 10 test questions from the proposal + Vector RAG baseline; "Time Machine" (year slider).
+8. README, clean up `.bak` files, demo video.
 
 ---
 
