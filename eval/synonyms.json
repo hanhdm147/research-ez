@@ -1,0 +1,79 @@
+{
+  "_about": [
+    "Word lists for the reliable evaluation matcher (eval/reliable_match.py). Edit freely; no code change needed.",
+    "All entries are lower case. Names are cleaned first (text in brackets removed, punctuation dropped).",
+    "abbreviations / spelling: one token is replaced by its long form on BOTH sides before comparing.",
+    "phrase_synonyms: each group is a set of equivalent phrases; every phrase is rewritten to the first one.",
+    "negation_*, antonym_pairs, subject_words: guards that REJECT a match even when the words look alike",
+    "('trust in AI' vs 'distrust in AI', 'user satisfaction' vs 'employee satisfaction')."
+  ],
+  "stopwords": ["a", "an", "the", "of", "in", "on", "to", "for", "with", "toward", "towards", "by", "s"],
+  "spelling": {
+    "behaviour": "behavior",
+    "behavioural": "behavioral",
+    "organisation": "organization",
+    "organisational": "organizational",
+    "utilisation": "utilization",
+    "favourable": "favorable",
+    "labour": "labor",
+    "algorithmic": "algorithm"
+  },
+  "abbreviations": {
+    "ai": "artificial intelligence",
+    "xai": "explainable artificial intelligence",
+    "genai": "generative artificial intelligence",
+    "llm": "large language model",
+    "ml": "machine learning",
+    "dss": "decision support system",
+    "pu": "perceived usefulness",
+    "peou": "perceived ease of use",
+    "pe": "performance expectancy",
+    "ee": "effort expectancy",
+    "si": "social influence",
+    "fc": "facilitating conditions",
+    "hm": "hedonic motivation",
+    "bi": "behavioral intention",
+    "ub": "use behavior",
+    "att": "attitude",
+    "sn": "subjective norm",
+    "pbc": "perceived behavioral control",
+    "sq": "system quality",
+    "iq": "information quality",
+    "sat": "satisfaction",
+    "wom": "word of mouth",
+    "ewom": "electronic word of mouth",
+    "wtp": "willingness to pay",
+    "roa": "return on assets",
+    "roe": "return on equity",
+    "ceo": "chief executive officer",
+    "hr": "human resources",
+    "rd": "research and development"
+  },
+  "phrase_synonyms": [
+    ["algorithm aversion", "aversion to algorithm"],
+    ["algorithm appreciation", "appreciation of algorithm"],
+    ["intention to use", "usage intention", "use intention"],
+    ["advice taking", "advice utilization", "advice use"]
+  ],
+  "negation_prefixes": ["dis", "un", "non", "in", "im", "ir", "il", "mis", "anti"],
+  "negation_words": ["no", "not", "non", "lack", "absence", "without", "never"],
+  "antonym_pairs": [
+    ["high", "low"],
+    ["positive", "negative"],
+    ["increase", "decrease"],
+    ["more", "less"],
+    ["rich", "poor"],
+    ["gain", "loss"],
+    ["success", "failure"],
+    ["accept", "reject"],
+    ["acceptance", "rejection"],
+    ["appreciation", "aversion"],
+    ["over", "under"],
+    ["before", "after"]
+  ],
+  "subject_words": [
+    "user", "employee", "customer", "consumer", "client", "manager", "worker", "patient", "student",
+    "physician", "doctor", "nurse", "driver", "inspector", "supplier", "firm", "team", "leader",
+    "supervisor", "teacher", "expert", "novice", "peer", "human", "algorithm", "machine", "robot"
+  ]
+}
