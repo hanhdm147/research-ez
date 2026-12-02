@@ -86,7 +86,7 @@ def test_prompt_v4_rules():
     assert extract_common.PROMPT_VERSION.startswith("v4")
     rules = extract_common.EXTRACTION_RULES
     for needle in ("EXPERIMENTS", "simple effect", "more than two groups", "manipulation checks", '"tested_relationships": []',
-                   "study_id", "effect_size"):
+                   "study_id", "effect_size", "control variables or covariates"):
         assert needle in rules, needle
     numbers = [int(n) for n in re.findall(r"^(\d+)\.", rules, re.M)]
     assert numbers == list(range(1, 13))  # rules 1..12, no gap or repeat

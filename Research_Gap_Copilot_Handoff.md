@@ -1,6 +1,6 @@
 # Research EZ (Research Gap Copilot) – Project Handoff
 
-*Updated: 02/12/2026 (AP1: prompt v4.1) · rewritten from the code of 17/11 and the real data in `research_gap.db`*
+*Updated: 02/12/2026 (prompt v4.2, research-model drawing, shared language of the two interfaces) · rewritten from the code of 17/11 and the real data in `research_gap.db`*
 *Read together with: `Research_Gap_Copilot_Guidebook.md` (v0.2, overall design) and `Research_Gap_Copilot_Proposal-Huynh_Dang_Minh_Han.pptx` (AIoT course proposal, with the committed targets).*
 *Order of trust when they disagree: **code > handoff > guidebook > proposal**.*
 
@@ -12,7 +12,7 @@ A Streamlit web app that runs locally on Windows (`C:\Users\hanhd\research-gap-c
 
 Main flow: find papers (OpenAlex) → upload PDFs (a DOI is required) → AI extracts the "tested relationships" X → Y (**prompt v3.1**) → automatic quote check (rapidfuzz) → the user **reviews** → **variable normalization** into standard constructs (with polarity and construct families) → **knowledge graph** (NetworkX) + **gap map** (Plotly) → **gap-finding chat agent** (step 6b) with a novelty check (6c) → **research model** (6d).
 
-**Progress:** Steps 0–5 and 6a–6d (gap finders, agent + 💬 Chat for Gaps tab, critic, research model) are in the code and have tests; step 6 has only run with fake LLMs so far. **Not built yet:** the run file of 6b-3, the "Time Machine" evaluation, the evaluation from the proposal (10 test questions), README polish and the demo video.
+**Progress:** Steps 0–5 and 6a–6d (gap finders, agent + 💬 Chat for Gaps tab, critic, research model) are in the code and have tests; step 6 has only run with fake LLMs so far. Cloud PRs #2–#18 (02/12) added many back-end modules (section 2b); **most of them are not wired into `APP.py` yet**. AP1 (prompt v4.1 for experimental papers) is done in part. **Not built yet:** the run file of 6b-3 (real-LLM answers to the 10 test questions), the "Time Machine" evaluation, README polish and the demo video. Check on 02/12 (evening): `python -m pytest tests eval -q` → **571 passed**.
 
 **Pilot topic:** algorithm aversion / human-algorithm collaboration.
 
@@ -86,6 +86,36 @@ research-gap-copilot/
 
 ---
 
+## 2b. Added by cloud PRs #2–#18 (02/12/2026)
+
+All merged into `main`. Each PR added new files only (plus small test fixes made locally on Windows). "Wired" = reachable from the classic `APP.py`; most modules are back-end only and wait for a local follow-up. Details are in each `docs/*.md`.
+
+| PR | What | Main files | Wired into the UI? |
+|---|---|---|---|
+| #2 | Improvement review (report, 24 items ranked by benefit / effort) | `docs/improvement_review.md` | – (document) |
+| #3 | Scoring of the 10 proposal questions (top-3, citation accuracy, complete Gap Card fields) + Vector RAG baseline | `eval/score_questions.py`, `eval/baseline_rag.py`, `eval/questions/answer_key_template.json` | no (CLI); the answer key must be written by Hân before any run |
+| #4 | Evidence card for each X → Y pair (mediation rows kept apart) | `core/evidence.py` | `APP_v2.py` only |
+| #5 | Literature-review exports: concept matrix (Excel), RIS, BibTeX | `core/lit_export.py` | no |
+| #6 | Approved Gap Cards and research models to Markdown | `core/md_export.py` | no |
+| #7 | Paper discovery: keyword search, several seeds, open-access PDF download | `core/discovery.py`, `eval/discovery_recall.py` | no |
+| #8 | One-click launcher, Desktop shortcut, UI theme | `Research EZ.bat`, `Create Desktop Shortcut.bat`, `launcher.py`, `ui/style.*`, `.streamlit/config.toml` | yes (start-up + theme) |
+| #9 | Paper screening with reasons + PRISMA 2020 flow diagram | `core/screening.py`, `screening_text.py` | no |
+| #10 | Direct / indirect / total effects counted apart in the gap map (sidecar `research_gap_effects.db`) | `core/effect_classifier.py`, `core/effect_contradictions.py`, `core/effect_store.py` | no (`core/gap_map.py` unchanged) |
+| #11 | Reliable harness for few answer keys: fuzzy 1-1 matching, partial credit, bootstrap CI, leave-one-paper-out, paired comparison | `eval/run_reliable_eval.py`, `eval/reliable_*.py`, `eval/synonyms.json` | – (CLI) |
+| #12 | Zotero import with non-destructive incremental sync (local API + offline snapshot) | `core/zotero_*.py` | no (UI in 📑 Manage Papers is a follow-up) |
+| #13 | Gap Card quality v2: evidence packet, citation gate, rubric, golden benchmark of 10 cases | `core/evidence_packer.py`, `core/citation_gate.py`, `core/gap_rubric.py`, `core/gap_card_schema.py`, `core/gap_prompts.py`, `eval/gap_benchmark/` | no (not yet in the 6b agent graph) |
+| #14 | New 4-screen interface: Home, Library, Verify, Map & gaps; the classic app is one page of it | `APP_v2.py`, `ui/v2/` | yes: `streamlit run APP_v2.py` |
+| #15 | Effect-type rules v2 in YAML, false-positive guards, sign(a×b) | `config/effect_patterns.yaml`, `core/effect_classifier_v2.py`, `core/effect_rules.py` | no |
+| #16 | Stratified answer keys, schema validator, SHIP/REJECT release gate | `eval/release_gate.py`, `eval/schema_validator.py`, `eval/stratified_keys.py`, `eval/answer_keys/` | – (CLI) |
+| #17 | Background extraction queue (overnight runs): two-level state machine, OpenRouter error handling, PID lock, separate `queue_state.db` | `core/queue_*.py`, `config/queue_limits.yaml` | no |
+| #18 | Table auditor: expected number of rows per results table (warns when the LLM missed rows) | `core/table_auditor.py`, `config/table_auditor_rules.yaml` | no (meant for the queue worker) |
+
+New SQLite side files (all git-ignored by `*.db`): `research_gap_effects.db` (#10, #15), `queue_state.db` (#12, #17). They never change `research_gap.db`.
+
+**Wiring backlog (local, one small step each):** Zotero UI (#12), exports buttons (#5, #6), discovery + screening in 🔎 Find Papers (#7, #9), effect separation in the gap map (#10/#15), Gap Card v2 in the agent (#13), queue + table auditor for batch analysis (#17, #18).
+
+---
+
 ## 3. Database (`research_gap.db`)
 
 | Table | Main content |
@@ -122,6 +152,8 @@ research-gap-copilot/
 - Tried and dropped: Groq, Mistral, NVIDIA build, Cerebras/SambaNova/GitHub Models.
 - ⚠️ The model names, limits and prices above may have changed: check the official documentation before relying on them.
 
+**Prompt v4.2** (02/12, evening): v4.1 + one sentence in rule 1: do NOT extract effects of control variables / covariates (age, gender, income, education, usage frequency, firm size, industry or year dummies) unless the paper states a hypothesis or research question about them. Reason: on Bui_2025 (ChatGPT travel survey) v4.1 returned 3 control-variable rows (usage frequency, usage confidence, gender) with VERIFIED quotes, although the paper's Fig. 1 puts the controls in a separate box without H labels. Check with `nvidia/nemotron-3-ultra-550b-a55b:free`: Bui_2025 → exactly the 9 hypothesis rows H1a–H4; AbouShouk_2025 → H1–H10 only; Knight_2026 (run on a copy of the old DB, since Knight was deleted from the library) → recall 100% (22/22), precision 100%, sign 100% (snapshots `eval/output/v4_2_new`, `eval/output/v4_2_knight`).
+
 **Prompt v4.1** (`core/extract_common.py`, AP1, 02/12): rules 1–9 of v3.1 plus rule 10 (every row: `study_id`, `sample`, `effect_size` as printed), rule 11 (experiments and group comparisons: iv = "Factor (level A vs. level B)", same name in every study, linear_positive = higher in level A; one row per study × dv for each main effect, interaction, simple effect (level in `conditions`) and mediation; a factor with > 2 groups gives one row per group vs. the reference group; groups compared on several outcomes give one row per outcome; interaction sign with a factor moderator = larger iv effect in the moderator's FIRST level, whatever dummy coding the paper used; no manipulation checks / pretests) and rule 12 (no tested relationship → empty list). The 4 new fields are optional in `TestedRelationship`, are stored in 4 new `relationships` columns (added by `init_db()`), can be edited in the ✅ Review tab (labels in 3 languages) and take part in `dedupe()`.
 
 **Prompt v3.1** (previous version): 9 rules. One row = 1 IV → 1 DV; also extract moderation/heterogeneity/mediation/subgroup/appendix results; split significant / non-significant results; functional_form is the result found (for moderation rows, the sign of the interaction term); moderator written as "Name (measure)"; quote taken from the results section, not from the hypothesis sentence; PDF page numbers; length limits (variable name ≤ 8 words, measure ≤ 15 words, quote ≤ 40 words) but moderator names are never shortened.
@@ -154,10 +186,11 @@ research-gap-copilot/
 - **📑 Manage Papers:** file picker (Windows dialog) or drag-and-drop; DOI → Crossref → Gemini reads page 1; **every paper must have a DOI** ("Find DOI by title" button via Crossref, filled in automatically only when the title is ≥ 90% similar); library with **Edit / Delete** (changing the ID updates it everywhere; warning if the paper has an answer key).
 - **🔎 Find Papers:** enter a seed DOI (or pick one from the library) + keywords → backward/forward citations from OpenAlex; score 0–100 = 50% topic fit + 30% impact + 20% recency; filters for direction, year, score, open PDF, hide papers already in the library; save to the **reading list** (CSV export).
 - **🧪 Analyze Paper:** confirmation pop-up before overwriting; buttons locked while running; the job lives in `session_state.job`; timer + previous run time; streaming count of characters / relationships.
-- **✅ Review Relationships:** `st.data_editor` writes to the DB; labels 🟢 VERIFIED / 🔵 PAGE_FIXED / 🟡 UNVERIFIED; filters; "Approve all matched rows"; view the quote highlighted on the PDF page; warning when edited cells are not saved.
+- **✅ Review Relationships:** first a **🧭 research model** drawing of the selected paper (`core/model_diagram.py` builds Graphviz DOT from the rows, `ui/model_view.py` shows it; IV left, mediator middle, DV right, H labels on the arrows, green = positive, red = negative, grey dashed = not significant, orange = mixed, moderator = dashed arrow into a junction on the IV → DV arrow; robustness rows left out; toggle "approved rows only"). The same drawing is on the Verify screen of `APP_v2.py`. Then `st.data_editor` writes to the DB; labels 🟢 VERIFIED / 🔵 PAGE_FIXED / 🟡 UNVERIFIED; filters; "Approve all matched rows"; view the quote highlighted on the PDF page; warning when edited cells are not saved.
 - **🔀 Normalize Variables:** table of variables from approved relationships; AI suggests construct + polarity in batches (only new variables are sent); the user ticks to confirm; **construct dictionary** (rename, type an existing name to merge, definitions); **🧩 Construct families** section; Excel export.
 - **🕸️ Knowledge Graph:** **🗺️ Gap map** (rows X, columns Y; + / − / ⚡ mixed / ○ not significant / ∿ nonlinear / empty cell = possible gap); filters for year, main results only, estimator, relation type; view at construct or family level; click a cell to see its tests with quotes; network view; graph JSON download.
 - **💬 Chat for Gaps:** ask a question, review up to 3 Gap Cards one by one, see the approved gaps (step 6b; each card shows the novelty label of the critic, step 6c); build a research model from an approved gap and download it as Excel or Word (6d).
+- **Two interfaces, one language:** `APP_v2.py` (new 4-screen interface) includes `APP.py` as its "Classic view" page. The classic language bar (`key="classic_lang"`) starts from `st.session_state["v2_lang"]` and writes back to it, so switching the language in either place changes both. Recommended start: `streamlit run APP_v2.py` (all classic tabs stay reachable); `streamlit run APP.py` still works alone.
 - **Conventions:** every UI text has all 3 languages. Processing code only sends **event codes + numbers** (`emit`); `APP.py` translates them. The tab stays the same after a rerun (`st.tabs(key="main_tab", on_change="rerun")`); widgets must have a `key`.
 
 ---
@@ -197,6 +230,7 @@ research-gap-copilot/
    - Limits: the page of a measure is the page of the result that uses it; "methods" are facts, not a recommendation (gap type 4 has no finder); the Word file holds the model as text lines, not as a picture, and was checked as valid XML but not opened in Word. Not tested with a real LLM.
 6. **Improvement plan (doc "Research EZ – improvement proposals", order 1→3→4→5→2→6→7→8):**
    - **AP1 – experimental papers: DONE in part (02/12, branch `claude/project-thread-8jjm8x`).** Prompt v4.1, 4 design fields, key Li_2026, `eval/extract_to_snapshot.py`, `tests/test_prompt_v4.py`. Target met for Li_2026, not for Kim_2023 (see section 4). Open: review the Li_2026 key; Hou 2025 and von Zahn 2025 keys once their PDFs are in `data/papers/`; a fix for papers where the model returns too few rows (Kim_2023).
+   - **02/12 evening:** Hân found experimental papers too hard to check by hand, deleted them from the library and switched to survey / SEM papers with a research model (AbouShouk_2025, Bui_2025, ...). AP1 is parked; the v4.x experiment rules stay in the prompt. Known open prompt bug: for moderated mediation (Li_2026 Study 2/3) the model copied the paper's dummy-coded sign instead of the rule-11 "first level" sign.
    - Ding 2026 (research agenda) and Jussupow 2024 (research note) have no experiments: use them for the "no tested relationships" check (AP4, prompt rule 12).
 7. **Evaluation:** 10 test questions from the proposal + Vector RAG baseline; "Time Machine" (year slider).
 8. README, clean up `.bak` files, demo video.

@@ -20,6 +20,7 @@ import pandas as pd
 import streamlit as st
 
 import core.db as db
+from ui.model_view import render_model
 from ui.v2.common import empty_state, go, open_classic, page_header, t, verify_badge
 from ui.v2.components import FORM_SIGN, SIGN_ICON, view_pdf_button
 from ui.v2.progress import paper_rows, verify_key
@@ -96,6 +97,9 @@ def _view_review(rows) -> None:
               disabled=n_can == 0, width="stretch", help=t("rv_approve_all_help"))
     if "v2_approved_n" in st.session_state:
         st.toast(t("rv_approved_toast", n=st.session_state.pop("v2_approved_n")))
+    # the paper's research model first, then the X -> Y rows under it (same drawing as the classic view)
+    render_model(rels, {"header": t("rv_model_header"), "only_ok": t("rv_model_only_ok"),
+                        "legend": t("rv_model_legend"), "empty": t("rv_model_empty")}, key="rv_model")
 
     left, right = st.columns([0.48, 0.52])
     with left:

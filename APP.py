@@ -32,6 +32,7 @@ from core.db import (family_map, list_families, rename_family, save_construct_fa
 from core.db import (approve_verified, count_approved, delete_candidates, get_page_text, library_dois,
                      list_candidates, save_candidates, update_relationships)
 from core.review import highlight_quote, review_changes
+from ui.model_view import render_model
 from core import openalex
 from core.db import (count_relationships, existing_citekeys, find_by_hash, init_db, list_papers,
                      list_relationships, mark_extracted, save_paper_meta, update_original_path)
@@ -365,6 +366,9 @@ REVIEW_TEXT = {
         "rev_c_page": "Trang (AI ghi)", "rev_c_found": "Trang tìm thấy", "rev_c_quote": "Câu trích",
         "rev_c_study": "Nghiên cứu (study)", "rev_c_cond": "Điều kiện / nhóm", "rev_c_sample": "Mẫu",
         "rev_c_effect": "Thống kê / effect size",
+        "rev_model_header": "#### 🧭 Research model (vẽ từ các dòng đã trích)", "rev_model_only_ok": "Chỉ dòng đã duyệt",
+        "rev_model_legend": "Mũi tên xanh = dương · đỏ = âm · xám nét đứt = không có ý nghĩa · cam = kết quả khác nhau giữa các study/nhóm. Ô xanh nhạt = mediator, ô vàng + nét đứt = moderator. Không gồm dòng robustness.",
+        "rev_model_empty": "Chưa có dòng nào để vẽ (hãy bỏ chọn \"Chỉ dòng đã duyệt\" hoặc duyệt vài dòng).",
         "rev_status_help": "🟢 VERIFIED: câu trích khớp đúng trang · 🔵 PAGE_FIXED: khớp ở trang khác · 🟡 UNVERIFIED: không tìm thấy trong paper",
         "rev_save": "💾 Lưu thay đổi",
         "rev_approve_all": "✅ Duyệt tất cả dòng đã khớp",
@@ -399,6 +403,9 @@ REVIEW_TEXT = {
         "rev_c_page": "Page (AI)", "rev_c_found": "Page found", "rev_c_quote": "Quote",
         "rev_c_study": "Study", "rev_c_cond": "Conditions / group", "rev_c_sample": "Sample",
         "rev_c_effect": "Statistic / effect size",
+        "rev_model_header": "#### 🧭 Research model (drawn from the extracted rows)", "rev_model_only_ok": "Approved rows only",
+        "rev_model_legend": "Green arrow = positive · red = negative · grey dashed = not significant · orange = results differ across studies/groups. Light-blue box = mediator, yellow box + dashed arrow = moderator. Robustness rows are left out.",
+        "rev_model_empty": "No row to draw yet (turn off \"Approved rows only\" or approve some rows).",
         "rev_status_help": "🟢 VERIFIED: quote found on its page · 🔵 PAGE_FIXED: found on another page · 🟡 UNVERIFIED: not found in the paper",
         "rev_save": "💾 Save changes",
         "rev_approve_all": "✅ Approve all matched rows",
@@ -433,6 +440,9 @@ REVIEW_TEXT = {
         "rev_c_page": "頁碼（AI）", "rev_c_found": "找到的頁碼", "rev_c_quote": "引文",
         "rev_c_study": "研究（Study）", "rev_c_cond": "實驗條件 / 組別", "rev_c_sample": "樣本",
         "rev_c_effect": "統計量 / 效果量",
+        "rev_model_header": "#### 🧭 研究模型（由擷取的關係繪製）", "rev_model_only_ok": "僅已核准的列",
+        "rev_model_legend": "綠色箭頭 = 正向 · 紅色 = 負向 · 灰色虛線 = 不顯著 · 橘色 = 各研究/組別結果不同。淺藍框 = 中介變數，黃框 + 虛線 = 調節變數。不含穩健性檢定的列。",
+        "rev_model_empty": "尚無可繪製的列（請關閉「僅已核准的列」或先核准幾列）。",
         "rev_status_help": "🟢 VERIFIED：引文在該頁找到 · 🔵 PAGE_FIXED：在其他頁找到 · 🟡 UNVERIFIED：論文中找不到",
         "rev_save": "💾 儲存變更",
         "rev_approve_all": "✅ 核准所有相符的列",
@@ -1460,9 +1470,17 @@ st.html(f"""<style>
 }}
 </style>""")
 
+# One language for both interfaces: APP_v2.py keeps its choice in st.session_state["v2_lang"]
+# (same language names as LANGUAGES). The classic bar starts from it and writes back to it.
+def _classic_lang_changed():
+    st.session_state["v2_lang"] = st.session_state["classic_lang"]
+
+
+if st.session_state.get("v2_lang") in LANGUAGES and st.session_state.get("classic_lang") != st.session_state["v2_lang"]:
+    st.session_state["classic_lang"] = st.session_state["v2_lang"]
 with st.container(key="lang_bar"):
     selected_lang = st.radio("🌐 Language / Ngôn ngữ / 語言:", options=list(LANGUAGES.keys()),
-                             horizontal=True)
+                             horizontal=True, key="classic_lang", on_change=_classic_lang_changed)
 text = LANGUAGES[selected_lang]
 st.title(text["title"])
 
@@ -2778,6 +2796,9 @@ with tab_rev:
                 n=len(df), v=int((df["verify_status"] == "VERIFIED").sum()),
                 f=int((df["verify_status"] == "PAGE_FIXED").sum()),
                 u=int((df["verify_status"] == "UNVERIFIED").sum()), a=int(df["approved"].sum())))
+            # the paper's research model first, then the X -> Y rows under it
+            render_model(rows, {k: text[f"rev_model_{k}"] for k in ("header", "only_ok", "legend", "empty")},
+                         key="rev_model", disabled=BUSY)
             if rev_filter == "unverified":
                 view = df[df["verify_status"] == "UNVERIFIED"]
             elif rev_filter == "unapproved":

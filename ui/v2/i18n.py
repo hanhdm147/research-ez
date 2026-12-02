@@ -34,7 +34,7 @@ V2_TEXT: Dict[str, Dict[str, str]] = {
         "btn_quick_pdf": "Nạp PDF",
         "btn_zotero_sync": "Đồng bộ Zotero",
 
-        "classic_lang_note": "Giao diện cũ có thanh chọn ngôn ngữ riêng ở đầu trang.",
+        "classic_lang_note": "Giao diện cũ dùng chung ngôn ngữ với giao diện mới (đổi ở đâu cũng được).",
 
         "col_approved": "Đã duyệt",
         "col_approved_help": "Đã duyệt / tổng số quan hệ",
@@ -272,6 +272,9 @@ V2_TEXT: Dict[str, Dict[str, str]] = {
         "rv_btn_reject_next": "Không duyệt",
         "rv_count": "{shown}/{n} dòng · {appr} đã duyệt",
         "rv_edit_where": "Quyết định được lưu ngay. Muốn sửa nội dung (biến, dấu, trang, câu trích) thì dùng bảng duyệt của giao diện cũ.",
+        "rv_model_header": "#### 🧭 Research model (vẽ từ các dòng đã trích)", "rv_model_only_ok": "Chỉ dòng đã duyệt",
+        "rv_model_legend": "Mũi tên xanh = dương · đỏ = âm · xám nét đứt = không có ý nghĩa · cam = kết quả khác nhau giữa các study/nhóm. Ô xanh nhạt = mediator, ô vàng + nét đứt = moderator. Không gồm dòng robustness.",
+        "rv_model_empty": "Chưa có dòng nào để vẽ (hãy bỏ chọn \"Chỉ dòng đã duyệt\" hoặc duyệt vài dòng).",
         "rv_filter": "Lọc",
         "rv_filter_open": "Chưa duyệt",
         "rv_filter_unverified": "Chưa xác minh",
@@ -337,7 +340,7 @@ V2_TEXT: Dict[str, Dict[str, str]] = {
         "btn_quick_pdf": "Add PDF",
         "btn_zotero_sync": "Zotero sync",
 
-        "classic_lang_note": "The classic view has its own language bar at the top of the page.",
+        "classic_lang_note": "The classic view shares the language with the new one (change it in either place).",
 
         "col_approved": "Approved",
         "col_approved_help": "Approved / all relationships",
@@ -575,6 +578,9 @@ V2_TEXT: Dict[str, Dict[str, str]] = {
         "rv_btn_reject_next": "Not approved",
         "rv_count": "{shown}/{n} rows · {appr} approved",
         "rv_edit_where": "Decisions are saved at once. To edit values (variables, sign, page, quote) use the review table of the classic view.",
+        "rv_model_header": "#### 🧭 Research model (drawn from the extracted rows)", "rv_model_only_ok": "Approved rows only",
+        "rv_model_legend": "Green arrow = positive · red = negative · grey dashed = not significant · orange = results differ across studies/groups. Light-blue box = mediator, yellow box + dashed arrow = moderator. Robustness rows are left out.",
+        "rv_model_empty": "No row to draw yet (turn off \"Approved rows only\" or approve some rows).",
         "rv_filter": "Filter",
         "rv_filter_open": "Not approved",
         "rv_filter_unverified": "Not verified",
@@ -640,7 +646,7 @@ V2_TEXT: Dict[str, Dict[str, str]] = {
         "btn_quick_pdf": "上傳 PDF",
         "btn_zotero_sync": "同步 Zotero",
 
-        "classic_lang_note": "經典介面在頁面頂端有自己的語言選單。",
+        "classic_lang_note": "經典介面與新介面共用語言（在任一處切換皆可）。",
 
         "col_approved": "已核准",
         "col_approved_help": "已核准 / 全部關係",
@@ -878,6 +884,9 @@ V2_TEXT: Dict[str, Dict[str, str]] = {
         "rv_btn_reject_next": "不核准",
         "rv_count": "{shown}/{n} 列 · {appr} 已核准",
         "rv_edit_where": "決定會立即儲存。若要修改內容（變數、符號、頁碼、引文），請使用經典介面的審核表格。",
+        "rv_model_header": "#### 🧭 研究模型（由擷取的關係繪製）", "rv_model_only_ok": "僅已核准的列",
+        "rv_model_legend": "綠色箭頭 = 正向 · 紅色 = 負向 · 灰色虛線 = 不顯著 · 橘色 = 各研究/組別結果不同。淺藍框 = 中介變數，黃框 + 虛線 = 調節變數。不含穩健性檢定的列。",
+        "rv_model_empty": "尚無可繪製的列（請關閉「僅已核准的列」或先核准幾列）。",
         "rv_filter": "篩選",
         "rv_filter_open": "未核准",
         "rv_filter_unverified": "未驗證",

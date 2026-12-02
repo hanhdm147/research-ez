@@ -37,11 +37,14 @@ JSON_TEMPLATE = """{
 }"""
 
 
-PROMPT_VERSION = "v4.1"  # change when EXTRACTION_RULES change (used by the eval harness)
+PROMPT_VERSION = "v4.2"  # change when EXTRACTION_RULES change (used by the eval harness)
 
 EXTRACTION_RULES = """RULES
 1. Extract ONLY relationships that THIS paper tests with its OWN data. Do NOT extract
    findings of other studies that the paper only cites (literature review, discussion).
+   Do NOT extract effects of control variables or covariates (e.g. age, gender, income,
+   education, usage frequency, firm size, industry or year dummies), even when they are
+   significant, unless the paper states a hypothesis or research question about them.
 2. ONE row = ONE iv -> ONE dv, with at most one moderator OR one mediator.
    If a model has several DVs, several IVs or several moderators, write one row for each
    combination. Never write "A and B" or "A, B" in iv, dv or moderator.
