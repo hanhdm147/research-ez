@@ -3,33 +3,32 @@
 Layout (wireframe): title + quick actions / 4 metric cards (loaded, extracted, reviewed,
 normalized) / next best action + background-jobs panel / "needs attention" list (hidden when
 empty). With 0 papers the 3 rows are replaced by 3 start cards.
-Not built yet, so not shown with numbers: background worker + daily quota (the AI analysis runs
-in the classic view), Zotero sync, missing-table audits. Their places show a short note.
+Every button is a deep link: it opens the screen AND the view that does the job (open_view).
+Not built yet: Zotero sync (its buttons are disabled) and missing-table audits.
 """
 
 from __future__ import annotations
 
 import streamlit as st
 
-from ui.v2.common import go, open_classic, t
+from ui.v2.common import go, open_tool, open_view, t
 from ui.v2.components import metric_card
+from ui.v2.jobs import job_monitor
 from ui.v2.progress import attention_items, collect_stats, next_action
 
-EXTRACT_VIEW = {"review": "review", "normalize": "normalize"}
+# next best action -> (page, {view key: view}): a deep link straight to the screen that does it
+ACTION_TARGET = {
+    "add_papers": ("library", {"v2_lib_view": "import"}),
+    "analyze": ("library", {"v2_lib_view": "analyze"}),
+    "review": ("review", {"v2_review_view": "focus"}),
+    "normalize": ("normalize", {"v2_norm_view": "groups"}),
+    "explore_gaps": ("gaps", {"v2_gapwork_view": "candidates"}),
+}
 
 
 def _do_action(action: str) -> None:
-    if action == "add_papers":
-        go("library")
-    elif action == "analyze":
-        st.session_state["v2_lib_view"] = "list"
-        st.session_state["lib_stage"] = ["to_analyze"]
-        go("library")
-    elif action in EXTRACT_VIEW:
-        st.session_state["v2_extract_view"] = EXTRACT_VIEW[action]
-        go("extract")
-    else:
-        go("gaps")
+    page, views = ACTION_TARGET.get(action, ACTION_TARGET["explore_gaps"])
+    open_view(page, views)
 
 
 def _start_cards() -> None:
@@ -44,23 +43,25 @@ def _start_cards() -> None:
         st.markdown(f"**📥 {t('start_pdf_title')}**")
         st.caption(t("start_pdf_body"))
         if st.button(t("lib_btn_upload"), key="start_pdf_btn", type="primary", width="stretch"):
-            open_classic("ingest")
+            open_tool("ingest")
     with c3, st.container(border=True, key="start_find"):
         st.markdown(f"**🔎 {t('start_find_title')}**")
         st.caption(t("start_find_body"))
         if st.button(t("lib_btn_find"), key="start_find_btn", width="stretch"):
-            open_classic("find")
+            open_tool("find")
 
 
-@st.fragment
 def _jobs_panel() -> None:
-    """Background jobs and quota. A fragment, so a later auto-refresh (run_every) will not reload
-    the page. There is no background worker yet: say where jobs run today."""
+    """The running AI job (refreshed by its own fragment, see ui/v2/jobs.py) and where to start one."""
     with st.container(border=True, key="home_jobs"):
         st.markdown(f"#### ⚙️ {t('home_jobs_title')}")
+        job_monitor("home")
         st.caption(t("home_jobs_none"))
-        if st.button(f"🚀 {t('ex_btn_analyze_classic')}", key="home_jobs_classic", width="stretch"):
-            open_classic("analyze")
+        b1, b2 = st.columns(2)
+        if b1.button(f"🚀 {t('ex_btn_analyze_classic')}", key="home_jobs_classic", width="stretch"):
+            open_tool("analyze")
+        if b2.button(f"⚙️ {t('nav_settings')}", key="home_jobs_settings", width="stretch"):
+            go("settings")
 
 
 def render() -> None:
@@ -69,7 +70,7 @@ def render() -> None:
     c_btn1.button(f"🔗 {t('btn_zotero_sync')}", key="home_zotero", disabled=True, width="stretch",
                   help=t("btn_coming_soon"))
     if c_btn2.button(f"➕ {t('btn_quick_pdf')}", key="home_quick_pdf", width="stretch", help=t("home_quick_pdf_help")):
-        open_classic("ingest")
+        open_tool("ingest")
     stats = collect_stats()
 
     if stats["n_papers"] == 0:
@@ -103,8 +104,7 @@ def render() -> None:
         if b1.button(t("next_btn_" + action), key="home_next_btn", type="primary", width="stretch"):
             _do_action(action)
         if b2.button(t("btn_progress_table"), key="home_progress_btn", width="stretch"):
-            st.session_state["v2_lib_view"] = "list"
-            go("library")
+            open_view("library", {"v2_lib_view": "list"})
     with right:
         _jobs_panel()
 
@@ -119,16 +119,11 @@ def render() -> None:
                 if c2.button(t("att_btn_" + code), key=f"att_{code}", width="stretch"):
                     if target == "library":
                         st.session_state["lib_stage"] = ["no_text"]
-                        go("library")
+                        open_view("library", {"v2_lib_view": "list"})
                     elif target == "find":
-                        open_classic("find")
+                        open_tool("find")
+                    elif target == "review":
+                        st.session_state["rv_filter_pills"] = ["unverified"]
+                        open_view("review", {"v2_review_view": "focus"})
                     else:
-                        st.session_state["v2_extract_view"] = target
-                        if target == "review":
-                            st.session_state["rv_filter_pills"] = ["unverified"]
-                        go("extract")
-
-    with st.expander(t("home_classic_title")):
-        st.caption(t("home_classic_body"))
-        if st.button(t("btn_open_classic"), key="home_classic_btn"):
-            open_classic("ingest")
+                        open_view("normalize", {"v2_norm_view": "groups"})

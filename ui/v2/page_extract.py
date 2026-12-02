@@ -1,14 +1,13 @@
-"""Screen 2 - Verify: review relationships next to their evidence, then normalize constructs.
+"""Review and normalize views of the new interface (used by page_review.py and page_normalize.py).
 
-Segmented control: 1 Review relationships | 2 Normalize constructs.
-Review (split view, as in the wireframe): paper picker with previous / next; left the list of
-relationships of that paper (filter pills); right the evidence card of the selected row:
-original quote with X / Y / M marked, page, role, sign, verify status, "View PDF page"
-(dialog), and "Approve & next" / "Not approved & next". Ticks are saved at once with
-core.db.update_relationships; "Approve all verified" uses core.db.approve_verified.
-Editing a cell (variable name, sign, page, quote) stays in the classic review table.
-Normalize (split view): constructs with their raw variables; confirm or reopen a construct's
-variables (core.db.save_variables). AI grouping and renaming stay in the classic view.
+view_review (split view, as in the wireframe): paper picker with previous / next; the paper's
+research model; left the list of relationships of that paper (filter pills); right the evidence
+card of the selected row: original quote with X / Y / M marked, page, role, sign, verify status,
+"View PDF page" (dialog), and "Approve & next" / "Not approved & next". Ticks are saved at once
+with core.db.update_relationships; "Approve all verified" uses core.db.approve_verified.
+Editing a cell (variable name, sign, page, quote) is the "Full table" view of the Review screen.
+view_normalize (split view): constructs with their raw variables; confirm or reopen a construct's
+variables (core.db.save_variables). AI grouping and renaming: the "Table & AI" view of Normalize.
 """
 
 from __future__ import annotations
@@ -21,11 +20,10 @@ import streamlit as st
 
 import core.db as db
 from ui.model_view import render_model
-from ui.v2.common import empty_state, go, open_classic, page_header, t, verify_badge
+from ui.v2.common import empty_state, go, open_tool, t, verify_badge
 from ui.v2.components import FORM_SIGN, SIGN_ICON, view_pdf_button
 from ui.v2.progress import paper_rows, verify_key
 
-VIEWS = ("review", "normalize")
 FILTERS = ("open", "unverified")
 TRUSTED = ("VERIFIED", "PAGE_FIXED")
 MD_SPECIAL = re.compile(r"([\\`*_{}\[\]<>#|~$])")
@@ -74,7 +72,7 @@ def _row_label(r) -> str:
     return f"{mark} #{r.get('row_no')} {sign} {r.get('iv') or '?'} → {r.get('dv') or '?'}"
 
 
-def _view_review(rows) -> None:
+def view_review(rows) -> None:
     with_rels = [r for r in rows if r["n_rels"]]
     if not with_rels:
         empty_state("🧪", "ex_no_rels_title", "ex_no_rels_body",
@@ -125,7 +123,7 @@ def _view_review(rows) -> None:
         _card(next(r for r in shown if r["id"] == st.session_state["rv_sel"]), ids)
     st.caption(t("rv_edit_where"))
     if st.button(f"✏️ {t('rv_btn_edit_classic')}", key="rv_edit_classic"):
-        open_classic("review")
+        open_tool("review")
 
 
 def _card(r, order) -> None:
@@ -176,11 +174,11 @@ def _pick_construct(name: str) -> None:
     st.session_state["nm_sel"] = name
 
 
-def _view_normalize() -> None:
+def view_normalize() -> None:
     variables = db.list_variables()
     if not variables:
         empty_state("🔀", "nm_empty_title", "nm_empty_body",
-                    [("nm_btn_classic", lambda: open_classic("normalize"), "nm_empty_classic")])
+                    [("nm_btn_classic", lambda: open_tool("normalize"), "nm_empty_classic")])
         return
     groups = defaultdict(list)
     for k, v in variables.items():
@@ -192,7 +190,7 @@ def _view_normalize() -> None:
 
     left, right = st.columns([1, 1.3])
     with left:
-        flt = st.pills(t("nm_filter"), ("open", "done"), key="nm_filter", format_func=lambda f: t("nm_filter_" + f))
+        flt = st.pills(t("nm_filter"), ("open", "done"), key="v2_nm_filter", format_func=lambda f: t("nm_filter_" + f))
         shown = [g for g in names if not flt or (flt == "open" and open_n[g]) or (flt == "done" and not open_n[g])]
         if not shown:
             st.info(t("nm_none_in_filter"))
@@ -224,21 +222,4 @@ def _view_normalize() -> None:
             st.warning(t("nm_no_construct"))
         st.caption(t("nm_classic_where"))
         if st.button(f"🔀 {t('nm_btn_classic')}", key="nm_classic"):
-            open_classic("normalize")
-
-
-def render() -> None:
-    page_header("🔬", "nav_extract", "ex_caption", step=2)
-    rows = paper_rows(db.list_papers(), db.list_relationships())
-    if not any(r["n_rels"] for r in rows) and not db.list_variables():
-        empty_state("🧪", "ex_no_rels_title", "ex_no_rels_body",
-                    [("ex_btn_go_library", lambda: go("library"), "ex_empty_lib")])
-        return
-    if st.session_state.get("v2_extract_view") not in VIEWS:
-        st.session_state["v2_extract_view"] = "review"
-    view = st.segmented_control(t("ex_view"), VIEWS, key="v2_extract_view", label_visibility="collapsed",
-                                format_func=lambda v: t("ex_view_" + v)) or "review"
-    if view == "review":
-        _view_review(rows)
-    else:
-        _view_normalize()
+            open_tool("normalize")

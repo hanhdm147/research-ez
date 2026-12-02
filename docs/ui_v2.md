@@ -1,7 +1,7 @@
-# New interface: Home + 3 workspaces (APP_v2.py)
+# The interface: one menu for the whole workflow (APP_v2.py)
 
-The classic `APP.py` (7 tabs) is **not changed**. `APP_v2.py` is a second entry point that you can
-try side by side:
+`APP_v2.py` is the interface: every tool of the classic `APP.py` is inside its screens, so there is
+no "Classic view" to switch to any more (unified-interface plan: `docs/ui_unified_plan.md`).
 
 ```powershell
 cd C:\Users\hanhd\research-gap-copilot
@@ -9,37 +9,57 @@ cd C:\Users\hanhd\research-gap-copilot
 streamlit run APP_v2.py
 ```
 
-It reads and writes the same `research_gap.db` through the existing `core/` functions. The classic
-interface is one page of the new one ("Classic view"), so every tool stays reachable.
+(or double-click `Research EZ v2.bat`). It reads and writes the same `research_gap.db` through the
+existing `core/` functions. `APP.py` still runs on its own (`streamlit run APP.py`).
 
 ## Screens
 
-| # | Screen (sidebar) | What it shows | What it does itself | What still opens the classic view |
+| # | Screen (sidebar) | Views (segmented control) | Built in the new interface | Embedded from APP.py |
 |---|---|---|---|---|
-| 0 | Home | 4 stage cards (loaded, extracted, reviewed, normalized), next best action, jobs panel, "needs attention" list; 3 start cards when the library is empty | picks the one next step from the data (`ui/v2/progress.next_action`) | upload, find papers, run the AI analysis |
-| 1 | Library | segmented control: List & progress / Import PDF / Find papers; filter pills with counts, search, table with progress and warnings, detail panel | filters, detail of one paper, jump to its review | upload, edit/delete, keyword search, snowballing |
-| 2 | Verify | 1 Review: paper picker + prev/next, relationship list (left), evidence card (right) with the original quote, X/Y/M in bold, verify status, "View PDF". 2 Normalize: constructs (left), their raw variables (right) | approve & next, not approved & next, approve all verified, confirm / reopen a construct's variables | editing cell values, AI construct suggestions, renaming / merging |
-| 3 | Map & gaps | Gap map with the evidence card of the clicked cell, knowledge graph, deterministic gap candidates (core/gaps.py) with evidence chips and a chat anchor | all computed in Python, no LLM | gap chat, Gap Card writing, critic, research model |
+| 0 | Home | – | 4 stage cards, next best action (deep link to the screen and view), AI-jobs panel, "needs attention" list; 3 start cards when the library is empty | – |
+| 1 | Library | List & progress · Import PDF · Find papers · AI analysis | filter pills with counts, search, table with progress and warnings, detail panel | upload + metadata + edit/delete (`ingest`), OpenAlex search and snowballing (`find`), AI extraction with live progress (`analyze`) |
+| 2 | Review | One at a time · Full table | paper picker + prev/next, research model, relationship list, evidence card, approve & next, approve all verified | the editable review table (`review`) |
+| 3 | Normalize | Construct groups · Table & AI | constructs with their raw variables, confirm / reopen | AI construct suggestions, variable table, dictionary, families, Excel (`normalize`) |
+| 4 | Map | Gap map · Graph · Explore | gap map with the evidence card of the clicked cell, knowledge graph | filters, tables, JSON export, "ask the agent about this cell" (`graph`) |
+| 5 | Gaps | Gap candidates · Gap chat | deterministic gap candidates (core/gaps.py) with evidence chips, pin a gap | the gap-finding agent: Gap Cards, critic, approval, research model, Excel/Word (`chat`) |
+| – | Settings (System group) | API & models · Preferences | language note, where the data is, how to start APP.py alone | API keys and models (`ui/api_settings.py`, shared with the classic sidebar) |
+
+**How the embedding works.** `ui/classic_embed.py` runs `APP.py` with
+`st.session_state["_classic_embed"]` set to one section code. APP.py then draws only that section
+(`if _show("<section>"):`), without its language bar, title, sidebar or tab bar, in the language of
+the new interface and with the keys and models saved in `.env`. Nothing is copied, so a fix in
+APP.py shows up in both.
+
+**AI jobs.** A job (thread + queue in `st.session_state["job"]`) is followed only on the view that
+owns it: analysis → Library › AI analysis, construct suggestions and families → Normalize › Table &
+AI, agent → Gaps › Gap chat. On every other screen the sidebar job monitor (`ui/v2/jobs.py`, a
+fragment refreshed every 3 s) shows the job and its time; when the thread has finished, "Open" goes
+to the owner, which saves the result and unlocks the buttons.
+
+**Deep links.** `open_view(page, {view key: view})` and `open_tool(tool)` (`ui/v2/common.py`) open a
+screen on the right view. A widget callback cannot switch pages, so it leaves
+`st.session_state["_pending_nav"]`, which `APP_v2.py` applies before the page runs.
 
 **1-click evidence.** Every quote is a chip (`st.popover`, label `Kim_2024, p.12`) with the quote,
 sign, role and verify status. "View PDF" opens an `st.dialog` with the PDF page rendered locally
 by PyMuPDF (when `data/papers/<file>.pdf` or the original path exists) and the stored page text with
 the quote marked. Page numbers are PDF page numbers.
 
-**Sidebar counts.** Library = papers without PDF text + papers to analyze; Verify = relationships
-not approved; Map & gaps = strong/medium gap candidates (cached until the database file changes).
+**Sidebar counts.** Library = papers without PDF text + papers to analyze; Review = relationships
+not approved; Normalize = variables not confirmed; Gaps = strong/medium gap candidates (cached until
+the database file changes).
 
 ## Wireframe items that are not built yet (shown as a note or disabled, never with made-up numbers)
 
-- Background worker, queue and daily quota panel (Home, Library): there is no worker yet; the panel
-  says where the analysis runs today. It is an `@st.fragment`, ready for `run_every` later.
+- A queue of several AI jobs: one job runs at a time (the classic thread + queue); the OpenRouter
+  quota is shown in Settings › API & models.
 - Zotero sync / import: disabled buttons "Coming soon".
 - Missing-table-row audit, appendix PDFs, citekey conflicts: a note in the paper detail panel.
-- Gap Card A/B/C rubric, OpenAlex novelty chips, gap chat on this screen: the chat column links to
-  the classic chat. The sidebar Map & gaps count uses strong/medium candidates instead of A/B cards.
+- A shared filter bar for Gap map and Graph, and "send this empty cell to Gaps": the Explore view
+  has the classic filters. The sidebar Gaps count uses strong/medium candidates instead of A/B cards.
 - Separate "gap output language" selector: needs the gap writer prompt to take a language.
-- Editing sign / effect layer in the review card (`is_manual_override`): editing stays in the
-  classic review table.
+- Editing sign / effect layer inside the review card (`is_manual_override`): editing is in the
+  Full table view.
 - Sample papers on the empty Home: no bundled sample set; the start cards offer upload and search.
 
 ## Languages and the label budget
@@ -76,12 +96,14 @@ Fonts: Segoe UI, Microsoft JhengHei, Noto Sans TC (never the serif PMingLiU). Li
 - AppTest of every screen and view on an empty and on a populated made-up database, in all 3
   languages, with no exception and no missing-text marker `⟦key⟧`;
 - review decisions and "approve all verified" are saved; the evidence dialog shows the marked page;
-  confirming a construct is saved; switching language keeps the view and the paper; the classic
-  APP.py still runs as a page and opens on the requested tab.
+  confirming a construct is saved; switching language keeps the view and the paper;
+- every embedded APP.py section runs without its tab bar or language radio; the Home next step, a
+  pending navigation request and the job monitor open the right screen and view; a finished job is
+  saved by its owner view; Settings shows the API block.
 
 ## Local follow-ups
 
 1. Try `streamlit run APP_v2.py` on Windows (fonts, 1366 px width, PDF page images with real PDFs).
 2. Done 02/12: `launcher.py` / `Research EZ v2.bat` start `APP_v2.py` (the old `Research EZ.bat` was removed).
-3. Later: move the remaining classic-only tools into the screens one by one (analysis job, upload,
-   AI normalization, gap chat), then retire `APP.py`.
+3. Done 02/12: all classic tools are inside the screens (embedded sections); no Classic menu item.
+4. Later: move each embedded section of APP.py into its own module (`render()`), then retire `APP.py`.

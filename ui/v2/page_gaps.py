@@ -1,24 +1,26 @@
-"""Screen 3 - Map & gaps: gap map | knowledge graph | gap candidates (segmented control).
+"""Screen 4 - Map: gap map | knowledge graph | explore (segmented control).
 
 Everything is computed in Python from APPROVED relationships and CONFIRMED variables
 (core.graph / core.gap_map / core.evidence / core.gaps). No LLM call happens on this screen.
 - Gap map (split [1.5, 1]): click a cell -> its evidence card on the right (direct / mediated /
   moderation counts kept apart by core.evidence), every quote is an evidence chip.
 - Knowledge graph: the construct network of core.gap_map.network_figure.
-- Gap candidates (split [0.58, 0.42]): the deterministic gaps of core.gaps, ranked, each with
-  its evidence chips; the right column is the gap chat anchor. Writing Gap Cards with the agent,
-  the critic and the A/B/C rubric are not in this screen yet: the button opens the classic chat.
+- Explore: the "Graph & gap map" tab of the classic APP.py (filters, tables, exports), drawn here
+  by ui/classic_embed.py.
+view_gaps() (the deterministic gap candidates of core.gaps, each with its evidence chips) is
+shown by the Gaps screen (page_gapwork.py).
 """
 
 from __future__ import annotations
 
 import streamlit as st
 
-from ui.v2.common import empty_state, go, open_classic, page_header, t
+from ui.classic_embed import embed_classic
+from ui.v2.common import empty_state, go, open_tool, page_header, t
 from ui.v2.components import chips_row, render_card
 from ui.v2.progress import collect_stats, gap_line
 
-VIEWS = ("map", "graph", "gaps")
+VIEWS = ("map", "graph", "explore")
 GAP_TYPE_ICON = {1: "⚡", 2: "🕳️", 3: "🌍", 5: "📏", 8: "✍️"}
 STRENGTH_COLOR = {"high": "red", "medium": "orange", "low": "gray"}
 MAX_GAPS = 40
@@ -81,7 +83,7 @@ def _pin(gap_id: str) -> None:
     st.session_state["gp_anchor"] = gap_id
 
 
-def _view_gaps() -> None:
+def view_gaps() -> None:
     from core.gaps import find_gaps_in_db
 
     report = find_gaps_in_db()
@@ -126,43 +128,42 @@ def _view_gaps() -> None:
             st.caption(t("gp_anchor_none"))
         st.caption(t("gp_agent_where"))
         if st.button(f"💬 {t('gp_btn_agent_classic')}", key="gp_agent_classic", width="stretch"):
-            open_classic("chat")
+            open_tool("chat")
 
 
-def _go_review() -> None:
-    st.session_state["v2_extract_view"] = "review"
-    go("extract")
-
-
-def _go_normalize() -> None:
-    st.session_state["v2_extract_view"] = "normalize"
-    go("extract")
+def no_tests_state() -> bool:
+    """Guided empty state when no approved relationship with confirmed variables exists yet.
+    Returns True when it was drawn (the caller then stops)."""
+    stats = collect_stats()
+    if stats["n_tests"]:
+        return False
+    if not stats["n_approved"]:
+        empty_state("🔒", "gp_empty_title", "gp_empty_no_approved",
+                    [("gp_btn_review", lambda: go("review"), "gp_empty_review")], n=stats["n_rels"])
+    else:
+        empty_state("🧩", "gp_empty_title", "gp_empty_no_vars",
+                    [("gp_btn_normalize", lambda: go("normalize"), "gp_empty_norm")],
+                    n=stats["n_approved"], skipped=stats["n_skipped"])
+    return True
 
 
 def render() -> None:
-    page_header("🕸️", "nav_gaps", "gp_caption", step=3)
-    stats = collect_stats()
-    if not stats["n_tests"]:
-        if not stats["n_approved"]:
-            empty_state("🔒", "gp_empty_title", "gp_empty_no_approved",
-                        [("gp_btn_review", _go_review, "gp_empty_review")], n=stats["n_rels"])
-        else:
-            empty_state("🧩", "gp_empty_title", "gp_empty_no_vars",
-                        [("gp_btn_normalize", _go_normalize, "gp_empty_norm")],
-                        n=stats["n_approved"], skipped=stats["n_skipped"])
+    page_header("🗺️", "nav_map", "gp_caption", step=4)
+    if st.session_state.get("v2_gaps_view") not in VIEWS:
+        st.session_state["v2_gaps_view"] = "map"
+    view = st.segmented_control(t("gp_view"), VIEWS, key="v2_gaps_view", label_visibility="collapsed",
+                                format_func=lambda v: t("gp_view_" + v)) or "map"
+    if view == "explore":   # the Graph & gap map tab of the classic APP.py (filters, tables, export)
+        embed_classic("graph")
+        return
+    if no_tests_state():
         return
     from core.evidence import load_tests
 
     tests, skipped = load_tests()
     if skipped:
         st.caption(t("gp_skipped", n=len(skipped)))
-    if st.session_state.get("v2_gaps_view") not in VIEWS:
-        st.session_state["v2_gaps_view"] = "map"
-    view = st.segmented_control(t("gp_view"), VIEWS, key="v2_gaps_view", label_visibility="collapsed",
-                                format_func=lambda v: t("gp_view_" + v)) or "map"
     if view == "map":
         _view_map(tests)
-    elif view == "graph":
-        _view_graph(tests)
     else:
-        _view_gaps()
+        _view_graph(tests)

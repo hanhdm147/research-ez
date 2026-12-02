@@ -1,7 +1,8 @@
 """Shared helpers of the new interface: language, translation, navigation between pages.
 
 The pages are registered by APP_v2.py on every run (register_pages), so a page can send the
-user to another one with go("gaps") without importing APP_v2.py.
+user to another one with go("gaps") without importing APP_v2.py. open_tool("chat") opens the
+screen and view that holds a tool of the classic APP.py (TOOL_ROUTES).
 """
 
 from __future__ import annotations
@@ -15,9 +16,19 @@ from ui.v2.i18n import DEFAULT_LANG, LANG_NAMES, translate
 LANG_KEY = "v2_lang"
 _PAGES: Dict[str, object] = {}
 
-# Tab order of the classic APP.py (st.tabs(key="main_tab")): used to open the classic view
-# on the right tab. If APP.py changes its tabs, the classic view simply opens on its first tab.
-CLASSIC_TABS = ("ingest", "find", "analyze", "review", "normalize", "graph", "chat")
+# Where each tool of the classic APP.py lives in the unified interface: (page, view key, view).
+# The view key is the st.segmented_control of that page.
+TOOL_ROUTES = {
+    "ingest": ("library", "v2_lib_view", "import"),
+    "find": ("library", "v2_lib_view", "find"),
+    "analyze": ("library", "v2_lib_view", "analyze"),
+    "review": ("review", "v2_review_view", "table"),
+    "normalize": ("normalize", "v2_norm_view", "table"),
+    "graph": ("map", "v2_gaps_view", "explore"),
+    "chat": ("gaps", "v2_gapwork_view", "chat"),
+}
+PENDING_KEY = "_pending_nav"
+STEPS = 5   # Library, Review, Normalize, Map, Gaps (shown as "Step n/5")
 
 
 def lang() -> str:
@@ -42,22 +53,35 @@ def go(name: str) -> None:
         st.switch_page(page)
 
 
-def open_classic(tab: str = "ingest") -> None:
-    """Open the classic 7-tab interface on one of its tabs.
+def open_view(page: str, views: Optional[Dict[str, str]] = None) -> None:
+    """Open a page on given segmented-control views. The views are applied by apply_pending_nav()
+    at the top of the next run, before any widget exists (a drawn widget's key cannot be set)."""
+    st.session_state[PENDING_KEY] = {"page": page, "views": dict(views or {})}
+    page_obj = _PAGES.get(page)
+    if page_obj is not None:
+        st.switch_page(page_obj)
 
-    APP.py keeps the open tab by index: when st.session_state["main_tab"] is not one of the
-    current labels, it looks the value up in st.session_state["main_tab_labels"] and opens the tab
-    with the same position. Placeholder labels are used for that look-up."""
-    idx = CLASSIC_TABS.index(tab) if tab in CLASSIC_TABS else 0
-    placeholders = [f"__v2_tab_{i}__" for i in range(len(CLASSIC_TABS))]
-    st.session_state["main_tab_labels"] = placeholders
-    st.session_state["main_tab"] = placeholders[idx]
-    go("classic")
+
+def open_tool(tool: str) -> None:
+    """Open the screen and view that holds a tool (see TOOL_ROUTES)."""
+    page, key, view = TOOL_ROUTES.get(tool, TOOL_ROUTES["ingest"])
+    open_view(page, {key: view})
+
+
+def apply_pending_nav() -> Optional[str]:
+    """Called by APP_v2.py before the pages run: sets the requested views and returns the page
+    to switch to when the request came from a callback (which cannot switch pages itself)."""
+    req = st.session_state.pop(PENDING_KEY, None)
+    if not req:
+        return None
+    for key, value in (req.get("views") or {}).items():
+        st.session_state[key] = value
+    return req.get("page")
 
 
 def page_header(icon: str, title_key: str, caption_key: str, step: Optional[int] = None) -> None:
     if step is not None:
-        st.caption(t("step_badge", n=step, total=3))
+        st.caption(t("step_badge", n=step, total=STEPS))
     st.title(f"{icon} {t(title_key)}")
     st.caption(t(caption_key))
 

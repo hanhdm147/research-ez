@@ -1,4 +1,4 @@
-"""Tests for the new 4-step interface (APP_v2.py + ui/v2/). No API call, no real database.
+"""Tests for the unified interface (APP_v2.py + ui/v2/). No API call, no real database.
 
 Checks:
   1. i18n: the 3 languages have the same keys, the same {params}, no empty text; every key used
@@ -6,8 +6,9 @@ Checks:
   2. ui/v2/progress.py: stages, step states and the next-step logic on made-up numbers.
   3. AppTest: every page runs without an exception and without a missing-text marker, on an
      EMPTY and on a POPULATED made-up database, in all 3 languages; empty states show; the
-     approve tick and "approve all verified" are saved; the evidence dialog opens; the
-     classic view (APP.py) still runs as a page.
+     approve tick and "approve all verified" are saved; the evidence dialog opens; every view
+     that embeds a section of the classic APP.py runs; deep links and the job monitor open the
+     right screen and view.
 
 Run from the project root:  python -m pytest tests/test_app_v2.py -q
 """
@@ -31,7 +32,14 @@ from core.normalize import var_key  # noqa: E402
 from ui.v2 import progress  # noqa: E402
 from ui.v2.i18n import EN, LANG_NAMES, MISSING, V2_TEXT, VI, ZH, translate  # noqa: E402
 
-PAGES = {"home": "home", "library": "library", "extract": "extract", "gaps": "gaps"}
+PAGES = ("home", "library", "review", "normalize", "map", "gaps", "settings")
+# every view of every multi-view screen: (page, view key, views)
+VIEWS = (("library", "v2_lib_view", ("list", "import", "find", "analyze")),
+         ("review", "v2_review_view", ("focus", "table")),
+         ("normalize", "v2_norm_view", ("groups", "table")),
+         ("map", "v2_gaps_view", ("map", "graph", "explore")),
+         ("gaps", "v2_gapwork_view", ("candidates", "chat")),
+         ("settings", "v2_settings_view", ("api", "prefs")))
 MARK = MISSING.split("{")[0]   # "⟦"
 
 
@@ -149,8 +157,10 @@ DYNAMIC_PREFIX_KEYS = {   # keys built in code as prefix + code: every code must
     "next_btn_": ("add_papers", "analyze", "review", "normalize", "explore_gaps"),
     "att_": ("no_text", "unverified_open", "skipped_rows", "candidates"),
     "att_btn_": ("no_text", "unverified_open", "skipped_rows", "candidates"),
-    "lib_view_": ("list", "import", "find"), "ex_view_": ("review", "normalize"),
-    "gp_view_": ("map", "graph", "gaps"), "rv_filter_": ("open", "unverified"), "nm_filter_": ("open", "done"),
+    "lib_view_": ("list", "import", "find", "analyze"), "rv_view_": ("focus", "table"),
+    "nm_view_": ("groups", "table"), "gp_view_": ("map", "graph", "explore"),
+    "gw_view_": ("candidates", "chat"), "set_view_": ("api", "prefs"),
+    "job_kind_": ("analysis", "norm", "fam", "agent"), "rv_filter_": ("open", "unverified"), "nm_filter_": ("open", "done"),
     "main_": ("main", "robustness"), "sign_": ("pos", "neg", "ns", "nl"), "vst_": ("suggested", "confirmed"),
     "role_": ("direct", "mediation", "moderation", "author_statement"),
     "gstrength_": ("high", "medium", "low"),
@@ -290,7 +300,7 @@ def test_every_page_runs_on_empty_db(empty_db, lang):
         text = _run_page(at, lang, page)
         if page == "library":
             assert V2_TEXT[lang]["lib_empty_title"] in text
-        if page == "gaps":
+        if page in ("map", "gaps"):
             assert V2_TEXT[lang]["gp_empty_title"] in text
     # an empty library shows the 3 start cards on Home
     _goto(at, "home")
@@ -302,26 +312,39 @@ def test_every_page_runs_on_populated_db(full_db, lang):
     at = _app().run()
     for page in PAGES:
         _run_page(at, lang, page)
-    # every view of the two multi-view workspaces (a fresh session each: AppTest does not
-    # re-apply a session_state value to a widget that was drawn on an earlier page)
-    for view in ("review", "normalize"):
-        at = _app().run()
-        at.session_state["v2_extract_view"] = view
-        _run_page(at, lang, "extract")
-    for view in ("map", "graph", "gaps"):
-        at = _app().run()
-        at.session_state["v2_gaps_view"] = view
-        text = _run_page(at, lang, "gaps")
-        if view == "map":   # the evidence card of the first pair is open next to the map
-            assert "Training → Sales" in text or "Training → Turnover" in text
-            assert at.get("popover"), "evidence chips"
+    # every view of every multi-view screen (a fresh session each: AppTest does not re-apply a
+    # session_state value to a widget that was drawn on an earlier page)
+    for page, key, views in VIEWS:
+        for view in views:
+            at = _app().run()
+            at.session_state[key] = view
+            text = _run_page(at, lang, page)
+            if (page, view) == ("map", "map"):   # the evidence card of the first pair is open next to the map
+                assert "Training → Sales" in text or "Training → Turnover" in text
+                assert at.get("popover"), "evidence chips"
+
+
+EMBEDDED = (("library", "v2_lib_view", "import"), ("library", "v2_lib_view", "find"),
+            ("library", "v2_lib_view", "analyze"), ("review", "v2_review_view", "table"),
+            ("normalize", "v2_norm_view", "table"), ("map", "v2_gaps_view", "explore"),
+            ("gaps", "v2_gapwork_view", "chat"))
+
+
+@pytest.mark.parametrize("page,key,view", EMBEDDED)
+def test_embedded_classic_sections_run_on_empty_db(empty_db, page, key, view):
+    at = _app().run()
+    at.session_state[key] = view
+    _run_page(at, EN, page)
+    # no classic chrome inside the new interface: no 7-tab bar, no language radio, no title
+    assert not at.tabs
+    assert "classic_lang" not in [r.key for r in at.radio]
 
 
 def _review(at, paper):
     at.session_state["v2_lang"] = EN
-    at.session_state["v2_extract_view"] = "review"
+    at.session_state["v2_review_view"] = "focus"
     at.session_state["v2_review_paper"] = paper
-    _goto(at, "extract")
+    _goto(at, "review")
     assert not at.exception, [e.value for e in at.exception]
     return at
 
@@ -366,9 +389,9 @@ def test_evidence_dialog_shows_highlighted_page(full_db):
 def test_normalize_confirms_a_group(full_db):
     at = _app().run()
     at.session_state["v2_lang"] = EN
-    at.session_state["v2_extract_view"] = "normalize"
+    at.session_state["v2_norm_view"] = "groups"
     at.session_state["nm_sel"] = "Price"
-    _goto(at, "extract")
+    _goto(at, "normalize")
     assert not at.exception
     at.button(key="nm_confirm").click().run()
     assert db.list_variables()[var_key("Price", "m")]["status"] == "confirmed"
@@ -382,20 +405,66 @@ def test_language_switch_keeps_the_view(full_db):
         at.button_group(key="v2_lang_pick").set_value(lang).run()
         assert not at.exception, [e.value for e in at.exception]
         assert at.session_state["v2_lang"] == lang
-        assert at.session_state["v2_extract_view"] == "review"
+        assert at.session_state["v2_review_view"] == "focus"
         assert at.session_state["v2_review_paper"] == "Beta_2022"
 
 
-def test_home_next_step_and_classic_view(full_db):
+def test_home_next_step_is_a_deep_link(full_db):
     at = _app().run()
     at.session_state["v2_lang"] = EN
     _goto(at, "home")
     assert V2_TEXT[EN]["next_normalize"].split("**")[0] in _texts(at)
     assert V2_TEXT[EN]["home_attention_title"] in _texts(at)
-    # the classic APP.py still runs inside the new navigation, opened on its Normalize tab
-    from ui.v2.common import CLASSIC_TABS
-    at.session_state["main_tab_labels"] = [f"__v2_tab_{i}__" for i in range(len(CLASSIC_TABS))]
-    at.session_state["main_tab"] = f"__v2_tab_{CLASSIC_TABS.index('normalize')}__"
-    _goto(at, "classic")
+    at.button(key="home_next_btn").click().run()   # -> Normalize screen, construct groups view
     assert not at.exception, [e.value for e in at.exception]
-    assert len(at.tabs) >= 7
+    assert at.session_state["v2_norm_view"] == "groups"
+    assert V2_TEXT[EN]["nm_caption"] in _texts(at)
+
+
+def test_pending_navigation_opens_page_and_view(full_db):
+    """A callback (e.g. "ask the agent about this gap" in the classic graph section) cannot switch
+    pages: it leaves a request that APP_v2.py applies on the next run."""
+    at = _app().run()
+    at.session_state["v2_lang"] = EN
+    at.session_state["_pending_nav"] = {"page": "gaps", "views": {"v2_gapwork_view": "chat"}}
+    at.run()
+    assert not at.exception, [e.value for e in at.exception]
+    assert at.session_state["v2_gapwork_view"] == "chat"
+    assert "_pending_nav" not in at.session_state
+    assert V2_TEXT[EN]["gw_caption"] in _texts(at)
+
+
+def test_job_monitor_follows_a_finished_job_to_its_screen(full_db):
+    """A normalization job that finished while the user was on Home: the sidebar monitor says so,
+    and "Open" goes to Normalize > Table & AI, where APP.py saves the result and clears the job."""
+    import queue
+    import threading
+    import time
+
+    done = threading.Thread(target=lambda: None)
+    done.start()
+    done.join()
+    q = queue.Queue()
+    q.put(("result", {"n": 2, "total": 2, "used": "test-model"}))
+    at = _app().run()
+    at.session_state["v2_lang"] = EN
+    at.session_state["job"] = {"kind": "norm", "thread": done, "queue": q, "started_at": time.time() - 75,
+                               "lot": 0, "lots": 1, "lot_started": time.time(), "log": []}
+    _goto(at, "home")
+    assert not at.exception, [e.value for e in at.exception]
+    assert V2_TEXT[EN]["job_finished"] in _texts(at)
+    assert V2_TEXT[EN]["job_kind_norm"] in _texts(at)
+    at.button(key="job_open_sidebar").click().run()
+    assert not at.exception, [e.value for e in at.exception]
+    assert at.session_state["v2_norm_view"] == "table"
+    assert at.session_state["job"] is None   # follow_norm saved the outcome and unlocked the page
+    assert any("test-model" in str(m.value) for m in at.success)
+
+
+def test_settings_show_the_api_block(empty_db):
+    at = _app().run()
+    at.session_state["v2_lang"] = EN
+    _goto(at, "settings")
+    assert not at.exception, [e.value for e in at.exception]
+    from ui.api_settings import API_TEXT
+    assert API_TEXT[EN]["openrouter_header"] in "\n".join(str(h.value) for h in at.subheader)

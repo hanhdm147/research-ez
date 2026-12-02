@@ -33,6 +33,7 @@ from core.db import (approve_verified, count_approved, delete_candidates, get_pa
                      list_candidates, save_candidates, update_relationships)
 from core.review import highlight_quote, review_changes
 from ui.model_view import render_model
+from ui.api_settings import API_TEXT, current_api_settings, fetch_openalex_budget, render_api_settings
 from core import openalex
 from core.db import (count_relationships, existing_citekeys, find_by_hash, init_db, list_papers,
                      list_relationships, mark_extracted, save_paper_meta, update_original_path)
@@ -41,8 +42,6 @@ from core.ingest import ingest_pdf
 from core.local_files import (default_source_dirs, find_original, open_file, original_exists,
                                parse_dirs, pick_files_dialog, reveal_in_folder)
 from core.paper_id import detect_metadata, file_sha256, find_doi_by_title, make_citekey
-from core.gemini_models import check_gemini_key, list_gemini_models
-from core.openrouter_models import check_openrouter_key, free_quota, list_free_models
 
 ENV_PATH = ".env"
 if not os.path.exists(ENV_PATH):
@@ -53,51 +52,10 @@ PAPERS_DIR = Path("data/papers")
 PAPERS_DIR.mkdir(parents=True, exist_ok=True)
 
 
-# ============================================================ cached model lists
-@st.cache_data(ttl=3600, show_spinner="Loading free OpenRouter models...")
-def fetch_openrouter_models(api_key: str) -> List[str]:
-    """Free (':free') long-context OpenRouter models, refreshed every hour."""
-    if not api_key:
-        return []
-    return list_free_models(api_key)
-
-
-@st.cache_data(ttl=86400, show_spinner="Loading Gemini models...")
-def fetch_gemini_models(api_key: str) -> List[str]:
-    if not api_key:
-        return []
-    return list_gemini_models(api_key)
-
-
-@st.cache_data(ttl=60, show_spinner=False)
-def fetch_openalex_budget(api_key: str):
-    """OpenAlex daily budget (refreshed at most once a minute; cleared after a search)."""
-    if not api_key:
-        return None
-    return openalex.get_budget(api_key)
-
-
 # ============================================================ localization
 LANGUAGES = {
     "🇻🇳 Tiếng Việt": {
         "title": "🚀 RESEARCH EZ",
-        "sidebar_header": "⚙️ Cấu hình Hệ thống",
-        "gemini_header": "🔷 Gemini (phụ)",
-        "openrouter_header": "🌐 OpenRouter (chính, model miễn phí)",
-        "key_label": "API Key:",
-        "btn_save_key": "💾 Lưu",
-        "btn_remove_key": "🗑️ Xóa",
-        "key_saved": "Đã kiểm tra và lưu key vào .env",
-        "key_invalid": "Key không hợp lệ, chưa lưu.",
-        "key_removed": "Đã xóa key khỏi .env",
-        "key_status_ok": "✅ Đã có key",
-        "key_status_missing": "⚠️ Chưa có key",
-        "gemini_primary": "Model chính:",
-        "gemini_fallback": "Model phụ (khi model chính quá tải):",
-        "openrouter_models": "Model miễn phí, theo thứ tự ưu tiên (tối đa 3):",
-        "openrouter_type": "Gõ mã model (đuôi :free), cách nhau bằng dấu phẩy:",
-        "openrouter_quota": "Lượt miễn phí hôm nay: còn {remaining}/{limit}",
-        "no_models": "Không tìm thấy model dùng được.",
         "tab_ingest": "📑 Quản lý Papers",
         "tab_normalize": "🔀 Chuẩn hóa Biến",
         "tab_graph": "🕸️ Knowledge Graph",
@@ -113,23 +71,6 @@ LANGUAGES = {
     },
     "🇬🇧 English": {
         "title": "🚀 RESEARCH EZ",
-        "sidebar_header": "⚙️ System Configuration",
-        "gemini_header": "🔷 Gemini (backup)",
-        "openrouter_header": "🌐 OpenRouter (main, free models)",
-        "key_label": "API Key:",
-        "btn_save_key": "💾 Save",
-        "btn_remove_key": "🗑️ Remove",
-        "key_saved": "Key checked and saved to .env",
-        "key_invalid": "Invalid key, not saved.",
-        "key_removed": "Key removed from .env",
-        "key_status_ok": "✅ Key set",
-        "key_status_missing": "⚠️ No key",
-        "gemini_primary": "Main model:",
-        "gemini_fallback": "Backup model (when the main one is busy):",
-        "openrouter_models": "Free models, in order of priority (max 3):",
-        "openrouter_type": "Type model IDs (ending in :free), separated by commas:",
-        "openrouter_quota": "Free requests left today: {remaining}/{limit}",
-        "no_models": "No usable model found.",
         "tab_ingest": "📑 Manage Papers",
         "tab_normalize": "🔀 Normalize Variables",
         "tab_graph": "🕸️ Knowledge Graph",
@@ -145,23 +86,6 @@ LANGUAGES = {
     },
     "🇹🇼 繁體中文": {
         "title": "🚀 RESEARCH EZ",
-        "sidebar_header": "⚙️ 系統設定",
-        "gemini_header": "🔷 Gemini（備援）",
-        "openrouter_header": "🌐 OpenRouter（主要，免費模型）",
-        "key_label": "API Key:",
-        "btn_save_key": "💾 儲存",
-        "btn_remove_key": "🗑️ 刪除",
-        "key_saved": "Key 已驗證並儲存至 .env",
-        "key_invalid": "Key 無效，未儲存。",
-        "key_removed": "已從 .env 刪除 Key",
-        "key_status_ok": "✅ 已設定 Key",
-        "key_status_missing": "⚠️ 尚未設定 Key",
-        "gemini_primary": "主要模型：",
-        "gemini_fallback": "備用模型（主要模型忙碌時）：",
-        "openrouter_models": "免費模型，依優先順序（最多 3 個）：",
-        "openrouter_type": "輸入模型 ID（以 :free 結尾），以逗號分隔：",
-        "openrouter_quota": "今日剩餘免費次數：{remaining}/{limit}",
-        "no_models": "找不到可用的模型。",
         "tab_ingest": "📑 論文管理",
         "tab_normalize": "🔀 變數標準化",
         "tab_graph": "🕸️ 知識圖譜",
@@ -464,9 +388,6 @@ REVIEW_TEXT = {
 OPENALEX_TEXT = {
     "🇻🇳 Tiếng Việt": {
         "msg_go_review": "➡️ Sang tab **✅ Duyệt quan hệ** để kiểm tra và duyệt các quan hệ vừa trích xuất.",
-        "openalex_header": "📚 OpenAlex (tìm tài liệu)",
-        "oa_budget": "💰 Ngân sách hôm nay còn: {b}",
-        "oa_budget_fail": "Không đọc được ngân sách OpenAlex: {err}",
         "sb_header": "### 🔎 Tìm thêm paper từ một DOI",
         "sb_intro": "Nhập DOI của một bài nền (nên là bài tổng quan, xuất bản khoảng 3–4 năm trước). App lấy từ OpenAlex các bài mà bài nền đã trích dẫn (↩ ngược) và các bài trích dẫn lại bài nền (↪ xuôi). Không dùng AI.",
         "sb_need_key": "Cần OpenAlex API key ở thanh bên (miễn phí tại openalex.org/settings/api).",
@@ -509,9 +430,6 @@ OPENALEX_TEXT = {
     },
     "🇬🇧 English": {
         "msg_go_review": "➡️ Open the **✅ Review Relationships** tab to check and approve the new relationships.",
-        "openalex_header": "📚 OpenAlex (find papers)",
-        "oa_budget": "💰 Budget left today: {b}",
-        "oa_budget_fail": "Could not read the OpenAlex budget: {err}",
         "sb_header": "### 🔎 Find more papers from one DOI",
         "sb_intro": "Enter the DOI of a seed paper (ideally a review published 3–4 years ago). The app gets from OpenAlex the papers the seed cites (↩ backward) and the papers that cite the seed (↪ forward). No AI is used.",
         "sb_need_key": "An OpenAlex API key is needed in the sidebar (free at openalex.org/settings/api).",
@@ -554,9 +472,6 @@ OPENALEX_TEXT = {
     },
     "🇹🇼 繁體中文": {
         "msg_go_review": "➡️ 請前往 **✅ 審核關係** 分頁，檢查並核准剛擷取的關係。",
-        "openalex_header": "📚 OpenAlex（尋找文獻）",
-        "oa_budget": "💰 今日剩餘額度：{b}",
-        "oa_budget_fail": "無法讀取 OpenAlex 額度：{err}",
         "sb_header": "### 🔎 從一個 DOI 找更多論文",
         "sb_intro": "輸入一篇種子論文的 DOI（建議是約 3–4 年前發表的綜述）。程式會從 OpenAlex 取得種子論文引用的論文（↩ 向後）以及引用種子論文的論文（↪ 向前）。不使用 AI。",
         "sb_need_key": "需要在側邊欄輸入 OpenAlex API Key（可在 openalex.org/settings/api 免費取得）。",
@@ -1445,7 +1360,7 @@ AGENT_TEXT = {
 }
 
 for _extra in (UPLOAD_TEXT, REVIEW_TEXT, OPENALEX_TEXT, DOI_TEXT, EDIT_TEXT, NORM_TEXT, GRAPH_TEXT,
-               AGENT_TEXT):
+               AGENT_TEXT, API_TEXT):
     for _lang, _strings in _extra.items():
         LANGUAGES[_lang].update(_strings)
 
@@ -1476,13 +1391,28 @@ def _classic_lang_changed():
     st.session_state["v2_lang"] = st.session_state["classic_lang"]
 
 
-if st.session_state.get("v2_lang") in LANGUAGES and st.session_state.get("classic_lang") != st.session_state["v2_lang"]:
-    st.session_state["classic_lang"] = st.session_state["v2_lang"]
-with st.container(key="lang_bar"):
-    selected_lang = st.radio("🌐 Language / Ngôn ngữ / 語言:", options=list(LANGUAGES.keys()),
-                             horizontal=True, key="classic_lang", on_change=_classic_lang_changed)
+# EMBED: the section code ("ingest", "find", "analyze", "review", "normalize", "graph", "chat")
+# when APP_v2.py shows ONE section of this script inside one of its screens (ui/classic_embed.py).
+# Then there is no language bar, no title, no sidebar and no tab bar: the new interface has them.
+EMBED = st.session_state.get("_classic_embed")
+
+
+def _show(section: str) -> bool:
+    return EMBED is None or EMBED == section
+
+
+if EMBED:
+    selected_lang = st.session_state.get("v2_lang") if st.session_state.get("v2_lang") in LANGUAGES \
+        else list(LANGUAGES)[0]
+else:
+    if st.session_state.get("v2_lang") in LANGUAGES and st.session_state.get("classic_lang") != st.session_state["v2_lang"]:
+        st.session_state["classic_lang"] = st.session_state["v2_lang"]
+    with st.container(key="lang_bar"):
+        selected_lang = st.radio("🌐 Language / Ngôn ngữ / 語言:", options=list(LANGUAGES.keys()),
+                                 horizontal=True, key="classic_lang", on_change=_classic_lang_changed)
 text = LANGUAGES[selected_lang]
-st.title(text["title"])
+if not EMBED:
+    st.title(text["title"])
 
 # A running analysis (thread + queue) lives in session_state, so it survives reruns.
 # While it runs, every widget that could start another command is disabled (BUSY).
@@ -1495,136 +1425,16 @@ AG_AREA = None  # where the chat tab shows the progress of the agent (filled in 
 NM_AREAS = {}   # where the normalization tab shows the progress of its AI jobs (filled in that tab)
 
 
-# ============================================================ sidebar helpers
-def key_section(env_name: str, header: str, checker, cache_to_clear) -> str:
-    """Draw one provider block: status, key input, Save and Remove. Returns the current key."""
-    st.subheader(header)
-    current = os.getenv(env_name, "")
-    st.caption(text["key_status_ok"] if current else text["key_status_missing"])
-
-    new_key = st.text_input(text["key_label"], value=current, type="password", key=f"in_{env_name}",
-                            disabled=BUSY)
-    col_save, col_remove = st.columns(2)
-
-    if col_save.button(text["btn_save_key"], key=f"save_{env_name}", use_container_width=True,
-                       disabled=BUSY):
-        new_key = new_key.strip()
-        result = checker(new_key) if new_key else (False, "empty key")
-        # Accept both styles: True/False, or (True/False, "detail")
-        ok, detail = result if isinstance(result, tuple) else (bool(result), "no detail (old checker)")
-        if ok:
-            set_key(ENV_PATH, env_name, new_key)
-            if env_name == "GEMINI_API_KEY":  # remember which Google endpoint worked
-                set_key(ENV_PATH, "GEMINI_USE_VERTEX", os.environ.get("GEMINI_USE_VERTEX", "0"))
-            os.environ[env_name] = new_key
-            cache_to_clear.clear()
-            st.success(f"{text['key_saved']} ({detail})")
-            st.rerun()
-        else:
-            st.error(text["key_invalid"])
-            with st.expander("Details"):
-                st.code(detail, language=None)  # the real error from the provider
-
-    if col_remove.button(text["btn_remove_key"], key=f"rm_{env_name}", use_container_width=True,
-                         disabled=BUSY or not current):
-        unset_key(ENV_PATH, env_name)
-        os.environ.pop(env_name, None)
-        cache_to_clear.clear()
-        st.session_state.pop(f"in_{env_name}", None)
-        st.success(text["key_removed"])
-        st.rerun()
-
-    return os.getenv(env_name, "")
-
-
-def remember_model(env_name: str, state_key: str):
-    """Save the chosen Gemini model to .env so it is the default next time."""
-    value = st.session_state.get(state_key)
-    if value:
-        set_key(ENV_PATH, env_name, value)
-        os.environ[env_name] = value
-
-
 # ============================================================ sidebar
-with st.sidebar:
-    st.header(text["sidebar_header"])
-
-    # ---- OpenRouter (main): free models only
-    openrouter_key = key_section("OPENROUTER_API_KEY", text["openrouter_header"],
-                                 check_openrouter_key, fetch_openrouter_models)
-    openrouter_choice: List[str] = []
-    if openrouter_key:
-        saved = [m.strip() for m in os.getenv("OPENROUTER_MODELS", "").split(",") if m.strip()]
-        try:
-            free_models = fetch_openrouter_models(openrouter_key)
-        except Exception as e:
-            free_models = []
-            st.error(f"OpenRouter: {e}")
-        if free_models:
-            openrouter_choice = st.multiselect(
-                text["openrouter_models"], free_models,
-                default=[m for m in saved if m in free_models], max_selections=3, key="or_models",
-                disabled=BUSY)
-        else:
-            typed_models = st.text_input(text["openrouter_type"], value=", ".join(saved), key="or_typed",
-                                         disabled=BUSY)
-            openrouter_choice = [m.strip() for m in typed_models.split(",") if m.strip()]
-        if openrouter_choice != saved:  # remember the choice (order matters) for next time
-            set_key(ENV_PATH, "OPENROUTER_MODELS", ",".join(openrouter_choice))
-            os.environ["OPENROUTER_MODELS"] = ",".join(openrouter_choice)
-        quota = free_quota(openrouter_key)
-        if quota:
-            st.caption(text["openrouter_quota"].format(remaining=quota.get("remaining"),
-                                                       limit=quota.get("limit")))
-
-    st.divider()
-
-    # ---- Gemini (backup)
-    gemini_key = key_section("GEMINI_API_KEY", text["gemini_header"], check_gemini_key, fetch_gemini_models)
-    gemini_choice: List[str] = []
-    if gemini_key:
-        try:
-            gemini_models = fetch_gemini_models(gemini_key)
-        except Exception as e:
-            gemini_models = []
-            st.error(f"Gemini: {e}")
-        if gemini_models:
-            def default_index(env_name: str, fallback: int) -> int:
-                saved = os.getenv(env_name, "")
-                return gemini_models.index(saved) if saved in gemini_models else min(fallback, len(gemini_models) - 1)
-
-            primary = st.selectbox(text["gemini_primary"], gemini_models,
-                                   index=default_index("GEMINI_MODEL", 0), key="gm_primary",
-                                   on_change=remember_model, args=("GEMINI_MODEL", "gm_primary"), disabled=BUSY)
-            backup = st.selectbox(text["gemini_fallback"], gemini_models,
-                                  index=default_index("GEMINI_FALLBACK_MODEL", 1), key="gm_backup",
-                                  on_change=remember_model, args=("GEMINI_FALLBACK_MODEL", "gm_backup"), disabled=BUSY)
-            gemini_choice = [primary, backup]
-        else:
-            # Listing is not allowed for some keys (e.g. Vertex express): type names instead.
-            st.caption(text["no_models"])
-            primary = st.text_input(text["gemini_primary"], value=os.getenv("GEMINI_MODEL", ""),
-                                    key="gm_primary", on_change=remember_model,
-                                    args=("GEMINI_MODEL", "gm_primary"), disabled=BUSY)
-            backup = st.text_input(text["gemini_fallback"], value=os.getenv("GEMINI_FALLBACK_MODEL", ""),
-                                   key="gm_backup", on_change=remember_model,
-                                   args=("GEMINI_FALLBACK_MODEL", "gm_backup"), disabled=BUSY)
-            gemini_choice = [m.strip() for m in (primary, backup) if m.strip()]
-
-
-    st.divider()
-
-    # ---- OpenAlex (finding more papers, step 1b; later also the novelty agent)
-    openalex_key = key_section("OPENALEX_API_KEY", text["openalex_header"], openalex.check_key,
-                               fetch_openalex_budget)
-    if openalex_key:
-        try:
-            _budget = fetch_openalex_budget(openalex_key)
-            if _budget:
-                st.caption(text["oa_budget"].format(b=openalex.budget_text(_budget)))
-        except Exception as e:
-            st.caption(text["oa_budget_fail"].format(err=str(e)[:120]))
-
+# API keys and models: shared with the Settings screen of APP_v2.py (ui/api_settings.py).
+if EMBED:   # keys and models are edited on the Settings screen; here they are only read
+    _api = current_api_settings()
+else:
+    with st.sidebar:
+        st.header(text["sidebar_header"])
+        _api = render_api_settings(text, BUSY)
+openrouter_key, openrouter_choice = _api["openrouter_key"], _api["openrouter_choice"]
+gemini_key, gemini_choice, openalex_key = _api["gemini_key"], _api["gemini_choice"], _api["openalex_key"]
 
 
 # Remember the open tab across reruns (st.rerun, buttons, language change): stay where the
@@ -1632,13 +1442,16 @@ with st.sidebar:
 # position is kept by index.
 TAB_LABELS = [text["tab_ingest"], text["tab_find"], text["tab_analyze"], text["tab_review"],
               text["tab_normalize"], text["tab_graph"], text["tab_chat"]]
-_prev_tab = st.session_state.get("main_tab")
-if _prev_tab not in TAB_LABELS:
-    _old_labels = st.session_state.get("main_tab_labels", [])
-    _idx = _old_labels.index(_prev_tab) if _prev_tab in _old_labels else 0
-    st.session_state["main_tab"] = TAB_LABELS[_idx]
-st.session_state["main_tab_labels"] = TAB_LABELS
-tab1, tab_find, tab_an, tab_rev, tab2, tab3, tab4 = st.tabs(TAB_LABELS, key="main_tab", on_change="rerun")
+if EMBED:   # one section only, drawn straight into the screen of the new interface
+    tab1 = tab_find = tab_an = tab_rev = tab2 = tab3 = tab4 = st.container()
+else:
+    _prev_tab = st.session_state.get("main_tab")
+    if _prev_tab not in TAB_LABELS:
+        _old_labels = st.session_state.get("main_tab_labels", [])
+        _idx = _old_labels.index(_prev_tab) if _prev_tab in _old_labels else 0
+        st.session_state["main_tab"] = TAB_LABELS[_idx]
+    st.session_state["main_tab_labels"] = TAB_LABELS
+    tab1, tab_find, tab_an, tab_rev, tab2, tab3, tab4 = st.tabs(TAB_LABELS, key="main_tab", on_change="rerun")
 
 # ============================================================ TAB 1: MANAGE PAPERS
 def check_pending_dois(rows):
@@ -1763,378 +1576,380 @@ def delete_paper_dialog(citekey: str):
         st.rerun()
 
 
-with tab1:
-    # ---------------- 1) upload + detect
-    st.markdown(text["up_header"])
+if _show("ingest"):
+    with tab1:
+        # ---------------- 1) upload + detect
+        st.markdown(text["up_header"])
 
-    def prepare_pending(items):
-        """items: list of (file_name, bytes, original_path or None). Detect metadata, build rows."""
-        pending, pdf_bytes, originals = [], {}, {}
-        for name, data, original in items:
-            digest = file_sha256(data)
-            already = find_by_hash(digest)
-            if already:
-                if original:  # same paper again, but now we know where it is: remember it
-                    update_original_path(already, original)
-                    st.info(text["up_dup_path"].format(name=name, key=already))
-                else:
-                    st.warning(text["up_dup_file"].format(name=name, key=already))
-                continue
-            with st.spinner(text["up_detecting"].format(name=name)):
-                meta = detect_metadata(data, gemini_key, gemini_choice)
-            pdf_bytes[digest] = data
-            originals[digest] = original
-            pending.append({"journal": meta.get("journal", ""), "year": meta["year"],
-                            "title": meta["title"], "authors": meta.get("authors", ""),
-                            "citekey": "", "first_author": meta["first_author"],
-                            "file": name, "doi": meta["doi"], "source": meta["source"],
-                            "sha256": digest})
-        assign_ids(pending)
-        check_pending_dois(pending)
-        st.session_state.pending = pending
-        st.session_state.pending_ver = st.session_state.get("pending_ver", 0) + 1
-        st.session_state.pending_bytes = pdf_bytes
-        st.session_state.pending_originals = originals
-
-    # Way A (recommended): the computer's own file window -> we know the real path, like Zalo.
-    if st.button(text["up_pick"], type="primary", help=text["up_pick_help"], disabled=BUSY):
-        try:
-            paths = pick_files_dialog()
-        except Exception as err:
-            paths = []
-            st.error(text["up_pick_fail"].format(err=err))
-        if paths:
-            prepare_pending([(Path(p).name, Path(p).read_bytes(), str(Path(p).resolve())) for p in paths])
-
-    # Way B: browser upload (drag and drop). The browser hides the folder, so we search for it.
-    with st.expander(text["up_browser"]):
-        dirs_value = st.text_input(text["src_dirs"],
-                                   value=os.getenv("PAPER_SOURCE_DIRS", ";".join(default_source_dirs())),
-                                   help=text["src_dirs_help"], disabled=BUSY)
-        if dirs_value != os.getenv("PAPER_SOURCE_DIRS", ""):
-            set_key(ENV_PATH, "PAPER_SOURCE_DIRS", dirs_value)
-            os.environ["PAPER_SOURCE_DIRS"] = dirs_value
-        files = st.file_uploader(text["up_label"], type=["pdf"], accept_multiple_files=True,
-                                 key=f"uploader_{st.session_state.get('uploader_round', 0)}",
-                                 disabled=BUSY)
-        if files and st.button(text["up_detect"], disabled=BUSY):
-            dirs = parse_dirs(os.getenv("PAPER_SOURCE_DIRS", ""))
-            items = []
-            for f in files:
-                data = f.getvalue()
-                items.append((f.name, data, find_original(f.name, len(data), file_sha256(data), dirs)))
-            prepare_pending(items)
-
-    # ---------------- 2) review + save
-    if st.session_state.get("pending"):
-        st.info(text["up_review"])
-        edited = st.data_editor(
-            st.session_state.pending,
-            column_order=["doi_status", "doi", "journal", "year", "title", "authors", "citekey",
-                          "first_author", "file", "source"],
-            column_config={
-                "journal": st.column_config.TextColumn(text["col_journal"]),
-                "year": st.column_config.NumberColumn(text["col_year"], format="%d",
-                                                      min_value=1900, max_value=2100),
-                "title": st.column_config.TextColumn(text["col_title"], width="large"),
-                "authors": st.column_config.TextColumn(text["col_authors"], width="medium"),
-                "citekey": st.column_config.TextColumn(text["col_id"]),
-                "first_author": st.column_config.TextColumn("First author (→ ID)"),
-                "file": st.column_config.TextColumn("PDF", disabled=True),
-                "source": st.column_config.TextColumn("Source", disabled=True),
-                "doi_status": st.column_config.TextColumn(text["col_doi_status"], disabled=True, width="small"),
-                "doi": st.column_config.TextColumn("DOI (10.xxxx/...)", width="medium"),
-            },
-            hide_index=True, width="stretch", disabled=BUSY,
-            key=f"pending_editor_{st.session_state.get('pending_ver', 0)}",
-        )
-        # Re-check the DOIs after every edit; redraw once so the ✅/❌/⚠️ column follows the edits.
-        checked = check_pending_dois([dict(r) for r in edited])
-        if [(r.get("doi"), r["doi_status"]) for r in checked] != \
-                [(r.get("doi"), r.get("doi_status")) for r in st.session_state.pending]:
-            st.session_state.pending = checked
-            st.session_state.pending_ver = st.session_state.get("pending_ver", 0) + 1
-            st.rerun()
-        edited = checked
-        missing = [r["file"] for r in edited if r["doi_status"] == "❌"]
-        dups = [r["file"] for r in edited if r["doi_status"] == "⚠️"]
-        if missing:
-            st.error(text["up_doi_missing"].format(files=", ".join(missing)))
-        if dups:
-            st.warning(text["up_doi_dup"].format(files=", ".join(dups)))
-        for msg_kind, msg in st.session_state.pop("doi_msgs", []):
-            (st.success if msg_kind == "ok" else st.info)(msg)
-        c1, c_find, c2, c3 = st.columns([2, 2, 2, 1])
-        if c1.button(text["up_regen"], disabled=BUSY):
-            assign_ids(edited)
-            st.session_state.pending = edited
-            st.session_state.pending_ver = st.session_state.get("pending_ver", 0) + 1
-            st.rerun()
-        if c_find.button(text["up_find_doi"], help=text["up_find_doi_help"], disabled=BUSY or not missing):
-            msgs = []
-            for row in edited:
-                if row["doi_status"] != "❌":
+        def prepare_pending(items):
+            """items: list of (file_name, bytes, original_path or None). Detect metadata, build rows."""
+            pending, pdf_bytes, originals = [], {}, {}
+            for name, data, original in items:
+                digest = file_sha256(data)
+                already = find_by_hash(digest)
+                if already:
+                    if original:  # same paper again, but now we know where it is: remember it
+                        update_original_path(already, original)
+                        st.info(text["up_dup_path"].format(name=name, key=already))
+                    else:
+                        st.warning(text["up_dup_file"].format(name=name, key=already))
                     continue
-                if len((row.get("title") or "").strip()) < 10:
-                    msgs.append(("info", text["up_doi_notitle"].format(file=row["file"])))
-                    continue
-                found = find_doi_by_title(row["title"])
-                if not found:
-                    msgs.append(("info", text["up_doi_none"].format(file=row["file"])))
-                elif found["sure"]:
-                    row["doi"] = found["doi"]
-                    msgs.append(("ok", text["up_doi_found"].format(file=row["file"], doi=found["doi"])))
-                else:
-                    msgs.append(("info", text["up_doi_unsure"].format(file=row["file"], title=found["title"],
-                                                                     sim=found["similarity"], doi=found["doi"])))
-            st.session_state.pending = check_pending_dois(edited)
+                with st.spinner(text["up_detecting"].format(name=name)):
+                    meta = detect_metadata(data, gemini_key, gemini_choice)
+                pdf_bytes[digest] = data
+                originals[digest] = original
+                pending.append({"journal": meta.get("journal", ""), "year": meta["year"],
+                                "title": meta["title"], "authors": meta.get("authors", ""),
+                                "citekey": "", "first_author": meta["first_author"],
+                                "file": name, "doi": meta["doi"], "source": meta["source"],
+                                "sha256": digest})
+            assign_ids(pending)
+            check_pending_dois(pending)
+            st.session_state.pending = pending
             st.session_state.pending_ver = st.session_state.get("pending_ver", 0) + 1
-            st.session_state.doi_msgs = msgs
-            st.rerun()
-        if c2.button(text["up_save"], type="primary", disabled=BUSY or bool(missing or dups),
-                     help=text["up_save_blocked"]):
-            taken = set(existing_citekeys())
-            saved = 0
-            for row in edited:
-                key = (row["citekey"] or "").strip()
-                if not key or key.lower() in {t.lower() for t in taken}:
-                    new = make_citekey(row["first_author"], row["year"], taken)
-                    if key:
-                        st.warning(text["up_dup_key"].format(key=key, new=new))
-                    key = new
-                path = PAPERS_DIR / f"{key}.pdf"
-                path.write_bytes(st.session_state.pending_bytes[row["sha256"]])
-                ingest_pdf(str(path), key)
-                year = int(row["year"]) if row["year"] else None
-                manual = row["source"] + "+edited" if row["citekey"] != key else row["source"]
-                save_paper_meta(key, row["first_author"], year, row["title"] or "",
-                                openalex.normalize_doi(row["doi"]) or "", row["sha256"], manual,
-                                journal=row.get("journal") or "", authors=row.get("authors") or "",
-                                original_path=st.session_state.get("pending_originals", {}).get(row["sha256"]) or "")
-                taken.add(key)
-                saved += 1
-            st.session_state.pending = []
-            st.session_state.pending_bytes = {}
-            st.session_state.uploader_round = st.session_state.get("uploader_round", 0) + 1
-            st.success(text["up_saved"].format(n=saved))
-            st.rerun()
-        if c3.button(text["up_cancel"], disabled=BUSY):
-            st.session_state.pending = []
-            st.rerun()
+            st.session_state.pending_bytes = pdf_bytes
+            st.session_state.pending_originals = originals
 
-    st.divider()
+        # Way A (recommended): the computer's own file window -> we know the real path, like Zalo.
+        if st.button(text["up_pick"], type="primary", help=text["up_pick_help"], disabled=BUSY):
+            try:
+                paths = pick_files_dialog()
+            except Exception as err:
+                paths = []
+                st.error(text["up_pick_fail"].format(err=err))
+            if paths:
+                prepare_pending([(Path(p).name, Path(p).read_bytes(), str(Path(p).resolve())) for p in paths])
 
-    # ---------------- 3) library
-    st.markdown(text["lib_header"])
-    papers = list_papers()
-    if not papers:
-        st.caption(text["lib_empty"])
-    else:
-        if st.session_state.get("lib_msg"):
-            st.success(st.session_state.pop("lib_msg"))
-        widths = [2.2, 0.7, 4, 2.6, 1.5, 0.8, 0.8, 1.1]
-        headers = [text["col_journal"], text["col_year"], text["col_title"], text["col_authors"],
-                   text["col_id"], text["col_extracted"], text["col_folder"], text["lib_actions"]]
-        with st.container(border=True):
-            for col, h in zip(st.columns(widths), headers):
-                col.markdown(f"**{h}**")
-            for p in papers:
-                st.divider()
-                c = st.columns(widths, vertical_alignment="center")
-                c[0].write(p["journal"] or "—")
-                c[1].write(str(p["year"] or "—"))
-                c[2].write(p["title"] or "—")
-                c[3].write(p["authors"] or "—")
-                c[4].write(f"`{p['citekey']}`")
-                c[5].markdown("✅" if p["extracted"] else ":gray[—]")
-                if original_exists(p.get("original_path")):
-                    if c[6].button("📂", key=f"open_{p['citekey']}", help=f"{text['open_tip']}: {p['original_path']}",
-                                   disabled=BUSY):
-                        try:
-                            reveal_in_folder(p["original_path"])  # falls back to opening the file
-                        except Exception as err:
-                            st.error(text["open_fail"].format(err=err))
-                else:
-                    c[6].button(" ", key=f"open_{p['citekey']}", icon=":material/folder_off:",
-                                disabled=True, help=text["missing_tip"])
-                b_edit, b_del = c[7].columns(2)
-                if b_edit.button("✏️", key=f"edit_{p['citekey']}", help=text["tip_edit"], disabled=BUSY):
-                    edit_paper_dialog(p["citekey"])
-                if b_del.button("🗑️", key=f"del_{p['citekey']}", help=text["tip_delete"], disabled=BUSY):
-                    delete_paper_dialog(p["citekey"])
+        # Way B: browser upload (drag and drop). The browser hides the folder, so we search for it.
+        with st.expander(text["up_browser"]):
+            dirs_value = st.text_input(text["src_dirs"],
+                                       value=os.getenv("PAPER_SOURCE_DIRS", ";".join(default_source_dirs())),
+                                       help=text["src_dirs_help"], disabled=BUSY)
+            if dirs_value != os.getenv("PAPER_SOURCE_DIRS", ""):
+                set_key(ENV_PATH, "PAPER_SOURCE_DIRS", dirs_value)
+                os.environ["PAPER_SOURCE_DIRS"] = dirs_value
+            files = st.file_uploader(text["up_label"], type=["pdf"], accept_multiple_files=True,
+                                     key=f"uploader_{st.session_state.get('uploader_round', 0)}",
+                                     disabled=BUSY)
+            if files and st.button(text["up_detect"], disabled=BUSY):
+                dirs = parse_dirs(os.getenv("PAPER_SOURCE_DIRS", ""))
+                items = []
+                for f in files:
+                    data = f.getvalue()
+                    items.append((f.name, data, find_original(f.name, len(data), file_sha256(data), dirs)))
+                prepare_pending(items)
+
+        # ---------------- 2) review + save
+        if st.session_state.get("pending"):
+            st.info(text["up_review"])
+            edited = st.data_editor(
+                st.session_state.pending,
+                column_order=["doi_status", "doi", "journal", "year", "title", "authors", "citekey",
+                              "first_author", "file", "source"],
+                column_config={
+                    "journal": st.column_config.TextColumn(text["col_journal"]),
+                    "year": st.column_config.NumberColumn(text["col_year"], format="%d",
+                                                          min_value=1900, max_value=2100),
+                    "title": st.column_config.TextColumn(text["col_title"], width="large"),
+                    "authors": st.column_config.TextColumn(text["col_authors"], width="medium"),
+                    "citekey": st.column_config.TextColumn(text["col_id"]),
+                    "first_author": st.column_config.TextColumn("First author (→ ID)"),
+                    "file": st.column_config.TextColumn("PDF", disabled=True),
+                    "source": st.column_config.TextColumn("Source", disabled=True),
+                    "doi_status": st.column_config.TextColumn(text["col_doi_status"], disabled=True, width="small"),
+                    "doi": st.column_config.TextColumn("DOI (10.xxxx/...)", width="medium"),
+                },
+                hide_index=True, width="stretch", disabled=BUSY,
+                key=f"pending_editor_{st.session_state.get('pending_ver', 0)}",
+            )
+            # Re-check the DOIs after every edit; redraw once so the ✅/❌/⚠️ column follows the edits.
+            checked = check_pending_dois([dict(r) for r in edited])
+            if [(r.get("doi"), r["doi_status"]) for r in checked] != \
+                    [(r.get("doi"), r.get("doi_status")) for r in st.session_state.pending]:
+                st.session_state.pending = checked
+                st.session_state.pending_ver = st.session_state.get("pending_ver", 0) + 1
+                st.rerun()
+            edited = checked
+            missing = [r["file"] for r in edited if r["doi_status"] == "❌"]
+            dups = [r["file"] for r in edited if r["doi_status"] == "⚠️"]
+            if missing:
+                st.error(text["up_doi_missing"].format(files=", ".join(missing)))
+            if dups:
+                st.warning(text["up_doi_dup"].format(files=", ".join(dups)))
+            for msg_kind, msg in st.session_state.pop("doi_msgs", []):
+                (st.success if msg_kind == "ok" else st.info)(msg)
+            c1, c_find, c2, c3 = st.columns([2, 2, 2, 1])
+            if c1.button(text["up_regen"], disabled=BUSY):
+                assign_ids(edited)
+                st.session_state.pending = edited
+                st.session_state.pending_ver = st.session_state.get("pending_ver", 0) + 1
+                st.rerun()
+            if c_find.button(text["up_find_doi"], help=text["up_find_doi_help"], disabled=BUSY or not missing):
+                msgs = []
+                for row in edited:
+                    if row["doi_status"] != "❌":
+                        continue
+                    if len((row.get("title") or "").strip()) < 10:
+                        msgs.append(("info", text["up_doi_notitle"].format(file=row["file"])))
+                        continue
+                    found = find_doi_by_title(row["title"])
+                    if not found:
+                        msgs.append(("info", text["up_doi_none"].format(file=row["file"])))
+                    elif found["sure"]:
+                        row["doi"] = found["doi"]
+                        msgs.append(("ok", text["up_doi_found"].format(file=row["file"], doi=found["doi"])))
+                    else:
+                        msgs.append(("info", text["up_doi_unsure"].format(file=row["file"], title=found["title"],
+                                                                         sim=found["similarity"], doi=found["doi"])))
+                st.session_state.pending = check_pending_dois(edited)
+                st.session_state.pending_ver = st.session_state.get("pending_ver", 0) + 1
+                st.session_state.doi_msgs = msgs
+                st.rerun()
+            if c2.button(text["up_save"], type="primary", disabled=BUSY or bool(missing or dups),
+                         help=text["up_save_blocked"]):
+                taken = set(existing_citekeys())
+                saved = 0
+                for row in edited:
+                    key = (row["citekey"] or "").strip()
+                    if not key or key.lower() in {t.lower() for t in taken}:
+                        new = make_citekey(row["first_author"], row["year"], taken)
+                        if key:
+                            st.warning(text["up_dup_key"].format(key=key, new=new))
+                        key = new
+                    path = PAPERS_DIR / f"{key}.pdf"
+                    path.write_bytes(st.session_state.pending_bytes[row["sha256"]])
+                    ingest_pdf(str(path), key)
+                    year = int(row["year"]) if row["year"] else None
+                    manual = row["source"] + "+edited" if row["citekey"] != key else row["source"]
+                    save_paper_meta(key, row["first_author"], year, row["title"] or "",
+                                    openalex.normalize_doi(row["doi"]) or "", row["sha256"], manual,
+                                    journal=row.get("journal") or "", authors=row.get("authors") or "",
+                                    original_path=st.session_state.get("pending_originals", {}).get(row["sha256"]) or "")
+                    taken.add(key)
+                    saved += 1
+                st.session_state.pending = []
+                st.session_state.pending_bytes = {}
+                st.session_state.uploader_round = st.session_state.get("uploader_round", 0) + 1
+                st.success(text["up_saved"].format(n=saved))
+                st.rerun()
+            if c3.button(text["up_cancel"], disabled=BUSY):
+                st.session_state.pending = []
+                st.rerun()
+
+        st.divider()
+
+        # ---------------- 3) library
+        st.markdown(text["lib_header"])
+        papers = list_papers()
+        if not papers:
+            st.caption(text["lib_empty"])
+        else:
+            if st.session_state.get("lib_msg"):
+                st.success(st.session_state.pop("lib_msg"))
+            widths = [2.2, 0.7, 4, 2.6, 1.5, 0.8, 0.8, 1.1]
+            headers = [text["col_journal"], text["col_year"], text["col_title"], text["col_authors"],
+                       text["col_id"], text["col_extracted"], text["col_folder"], text["lib_actions"]]
+            with st.container(border=True):
+                for col, h in zip(st.columns(widths), headers):
+                    col.markdown(f"**{h}**")
+                for p in papers:
+                    st.divider()
+                    c = st.columns(widths, vertical_alignment="center")
+                    c[0].write(p["journal"] or "—")
+                    c[1].write(str(p["year"] or "—"))
+                    c[2].write(p["title"] or "—")
+                    c[3].write(p["authors"] or "—")
+                    c[4].write(f"`{p['citekey']}`")
+                    c[5].markdown("✅" if p["extracted"] else ":gray[—]")
+                    if original_exists(p.get("original_path")):
+                        if c[6].button("📂", key=f"open_{p['citekey']}", help=f"{text['open_tip']}: {p['original_path']}",
+                                       disabled=BUSY):
+                            try:
+                                reveal_in_folder(p["original_path"])  # falls back to opening the file
+                            except Exception as err:
+                                st.error(text["open_fail"].format(err=err))
+                    else:
+                        c[6].button(" ", key=f"open_{p['citekey']}", icon=":material/folder_off:",
+                                    disabled=True, help=text["missing_tip"])
+                    b_edit, b_del = c[7].columns(2)
+                    if b_edit.button("✏️", key=f"edit_{p['citekey']}", help=text["tip_edit"], disabled=BUSY):
+                        edit_paper_dialog(p["citekey"])
+                    if b_del.button("🗑️", key=f"del_{p['citekey']}", help=text["tip_delete"], disabled=BUSY):
+                        delete_paper_dialog(p["citekey"])
 
 
 
 # ============================================================ TAB: FIND PAPERS (step 1b)
-with tab_find:
-    # ======================================================== 1b: find more papers from a DOI
-    st.markdown(text["sb_header"])
-    st.caption(text["sb_intro"])
-    if not openalex_key:
-        st.info(text["sb_need_key"])
-    else:
-        lib_seeds = {p["citekey"]: p for p in list_papers() if p.get("doi")}
-        c_doi, c_kw = st.columns([1, 1])
-        sb_lib = c_doi.selectbox(text["sb_from_lib"], [""] + sorted(lib_seeds), key="sb_lib", disabled=BUSY,
-                                 format_func=lambda k: text["sb_from_lib_none"] if not k else
-                                 f"{k} · {lib_seeds[k]['doi']} · {(lib_seeds[k].get('title') or '')[:50]}")
-        sb_typed = c_doi.text_input(text["sb_doi"], placeholder="10.1002/smj.3569", key="sb_doi",
-                                    disabled=BUSY or bool(sb_lib))
-        sb_doi = lib_seeds[sb_lib]["doi"] if sb_lib else sb_typed
-        sb_kw = c_kw.text_input(text["sb_keywords"], placeholder="algorithm aversion, human-AI collaboration",
-                                help=text["sb_keywords_help"], key="sb_kw", disabled=BUSY)
-        c_b, c_f, c_max, c_run = st.columns([1.2, 1.2, 1, 0.6], vertical_alignment="bottom")
-        sb_back = c_b.checkbox(text["sb_back"], value=True, key="sb_back", disabled=BUSY)
-        sb_fwd = c_f.checkbox(text["sb_fwd"], value=True, key="sb_fwd", disabled=BUSY)
-        sb_max = c_max.number_input(text["sb_max"], min_value=100, max_value=2000, value=500, step=100,
-                                    help=text["sb_max_help"], key="sb_max", disabled=BUSY or not sb_fwd)
-        if c_run.button(text["sb_run"], type="primary", key="sb_run",
-                        disabled=BUSY or not sb_doi.strip() or not (sb_back or sb_fwd)):
-            doi = openalex.normalize_doi(sb_doi)
-            if not doi:
-                st.error(text["sb_bad_doi"].format(doi=sb_doi.strip()))
-            else:
-                with st.spinner(text["sb_running"]):
-                    try:
-                        res = openalex.snowball(openalex_key, doi, backward=sb_back, forward=sb_fwd,
-                                                max_forward=int(sb_max), keywords=openalex.parse_keywords(sb_kw))
-                        lib = library_dois()
-                        for c in res["candidates"]:
-                            c["in_library"] = bool(c["doi"]) and c["doi"] in lib
-                        st.session_state.sb_result = res
-                        st.session_state.sb_picked = set()
-                    except openalex.OpenAlexError as e:
-                        msg = {"bad_key": text["sb_err_bad_key"], "budget": text["sb_err_budget"],
-                               "not_found": text["sb_err_not_found"].format(doi=doi),
-                               "network": text["sb_err_network"].format(err=e.detail)}
-                        st.error(msg.get(e.code, text["sb_err_other"].format(err=str(e)[:300])))
-                    except Exception as e:  # unexpected answer shape etc.: show it, do not crash
-                        st.error(text["sb_err_other"].format(err=str(e)[:300]))
-                fetch_openalex_budget.clear()  # show the new budget in the sidebar
-
-        res = st.session_state.get("sb_result")
-        if res:
-            seed = res["seed"]
-            st.markdown(text["sb_seed"].format(title=seed["title"], year=seed["year"] or "?",
-                                               journal=seed["journal"] or "?", cites=seed["cited_by_count"]))
-            st.caption(text["sb_stats"].format(refs=res["refs_total"], citing=res["citing_total"],
-                                               fetched=sum(c["direction"] != "backward" for c in res["candidates"]),
-                                               calls=res["calls"], cost=f"{res['cost_usd']:.4f}"))
-            cands = res["candidates"]
-            years = [c["year"] for c in cands if isinstance(c.get("year"), int)]
-            f1, f2, f3, f4 = st.columns([1, 1.4, 1, 1.2])
-            f_dir = f1.selectbox(text["sb_f_dir"], ["all", "backward", "forward"], key="sb_f_dir",
-                                 format_func=lambda d: text[f"sb_dir_{d}"])
-            if years and min(years) < max(years):
-                f_year = f2.slider(text["sb_f_year"], min(years), max(years), (min(years), max(years)), key="sb_f_year")
-            else:
-                f_year = (min(years), max(years)) if years else (0, 9999)
-            f_min = f3.slider(text["sb_f_min"], 0, 100, 0, step=5, key="sb_f_min", help=text["sb_score_help"])
-            f_oa = f4.checkbox(text["sb_f_oa"], key="sb_f_oa")
-            f_new = f4.checkbox(text["sb_f_new"], key="sb_f_new")
-
-            def keep(c):
-                if f_dir != "all" and c["direction"] not in (f_dir, "both"):
-                    return False
-                if isinstance(c.get("year"), int) and not (f_year[0] <= c["year"] <= f_year[1]):
-                    return False
-                return (c["score"] >= f_min and (not f_oa or c["oa_pdf_url"])
-                        and (not f_new or not c["in_library"]))
-
-            shown = [c for c in cands if keep(c)]
-            st.caption(text["sb_shown"].format(n=len(shown), total=len(cands)))
-            picked = st.session_state.setdefault("sb_picked", set())
-            arrow = {"backward": "↩", "forward": "↪", "both": "↩↪"}
-            sb_df = pd.DataFrame([{
-                "pick": c["openalex_id"] in picked, "score": c["score"], "direction": arrow.get(c["direction"], ""),
-                "title": c["title"], "year": c["year"], "journal": c["journal"], "cited_by_count": c["cited_by_count"],
-                "work_type": c["work_type"], "matched": c["matched"], "in_library": "📥" if c["in_library"] else "",
-                "doi": f"https://doi.org/{c['doi']}" if c["doi"] else None, "pdf": c["oa_pdf_url"] or None,
-            } for c in shown], index=[c["openalex_id"] for c in shown])
-            if not sb_df.empty:
-                cfg = st.column_config
-                # the key changes with the filters, so ticks are never applied to the wrong rows;
-                # ticks are kept in session_state (sb_picked) across filter changes
-                sig = f"{f_dir}_{f_year}_{f_min}_{f_oa}_{f_new}_{st.session_state.get('sb_ver', 0)}"
-                sb_edit = st.data_editor(
-                    sb_df, key=f"sb_editor_{sig}", hide_index=True, width="stretch",
-                    height=min(420, 38 + 35 * len(sb_df)),
-                    disabled=True if BUSY else [c for c in sb_df.columns if c != "pick"],
-                    column_config={
-                        "pick": cfg.CheckboxColumn(text["sb_c_pick"], width="small"),
-                        "score": cfg.ProgressColumn(text["sb_c_score"], min_value=0, max_value=100, format="%.0f",
-                                                    help=text["sb_score_help"], width="small"),
-                        "direction": cfg.TextColumn(text["sb_c_dir"], width="small"),
-                        "title": cfg.TextColumn(text["sb_c_title"], width="large"),
-                        "year": cfg.NumberColumn(text["sb_c_year"], format="%d", width="small"),
-                        "journal": cfg.TextColumn(text["sb_c_journal"]),
-                        "cited_by_count": cfg.NumberColumn(text["sb_c_cites"], width="small"),
-                        "work_type": cfg.TextColumn(text["sb_c_type"], width="small"),
-                        "matched": cfg.TextColumn(text["sb_c_matched"]),
-                        "in_library": cfg.TextColumn(text["sb_c_lib"], width="small"),
-                        "doi": cfg.LinkColumn(text["sb_c_doi"], display_text="🔗 DOI", width="small"),
-                        "pdf": cfg.LinkColumn(text["sb_c_pdf"], display_text="📄 PDF", width="small"),
-                    })
-                for oid, val in sb_edit["pick"].items():
-                    (picked.add if val else picked.discard)(oid)
-            if st.button(text["sb_save"], key="sb_save", disabled=BUSY):
-                rows = [c for c in cands if c["openalex_id"] in picked]
-                if not rows:
-                    st.warning(text["sb_none_picked"])
+if _show("find"):
+    with tab_find:
+        # ======================================================== 1b: find more papers from a DOI
+        st.markdown(text["sb_header"])
+        st.caption(text["sb_intro"])
+        if not openalex_key:
+            st.info(text["sb_need_key"])
+        else:
+            lib_seeds = {p["citekey"]: p for p in list_papers() if p.get("doi")}
+            c_doi, c_kw = st.columns([1, 1])
+            sb_lib = c_doi.selectbox(text["sb_from_lib"], [""] + sorted(lib_seeds), key="sb_lib", disabled=BUSY,
+                                     format_func=lambda k: text["sb_from_lib_none"] if not k else
+                                     f"{k} · {lib_seeds[k]['doi']} · {(lib_seeds[k].get('title') or '')[:50]}")
+            sb_typed = c_doi.text_input(text["sb_doi"], placeholder="10.1002/smj.3569", key="sb_doi",
+                                        disabled=BUSY or bool(sb_lib))
+            sb_doi = lib_seeds[sb_lib]["doi"] if sb_lib else sb_typed
+            sb_kw = c_kw.text_input(text["sb_keywords"], placeholder="algorithm aversion, human-AI collaboration",
+                                    help=text["sb_keywords_help"], key="sb_kw", disabled=BUSY)
+            c_b, c_f, c_max, c_run = st.columns([1.2, 1.2, 1, 0.6], vertical_alignment="bottom")
+            sb_back = c_b.checkbox(text["sb_back"], value=True, key="sb_back", disabled=BUSY)
+            sb_fwd = c_f.checkbox(text["sb_fwd"], value=True, key="sb_fwd", disabled=BUSY)
+            sb_max = c_max.number_input(text["sb_max"], min_value=100, max_value=2000, value=500, step=100,
+                                        help=text["sb_max_help"], key="sb_max", disabled=BUSY or not sb_fwd)
+            if c_run.button(text["sb_run"], type="primary", key="sb_run",
+                            disabled=BUSY or not sb_doi.strip() or not (sb_back or sb_fwd)):
+                doi = openalex.normalize_doi(sb_doi)
+                if not doi:
+                    st.error(text["sb_bad_doi"].format(doi=sb_doi.strip()))
                 else:
-                    new = save_candidates(rows, seed_doi=seed["doi"] or "")
-                    st.session_state.sb_msg = text["sb_saved"].format(new=new, n=len(rows))
-                    st.session_state.sb_picked = set()
-                    st.session_state.sb_ver = st.session_state.get("sb_ver", 0) + 1
-                    st.rerun()
-        if st.session_state.get("sb_msg"):
-            st.success(st.session_state.pop("sb_msg"))
+                    with st.spinner(text["sb_running"]):
+                        try:
+                            res = openalex.snowball(openalex_key, doi, backward=sb_back, forward=sb_fwd,
+                                                    max_forward=int(sb_max), keywords=openalex.parse_keywords(sb_kw))
+                            lib = library_dois()
+                            for c in res["candidates"]:
+                                c["in_library"] = bool(c["doi"]) and c["doi"] in lib
+                            st.session_state.sb_result = res
+                            st.session_state.sb_picked = set()
+                        except openalex.OpenAlexError as e:
+                            msg = {"bad_key": text["sb_err_bad_key"], "budget": text["sb_err_budget"],
+                                   "not_found": text["sb_err_not_found"].format(doi=doi),
+                                   "network": text["sb_err_network"].format(err=e.detail)}
+                            st.error(msg.get(e.code, text["sb_err_other"].format(err=str(e)[:300])))
+                        except Exception as e:  # unexpected answer shape etc.: show it, do not crash
+                            st.error(text["sb_err_other"].format(err=str(e)[:300]))
+                    fetch_openalex_budget.clear()  # show the new budget in the sidebar (ui/api_settings.py)
 
-    # ======================================================== 1b: reading list
-    st.markdown(text["tr_header"])
-    tr_rows = list_candidates()
-    if not tr_rows:
-        st.caption(text["tr_empty"])
-    else:
-        st.caption(text["tr_summary"].format(n=len(tr_rows), lib=sum(r["in_library"] for r in tr_rows),
-                                             pdf=sum(bool(r["oa_pdf_url"]) for r in tr_rows)))
-        st.caption(text["tr_hint"])
-        tr_df = pd.DataFrame([{
-            "delete": False, "status": text["tr_in_lib"] if r["in_library"] else text["tr_to_read"],
-            "score": r["score"], "title": r["title"], "year": r["year"], "journal": r["journal"],
-            "cited_by_count": r["cited_by_count"],
-            "doi": f"https://doi.org/{r['doi']}" if r["doi"] else None, "pdf": r["oa_pdf_url"] or None,
-            "seed_doi": r["seed_doi"],
-        } for r in tr_rows], index=[r["openalex_id"] for r in tr_rows])
-        cfg = st.column_config
-        tr_edit = st.data_editor(
-            tr_df, key=f"tr_editor_{st.session_state.get('tr_ver', 0)}", hide_index=True, width="stretch",
-            disabled=True if BUSY else [c for c in tr_df.columns if c != "delete"],
-            column_config={
-                "delete": cfg.CheckboxColumn(text["tr_c_del"], width="small"),
-                "status": cfg.TextColumn(text["tr_c_status"], width="small"),
-                "score": cfg.ProgressColumn(text["sb_c_score"], min_value=0, max_value=100, format="%.0f", width="small"),
-                "title": cfg.TextColumn(text["sb_c_title"], width="large"),
-                "year": cfg.NumberColumn(text["sb_c_year"], format="%d", width="small"),
-                "journal": cfg.TextColumn(text["sb_c_journal"]),
-                "cited_by_count": cfg.NumberColumn(text["sb_c_cites"], width="small"),
-                "doi": cfg.LinkColumn(text["sb_c_doi"], display_text="🔗 DOI", width="small"),
-                "pdf": cfg.LinkColumn(text["sb_c_pdf"], display_text="📄 PDF", width="small"),
-                "seed_doi": cfg.TextColumn(text["tr_c_seed"]),
-            })
-        c_del, c_csv = st.columns([1, 1])
-        to_delete = [oid for oid, v in tr_edit["delete"].items() if v]
-        if c_del.button(text["tr_delete"], key="tr_delete", disabled=BUSY or not to_delete):
-            n = delete_candidates(to_delete)
-            st.session_state.tr_msg = text["tr_deleted"].format(n=n)
-            st.session_state.tr_ver = st.session_state.get("tr_ver", 0) + 1
-            st.rerun()
-        csv_cols = ["openalex_id", "doi", "title", "year", "journal", "cited_by_count", "work_type",
-                    "direction", "seed_doi", "score", "oa_pdf_url", "oa_url", "in_library", "added_at"]
-        c_csv.download_button(text["tr_csv"], pd.DataFrame(tr_rows)[csv_cols].to_csv(index=False).encode("utf-8-sig"),
-                              file_name="reading_list.csv", mime="text/csv", key="tr_csv")
-        if st.session_state.get("tr_msg"):
-            st.success(st.session_state.pop("tr_msg"))
+            res = st.session_state.get("sb_result")
+            if res:
+                seed = res["seed"]
+                st.markdown(text["sb_seed"].format(title=seed["title"], year=seed["year"] or "?",
+                                                   journal=seed["journal"] or "?", cites=seed["cited_by_count"]))
+                st.caption(text["sb_stats"].format(refs=res["refs_total"], citing=res["citing_total"],
+                                                   fetched=sum(c["direction"] != "backward" for c in res["candidates"]),
+                                                   calls=res["calls"], cost=f"{res['cost_usd']:.4f}"))
+                cands = res["candidates"]
+                years = [c["year"] for c in cands if isinstance(c.get("year"), int)]
+                f1, f2, f3, f4 = st.columns([1, 1.4, 1, 1.2])
+                f_dir = f1.selectbox(text["sb_f_dir"], ["all", "backward", "forward"], key="sb_f_dir",
+                                     format_func=lambda d: text[f"sb_dir_{d}"])
+                if years and min(years) < max(years):
+                    f_year = f2.slider(text["sb_f_year"], min(years), max(years), (min(years), max(years)), key="sb_f_year")
+                else:
+                    f_year = (min(years), max(years)) if years else (0, 9999)
+                f_min = f3.slider(text["sb_f_min"], 0, 100, 0, step=5, key="sb_f_min", help=text["sb_score_help"])
+                f_oa = f4.checkbox(text["sb_f_oa"], key="sb_f_oa")
+                f_new = f4.checkbox(text["sb_f_new"], key="sb_f_new")
+
+                def keep(c):
+                    if f_dir != "all" and c["direction"] not in (f_dir, "both"):
+                        return False
+                    if isinstance(c.get("year"), int) and not (f_year[0] <= c["year"] <= f_year[1]):
+                        return False
+                    return (c["score"] >= f_min and (not f_oa or c["oa_pdf_url"])
+                            and (not f_new or not c["in_library"]))
+
+                shown = [c for c in cands if keep(c)]
+                st.caption(text["sb_shown"].format(n=len(shown), total=len(cands)))
+                picked = st.session_state.setdefault("sb_picked", set())
+                arrow = {"backward": "↩", "forward": "↪", "both": "↩↪"}
+                sb_df = pd.DataFrame([{
+                    "pick": c["openalex_id"] in picked, "score": c["score"], "direction": arrow.get(c["direction"], ""),
+                    "title": c["title"], "year": c["year"], "journal": c["journal"], "cited_by_count": c["cited_by_count"],
+                    "work_type": c["work_type"], "matched": c["matched"], "in_library": "📥" if c["in_library"] else "",
+                    "doi": f"https://doi.org/{c['doi']}" if c["doi"] else None, "pdf": c["oa_pdf_url"] or None,
+                } for c in shown], index=[c["openalex_id"] for c in shown])
+                if not sb_df.empty:
+                    cfg = st.column_config
+                    # the key changes with the filters, so ticks are never applied to the wrong rows;
+                    # ticks are kept in session_state (sb_picked) across filter changes
+                    sig = f"{f_dir}_{f_year}_{f_min}_{f_oa}_{f_new}_{st.session_state.get('sb_ver', 0)}"
+                    sb_edit = st.data_editor(
+                        sb_df, key=f"sb_editor_{sig}", hide_index=True, width="stretch",
+                        height=min(420, 38 + 35 * len(sb_df)),
+                        disabled=True if BUSY else [c for c in sb_df.columns if c != "pick"],
+                        column_config={
+                            "pick": cfg.CheckboxColumn(text["sb_c_pick"], width="small"),
+                            "score": cfg.ProgressColumn(text["sb_c_score"], min_value=0, max_value=100, format="%.0f",
+                                                        help=text["sb_score_help"], width="small"),
+                            "direction": cfg.TextColumn(text["sb_c_dir"], width="small"),
+                            "title": cfg.TextColumn(text["sb_c_title"], width="large"),
+                            "year": cfg.NumberColumn(text["sb_c_year"], format="%d", width="small"),
+                            "journal": cfg.TextColumn(text["sb_c_journal"]),
+                            "cited_by_count": cfg.NumberColumn(text["sb_c_cites"], width="small"),
+                            "work_type": cfg.TextColumn(text["sb_c_type"], width="small"),
+                            "matched": cfg.TextColumn(text["sb_c_matched"]),
+                            "in_library": cfg.TextColumn(text["sb_c_lib"], width="small"),
+                            "doi": cfg.LinkColumn(text["sb_c_doi"], display_text="🔗 DOI", width="small"),
+                            "pdf": cfg.LinkColumn(text["sb_c_pdf"], display_text="📄 PDF", width="small"),
+                        })
+                    for oid, val in sb_edit["pick"].items():
+                        (picked.add if val else picked.discard)(oid)
+                if st.button(text["sb_save"], key="sb_save", disabled=BUSY):
+                    rows = [c for c in cands if c["openalex_id"] in picked]
+                    if not rows:
+                        st.warning(text["sb_none_picked"])
+                    else:
+                        new = save_candidates(rows, seed_doi=seed["doi"] or "")
+                        st.session_state.sb_msg = text["sb_saved"].format(new=new, n=len(rows))
+                        st.session_state.sb_picked = set()
+                        st.session_state.sb_ver = st.session_state.get("sb_ver", 0) + 1
+                        st.rerun()
+            if st.session_state.get("sb_msg"):
+                st.success(st.session_state.pop("sb_msg"))
+
+        # ======================================================== 1b: reading list
+        st.markdown(text["tr_header"])
+        tr_rows = list_candidates()
+        if not tr_rows:
+            st.caption(text["tr_empty"])
+        else:
+            st.caption(text["tr_summary"].format(n=len(tr_rows), lib=sum(r["in_library"] for r in tr_rows),
+                                                 pdf=sum(bool(r["oa_pdf_url"]) for r in tr_rows)))
+            st.caption(text["tr_hint"])
+            tr_df = pd.DataFrame([{
+                "delete": False, "status": text["tr_in_lib"] if r["in_library"] else text["tr_to_read"],
+                "score": r["score"], "title": r["title"], "year": r["year"], "journal": r["journal"],
+                "cited_by_count": r["cited_by_count"],
+                "doi": f"https://doi.org/{r['doi']}" if r["doi"] else None, "pdf": r["oa_pdf_url"] or None,
+                "seed_doi": r["seed_doi"],
+            } for r in tr_rows], index=[r["openalex_id"] for r in tr_rows])
+            cfg = st.column_config
+            tr_edit = st.data_editor(
+                tr_df, key=f"tr_editor_{st.session_state.get('tr_ver', 0)}", hide_index=True, width="stretch",
+                disabled=True if BUSY else [c for c in tr_df.columns if c != "delete"],
+                column_config={
+                    "delete": cfg.CheckboxColumn(text["tr_c_del"], width="small"),
+                    "status": cfg.TextColumn(text["tr_c_status"], width="small"),
+                    "score": cfg.ProgressColumn(text["sb_c_score"], min_value=0, max_value=100, format="%.0f", width="small"),
+                    "title": cfg.TextColumn(text["sb_c_title"], width="large"),
+                    "year": cfg.NumberColumn(text["sb_c_year"], format="%d", width="small"),
+                    "journal": cfg.TextColumn(text["sb_c_journal"]),
+                    "cited_by_count": cfg.NumberColumn(text["sb_c_cites"], width="small"),
+                    "doi": cfg.LinkColumn(text["sb_c_doi"], display_text="🔗 DOI", width="small"),
+                    "pdf": cfg.LinkColumn(text["sb_c_pdf"], display_text="📄 PDF", width="small"),
+                    "seed_doi": cfg.TextColumn(text["tr_c_seed"]),
+                })
+            c_del, c_csv = st.columns([1, 1])
+            to_delete = [oid for oid, v in tr_edit["delete"].items() if v]
+            if c_del.button(text["tr_delete"], key="tr_delete", disabled=BUSY or not to_delete):
+                n = delete_candidates(to_delete)
+                st.session_state.tr_msg = text["tr_deleted"].format(n=n)
+                st.session_state.tr_ver = st.session_state.get("tr_ver", 0) + 1
+                st.rerun()
+            csv_cols = ["openalex_id", "doi", "title", "year", "journal", "cited_by_count", "work_type",
+                        "direction", "seed_doi", "score", "oa_pdf_url", "oa_url", "in_library", "added_at"]
+            c_csv.download_button(text["tr_csv"], pd.DataFrame(tr_rows)[csv_cols].to_csv(index=False).encode("utf-8-sig"),
+                                  file_name="reading_list.csv", mime="text/csv", key="tr_csv")
+            if st.session_state.get("tr_msg"):
+                st.success(st.session_state.pop("tr_msg"))
 
 # ============================================================ TAB: ANALYZE PAPER
 STAGES = [("pg_prepare", 0, 5), ("pg_extract", 5, 90), ("pg_save", 90, 100)]
@@ -2449,7 +2264,10 @@ def ask_agent_about(question, level):
     st.session_state.ag_q = question
     st.session_state.ag_level = level
     st.session_state.ag_thread = None
-    st.session_state.main_tab = text["tab_chat"]
+    if EMBED:   # a callback cannot switch pages: APP_v2.py opens Gaps > Gap chat on the next run
+        st.session_state["_pending_nav"] = {"page": "gaps", "views": {"v2_gapwork_view": "chat"}}
+    else:
+        st.session_state.main_tab = text["tab_chat"]
 
 
 def ag_card_meta(card):
@@ -2688,63 +2506,64 @@ def confirm_reanalysis(citekey, when, n_rels, n_pages):
         st.rerun()  # close the pop-up, nothing is sent
 
 
-with tab_an:
-    st.markdown(text["an_header"])
-    papers = list_papers()
-    by_key = {p["citekey"]: p for p in papers}
-    not_done = [p["citekey"] for p in papers if not p["extracted"]]
-    col_pick, col_type = st.columns(2)
-    with col_pick:
-        if not_done:
-            picked = st.selectbox(
-                text["an_pick"], not_done,
-                format_func=lambda k: f"{k} — {(by_key[k].get('title') or '')[:60]}",
-                disabled=BUSY, key="an_pick",
-            )
-        else:
-            picked = None
-            st.caption(text["an_all_done"] if papers else text["lib_empty"])
-    with col_type:
-        typed = st.text_input(text["an_type"], placeholder="Han_2026", disabled=BUSY, key="an_typed").strip()
-
-    # One fixed slot for the note under the inputs. Keeping the layout identical on every run
-    # (keyed widgets + fixed slots) lets a rerun in the middle of an analysis (e.g. a language
-    # change) redraw the progress in place instead of leaving a faded old copy below it.
-    note_slot = st.empty()
-    citekey_input = None
-    if typed:
-        match = next((k for k in by_key if k.lower() == typed.lower()), None)
-        if match:
-            citekey_input = match
-        else:
-            note_slot.error(text["an_not_found"].format(key=typed))
-    else:
-        citekey_input = picked
-    if citekey_input and by_key[citekey_input]["extracted"]:
-        note_slot.caption(text["an_again_short"].format(when=by_key[citekey_input]["extracted_at"],
-                                                      n=count_relationships().get(citekey_input, 0)))
-
-    pending = st.session_state.pop("pending_start", None)  # confirmed in the pop-up
-    if pending and not BUSY:
-        start_analysis(*pending)
-        st.rerun()  # redraw at once with every button locked
-
-    if st.button(text["btn_process"], type="primary", disabled=BUSY or not citekey_input):
-        if not (openrouter_key or gemini_key):
-            st.error(text["msg_need_key"])
-        else:
-            args = (citekey_input, by_key[citekey_input]["pages"])
-            if by_key[citekey_input]["extracted"]:  # ask before overwriting an earlier analysis
-                confirm_reanalysis(citekey_input, by_key[citekey_input]["extracted_at"],
-                                   count_relationships().get(citekey_input, 0), *args[1:])
+if _show("analyze"):
+    with tab_an:
+        st.markdown(text["an_header"])
+        papers = list_papers()
+        by_key = {p["citekey"]: p for p in papers}
+        not_done = [p["citekey"] for p in papers if not p["extracted"]]
+        col_pick, col_type = st.columns(2)
+        with col_pick:
+            if not_done:
+                picked = st.selectbox(
+                    text["an_pick"], not_done,
+                    format_func=lambda k: f"{k} — {(by_key[k].get('title') or '')[:60]}",
+                    disabled=BUSY, key="an_pick",
+                )
             else:
-                start_analysis(*args)
-                st.rerun()  # redraw at once with every button locked
+                picked = None
+                st.caption(text["an_all_done"] if papers else text["lib_empty"])
+        with col_type:
+            typed = st.text_input(text["an_type"], placeholder="Han_2026", disabled=BUSY, key="an_typed").strip()
 
-    progress_area = st.container()  # filled at the very end of the script (see bottom)
-    if not BUSY and st.session_state.get("last_outcome"):
-        with progress_area:
-            show_outcome(st.session_state.last_outcome)
+        # One fixed slot for the note under the inputs. Keeping the layout identical on every run
+        # (keyed widgets + fixed slots) lets a rerun in the middle of an analysis (e.g. a language
+        # change) redraw the progress in place instead of leaving a faded old copy below it.
+        note_slot = st.empty()
+        citekey_input = None
+        if typed:
+            match = next((k for k in by_key if k.lower() == typed.lower()), None)
+            if match:
+                citekey_input = match
+            else:
+                note_slot.error(text["an_not_found"].format(key=typed))
+        else:
+            citekey_input = picked
+        if citekey_input and by_key[citekey_input]["extracted"]:
+            note_slot.caption(text["an_again_short"].format(when=by_key[citekey_input]["extracted_at"],
+                                                          n=count_relationships().get(citekey_input, 0)))
+
+        pending = st.session_state.pop("pending_start", None)  # confirmed in the pop-up
+        if pending and not BUSY:
+            start_analysis(*pending)
+            st.rerun()  # redraw at once with every button locked
+
+        if st.button(text["btn_process"], type="primary", disabled=BUSY or not citekey_input):
+            if not (openrouter_key or gemini_key):
+                st.error(text["msg_need_key"])
+            else:
+                args = (citekey_input, by_key[citekey_input]["pages"])
+                if by_key[citekey_input]["extracted"]:  # ask before overwriting an earlier analysis
+                    confirm_reanalysis(citekey_input, by_key[citekey_input]["extracted_at"],
+                                       count_relationships().get(citekey_input, 0), *args[1:])
+                else:
+                    start_analysis(*args)
+                    st.rerun()  # redraw at once with every button locked
+
+        progress_area = st.container()  # filled at the very end of the script (see bottom)
+        if not BUSY and st.session_state.get("last_outcome"):
+            with progress_area:
+                show_outcome(st.session_state.last_outcome)
 
 # ============================================================ TAB: REVIEW RELATIONSHIPS (step 4)
 # The relationships table is the official data for the next steps: edits and approvals are
@@ -2765,598 +2584,605 @@ REV_READ_ONLY = ["status", "row_no", "verified_page"]
 REV_EDITABLE = [c for c in REV_COLUMNS if c not in REV_READ_ONLY]
 
 
-with tab_rev:
-    st.markdown(text["rev_header"])
-    st.caption(text["rev_intro"])
-    rev_papers = [p for p in list_papers() if p["extracted"]]
-    if st.session_state.get("rev_msg"):
-        st.success(st.session_state.pop("rev_msg"))
-    if not rev_papers:
-        st.info(text["rev_none"])
-    else:
-        n_rel, n_ok = count_relationships(), count_approved()
-        rev_keys = [p["citekey"] for p in rev_papers]
-        c_pick, c_filter = st.columns([1, 1])
-        with c_pick:
-            rev_ck = st.selectbox(
-                text["rev_pick"], rev_keys, key="rev_pick", disabled=BUSY,
-                format_func=lambda k: f"{k} ({n_ok.get(k, 0)}/{n_rel.get(k, 0)} ✅)")
-        with c_filter:
-            rev_filter = st.radio(text["rev_filter"], ["all", "unverified", "unapproved"], horizontal=True,
-                                  key="rev_filter", disabled=BUSY,
-                                  format_func=lambda f: text[f"rev_f_{f}"])
-        rows = list_relationships(rev_ck)
-        if not rows:
-            st.info(text["rev_empty"])
+if _show("review"):
+    with tab_rev:
+        st.markdown(text["rev_header"])
+        st.caption(text["rev_intro"])
+        rev_papers = [p for p in list_papers() if p["extracted"]]
+        if st.session_state.get("rev_msg"):
+            st.success(st.session_state.pop("rev_msg"))
+        if not rev_papers:
+            st.info(text["rev_none"])
         else:
-            df = pd.DataFrame(rows).set_index("id")
-            df["approved"] = df["approved"].fillna(0).astype(bool)
-            df["status"] = df["verify_status"].map(lambda s: REV_STATUS.get(s, REV_STATUS[None]))
-            st.markdown(text["rev_summary"].format(
-                n=len(df), v=int((df["verify_status"] == "VERIFIED").sum()),
-                f=int((df["verify_status"] == "PAGE_FIXED").sum()),
-                u=int((df["verify_status"] == "UNVERIFIED").sum()), a=int(df["approved"].sum())))
-            # the paper's research model first, then the X -> Y rows under it
-            render_model(rows, {k: text[f"rev_model_{k}"] for k in ("header", "only_ok", "legend", "empty")},
-                         key="rev_model", disabled=BUSY)
-            if rev_filter == "unverified":
-                view = df[df["verify_status"] == "UNVERIFIED"]
-            elif rev_filter == "unapproved":
-                view = df[~df["approved"]]
+            n_rel, n_ok = count_relationships(), count_approved()
+            rev_keys = [p["citekey"] for p in rev_papers]
+            c_pick, c_filter = st.columns([1, 1])
+            with c_pick:
+                rev_ck = st.selectbox(
+                    text["rev_pick"], rev_keys, key="rev_pick", disabled=BUSY,
+                    format_func=lambda k: f"{k} ({n_ok.get(k, 0)}/{n_rel.get(k, 0)} ✅)")
+            with c_filter:
+                rev_filter = st.radio(text["rev_filter"], ["all", "unverified", "unapproved"], horizontal=True,
+                                      key="rev_filter", disabled=BUSY,
+                                      format_func=lambda f: text[f"rev_f_{f}"])
+            rows = list_relationships(rev_ck)
+            if not rows:
+                st.info(text["rev_empty"])
             else:
-                view = df
-            view = view[REV_COLUMNS]
-            if view.empty:
-                st.info(text["rev_filtered_empty"])
-                edited, unsaved = view, {}
-            else:
-                # Yellow background on the status cell of rows whose quote was not found.
-                # (pandas Styler colours only apply to read-only columns in st.data_editor.)
-                styled = view.style.map(
-                    lambda v: "background-color: #fff3b0; color: #5c4a00" if v == REV_STATUS["UNVERIFIED"] else "",
-                    subset=["status"])
-                cfg = st.column_config
-                editor_key = f"rev_editor_{rev_ck}_{rev_filter}_{st.session_state.get('rev_ver', 0)}"
-                edited = st.data_editor(
-                    styled, key=editor_key, hide_index=True, width="stretch",
-                    disabled=True if BUSY else REV_READ_ONLY,
-                    column_config={
-                        "approved": cfg.CheckboxColumn(text["rev_c_approved"], width="small"),
-                        "status": cfg.TextColumn(text["rev_c_status"], help=text["rev_status_help"]),
-                        "row_no": cfg.NumberColumn(text["rev_c_row"], width="small"),
-                        "study_id": cfg.TextColumn(text["rev_c_study"], width="small"),
-                        "hypothesis_id": cfg.TextColumn(text["rev_c_hyp"], width="small"),
-                        "iv": cfg.TextColumn(text["rev_c_iv"]),
-                        "iv_measure": cfg.TextColumn(text["rev_c_iv_m"]),
-                        "moderator": cfg.TextColumn(text["rev_c_mod"]),
-                        "mediator": cfg.TextColumn(text["rev_c_med"]),
-                        "dv": cfg.TextColumn(text["rev_c_dv"]),
-                        "dv_measure": cfg.TextColumn(text["rev_c_dv_m"]),
-                        "structural_role": cfg.SelectboxColumn(text["rev_c_role"], options=REV_OPTIONS["structural_role"]),
-                        "functional_form": cfg.SelectboxColumn(text["rev_c_form"], options=REV_OPTIONS["functional_form"]),
-                        "relation_type": cfg.SelectboxColumn(text["rev_c_type"], options=REV_OPTIONS["relation_type"]),
-                        "estimator": cfg.TextColumn(text["rev_c_est"]),
-                        "conditions": cfg.TextColumn(text["rev_c_cond"]),
-                        "sample": cfg.TextColumn(text["rev_c_sample"]),
-                        "effect_size": cfg.TextColumn(text["rev_c_effect"]),
-                        "is_main_or_robustness": cfg.SelectboxColumn(text["rev_c_main"],
-                                                                     options=REV_OPTIONS["is_main_or_robustness"]),
-                        "page": cfg.NumberColumn(text["rev_c_page"], min_value=1, step=1, width="small"),
-                        "verified_page": cfg.NumberColumn(text["rev_c_found"], width="small"),
-                        "quote": cfg.TextColumn(text["rev_c_quote"], width="large"),
-                    })
-                unsaved = review_changes(view, edited, REV_EDITABLE)
-                if unsaved:
-                    st.warning(text["rev_unsaved"].format(n=len(unsaved)))
-
-            c_save, c_all = st.columns([1, 1])
-            if c_save.button(text["rev_save"], type="primary", disabled=BUSY, key="rev_save"):
-                if not unsaved:
-                    st.info(text["rev_nothing"])
+                df = pd.DataFrame(rows).set_index("id")
+                df["approved"] = df["approved"].fillna(0).astype(bool)
+                df["status"] = df["verify_status"].map(lambda s: REV_STATUS.get(s, REV_STATUS[None]))
+                st.markdown(text["rev_summary"].format(
+                    n=len(df), v=int((df["verify_status"] == "VERIFIED").sum()),
+                    f=int((df["verify_status"] == "PAGE_FIXED").sum()),
+                    u=int((df["verify_status"] == "UNVERIFIED").sum()), a=int(df["approved"].sum())))
+                # the paper's research model first, then the X -> Y rows under it
+                render_model(rows, {k: text[f"rev_model_{k}"] for k in ("header", "only_ok", "legend", "empty")},
+                             key="rev_model", disabled=BUSY)
+                if rev_filter == "unverified":
+                    view = df[df["verify_status"] == "UNVERIFIED"]
+                elif rev_filter == "unapproved":
+                    view = df[~df["approved"]]
                 else:
-                    res = update_relationships(unsaved)
-                    st.session_state.rev_msg = text["rev_saved"].format(n=res["updated"], m=res["rechecked"])
-                    st.session_state.rev_ver = st.session_state.get("rev_ver", 0) + 1  # fresh editor
+                    view = df
+                view = view[REV_COLUMNS]
+                if view.empty:
+                    st.info(text["rev_filtered_empty"])
+                    edited, unsaved = view, {}
+                else:
+                    # Yellow background on the status cell of rows whose quote was not found.
+                    # (pandas Styler colours only apply to read-only columns in st.data_editor.)
+                    styled = view.style.map(
+                        lambda v: "background-color: #fff3b0; color: #5c4a00" if v == REV_STATUS["UNVERIFIED"] else "",
+                        subset=["status"])
+                    cfg = st.column_config
+                    editor_key = f"rev_editor_{rev_ck}_{rev_filter}_{st.session_state.get('rev_ver', 0)}"
+                    edited = st.data_editor(
+                        styled, key=editor_key, hide_index=True, width="stretch",
+                        disabled=True if BUSY else REV_READ_ONLY,
+                        column_config={
+                            "approved": cfg.CheckboxColumn(text["rev_c_approved"], width="small"),
+                            "status": cfg.TextColumn(text["rev_c_status"], help=text["rev_status_help"]),
+                            "row_no": cfg.NumberColumn(text["rev_c_row"], width="small"),
+                            "study_id": cfg.TextColumn(text["rev_c_study"], width="small"),
+                            "hypothesis_id": cfg.TextColumn(text["rev_c_hyp"], width="small"),
+                            "iv": cfg.TextColumn(text["rev_c_iv"]),
+                            "iv_measure": cfg.TextColumn(text["rev_c_iv_m"]),
+                            "moderator": cfg.TextColumn(text["rev_c_mod"]),
+                            "mediator": cfg.TextColumn(text["rev_c_med"]),
+                            "dv": cfg.TextColumn(text["rev_c_dv"]),
+                            "dv_measure": cfg.TextColumn(text["rev_c_dv_m"]),
+                            "structural_role": cfg.SelectboxColumn(text["rev_c_role"], options=REV_OPTIONS["structural_role"]),
+                            "functional_form": cfg.SelectboxColumn(text["rev_c_form"], options=REV_OPTIONS["functional_form"]),
+                            "relation_type": cfg.SelectboxColumn(text["rev_c_type"], options=REV_OPTIONS["relation_type"]),
+                            "estimator": cfg.TextColumn(text["rev_c_est"]),
+                            "conditions": cfg.TextColumn(text["rev_c_cond"]),
+                            "sample": cfg.TextColumn(text["rev_c_sample"]),
+                            "effect_size": cfg.TextColumn(text["rev_c_effect"]),
+                            "is_main_or_robustness": cfg.SelectboxColumn(text["rev_c_main"],
+                                                                         options=REV_OPTIONS["is_main_or_robustness"]),
+                            "page": cfg.NumberColumn(text["rev_c_page"], min_value=1, step=1, width="small"),
+                            "verified_page": cfg.NumberColumn(text["rev_c_found"], width="small"),
+                            "quote": cfg.TextColumn(text["rev_c_quote"], width="large"),
+                        })
+                    unsaved = review_changes(view, edited, REV_EDITABLE)
+                    if unsaved:
+                        st.warning(text["rev_unsaved"].format(n=len(unsaved)))
+
+                c_save, c_all = st.columns([1, 1])
+                if c_save.button(text["rev_save"], type="primary", disabled=BUSY, key="rev_save"):
+                    if not unsaved:
+                        st.info(text["rev_nothing"])
+                    else:
+                        res = update_relationships(unsaved)
+                        st.session_state.rev_msg = text["rev_saved"].format(n=res["updated"], m=res["rechecked"])
+                        st.session_state.rev_ver = st.session_state.get("rev_ver", 0) + 1  # fresh editor
+                        st.rerun()
+                if c_all.button(text["rev_approve_all"], help=text["rev_approve_all_help"],
+                                disabled=BUSY or bool(unsaved), key="rev_approve_all"):
+                    n = approve_verified(rev_ck)
+                    st.session_state.rev_msg = text["rev_approved_n"].format(n=n)
+                    st.session_state.rev_ver = st.session_state.get("rev_ver", 0) + 1
                     st.rerun()
-            if c_all.button(text["rev_approve_all"], help=text["rev_approve_all_help"],
-                            disabled=BUSY or bool(unsaved), key="rev_approve_all"):
-                n = approve_verified(rev_ck)
-                st.session_state.rev_msg = text["rev_approved_n"].format(n=n)
-                st.session_state.rev_ver = st.session_state.get("rev_ver", 0) + 1
-                st.rerun()
 
-            # ---- see a quote on its PDF page
-            st.markdown(text["rev_view_header"])
-            row_labels = {int(r["row_no"]): f"#{int(r['row_no'])} {REV_STATUS.get(r['verify_status'], '')[:2]} "
-                                            f"{r['iv']} → {r['dv']}" for _, r in df.iterrows()}
-            pick_row = st.selectbox(text["rev_view_pick"], list(row_labels), key=f"rev_view_{rev_ck}",
-                                    format_func=lambda n: row_labels[n][:110])
-            r = df[df["row_no"] == pick_row].iloc[0]
-            show_page = r["verified_page"] if pd.notna(r["verified_page"]) else r["page"]
-            if pd.isna(show_page):
-                st.info(text["rev_view_nopage"].format(p="?"))
-            else:
-                show_page = int(show_page)
-                page_text = get_page_text(rev_ck, show_page)
-                if not page_text:
-                    st.info(text["rev_view_nopage"].format(p=show_page))
+                # ---- see a quote on its PDF page
+                st.markdown(text["rev_view_header"])
+                row_labels = {int(r["row_no"]): f"#{int(r['row_no'])} {REV_STATUS.get(r['verify_status'], '')[:2]} "
+                                                f"{r['iv']} → {r['dv']}" for _, r in df.iterrows()}
+                pick_row = st.selectbox(text["rev_view_pick"], list(row_labels), key=f"rev_view_{rev_ck}",
+                                        format_func=lambda n: row_labels[n][:110])
+                r = df[df["row_no"] == pick_row].iloc[0]
+                show_page = r["verified_page"] if pd.notna(r["verified_page"]) else r["page"]
+                if pd.isna(show_page):
+                    st.info(text["rev_view_nopage"].format(p="?"))
                 else:
-                    st.markdown(f"> {r['quote']}")
-                    box, found = highlight_quote(page_text, r["quote"])
-                    st.caption(text["rev_view_page"].format(p=show_page))
-                    if not found:
-                        st.warning(text["rev_view_nomatch"].format(p=show_page))
-                    st.markdown(box, unsafe_allow_html=True)
+                    show_page = int(show_page)
+                    page_text = get_page_text(rev_ck, show_page)
+                    if not page_text:
+                        st.info(text["rev_view_nopage"].format(p=show_page))
+                    else:
+                        st.markdown(f"> {r['quote']}")
+                        box, found = highlight_quote(page_text, r["quote"])
+                        st.caption(text["rev_view_page"].format(p=show_page))
+                        if not found:
+                            st.warning(text["rev_view_nomatch"].format(p=show_page))
+                        st.markdown(box, unsafe_allow_html=True)
 
 
 # ============================================================ TAB: NORMALIZATION (step 3, v2)
 NM_STATUS = {"confirmed": "✅", "suggested": "💡", None: "⚪"}
 NM_EDITABLE = ["ok", "construct", "polarity"]
 
-with tab2:
-    st.markdown(text["nm_header"])
-    st.caption(text["nm_intro"])
-    for kind, msg in st.session_state.pop("nm_msgs", []):
-        getattr(st, kind)(msg)
-    nm_rels = approved_relationships()
-    if not nm_rels:
-        st.info(text["nm_no_approved"])
-    else:
-        nm_vars = collect_variables(nm_rels)
-        nm_saved = list_variables()
-        status_of = {v["var_key"]: (nm_saved.get(v["var_key"]) or {}).get("status") for v in nm_vars}
-        n_conf = sum(s == "confirmed" for s in status_of.values())
-        n_sugg = sum(s == "suggested" for s in status_of.values())
-        new_vars = [v for v in nm_vars if v["var_key"] not in nm_saved]
-        st.markdown(text["nm_summary"].format(n=len(nm_vars), r=len(nm_rels), c=n_conf, s=n_sugg, w=len(new_vars)))
+if _show("normalize"):
+    with tab2:
+        st.markdown(text["nm_header"])
+        st.caption(text["nm_intro"])
+        for kind, msg in st.session_state.pop("nm_msgs", []):
+            getattr(st, kind)(msg)
+        nm_rels = approved_relationships()
+        if not nm_rels:
+            st.info(text["nm_no_approved"])
+        else:
+            nm_vars = collect_variables(nm_rels)
+            nm_saved = list_variables()
+            status_of = {v["var_key"]: (nm_saved.get(v["var_key"]) or {}).get("status") for v in nm_vars}
+            n_conf = sum(s == "confirmed" for s in status_of.values())
+            n_sugg = sum(s == "suggested" for s in status_of.values())
+            new_vars = [v for v in nm_vars if v["var_key"] not in nm_saved]
+            st.markdown(text["nm_summary"].format(n=len(nm_vars), r=len(nm_rels), c=n_conf, s=n_sugg, w=len(new_vars)))
 
-        has_ai = bool(openrouter_key or gemini_key)
-        if not has_ai:
-            st.caption(text["nm_need_key"])
-        if st.button(text["nm_suggest"].format(n=len(new_vars)), help=text["nm_suggest_help"], key="nm_suggest",
-                     type="primary", disabled=BUSY or not new_vars or not has_ai):
-            start_norm("norm", new_vars, list_constructs())
-            st.rerun()   # redraw with every button locked; the progress is followed at the end
-        NM_AREAS["norm"] = st.container()
+            has_ai = bool(openrouter_key or gemini_key)
+            if not has_ai:
+                st.caption(text["nm_need_key"])
+            if st.button(text["nm_suggest"].format(n=len(new_vars)), help=text["nm_suggest_help"], key="nm_suggest",
+                         type="primary", disabled=BUSY or not new_vars or not has_ai):
+                start_norm("norm", new_vars, list_constructs())
+                st.rerun()   # redraw with every button locked; the progress is followed at the end
+            NM_AREAS["norm"] = st.container()
 
-        nm_filter = st.radio(text["nm_filter"], ["all", "todo"], horizontal=True, key="nm_filter",
-                             format_func=lambda f: text[f"nm_f_{f}"], disabled=BUSY)
-        table = []
-        for v in nm_vars:
-            s = nm_saved.get(v["var_key"]) or {}
-            if nm_filter == "todo" and s.get("status") == "confirmed":
-                continue
-            table.append({"ok": s.get("status") == "confirmed", "status": NM_STATUS.get(s.get("status")),
-                          "raw_name": v["raw_name"], "measure": v["measure"], "roles": v["roles"],
-                          "papers": v["papers"], "n_rels": v["n_rels"], "construct": s.get("construct") or "",
-                          "polarity": "-1" if s.get("polarity") == -1 else "+1", "example": v["example"]})
-        nm_df = pd.DataFrame(table, index=[v["var_key"] for v in nm_vars
-                                           if not (nm_filter == "todo" and status_of[v["var_key"]] == "confirmed")])
-        nm_unsaved = {}
-        if not nm_df.empty:
-            cfg = st.column_config
-            nm_edit = st.data_editor(
-                nm_df, key=f"nm_editor_{nm_filter}_{st.session_state.get('nm_ver', 0)}", hide_index=True,
-                width="stretch", disabled=True if BUSY else [c for c in nm_df.columns if c not in NM_EDITABLE],
-                column_config={
-                    "ok": cfg.CheckboxColumn(text["nm_c_ok"], width="small"),
-                    "status": cfg.TextColumn(text["nm_c_status"], help=text["nm_status_help"], width="small"),
-                    "raw_name": cfg.TextColumn(text["nm_c_raw"]),
-                    "measure": cfg.TextColumn(text["nm_c_measure"]),
-                    "roles": cfg.TextColumn(text["nm_c_roles"], width="small"),
-                    "papers": cfg.TextColumn(text["nm_c_papers"]),
-                    "n_rels": cfg.NumberColumn(text["nm_c_n"], width="small"),
-                    "construct": cfg.TextColumn(text["nm_c_construct"]),
-                    "polarity": cfg.SelectboxColumn(text["nm_c_polarity"], options=["+1", "-1"], width="small"),
-                    "example": cfg.TextColumn(text["nm_c_example"], width="large"),
-                })
-            nm_unsaved = review_changes(nm_df, nm_edit, NM_EDITABLE)
-            if nm_unsaved:
-                st.warning(text["nm_unsaved"].format(n=len(nm_unsaved)))
-
-        def nm_rows_to_save(keys_and_values):
-            """Turn {var_key: {ok, construct, polarity}} into rows for save_variables."""
-            rows, skipped = [], 0
-            info = {v["var_key"]: v for v in nm_vars}
-            for k, vals in keys_and_values.items():
-                construct = (vals.get("construct") or "").strip()
-                if vals.get("ok") and not construct:
-                    skipped += 1
+            nm_filter = st.radio(text["nm_filter"], ["all", "todo"], horizontal=True, key="nm_filter",
+                                 format_func=lambda f: text[f"nm_f_{f}"], disabled=BUSY)
+            table = []
+            for v in nm_vars:
+                s = nm_saved.get(v["var_key"]) or {}
+                if nm_filter == "todo" and s.get("status") == "confirmed":
                     continue
-                old = nm_saved.get(k) or {}
-                rows.append({"var_key": k, "raw_name": info[k]["raw_name"], "measure": info[k]["measure"],
-                             "construct": construct or None,
-                             "polarity": -1 if str(vals.get("polarity")) == "-1" else 1,
-                             "status": "confirmed" if vals.get("ok") else "suggested",
-                             "source": "user" if construct != (old.get("construct") or "") else (old.get("source") or "user"),
-                             "ai_definition": old.get("ai_definition")})
-            return rows, skipped
-
-        c_save, c_all, c_xls = st.columns([1, 1.4, 1.4])
-        if c_save.button(text["nm_save"], type="primary", key="nm_save", disabled=BUSY):
-            if not nm_unsaved:
-                st.info(text["nm_nothing"])
-            else:
-                full = {k: {**nm_edit.loc[k, NM_EDITABLE].to_dict()} for k in nm_unsaved}
-                rows, skipped = nm_rows_to_save(full)
-                save_variables(rows)
-                msgs = [("success", text["nm_saved"].format(n=len(rows)))]
-                if skipped:
-                    msgs.append(("warning", text["nm_need_construct"].format(n=skipped)))
-                st.session_state.nm_msgs = msgs
-                st.session_state.nm_ver = st.session_state.get("nm_ver", 0) + 1
-                st.rerun()
-        shown_suggested = [k for k in nm_df.index if status_of.get(k) == "suggested"
-                           and (nm_saved.get(k) or {}).get("construct")]
-        if c_all.button(text["nm_confirm_all"], key="nm_confirm_all",
-                        disabled=BUSY or bool(nm_unsaved) or not shown_suggested):
-            rows, _ = nm_rows_to_save({k: {"ok": True, "construct": nm_saved[k]["construct"],
-                                           "polarity": str(nm_saved[k]["polarity"])} for k in shown_suggested})
-            save_variables(rows)
-            st.session_state.nm_msgs = [("success", text["nm_saved"].format(n=len(rows)))]
-            st.session_state.nm_ver = st.session_state.get("nm_ver", 0) + 1
-            st.rerun()
-
-        # ---- dictionary
-        st.markdown(text["nm_dict_header"])
-        st.caption(text["nm_dict_intro"])
-        nm_dict = list_constructs()
-        if not nm_dict:
-            st.caption(text["nm_dict_empty"])
-        else:
-            d_df = pd.DataFrame([{"name": c["name"], "definition": c["definition"] or "", "n": c["n_variables"]}
-                                 for c in nm_dict], index=[c["name"] for c in nm_dict])
-            d_edit = st.data_editor(
-                d_df, key=f"nm_dict_{st.session_state.get('nm_ver', 0)}", hide_index=True, width="stretch",
-                disabled=True if BUSY else ["n"],
-                column_config={"name": st.column_config.TextColumn(text["nm_d_name"]),
-                               "definition": st.column_config.TextColumn(text["nm_d_def"], width="large"),
-                               "n": st.column_config.NumberColumn(text["nm_d_n"], width="small")})
-            d_changes = review_changes(d_df, d_edit, ["name", "definition"])
-            if st.button(text["nm_dict_save"], key="nm_dict_save", disabled=BUSY or not d_changes):
-                renamed = merged = defs = 0
-                for old_name, ch in d_changes.items():
-                    name, res = old_name, None
-                    if (ch.get("name") or "").strip():
-                        res = rename_construct(old_name, ch["name"])
-                        renamed += res == "renamed"
-                        merged += res == "merged"
-                        name = ch["name"].strip()
-                    # after a merge the other construct keeps its own definition
-                    if "definition" in ch and res != "merged":
-                        set_construct_definition(name, (ch["definition"] or "").strip())
-                        defs += 1
-                st.session_state.nm_msgs = [("success", text["nm_dict_saved"].format(
-                    renamed=renamed, merged=merged, defs=defs))]
-                st.session_state.nm_ver = st.session_state.get("nm_ver", 0) + 1
-                st.rerun()
-
-        # ---- families of constructs (step 3c)
-        st.markdown(text["fm_header"])
-        st.caption(text["fm_intro"])
-        fm_cons = list_constructs()
-        if not fm_cons:
-            st.caption(text["fm_empty"])
-        else:
-            fm_state = [c.get("family_status") for c in fm_cons]
-            fm_todo = [c for c in fm_cons if c.get("family_status") != "confirmed"]
-            st.markdown(text["fm_summary"].format(n=len(fm_cons), c=fm_state.count("confirmed"),
-                                                  s=fm_state.count("suggested"), w=fm_state.count(None),
-                                                  f=len(list_families())))
-            if st.button(text["fm_suggest"].format(n=len(fm_todo)), help=text["fm_suggest_help"], key="fm_suggest",
-                         disabled=BUSY or not fm_todo or not has_ai):
-                start_norm("fam", fm_todo, list_families())
-                st.rerun()
-            NM_AREAS["fam"] = st.container()
-
-            fm_filter = st.radio(text["fm_filter"], ["all", "todo"], horizontal=True, key="fm_filter",
-                                 format_func=lambda f: text[f"fm_f_{f}"], disabled=BUSY)
-            fm_shown = [c for c in fm_cons if not (fm_filter == "todo" and c.get("family_status") == "confirmed")]
-            fm_names = [c["name"] for c in fm_cons]
-            fm_old = {c["name"]: c for c in fm_cons}
-            fm_df = pd.DataFrame([{
-                "ok": c.get("family_status") == "confirmed", "status": NM_STATUS.get(c.get("family_status")),
-                "name": c["name"], "n": c["n_variables"], "examples": c.get("examples") or "",
-                "merge_into": c.get("merge_into") or "", "family": c.get("family") or "",
-                "family_polarity": "-1" if c.get("family_polarity") == -1 else "+1",
-                "definition": c.get("definition") or ""} for c in fm_shown],
-                index=[c["name"] for c in fm_shown],
-                columns=["ok", "status", "name", "n", "examples", "merge_into", "family", "family_polarity",
-                         "definition"])
-            FM_EDITABLE = ["ok", "merge_into", "family", "family_polarity"]
-            fm_unsaved = {}
-            if not fm_df.empty:
+                table.append({"ok": s.get("status") == "confirmed", "status": NM_STATUS.get(s.get("status")),
+                              "raw_name": v["raw_name"], "measure": v["measure"], "roles": v["roles"],
+                              "papers": v["papers"], "n_rels": v["n_rels"], "construct": s.get("construct") or "",
+                              "polarity": "-1" if s.get("polarity") == -1 else "+1", "example": v["example"]})
+            nm_df = pd.DataFrame(table, index=[v["var_key"] for v in nm_vars
+                                               if not (nm_filter == "todo" and status_of[v["var_key"]] == "confirmed")])
+            nm_unsaved = {}
+            if not nm_df.empty:
                 cfg = st.column_config
-                fm_edit = st.data_editor(
-                    fm_df, key=f"fm_editor_{fm_filter}_{st.session_state.get('nm_ver', 0)}", hide_index=True,
-                    width="stretch", disabled=True if BUSY else [c for c in fm_df.columns if c not in FM_EDITABLE],
+                nm_edit = st.data_editor(
+                    nm_df, key=f"nm_editor_{nm_filter}_{st.session_state.get('nm_ver', 0)}", hide_index=True,
+                    width="stretch", disabled=True if BUSY else [c for c in nm_df.columns if c not in NM_EDITABLE],
                     column_config={
-                        "ok": cfg.CheckboxColumn(text["fm_c_ok"], width="small"),
-                        "status": cfg.TextColumn(text["fm_c_status"], help=text["fm_status_help"], width="small"),
-                        "name": cfg.TextColumn(text["fm_c_name"]),
-                        "n": cfg.NumberColumn(text["fm_c_n"], width="small"),
-                        "examples": cfg.TextColumn(text["fm_c_examples"]),
-                        "merge_into": cfg.SelectboxColumn(text["fm_c_merge"], options=[""] + fm_names),
-                        "family": cfg.TextColumn(text["fm_c_family"]),
-                        "family_polarity": cfg.SelectboxColumn(text["fm_c_polarity"], options=["+1", "-1"],
-                                                               width="small"),
-                        "definition": cfg.TextColumn(text["fm_c_def"], width="large"),
+                        "ok": cfg.CheckboxColumn(text["nm_c_ok"], width="small"),
+                        "status": cfg.TextColumn(text["nm_c_status"], help=text["nm_status_help"], width="small"),
+                        "raw_name": cfg.TextColumn(text["nm_c_raw"]),
+                        "measure": cfg.TextColumn(text["nm_c_measure"]),
+                        "roles": cfg.TextColumn(text["nm_c_roles"], width="small"),
+                        "papers": cfg.TextColumn(text["nm_c_papers"]),
+                        "n_rels": cfg.NumberColumn(text["nm_c_n"], width="small"),
+                        "construct": cfg.TextColumn(text["nm_c_construct"]),
+                        "polarity": cfg.SelectboxColumn(text["nm_c_polarity"], options=["+1", "-1"], width="small"),
+                        "example": cfg.TextColumn(text["nm_c_example"], width="large"),
                     })
-                fm_unsaved = review_changes(fm_df, fm_edit, FM_EDITABLE)
-                if fm_unsaved:
-                    st.warning(text["fm_unsaved"].format(n=len(fm_unsaved)))
+                nm_unsaved = review_changes(nm_df, nm_edit, NM_EDITABLE)
+                if nm_unsaved:
+                    st.warning(text["nm_unsaved"].format(n=len(nm_unsaved)))
 
-            def fm_apply(values: Dict[str, Dict]) -> Tuple[int, int, int]:
-                """values: {construct: {ok, merge_into, family, family_polarity}}. Merges first
-                (a confirmed merge moves the variables to the other construct), then families.
-                Returns (constructs with a family saved, merged, skipped for lack of a family)."""
-                fam = merged = skipped = 0
-                fam_rows = []
-                for name, v in values.items():
-                    target = (v.get("merge_into") or "").strip()
-                    family = (v.get("family") or "").strip()
-                    if v.get("ok") and target and target.lower() != name.lower():
-                        merged += rename_construct(name, target) == "merged"
-                        continue
-                    if v.get("ok") and not family:
+            def nm_rows_to_save(keys_and_values):
+                """Turn {var_key: {ok, construct, polarity}} into rows for save_variables."""
+                rows, skipped = [], 0
+                info = {v["var_key"]: v for v in nm_vars}
+                for k, vals in keys_and_values.items():
+                    construct = (vals.get("construct") or "").strip()
+                    if vals.get("ok") and not construct:
                         skipped += 1
                         continue
-                    old = fm_old.get(name) or {}
-                    fam_rows.append({"name": name, "family": family or None,
-                                     "family_polarity": v.get("family_polarity"),
-                                     "family_status": "confirmed" if v.get("ok") else ("suggested" if family else None),
-                                     "family_source": "user" if family != (old.get("family") or "")
-                                     else (old.get("family_source") or "user"),
-                                     "merge_into": target or None})
-                fam = sum(1 for r in fam_rows if r["family_status"] == "confirmed")
-                save_construct_families(fam_rows)
-                return fam, merged, skipped
+                    old = nm_saved.get(k) or {}
+                    rows.append({"var_key": k, "raw_name": info[k]["raw_name"], "measure": info[k]["measure"],
+                                 "construct": construct or None,
+                                 "polarity": -1 if str(vals.get("polarity")) == "-1" else 1,
+                                 "status": "confirmed" if vals.get("ok") else "suggested",
+                                 "source": "user" if construct != (old.get("construct") or "") else (old.get("source") or "user"),
+                                 "ai_definition": old.get("ai_definition")})
+                return rows, skipped
 
-            f_save, f_all = st.columns([1, 1.4])
-            if f_save.button(text["fm_save"], type="primary", key="fm_save", disabled=BUSY):
-                if not fm_unsaved:
-                    st.info(text["fm_nothing"])
+            c_save, c_all, c_xls = st.columns([1, 1.4, 1.4])
+            if c_save.button(text["nm_save"], type="primary", key="nm_save", disabled=BUSY):
+                if not nm_unsaved:
+                    st.info(text["nm_nothing"])
                 else:
-                    fam, merged, skipped = fm_apply({k: fm_edit.loc[k, FM_EDITABLE].to_dict() for k in fm_unsaved})
-                    msgs = [("success", text["fm_saved"].format(fam=fam, merged=merged))]
+                    full = {k: {**nm_edit.loc[k, NM_EDITABLE].to_dict()} for k in nm_unsaved}
+                    rows, skipped = nm_rows_to_save(full)
+                    save_variables(rows)
+                    msgs = [("success", text["nm_saved"].format(n=len(rows)))]
                     if skipped:
-                        msgs.append(("warning", text["fm_need_family"].format(n=skipped)))
+                        msgs.append(("warning", text["nm_need_construct"].format(n=skipped)))
                     st.session_state.nm_msgs = msgs
                     st.session_state.nm_ver = st.session_state.get("nm_ver", 0) + 1
                     st.rerun()
-            fm_sugg = [c for c in fm_shown if c.get("family_status") == "suggested"
-                       and (c.get("family") or c.get("merge_into"))]
-            if f_all.button(text["fm_confirm_all"], key="fm_confirm_all",
-                            disabled=BUSY or bool(fm_unsaved) or not fm_sugg):
-                fam, merged, _ = fm_apply({c["name"]: {"ok": True, "merge_into": c.get("merge_into") or "",
-                                                       "family": c.get("family") or "",
-                                                       "family_polarity": str(c.get("family_polarity") or 1)}
-                                           for c in fm_sugg})
-                st.session_state.nm_msgs = [("success", text["fm_saved"].format(fam=fam, merged=merged))]
+            shown_suggested = [k for k in nm_df.index if status_of.get(k) == "suggested"
+                               and (nm_saved.get(k) or {}).get("construct")]
+            if c_all.button(text["nm_confirm_all"], key="nm_confirm_all",
+                            disabled=BUSY or bool(nm_unsaved) or not shown_suggested):
+                rows, _ = nm_rows_to_save({k: {"ok": True, "construct": nm_saved[k]["construct"],
+                                               "polarity": str(nm_saved[k]["polarity"])} for k in shown_suggested})
+                save_variables(rows)
+                st.session_state.nm_msgs = [("success", text["nm_saved"].format(n=len(rows)))]
                 st.session_state.nm_ver = st.session_state.get("nm_ver", 0) + 1
                 st.rerun()
 
-            fm_fams = list_families()
-            if fm_fams:
-                st.markdown(text["fm_fam_header"])
-                ff_df = pd.DataFrame([{"name": f["name"], "definition": f["definition"], "n": f["n_constructs"],
-                                       "members": f["constructs"]} for f in fm_fams],
-                                     index=[f["name"] for f in fm_fams])
-                ff_edit = st.data_editor(
-                    ff_df, key=f"fm_fams_{st.session_state.get('nm_ver', 0)}", hide_index=True, width="stretch",
-                    disabled=True if BUSY else ["n", "members"],
-                    column_config={"name": st.column_config.TextColumn(text["fm_d_name"]),
-                                   "definition": st.column_config.TextColumn(text["fm_d_def"], width="large"),
-                                   "n": st.column_config.NumberColumn(text["fm_d_n"], width="small"),
-                                   "members": st.column_config.TextColumn(text["fm_d_members"], width="large")})
-                ff_changes = review_changes(ff_df, ff_edit, ["name", "definition"])
-                if st.button(text["fm_fam_save"], key="fm_fam_save", disabled=BUSY or not ff_changes):
+            # ---- dictionary
+            st.markdown(text["nm_dict_header"])
+            st.caption(text["nm_dict_intro"])
+            nm_dict = list_constructs()
+            if not nm_dict:
+                st.caption(text["nm_dict_empty"])
+            else:
+                d_df = pd.DataFrame([{"name": c["name"], "definition": c["definition"] or "", "n": c["n_variables"]}
+                                     for c in nm_dict], index=[c["name"] for c in nm_dict])
+                d_edit = st.data_editor(
+                    d_df, key=f"nm_dict_{st.session_state.get('nm_ver', 0)}", hide_index=True, width="stretch",
+                    disabled=True if BUSY else ["n"],
+                    column_config={"name": st.column_config.TextColumn(text["nm_d_name"]),
+                                   "definition": st.column_config.TextColumn(text["nm_d_def"], width="large"),
+                                   "n": st.column_config.NumberColumn(text["nm_d_n"], width="small")})
+                d_changes = review_changes(d_df, d_edit, ["name", "definition"])
+                if st.button(text["nm_dict_save"], key="nm_dict_save", disabled=BUSY or not d_changes):
                     renamed = merged = defs = 0
-                    for old_name, ch in ff_changes.items():
+                    for old_name, ch in d_changes.items():
                         name, res = old_name, None
                         if (ch.get("name") or "").strip():
-                            res = rename_family(old_name, ch["name"])
+                            res = rename_construct(old_name, ch["name"])
                             renamed += res == "renamed"
                             merged += res == "merged"
                             name = ch["name"].strip()
+                        # after a merge the other construct keeps its own definition
                         if "definition" in ch and res != "merged":
-                            set_family_definition(name, (ch["definition"] or "").strip())
+                            set_construct_definition(name, (ch["definition"] or "").strip())
                             defs += 1
-                    st.session_state.nm_msgs = [("success", text["fm_fam_saved"].format(
+                    st.session_state.nm_msgs = [("success", text["nm_dict_saved"].format(
                         renamed=renamed, merged=merged, defs=defs))]
                     st.session_state.nm_ver = st.session_state.get("nm_ver", 0) + 1
                     st.rerun()
 
-        buffer = io.BytesIO()
-        with pd.ExcelWriter(buffer) as xw:
-            pd.DataFrame([{**v, **{k: (nm_saved.get(v["var_key"]) or {}).get(k) for k in
-                                   ("construct", "polarity", "status")}} for v in nm_vars]).to_excel(
-                xw, index=False, sheet_name="Variables")
-            pd.DataFrame(list_constructs(), columns=["name", "definition", "n_variables", "family", "family_polarity",
-                                                     "family_status"]).to_excel(
-                xw, index=False, sheet_name="Constructs")
-            pd.DataFrame(list_families(), columns=["name", "definition", "n_constructs", "constructs"]).to_excel(
-                xw, index=False, sheet_name="Families")
-        c_xls.download_button(text["nm_export"], buffer.getvalue(), file_name="normalized_variables.xlsx",
-                              mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                              key="nm_export", disabled=BUSY)
+            # ---- families of constructs (step 3c)
+            st.markdown(text["fm_header"])
+            st.caption(text["fm_intro"])
+            fm_cons = list_constructs()
+            if not fm_cons:
+                st.caption(text["fm_empty"])
+            else:
+                fm_state = [c.get("family_status") for c in fm_cons]
+                fm_todo = [c for c in fm_cons if c.get("family_status") != "confirmed"]
+                st.markdown(text["fm_summary"].format(n=len(fm_cons), c=fm_state.count("confirmed"),
+                                                      s=fm_state.count("suggested"), w=fm_state.count(None),
+                                                      f=len(list_families())))
+                if st.button(text["fm_suggest"].format(n=len(fm_todo)), help=text["fm_suggest_help"], key="fm_suggest",
+                             disabled=BUSY or not fm_todo or not has_ai):
+                    start_norm("fam", fm_todo, list_families())
+                    st.rerun()
+                NM_AREAS["fam"] = st.container()
+
+                fm_filter = st.radio(text["fm_filter"], ["all", "todo"], horizontal=True, key="fm_filter",
+                                     format_func=lambda f: text[f"fm_f_{f}"], disabled=BUSY)
+                fm_shown = [c for c in fm_cons if not (fm_filter == "todo" and c.get("family_status") == "confirmed")]
+                fm_names = [c["name"] for c in fm_cons]
+                fm_old = {c["name"]: c for c in fm_cons}
+                fm_df = pd.DataFrame([{
+                    "ok": c.get("family_status") == "confirmed", "status": NM_STATUS.get(c.get("family_status")),
+                    "name": c["name"], "n": c["n_variables"], "examples": c.get("examples") or "",
+                    "merge_into": c.get("merge_into") or "", "family": c.get("family") or "",
+                    "family_polarity": "-1" if c.get("family_polarity") == -1 else "+1",
+                    "definition": c.get("definition") or ""} for c in fm_shown],
+                    index=[c["name"] for c in fm_shown],
+                    columns=["ok", "status", "name", "n", "examples", "merge_into", "family", "family_polarity",
+                             "definition"])
+                FM_EDITABLE = ["ok", "merge_into", "family", "family_polarity"]
+                fm_unsaved = {}
+                if not fm_df.empty:
+                    cfg = st.column_config
+                    fm_edit = st.data_editor(
+                        fm_df, key=f"fm_editor_{fm_filter}_{st.session_state.get('nm_ver', 0)}", hide_index=True,
+                        width="stretch", disabled=True if BUSY else [c for c in fm_df.columns if c not in FM_EDITABLE],
+                        column_config={
+                            "ok": cfg.CheckboxColumn(text["fm_c_ok"], width="small"),
+                            "status": cfg.TextColumn(text["fm_c_status"], help=text["fm_status_help"], width="small"),
+                            "name": cfg.TextColumn(text["fm_c_name"]),
+                            "n": cfg.NumberColumn(text["fm_c_n"], width="small"),
+                            "examples": cfg.TextColumn(text["fm_c_examples"]),
+                            "merge_into": cfg.SelectboxColumn(text["fm_c_merge"], options=[""] + fm_names),
+                            "family": cfg.TextColumn(text["fm_c_family"]),
+                            "family_polarity": cfg.SelectboxColumn(text["fm_c_polarity"], options=["+1", "-1"],
+                                                                   width="small"),
+                            "definition": cfg.TextColumn(text["fm_c_def"], width="large"),
+                        })
+                    fm_unsaved = review_changes(fm_df, fm_edit, FM_EDITABLE)
+                    if fm_unsaved:
+                        st.warning(text["fm_unsaved"].format(n=len(fm_unsaved)))
+
+                def fm_apply(values: Dict[str, Dict]) -> Tuple[int, int, int]:
+                    """values: {construct: {ok, merge_into, family, family_polarity}}. Merges first
+                    (a confirmed merge moves the variables to the other construct), then families.
+                    Returns (constructs with a family saved, merged, skipped for lack of a family)."""
+                    fam = merged = skipped = 0
+                    fam_rows = []
+                    for name, v in values.items():
+                        target = (v.get("merge_into") or "").strip()
+                        family = (v.get("family") or "").strip()
+                        if v.get("ok") and target and target.lower() != name.lower():
+                            merged += rename_construct(name, target) == "merged"
+                            continue
+                        if v.get("ok") and not family:
+                            skipped += 1
+                            continue
+                        old = fm_old.get(name) or {}
+                        fam_rows.append({"name": name, "family": family or None,
+                                         "family_polarity": v.get("family_polarity"),
+                                         "family_status": "confirmed" if v.get("ok") else ("suggested" if family else None),
+                                         "family_source": "user" if family != (old.get("family") or "")
+                                         else (old.get("family_source") or "user"),
+                                         "merge_into": target or None})
+                    fam = sum(1 for r in fam_rows if r["family_status"] == "confirmed")
+                    save_construct_families(fam_rows)
+                    return fam, merged, skipped
+
+                f_save, f_all = st.columns([1, 1.4])
+                if f_save.button(text["fm_save"], type="primary", key="fm_save", disabled=BUSY):
+                    if not fm_unsaved:
+                        st.info(text["fm_nothing"])
+                    else:
+                        fam, merged, skipped = fm_apply({k: fm_edit.loc[k, FM_EDITABLE].to_dict() for k in fm_unsaved})
+                        msgs = [("success", text["fm_saved"].format(fam=fam, merged=merged))]
+                        if skipped:
+                            msgs.append(("warning", text["fm_need_family"].format(n=skipped)))
+                        st.session_state.nm_msgs = msgs
+                        st.session_state.nm_ver = st.session_state.get("nm_ver", 0) + 1
+                        st.rerun()
+                fm_sugg = [c for c in fm_shown if c.get("family_status") == "suggested"
+                           and (c.get("family") or c.get("merge_into"))]
+                if f_all.button(text["fm_confirm_all"], key="fm_confirm_all",
+                                disabled=BUSY or bool(fm_unsaved) or not fm_sugg):
+                    fam, merged, _ = fm_apply({c["name"]: {"ok": True, "merge_into": c.get("merge_into") or "",
+                                                           "family": c.get("family") or "",
+                                                           "family_polarity": str(c.get("family_polarity") or 1)}
+                                               for c in fm_sugg})
+                    st.session_state.nm_msgs = [("success", text["fm_saved"].format(fam=fam, merged=merged))]
+                    st.session_state.nm_ver = st.session_state.get("nm_ver", 0) + 1
+                    st.rerun()
+
+                fm_fams = list_families()
+                if fm_fams:
+                    st.markdown(text["fm_fam_header"])
+                    ff_df = pd.DataFrame([{"name": f["name"], "definition": f["definition"], "n": f["n_constructs"],
+                                           "members": f["constructs"]} for f in fm_fams],
+                                         index=[f["name"] for f in fm_fams])
+                    ff_edit = st.data_editor(
+                        ff_df, key=f"fm_fams_{st.session_state.get('nm_ver', 0)}", hide_index=True, width="stretch",
+                        disabled=True if BUSY else ["n", "members"],
+                        column_config={"name": st.column_config.TextColumn(text["fm_d_name"]),
+                                       "definition": st.column_config.TextColumn(text["fm_d_def"], width="large"),
+                                       "n": st.column_config.NumberColumn(text["fm_d_n"], width="small"),
+                                       "members": st.column_config.TextColumn(text["fm_d_members"], width="large")})
+                    ff_changes = review_changes(ff_df, ff_edit, ["name", "definition"])
+                    if st.button(text["fm_fam_save"], key="fm_fam_save", disabled=BUSY or not ff_changes):
+                        renamed = merged = defs = 0
+                        for old_name, ch in ff_changes.items():
+                            name, res = old_name, None
+                            if (ch.get("name") or "").strip():
+                                res = rename_family(old_name, ch["name"])
+                                renamed += res == "renamed"
+                                merged += res == "merged"
+                                name = ch["name"].strip()
+                            if "definition" in ch and res != "merged":
+                                set_family_definition(name, (ch["definition"] or "").strip())
+                                defs += 1
+                        st.session_state.nm_msgs = [("success", text["fm_fam_saved"].format(
+                            renamed=renamed, merged=merged, defs=defs))]
+                        st.session_state.nm_ver = st.session_state.get("nm_ver", 0) + 1
+                        st.rerun()
+
+            buffer = io.BytesIO()
+            with pd.ExcelWriter(buffer) as xw:
+                pd.DataFrame([{**v, **{k: (nm_saved.get(v["var_key"]) or {}).get(k) for k in
+                                       ("construct", "polarity", "status")}} for v in nm_vars]).to_excel(
+                    xw, index=False, sheet_name="Variables")
+                pd.DataFrame(list_constructs(), columns=["name", "definition", "n_variables", "family", "family_polarity",
+                                                         "family_status"]).to_excel(
+                    xw, index=False, sheet_name="Constructs")
+                pd.DataFrame(list_families(), columns=["name", "definition", "n_constructs", "constructs"]).to_excel(
+                    xw, index=False, sheet_name="Families")
+            c_xls.download_button(text["nm_export"], buffer.getvalue(), file_name="normalized_variables.xlsx",
+                                  mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                                  key="nm_export", disabled=BUSY)
 
 
 # ============================================================ TAB 3 & 4: later steps
 # ============================================================ TAB: KNOWLEDGE GRAPH + GAP MAP (step 5)
-with tab3:
-    st.markdown(text["gm_header"])
-    st.caption(text["gm_intro"])
-    try:  # imported here so a missing library only affects this tab, not the whole app
-        from core.gap_map import build_cells, filter_tests, gap_cells, make_figure, network_figure
-        from core.graph import build_graph, build_tests, graph_to_json
-    except ImportError as e:
-        st.error(text["gm_missing_lib"].format(err=e))
-        build_tests = None
-    if build_tests:
-        gm_years_of = {p["citekey"]: p.get("year") for p in list_papers()}
-        gm_level = st.radio(text["gm_level"], ["construct", "family"], horizontal=True, key="gm_level",
-                            format_func=lambda k: text[f"gm_level_{k}"])
-        gm_fams = family_map() if gm_level == "family" else None
-        if gm_level == "family" and not gm_fams:
-            st.info(text["gm_no_families"])
-            gm_fams = None
-        gm_tests_all, gm_skipped = build_tests(approved_relationships(), list_variables(), gm_years_of,
-                                               families=gm_fams)
-        if not gm_tests_all:
-            st.info(text["gm_no_tests"])
-        else:
-            gm_theme = "dark" if st.context.theme.type == "dark" else "light"
-            # ---- filters (one row above the chart)
-            f1, f2, f3, f4 = st.columns([1.4, 1, 1.3, 1.3], vertical_alignment="bottom")
-            years = sorted({t["year"] for t in gm_tests_all if t.get("year")})
-            gm_years = (f1.slider(text["gm_f_years"], years[0], years[-1], (years[0], years[-1]), key="gm_years")
-                        if len(years) > 1 else None)
-            gm_main = f2.checkbox(text["gm_f_main"], key="gm_main")
-            ests = sorted({t["estimator"] for t in gm_tests_all if t.get("estimator")})
-            gm_est = f3.multiselect(text["gm_f_est"], ests, key="gm_est", placeholder=text["gm_f_all"])
-            types = sorted({t["relation_type"] for t in gm_tests_all if t.get("relation_type")})
-            gm_type = f4.multiselect(text["gm_f_type"], types, key="gm_type", placeholder=text["gm_f_all"])
-            gm_tests = filter_tests(gm_tests_all, years=gm_years, main_only=gm_main,
-                                    estimators=gm_est or None, relation_types=gm_type or None)
-            cells, rows, cols = build_cells(gm_tests)
-            all_cells, all_rows, all_cols = build_cells(gm_tests_all)
-            n_counted = sum(c["n"] for c in all_cells.values())
-            st.markdown(text["gm_summary_family" if gm_fams else "gm_summary"].format(
-                tests=n_counted, pairs=sum(1 for c in all_cells.values() if c["n"]),
-                nodes=len(set(all_rows) | set(all_cols)), gaps=len(gap_cells(all_cells, all_rows, all_cols)),
-                skipped=len(gm_skipped)))
-            if len(gm_tests) != len(gm_tests_all):
-                st.caption(text["gm_after_filter"].format(tests=sum(c["n"] for c in cells.values()),
-                                                          pairs=sum(1 for c in cells.values() if c["n"])))
-            if gm_fams:
-                no_fam = sorted({c for t in gm_tests_all for c in t.get("no_family") or []})
-                if no_fam:
-                    st.caption(text["gm_no_family_note"].format(n=len(no_fam), names=", ".join(no_fam)))
-            if gm_skipped:
-                with st.expander(text["gm_skipped"].format(n=len(gm_skipped))):
-                    st.dataframe(pd.DataFrame([{**s, "reason": text[f"gm_reason_{s['reason']}"]} for s in gm_skipped]),
-                                 hide_index=True, width="stretch")
-
-            # ---- the map
-            labels = {s: text[f"gm_l_{s}"] for s in ("positive", "negative", "mixed", "ns", "nonlinear", "empty")}
-            labels.update(x=text["gm_axis_x"], y=text["gm_axis_y"], hover_tests=text["gm_hover_tests"],
-                          hover_papers=text["gm_hover_papers"], hover_mods=text["gm_hover_mods"],
-                          hover_empty=text["gm_hover_empty"])
-            pairs = [(x, y) for x in rows for y in cols if x != y]
-            picked = None
-            if rows and cols:
-                event = st.plotly_chart(make_figure(cells, rows, cols, labels, theme=gm_theme), key="gm_map",
-                                        on_select="rerun", selection_mode="points", width="stretch",
-                                        config={"displayModeBar": False})
-                pts = (getattr(getattr(event, "selection", None), "points", None) or []) if event else []
-                if pts:
-                    picked = (pts[0].get("y"), pts[0].get("x"))  # y axis = X construct, x axis = Y construct
-                st.caption(text["gm_click_hint"])
-            pair_names = {f"{x} → {y}": (x, y) for x, y in pairs}
-            default = f"{picked[0]} → {picked[1]}" if picked and f"{picked[0]} → {picked[1]}" in pair_names else ""
-            choice = st.selectbox(text["gm_pick"], [""] + list(pair_names), key=f"gm_pick_{default}",
-                                  index=([""] + list(pair_names)).index(default),
-                                  format_func=lambda k: k or text["gm_pick_none"])
-            if choice:
-                x, y = pair_names[choice]
-                c = cells.get((x, y))
-                st.markdown(text["gm_pair_header"].format(x=x, y=y))
-                if not c or not c["n"]:
-                    st.info(text["gm_pair_empty"])
-                st.button(text["ag_cell_btn"], key="ag_cell", disabled=BUSY, on_click=ask_agent_about,
-                          args=(text["ag_cell_q"].format(x=x, y=y), "family" if gm_fams else "construct"))
-                if c:
-                    if c["n"]:
-                        st.markdown(text["gm_pair_counts"].format(n=c["n"], pos=c["pos"], neg=c["neg"], ns=c["ns"],
-                                                                  nl=c["nonlinear"], papers=len(c["papers"])))
-                    if c["moderators"]:
-                        st.markdown(text["gm_pair_mods"].format(m=", ".join(sorted(c["moderators"]))))
-                    st.dataframe(pd.DataFrame([{
-                        text["gm_c_paper"]: t["citekey"], text["gm_c_year"]: t["year"],
-                        **({text["gm_c_constructs"]: f"{t['x_construct']} → {t['y_construct']}"} if gm_fams else {}),
-                        text["gm_c_raw"]: f"{t['raw_iv']} → {t['raw_dv']}" + (f" [× {', '.join(t['moderators'])}]"
-                                                                              if t["moderators"] else ""),
-                        text["gm_c_sign"]: t["sign"], text["gm_c_flip"]: text["gm_flip_yes"] if t["flipped"] else "",
-                        text["gm_c_role"]: t["role"], text["gm_c_est"]: t["estimator"], text["gm_c_main"]: t["main"],
-                        text["gm_c_page"]: t["page"], text["gm_c_check"]: REV_STATUS.get(t["verify_status"], ""),
-                        text["gm_c_quote"]: t["quote"]} for t in c["tests"]]), hide_index=True, width="stretch")
-
-            # ---- network
-            st.markdown(text["gm_net_header"])
-            gm_graph = build_graph(gm_tests)
-            st.plotly_chart(network_figure(gm_graph, {"node_hover": text["gm_net_hover"]}, theme=gm_theme),
-                            key="gm_net", width="stretch", config={"displayModeBar": False})
-            st.download_button(text["gm_json"], json.dumps(graph_to_json(build_graph(gm_tests_all)), ensure_ascii=False,
-                                                         indent=2).encode("utf-8"),
-                               file_name="knowledge_graph.json", mime="application/json", key="gm_json")
-with tab4:
-    st.markdown(text["ag_header"])
-    st.caption(text["ag_intro"])
-    try:  # imported here so a missing library only affects this tab, not the whole app
-        from core import agent as gap_agent
-    except ImportError as e:
-        st.error(text["ag_missing_lib"].format(err=e))
-        gap_agent = None
-    if gap_agent:
-        ag_thread = st.session_state.get("ag_thread")
-        # while a job runs, the last view is shown again (locked), so the layout stays stable
-        ag_open, ag_run = st.session_state.get("ag_view", ([], None)) if BUSY else ([], None)
-        if gap_agent.has_checkpoints() and not BUSY:
-            ag_saver = gap_agent.open_checkpointer()
-            try:
-                ag_graph = gap_agent.build_agent(None, ag_saver)   # reading only: no LLM is called
-                ag_open = gap_agent.open_reviews(ag_graph)
-                if ag_thread is None and not st.session_state.get("ag_q") and ag_open:
-                    ag_thread = ag_open[0]["thread_id"]            # continue where the user stopped
-                if ag_thread:
-                    ag_run = gap_agent.result(ag_graph, ag_thread)
-            finally:
-                ag_saver.conn.close()
-        st.session_state.ag_view = (ag_open, ag_run)
-        if not (openrouter_key or gemini_key):
-            st.caption(text["ag_need_key"])
-        ag_q = st.text_area(text["ag_question"], key="ag_q", placeholder=text["ag_placeholder"], height=80,
-                            disabled=BUSY, on_change=lambda: st.session_state.update(ag_level="construct"))
-        if st.button(text["ag_ask"], key="ag_ask", type="primary",
-                     disabled=BUSY or not (openrouter_key or gemini_key)):
-            if not ag_q.strip():
-                st.warning(text["ag_empty_q"])
+if _show("graph"):
+    with tab3:
+        st.markdown(text["gm_header"])
+        st.caption(text["gm_intro"])
+        try:  # imported here so a missing library only affects this tab, not the whole app
+            from core.gap_map import build_cells, filter_tests, gap_cells, make_figure, network_figure
+            from core.graph import build_graph, build_tests, graph_to_json
+        except ImportError as e:
+            st.error(text["gm_missing_lib"].format(err=e))
+            build_tests = None
+        if build_tests:
+            gm_years_of = {p["citekey"]: p.get("year") for p in list_papers()}
+            gm_level = st.radio(text["gm_level"], ["construct", "family"], horizontal=True, key="gm_level",
+                                format_func=lambda k: text[f"gm_level_{k}"])
+            gm_fams = family_map() if gm_level == "family" else None
+            if gm_level == "family" and not gm_fams:
+                st.info(text["gm_no_families"])
+                gm_fams = None
+            gm_tests_all, gm_skipped = build_tests(approved_relationships(), list_variables(), gm_years_of,
+                                                   families=gm_fams)
+            if not gm_tests_all:
+                st.info(text["gm_no_tests"])
             else:
-                ag_new = f"q-{time.time_ns()}"
-                st.session_state.ag_thread, st.session_state.ag_view = ag_new, ([], None)
-                start_agent("start", ag_new, ag_q.strip(), st.session_state.get("ag_level", "construct"))
-                st.rerun()
-        if ag_open:
-            ids = [o["thread_id"] for o in ag_open if o["thread_id"] != ag_thread]
-            names = {o["thread_id"]: o["question"] for o in ag_open}
-            if ids:
-                ag_pick = st.selectbox(text["ag_open"], [""] + ids, key="ag_open_pick", disabled=BUSY,
-                                       format_func=lambda i: names.get(i) or text["ag_open_none"])
-                if ag_pick and not BUSY:
-                    st.session_state.ag_thread = ag_pick
+                gm_theme = "dark" if st.context.theme.type == "dark" else "light"
+                # ---- filters (one row above the chart)
+                f1, f2, f3, f4 = st.columns([1.4, 1, 1.3, 1.3], vertical_alignment="bottom")
+                years = sorted({t["year"] for t in gm_tests_all if t.get("year")})
+                gm_years = (f1.slider(text["gm_f_years"], years[0], years[-1], (years[0], years[-1]), key="gm_years")
+                            if len(years) > 1 else None)
+                gm_main = f2.checkbox(text["gm_f_main"], key="gm_main")
+                ests = sorted({t["estimator"] for t in gm_tests_all if t.get("estimator")})
+                gm_est = f3.multiselect(text["gm_f_est"], ests, key="gm_est", placeholder=text["gm_f_all"])
+                types = sorted({t["relation_type"] for t in gm_tests_all if t.get("relation_type")})
+                gm_type = f4.multiselect(text["gm_f_type"], types, key="gm_type", placeholder=text["gm_f_all"])
+                gm_tests = filter_tests(gm_tests_all, years=gm_years, main_only=gm_main,
+                                        estimators=gm_est or None, relation_types=gm_type or None)
+                cells, rows, cols = build_cells(gm_tests)
+                all_cells, all_rows, all_cols = build_cells(gm_tests_all)
+                n_counted = sum(c["n"] for c in all_cells.values())
+                st.markdown(text["gm_summary_family" if gm_fams else "gm_summary"].format(
+                    tests=n_counted, pairs=sum(1 for c in all_cells.values() if c["n"]),
+                    nodes=len(set(all_rows) | set(all_cols)), gaps=len(gap_cells(all_cells, all_rows, all_cols)),
+                    skipped=len(gm_skipped)))
+                if len(gm_tests) != len(gm_tests_all):
+                    st.caption(text["gm_after_filter"].format(tests=sum(c["n"] for c in cells.values()),
+                                                              pairs=sum(1 for c in cells.values() if c["n"])))
+                if gm_fams:
+                    no_fam = sorted({c for t in gm_tests_all for c in t.get("no_family") or []})
+                    if no_fam:
+                        st.caption(text["gm_no_family_note"].format(n=len(no_fam), names=", ".join(no_fam)))
+                if gm_skipped:
+                    with st.expander(text["gm_skipped"].format(n=len(gm_skipped))):
+                        st.dataframe(pd.DataFrame([{**s, "reason": text[f"gm_reason_{s['reason']}"]} for s in gm_skipped]),
+                                     hide_index=True, width="stretch")
+
+                # ---- the map
+                labels = {s: text[f"gm_l_{s}"] for s in ("positive", "negative", "mixed", "ns", "nonlinear", "empty")}
+                labels.update(x=text["gm_axis_x"], y=text["gm_axis_y"], hover_tests=text["gm_hover_tests"],
+                              hover_papers=text["gm_hover_papers"], hover_mods=text["gm_hover_mods"],
+                              hover_empty=text["gm_hover_empty"])
+                pairs = [(x, y) for x in rows for y in cols if x != y]
+                picked = None
+                if rows and cols:
+                    event = st.plotly_chart(make_figure(cells, rows, cols, labels, theme=gm_theme), key="gm_map",
+                                            on_select="rerun", selection_mode="points", width="stretch",
+                                            config={"displayModeBar": False})
+                    pts = (getattr(getattr(event, "selection", None), "points", None) or []) if event else []
+                    if pts:
+                        picked = (pts[0].get("y"), pts[0].get("x"))  # y axis = X construct, x axis = Y construct
+                    st.caption(text["gm_click_hint"])
+                pair_names = {f"{x} → {y}": (x, y) for x, y in pairs}
+                default = f"{picked[0]} → {picked[1]}" if picked and f"{picked[0]} → {picked[1]}" in pair_names else ""
+                choice = st.selectbox(text["gm_pick"], [""] + list(pair_names), key=f"gm_pick_{default}",
+                                      index=([""] + list(pair_names)).index(default),
+                                      format_func=lambda k: k or text["gm_pick_none"])
+                if choice:
+                    x, y = pair_names[choice]
+                    c = cells.get((x, y))
+                    st.markdown(text["gm_pair_header"].format(x=x, y=y))
+                    if not c or not c["n"]:
+                        st.info(text["gm_pair_empty"])
+                    st.button(text["ag_cell_btn"], key="ag_cell", disabled=BUSY, on_click=ask_agent_about,
+                              args=(text["ag_cell_q"].format(x=x, y=y), "family" if gm_fams else "construct"))
+                    if c:
+                        if c["n"]:
+                            st.markdown(text["gm_pair_counts"].format(n=c["n"], pos=c["pos"], neg=c["neg"], ns=c["ns"],
+                                                                      nl=c["nonlinear"], papers=len(c["papers"])))
+                        if c["moderators"]:
+                            st.markdown(text["gm_pair_mods"].format(m=", ".join(sorted(c["moderators"]))))
+                        st.dataframe(pd.DataFrame([{
+                            text["gm_c_paper"]: t["citekey"], text["gm_c_year"]: t["year"],
+                            **({text["gm_c_constructs"]: f"{t['x_construct']} → {t['y_construct']}"} if gm_fams else {}),
+                            text["gm_c_raw"]: f"{t['raw_iv']} → {t['raw_dv']}" + (f" [× {', '.join(t['moderators'])}]"
+                                                                                  if t["moderators"] else ""),
+                            text["gm_c_sign"]: t["sign"], text["gm_c_flip"]: text["gm_flip_yes"] if t["flipped"] else "",
+                            text["gm_c_role"]: t["role"], text["gm_c_est"]: t["estimator"], text["gm_c_main"]: t["main"],
+                            text["gm_c_page"]: t["page"], text["gm_c_check"]: REV_STATUS.get(t["verify_status"], ""),
+                            text["gm_c_quote"]: t["quote"]} for t in c["tests"]]), hide_index=True, width="stretch")
+
+                # ---- network
+                st.markdown(text["gm_net_header"])
+                gm_graph = build_graph(gm_tests)
+                st.plotly_chart(network_figure(gm_graph, {"node_hover": text["gm_net_hover"]}, theme=gm_theme),
+                                key="gm_net", width="stretch", config={"displayModeBar": False})
+                st.download_button(text["gm_json"], json.dumps(graph_to_json(build_graph(gm_tests_all)), ensure_ascii=False,
+                                                             indent=2).encode("utf-8"),
+                                   file_name="knowledge_graph.json", mime="application/json", key="gm_json")
+if _show("chat"):
+    with tab4:
+        st.markdown(text["ag_header"])
+        st.caption(text["ag_intro"])
+        try:  # imported here so a missing library only affects this tab, not the whole app
+            from core import agent as gap_agent
+        except ImportError as e:
+            st.error(text["ag_missing_lib"].format(err=e))
+            gap_agent = None
+        if gap_agent:
+            ag_thread = st.session_state.get("ag_thread")
+            # while a job runs, the last view is shown again (locked), so the layout stays stable
+            ag_open, ag_run = st.session_state.get("ag_view", ([], None)) if BUSY else ([], None)
+            if gap_agent.has_checkpoints() and not BUSY:
+                ag_saver = gap_agent.open_checkpointer()
+                try:
+                    ag_graph = gap_agent.build_agent(None, ag_saver)   # reading only: no LLM is called
+                    ag_open = gap_agent.open_reviews(ag_graph)
+                    if ag_thread is None and not st.session_state.get("ag_q") and ag_open:
+                        ag_thread = ag_open[0]["thread_id"]            # continue where the user stopped
+                    if ag_thread:
+                        ag_run = gap_agent.result(ag_graph, ag_thread)
+                finally:
+                    ag_saver.conn.close()
+            st.session_state.ag_view = (ag_open, ag_run)
+            if not (openrouter_key or gemini_key):
+                st.caption(text["ag_need_key"])
+            ag_q = st.text_area(text["ag_question"], key="ag_q", placeholder=text["ag_placeholder"], height=80,
+                                disabled=BUSY, on_change=lambda: st.session_state.update(ag_level="construct"))
+            if st.button(text["ag_ask"], key="ag_ask", type="primary",
+                         disabled=BUSY or not (openrouter_key or gemini_key)):
+                if not ag_q.strip():
+                    st.warning(text["ag_empty_q"])
+                else:
+                    ag_new = f"q-{time.time_ns()}"
+                    st.session_state.ag_thread, st.session_state.ag_view = ag_new, ([], None)
+                    start_agent("start", ag_new, ag_q.strip(), st.session_state.get("ag_level", "construct"))
                     st.rerun()
-        AG_AREA = st.container()
-        if st.session_state.get("ag_error") and not BUSY:
-            st.error(text["ag_failed"].format(err=st.session_state.pop("ag_error")))
-        if ag_run:
-            if ag_run.get("question"):
-                st.markdown(text["ag_current"].format(q=ag_run["question"]))
-            show_agent_run(ag_run, ag_thread)
-        ag_saved = list_approved_gaps()
-        if ag_saved:
-            with st.expander(text["ag_saved_list"].format(n=len(ag_saved))):
-                st.dataframe(pd.DataFrame([{
-                    text["ag_f_title"]: g["title"], text["ag_c_type"]: text.get(f"ag_type_{g['gap_type']}", g["gap_type"]),
-                    text["ag_f_research_question"]: g["research_question"],
-                    text["ag_c_status"]: text.get(f"ag_st_{g['status']}", g["status"]),
-                    text["ag_c_date"]: g["created_at"]} for g in ag_saved]), hide_index=True, width="stretch")
-            show_model_section(ag_saved)
+            if ag_open:
+                ids = [o["thread_id"] for o in ag_open if o["thread_id"] != ag_thread]
+                names = {o["thread_id"]: o["question"] for o in ag_open}
+                if ids:
+                    ag_pick = st.selectbox(text["ag_open"], [""] + ids, key="ag_open_pick", disabled=BUSY,
+                                           format_func=lambda i: names.get(i) or text["ag_open_none"])
+                    if ag_pick and not BUSY:
+                        st.session_state.ag_thread = ag_pick
+                        st.rerun()
+            AG_AREA = st.container()
+            if st.session_state.get("ag_error") and not BUSY:
+                st.error(text["ag_failed"].format(err=st.session_state.pop("ag_error")))
+            if ag_run:
+                if ag_run.get("question"):
+                    st.markdown(text["ag_current"].format(q=ag_run["question"]))
+                show_agent_run(ag_run, ag_thread)
+            ag_saved = list_approved_gaps()
+            if ag_saved:
+                with st.expander(text["ag_saved_list"].format(n=len(ag_saved))):
+                    st.dataframe(pd.DataFrame([{
+                        text["ag_f_title"]: g["title"], text["ag_c_type"]: text.get(f"ag_type_{g['gap_type']}", g["gap_type"]),
+                        text["ag_f_research_question"]: g["research_question"],
+                        text["ag_c_status"]: text.get(f"ag_st_{g['status']}", g["status"]),
+                        text["ag_c_date"]: g["created_at"]} for g in ag_saved]), hide_index=True, width="stretch")
+                show_model_section(ag_saved)
 
 
 # ============================================================ running analysis
 # Followed LAST, so every tab is drawn (with its buttons disabled) before we wait here.
-if BUSY:
+# In the new interface the job is followed only on the screen that owns it (the sidebar job
+# monitor shows it everywhere else), so other screens never wait here.
+_JOB_SECTION = {"analysis": "analyze", "agent": "chat"}
+if BUSY and _show(_JOB_SECTION.get(JOB.get("kind", "analysis"), "normalize")):
     if JOB.get("kind", "analysis") == "analysis":
         with progress_area:
             follow_analysis(JOB)

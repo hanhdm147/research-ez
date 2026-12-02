@@ -1,16 +1,21 @@
-"""Research EZ - new 4-screen interface (try it side by side with the classic APP.py).
+"""Research EZ - one interface for the whole workflow (Workspace + System menu groups).
 
-    streamlit run APP_v2.py
+    streamlit run APP_v2.py          (or the "Research EZ v2.bat" launcher)
 
 Screens (st.navigation, sidebar):
-  0 Home           where the library stands + the one next step
-  1 Library        papers, their stage, adding / finding papers
-  2 Verify         review relationships next to their evidence, then normalize constructs
-  3 Map & gaps     gap map, knowledge graph, deterministic gap candidates with evidence chips
-plus "Classic view": the unchanged APP.py with all its tools (upload, AI jobs, API keys, chat).
+  Workspace  0 Home        where the library stands + the one next step (deep links)
+             1 Library     list & progress | import PDF | find papers | AI analysis
+             2 Review      one relationship at a time next to its evidence | full table
+             3 Normalize   construct groups | full table with the AI tools
+             4 Map         gap map | knowledge graph | explore
+             5 Gaps        deterministic gap candidates | gap chat (agent)
+  System     Settings      API keys & models | preferences
+The tools of the classic APP.py (upload, find, AI jobs, tables, chat) are drawn inside these
+screens by ui/classic_embed.py (one section at a time, nothing copied). APP.py still runs on
+its own. A sidebar monitor follows a running AI job from every screen (ui/v2/jobs.py).
 
-All processing comes from core/ (nothing is copied); UI text is in ui/v2/i18n.py in the same
-3 languages as APP.py. Design and limits: docs/ui_v2.md.
+All processing comes from core/; UI text is in ui/v2/i18n.py in the same 3 languages as
+APP.py. Design and limits: docs/ui_v2.md, docs/ui_unified_plan.md.
 """
 
 import os
@@ -19,9 +24,10 @@ import streamlit as st
 
 import core.db as db
 from ui.style import apply_style
-from ui.v2 import page_extract, page_gaps, page_home, page_library
-from ui.v2.common import LANG_KEY, lang, register_pages, t
+from ui.v2 import page_gaps, page_gapwork, page_home, page_library, page_normalize, page_review, page_settings
+from ui.v2.common import LANG_KEY, apply_pending_nav, lang, register_pages, t
 from ui.v2.i18n import LANG_NAMES, LANG_SHORT, ZH
+from ui.v2.jobs import job_monitor
 from ui.v2.progress import collect_stats, strong_gap_count
 from ui.v2.style_v2 import apply_v2_style
 
@@ -66,20 +72,29 @@ pages = {
     "library": st.Page(page_library.render, title=_title("nav_library", stats["stages"]["no_text"]
                                                          + stats["stages"]["to_analyze"]),
                        icon="📚", url_path="library"),
-    "extract": st.Page(page_extract.render, title=_title("nav_extract", stats["n_not_approved"]),
-                       icon="🔬", url_path="extract"),
-    "gaps": st.Page(page_gaps.render, title=_title("nav_gaps", n_gaps), icon="🕸️", url_path="gaps"),
-    "classic": st.Page("APP.py", title=t("nav_classic"), icon="🗂️", url_path="classic"),
+    "review": st.Page(page_review.render, title=_title("nav_review", stats["n_not_approved"]),
+                      icon="🔬", url_path="review"),
+    "normalize": st.Page(page_normalize.render, title=_title("nav_normalize", stats["n_vars_open"]),
+                         icon="🔀", url_path="normalize"),
+    "map": st.Page(page_gaps.render, title=t("nav_map"), icon="🗺️", url_path="map"),
+    "gaps": st.Page(page_gapwork.render, title=_title("nav_gaps", n_gaps), icon="💡", url_path="gaps"),
+    "settings": st.Page(page_settings.render, title=t("nav_settings"), icon="⚙️", url_path="settings"),
 }
 register_pages(pages)
-nav = st.navigation({t("nav_section_workflow"): [pages["home"], pages["library"], pages["extract"], pages["gaps"]],
-                     t("nav_section_more"): [pages["classic"]]})
+nav = st.navigation({t("nav_section_workspace"): [pages[k] for k in ("home", "library", "review", "normalize",
+                                                                       "map", "gaps")],
+                     t("nav_section_system"): [pages["settings"]]})
+
+# A request to open a page on given views (a deep link from a callback, or the job monitor):
+# the views are set here, before any widget of the page exists.
+_target = apply_pending_nav()
+if _target in pages and pages[_target] is not nav:
+    st.switch_page(pages[_target])
 
 with st.sidebar:
     st.segmented_control(t("ui_language"), LANG_NAMES, key="v2_lang_pick", on_change=_pick_lang,
                          format_func=lambda k: LANG_SHORT[k])
+    job_monitor("sidebar")
     st.caption(t("nav_counts_help"))
-    if nav is pages["classic"]:
-        st.caption(t("classic_lang_note"))
 
 nav.run()
