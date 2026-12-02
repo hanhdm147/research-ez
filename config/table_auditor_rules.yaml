@@ -1,0 +1,337 @@
+# Rules for core/table_auditor.py (3-gate table auditor, 0 API calls).
+# Edit thresholds, weights and keyword lists here to tune the auditor for a field
+# (management, information systems, marketing, finance) without touching the Python logic.
+# If PyYAML is not installed, core/table_auditor.py uses DEFAULT_RULES, which hold the same
+# content (tests/test_table_auditor.py checks that this file and DEFAULT_RULES are identical).
+#
+# Sections:
+#   sync_extraction_policy  must match the extraction prompt (include_controls, multigroup, retries)
+#   layout_integrity_gate   gate 1: broken layout -> MANUAL_CHECK_LAYOUT
+#   classification_thresholds, veto_rules, class_signals   gate 2: weighted classification
+#   row_filter_patterns     gate 3: row types (keywords are matched case-insensitively, "²" = "2")
+#   tolerance_bands         gate 3: expected_rows_min = floor(min_ratio*K), max = ceil(max_ratio*K)
+#   verdict                 judge(): shortfall thresholds and over-extraction factor
+
+auditor_version: 1.0.0
+sync_extraction_policy:
+  include_controls: false
+  extract_multigroup_separately: false
+  max_targeted_retries_per_table: 1
+layout_integrity_gate:
+  max_column_mismatch_ratio: 0.4
+  min_columns_required: 2
+  min_text_chars_per_table: 40
+  max_glued_numeric_ratio: 0.8
+classification_thresholds:
+  min_winning_score: 5
+  min_margin_over_runner_up: 2
+  numeric_density_other_cutoff: 0.25
+  triangular_upper_empty_cutoff: 0.7
+veto_rules:
+  correlation_triangle_bonus: 6
+  correlation_triangle_penalty_on_regression: -8
+  anova_without_inferential_col_force_descriptive: true
+  conservative_tie_favor_regression_if_stars_present: true
+  conservative_widen_ratio: 0.1
+class_signals:
+  REG_PANEL:
+    caption_keywords:
+    - regression
+    - ols
+    - probit
+    - logit
+    - tobit
+    - panel
+    - fixed effects
+    - did
+    - difference-in-differences
+    - 2sls
+    - heckman
+    - robustness
+    - endogeneity
+    - hierarchical
+    caption_weight: 4
+    header_keywords:
+    - model 1
+    - model 2
+    - (1)
+    - (2)
+    - (3)
+    - 'dv:'
+    - dependent variable
+    - baseline
+    - full model
+    header_weight: 3
+    stars_with_se_weight: 4
+    footer_keywords:
+    - r2
+    - adj. r
+    - r-squared
+    - log-likelihood
+    - log likelihood
+    - wald chi
+    - fixed effects
+    - clustered se
+    footer_weight: 3
+  SEM_PATH:
+    caption_keywords:
+    - structural model
+    - path coefficients
+    - hypothesis testing
+    - sem
+    - pls
+    - mediation
+    - indirect effect
+    - moderation
+    - process
+    - bootstrap
+    caption_weight: 4
+    header_keywords:
+    - path
+    - hypothesis
+    - beta
+    - estimate
+    - t-value
+    - z-value
+    - p-value
+    - 95% ci
+    - llci
+    - ulci
+    - result
+    - supported
+    header_weight: 4
+    path_shape_weight: 4
+    footer_keywords:
+    - srmr
+    - cfi
+    - rmsea
+    - q2
+    - f2
+    footer_weight: 2
+  EXP_ANOVA:
+    caption_keywords:
+    - anova
+    - ancova
+    - manova
+    - planned contrasts
+    - treatment effects
+    - experiment 1
+    - experiment 2
+    caption_weight: 3
+    header_keywords:
+    - f-value
+    - f
+    - f(df)
+    - p-value
+    - p
+    - partial eta
+    - eta2
+    - contrast
+    - condition
+    header_weight: 3
+    inferential_with_groups_weight: 3
+    group_keywords:
+    - condition
+    - group
+    - treatment
+    - control
+    - contrast
+    - vs
+    - versus
+  DESCRIPTIVE_CORR:
+    caption_keywords:
+    - descriptive statistics
+    - correlations
+    - correlation matrix
+    - summary statistics
+    - sample characteristics
+    - demographics
+    - respondent profile
+    - inter-construct
+    caption_weight: 5
+    header_keywords:
+    - mean
+    - m
+    - sd
+    - s.d.
+    - min
+    - max
+    - median
+    - frequency
+    - '%'
+    header_weight: 4
+    numbered_matrix_weight: 3
+  MEASUREMENT_CFA:
+    caption_keywords:
+    - measurement model
+    - confirmatory factor analysis
+    - cfa
+    - reliability
+    - validity
+    - factor loadings
+    - htmt
+    - fornell-larcker
+    - discriminant
+    - convergent
+    - vif
+    - scale items
+    caption_weight: 5
+    header_keywords:
+    - loading
+    - loadings
+    - fl
+    - cronbach's alpha
+    - alpha
+    - ca
+    - cr
+    - ave
+    - vif
+    - items
+    - item
+    - htmt
+    header_weight: 5
+    item_codes_weight: 4
+  OTHER:
+    caption_keywords:
+    - literature review
+    - prior studies
+    - construct definitions
+    - operationalization
+    - experimental scenario
+    - coding scheme
+    - illustrative quotes
+    - summary of studies
+    - review of
+    caption_weight: 5
+    header_keywords:
+    - author
+    - authors
+    - author(s)
+    - year
+    - definition
+    - source
+    - quote
+    - theme
+    - context
+    - key findings
+    header_weight: 4
+    low_numeric_density_weight: 6
+row_filter_patterns:
+  stat_subrow_regex: ^\s*([\(\[\{]\s*[-+−–]?\d*\.?\d+\s*[\)\]\}]\s*[*†]*|(se|t|z|p)\s*[=<>])
+  footer_keywords:
+  - constant
+  - intercept
+  - _cons
+  - observations
+  - sample size
+  - r-squared
+  - r2
+  - adj. r
+  - pseudo r
+  - δr2
+  - log likelihood
+  - log-likelihood
+  - wald chi
+  - f-statistic
+  - f-stat
+  - aic
+  - bic
+  - fixed effects
+  - firm fe
+  - year fe
+  - industry fe
+  - clustered se
+  - controls included
+  - srmr
+  - rmsea
+  - cfi
+  - tli
+  - bootstrap
+  footer_exact_labels:
+  - n
+  - f
+  - r
+  - chi2
+  - df
+  footer_zone_triggers:
+  - observations
+  - sample size
+  - n
+  - r2
+  - r-squared
+  - adj. r
+  - pseudo r
+  footer_flag_values:
+  - 'yes'
+  - 'no'
+  - ✓
+  - included
+  - y
+  - n
+  note_prefixes:
+  - 'note:'
+  - 'notes:'
+  - note.
+  - '* p'
+  - '*p'
+  - † p
+  - standard errors in parentheses
+  - robust standard errors
+  - robust se
+  - two-tailed
+  - 'source:'
+  section_keywords:
+  - panel
+  - step
+  - control
+  - effects
+  - effect
+  - terms
+  - variables
+  - controls
+  - model
+  - stage
+  - direct
+  - indirect
+  - interaction
+  - main
+  control_section_keywords:
+  - control variables
+  - controls
+  - covariates
+  - control
+  common_control_names:
+  - age
+  - gender
+  - female
+  - male
+  - education
+  - tenure
+  - income
+  - firm size
+  - ln(assets)
+  - roa
+  - leverage
+  - industry dummy
+  - year dummy
+  - dummy
+  wrap_max_gap_ratio: 1.15
+tolerance_bands:
+  SEM_PATH:
+    min_ratio: 0.85
+    max_ratio: 1.15
+  REG_PANEL_1DV:
+    min_ratio: 0.85
+    max_ratio: 1.15
+    uncertain_control_min_ratio: 0.8
+  REG_PANEL_MULTI_DV:
+    min_ratio: 0.75
+    max_ratio: 1.15
+  EXP_ANOVA:
+    min_ratio: 0.7
+    max_ratio: 1.25
+verdict:
+  small_table_rows: 6
+  min_shortfall_small: 1
+  min_shortfall_large: 2
+  over_extraction_factor: 1.5

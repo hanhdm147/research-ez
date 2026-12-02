@@ -1,0 +1,1417 @@
+{
+ "fixture_version": "1.0",
+ "description": "Mock table objects shaped like the expected table_extractor.py output, with known answers for core/table_auditor.py",
+ "tables": [
+  {
+   "id": "F01_hier_1dv_controls",
+   "description": "Hierarchical regression, 1 DV, Control variables section: 5 main + 6 controls + 11 SE rows + 4 footer rows, Model 1..3",
+   "table": {
+    "table_id": "T3",
+    "paper_id": "Mock_2024",
+    "caption": "Table 3. Hierarchical regression results for reliance on algorithmic advice",
+    "source_section": "RESULTS",
+    "header_rows": [
+     [
+      "Variable",
+      "Model 1",
+      "Model 2",
+      "Model 3"
+     ]
+    ],
+    "rows": [
+     [
+      "Control variables",
+      "",
+      "",
+      ""
+     ],
+     [
+      "Age",
+      "-0.08",
+      "-0.25",
+      "0.25"
+     ],
+     [
+      "",
+      "(0.025)",
+      "(0.058)",
+      "(0.046)"
+     ],
+     [
+      "Gender",
+      "-0.34",
+      "0.11",
+      "-0.36"
+     ],
+     [
+      "",
+      "(0.050)",
+      "(0.025)",
+      "(0.026)"
+     ],
+     [
+      "Education",
+      "0.02",
+      "0.43",
+      "-0.28"
+     ],
+     [
+      "",
+      "(0.036)",
+      "(0.064)",
+      "(0.086)"
+     ],
+     [
+      "Tenure",
+      "0.18",
+      "-0.00",
+      "0.58"
+     ],
+     [
+      "",
+      "(0.023)",
+      "(0.080)",
+      "(0.040)"
+     ],
+     [
+      "Firm size",
+      "-0.26",
+      "-0.28",
+      "-0.09"
+     ],
+     [
+      "",
+      "(0.077)",
+      "(0.033)",
+      "(0.061)"
+     ],
+     [
+      "Income",
+      "0.24",
+      "-0.03",
+      "0.15"
+     ],
+     [
+      "",
+      "(0.024)",
+      "(0.024)",
+      "(0.034)"
+     ],
+     [
+      "Main effects",
+      "",
+      "",
+      ""
+     ],
+     [
+      "Algorithm transparency",
+      "",
+      "0.28**",
+      "0.38**"
+     ],
+     [
+      "",
+      "",
+      "(0.061)",
+      "(0.052)"
+     ],
+     [
+      "Perceived accuracy",
+      "",
+      "-0.10*",
+      "0.30*"
+     ],
+     [
+      "",
+      "",
+      "(0.026)",
+      "(0.041)"
+     ],
+     [
+      "Explanation quality",
+      "",
+      "0.10**",
+      "0.33**"
+     ],
+     [
+      "",
+      "",
+      "(0.063)",
+      "(0.025)"
+     ],
+     [
+      "Task complexity",
+      "",
+      "0.11*",
+      "0.36*"
+     ],
+     [
+      "",
+      "",
+      "(0.085)",
+      "(0.050)"
+     ],
+     [
+      "Transparency × Task complexity",
+      "",
+      "",
+      "0.56*"
+     ],
+     [
+      "",
+      "",
+      "",
+      "(0.074)"
+     ],
+     [
+      "Constant",
+      "2.31***",
+      "1.98***",
+      "1.87***"
+     ],
+     [
+      "R²",
+      "0.08",
+      "0.21",
+      "0.24"
+     ],
+     [
+      "F",
+      "4.12**",
+      "9.87***",
+      "10.02***"
+     ],
+     [
+      "N",
+      "312",
+      "312",
+      "312"
+     ],
+     [
+      "Note: Unstandardized coefficients; standard errors in parentheses. * p < .05; ** p < .01; *** p < .001."
+     ]
+    ]
+   },
+   "expect": {
+    "table_class": "REGRESSION_SEM",
+    "table_subclass": "REG_PANEL",
+    "audit_status": "PENDING_EXTRACTION",
+    "base_k": 5,
+    "expected_rows_min": 4,
+    "expected_rows_max": 6,
+    "include_controls_true": {
+     "base_k": 11
+    }
+   }
+  },
+  {
+   "id": "F02_panel_3dv",
+   "description": "Panel regressions, 3 parallel DVs (Trust, Loyalty, Spend) over 6 columns, no Controls label; X4 only in Spend",
+   "table": {
+    "table_id": "T5",
+    "paper_id": "Mock_2024",
+    "caption": "Table 5. Panel regressions with firm fixed effects",
+    "source_section": "RESULTS",
+    "header_rows": [
+     [
+      "",
+      "Trust",
+      "Trust",
+      "Loyalty",
+      "Loyalty",
+      "Spend",
+      "Spend"
+     ],
+     [
+      "Variable",
+      "(1)",
+      "(2)",
+      "(3)",
+      "(4)",
+      "(5)",
+      "(6)"
+     ]
+    ],
+    "rows": [
+     [
+      "Algorithm use intensity",
+      "0.17**",
+      "-0.06**",
+      "0.19***",
+      "0.40*",
+      "0.44**",
+      "0.07***"
+     ],
+     [
+      "",
+      "(0.025)",
+      "(0.071)",
+      "(0.042)",
+      "(0.060)",
+      "(0.068)",
+      "(0.051)"
+     ],
+     [
+      "Advice accuracy",
+      "0.32***",
+      "-0.05**",
+      "-0.04***",
+      "-0.28*",
+      "-0.18**",
+      "-0.27*"
+     ],
+     [
+      "",
+      "(0.048)",
+      "(0.084)",
+      "(0.055)",
+      "(0.032)",
+      "(0.048)",
+      "(0.039)"
+     ],
+     [
+      "Interface transparency",
+      "-0.26**",
+      "0.46**",
+      "0.31**",
+      "0.28**",
+      "0.56*",
+      "-0.32*"
+     ],
+     [
+      "",
+      "(0.036)",
+      "(0.036)",
+      "(0.054)",
+      "(0.061)",
+      "(0.038)",
+      "(0.020)"
+     ],
+     [
+      "Explanation depth",
+      "",
+      "",
+      "",
+      "",
+      "0.02**",
+      "0.21**"
+     ],
+     [
+      "",
+      "",
+      "",
+      "",
+      "",
+      " (0.087)",
+      "(0.068)"
+     ],
+     [
+      "Observations",
+      "1,204",
+      "1,204",
+      "1,204",
+      "1,204",
+      "1,204",
+      "1,204"
+     ],
+     [
+      "R²",
+      "0.12",
+      "0.15",
+      "0.09",
+      "0.11",
+      "0.18",
+      "0.22"
+     ],
+     [
+      "Firm FE",
+      "Yes",
+      "Yes",
+      "Yes",
+      "Yes",
+      "Yes",
+      "Yes"
+     ],
+     [
+      "Notes: Robust standard errors clustered by firm in parentheses."
+     ]
+    ]
+   },
+   "expect": {
+    "table_class": "REGRESSION_SEM",
+    "table_subclass": "REG_PANEL",
+    "band_name": "REG_PANEL_MULTI_DV",
+    "base_k": 10,
+    "expected_rows_min": 7,
+    "expected_rows_max": 12
+   }
+  },
+  {
+   "id": "F03_corr_matrix_stars_ave",
+   "description": "10x10 correlation matrix with Mean, SD, CR, AVE; upper half empty, lower half with * and **",
+   "table": {
+    "table_id": "T2",
+    "paper_id": "Mock_2024",
+    "caption": "Table 2. Results of Study 2",
+    "source_section": "RESULTS",
+    "header_rows": [
+     [
+      "Construct",
+      "Mean",
+      "SD",
+      "CR",
+      "AVE",
+      "1",
+      "2",
+      "3",
+      "4",
+      "5",
+      "6",
+      "7",
+      "8",
+      "9",
+      "10"
+     ]
+    ],
+    "rows": [
+     [
+      "1. Trust",
+      "4.29",
+      "1.13",
+      "0.90",
+      "0.52",
+      "0.88",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ],
+     [
+      "2. Reliance",
+      "4.95",
+      "1.31",
+      "0.92",
+      "0.62",
+      "-0.00*",
+      "0.80",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ],
+     [
+      "3. Accuracy",
+      "4.00",
+      "0.83",
+      "0.95",
+      "0.63",
+      "-0.29***",
+      "-0.35*",
+      "0.81",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ],
+     [
+      "4. Transparency",
+      "4.34",
+      "1.36",
+      "0.89",
+      "0.52",
+      "-0.19**",
+      "-0.25**",
+      "0.56***",
+      "0.77",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ],
+     [
+      "5. Familiarity",
+      "3.31",
+      "1.29",
+      "0.95",
+      "0.64",
+      "0.08*",
+      "-0.26***",
+      "-0.06**",
+      "0.08***",
+      "0.73",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ],
+     [
+      "6. Expertise",
+      "3.06",
+      "1.37",
+      "0.88",
+      "0.54",
+      "0.14*",
+      "0.36**",
+      "0.58*",
+      "0.30**",
+      "0.12*",
+      "0.77",
+      "",
+      "",
+      "",
+      ""
+     ],
+     [
+      "7. Workload",
+      "3.56",
+      "1.08",
+      "0.88",
+      "0.69",
+      "0.21*",
+      "0.41**",
+      "0.34*",
+      "-0.20**",
+      "-0.04*",
+      "0.59**",
+      "0.79",
+      "",
+      "",
+      ""
+     ],
+     [
+      "8. Self-efficacy",
+      "3.48",
+      "1.12",
+      "0.85",
+      "0.74",
+      "0.32**",
+      "0.56**",
+      "-0.32*",
+      "-0.17*",
+      "-0.06**",
+      "0.22***",
+      "0.44**",
+      "0.88",
+      "",
+      ""
+     ],
+     [
+      "9. Risk",
+      "3.86",
+      "1.15",
+      "0.93",
+      "0.54",
+      "-0.01***",
+      "0.35**",
+      "0.49**",
+      "0.39**",
+      "-0.31***",
+      "-0.00**",
+      "0.34*",
+      "0.32*",
+      "0.90",
+      ""
+     ],
+     [
+      "10. Intention",
+      "3.07",
+      "1.11",
+      "0.87",
+      "0.70",
+      "0.21***",
+      "0.58***",
+      "0.54*",
+      "0.15*",
+      "-0.38***",
+      "0.25***",
+      "0.35*",
+      "0.03*",
+      "0.43*",
+      "0.71"
+     ],
+     [
+      "Note: N = 312. Diagonal shows the square root of AVE. * p < .05; ** p < .01."
+     ]
+    ]
+   },
+   "expect": {
+    "table_class": "DESCRIPTIVE_CORR",
+    "audit_status": "IGNORED_NON_REGRESSION"
+   }
+  },
+  {
+   "id": "F04_cfa_items",
+   "description": "CFA table: 18 item rows PU1..BI3 with Loading, CR, AVE, VIF",
+   "table": {
+    "table_id": "T4",
+    "paper_id": "Mock_2024",
+    "caption": "Table 4. Measurement model: factor loadings, reliability and convergent validity",
+    "source_section": "RESULTS",
+    "header_rows": [
+     [
+      "Item",
+      "Loading",
+      "CR",
+      "AVE",
+      "VIF"
+     ]
+    ],
+    "rows": [
+     [
+      "PU1",
+      "0.747",
+      "0.890",
+      "0.715",
+      "1.89"
+     ],
+     [
+      "PU2",
+      "0.820",
+      "",
+      "",
+      "2.65"
+     ],
+     [
+      "PU3",
+      "0.713",
+      "",
+      "",
+      "2.51"
+     ],
+     [
+      "PU4",
+      "0.897",
+      "",
+      "",
+      "2.39"
+     ],
+     [
+      "PEOU1",
+      "0.879",
+      "0.891",
+      "0.724",
+      "2.72"
+     ],
+     [
+      "PEOU2",
+      "0.729",
+      "",
+      "",
+      "1.63"
+     ],
+     [
+      "PEOU3",
+      "0.812",
+      "",
+      "",
+      "2.71"
+     ],
+     [
+      "PEOU4",
+      "0.871",
+      "",
+      "",
+      "2.31"
+     ],
+     [
+      "TR1",
+      "0.871",
+      "0.862",
+      "0.621",
+      "2.33"
+     ],
+     [
+      "TR2",
+      "0.726",
+      "",
+      "",
+      "1.49"
+     ],
+     [
+      "TR3",
+      "0.850",
+      "",
+      "",
+      "2.20"
+     ],
+     [
+      "TR4",
+      "0.806",
+      "",
+      "",
+      "2.56"
+     ],
+     [
+      "RE1",
+      "0.894",
+      "0.855",
+      "0.629",
+      "1.46"
+     ],
+     [
+      "RE2",
+      "0.722",
+      "",
+      "",
+      "2.08"
+     ],
+     [
+      "RE3",
+      "0.706",
+      "",
+      "",
+      "2.74"
+     ],
+     [
+      "BI1",
+      "0.714",
+      "0.876",
+      "0.746",
+      "2.31"
+     ],
+     [
+      "BI2",
+      "0.744",
+      "",
+      "",
+      "1.82"
+     ],
+     [
+      "BI3",
+      "0.812",
+      "",
+      "",
+      "2.61"
+     ]
+    ]
+   },
+   "expect": {
+    "table_class": "MEASUREMENT_CFA",
+    "audit_status": "IGNORED_NON_REGRESSION"
+   }
+  },
+  {
+   "id": "F05_sem_path_two_pages",
+   "description": "SEM path table across 2 pages (Table 6 + Table 6 continued): 14 paths, Panel A/B subheaders, 2 wrapped labels",
+   "table": {
+    "table_id": "T6",
+    "paper_id": "Mock_2024",
+    "parts": [
+     {
+      "table_id": "T6",
+      "paper_id": "Mock_2024",
+      "caption": "Table 6. Structural model results (path coefficients)",
+      "source_section": "RESULTS",
+      "page_start": 9,
+      "header_rows": [
+       [
+        "Path",
+        "β",
+        "t-value",
+        "p-value",
+        "Result"
+       ]
+      ],
+      "rows": [
+       [
+        "Panel A: Direct effects",
+        "",
+        "",
+        "",
+        ""
+       ],
+       [
+        "H1: Accuracy → Trust",
+        "0.11*",
+        "6.89",
+        "< .001",
+        "Supported"
+       ],
+       [
+        "H2: Transparency → Trust",
+        "0.48**",
+        "8.46",
+        "< .001",
+        "Supported"
+       ],
+       [
+        "H3: Explainability → Trust",
+        "0.49*",
+        "7.88",
+        "< .001",
+        "Supported"
+       ],
+       [
+        "H4: Familiarity → Reliance",
+        "-0.26*",
+        "4.75",
+        "< .001",
+        "Supported"
+       ],
+       [
+        "H5: Trust → Reliance",
+        "-0.08***",
+        "3.68",
+        "< .001",
+        "Supported"
+       ],
+       [
+        "H6: Workload → Reliance",
+        "-0.33***",
+        "4.12",
+        "< .001",
+        "Supported"
+       ],
+       {
+        "cells": [
+         "H7: Perceived algorithm transparency →",
+         "",
+         "",
+         "",
+         ""
+        ],
+        "y": 610.0,
+        "height": 11.0
+       },
+       {
+        "cells": [
+         "willingness to rely",
+         "-0.28*",
+         "8.58",
+         "< .001",
+         "Supported"
+        ],
+        "y": 620.5,
+        "height": 11.0
+       },
+       [
+        "H8: Expertise → Reliance",
+        "0.24**",
+        "3.00",
+        "< .001",
+        "Supported"
+       ]
+      ]
+     },
+     {
+      "caption": "Table 6 (continued)",
+      "page_start": 10,
+      "header_rows": [
+       [
+        "Path",
+        "β",
+        "t-value",
+        "p-value",
+        "Result"
+       ]
+      ],
+      "rows": [
+       [
+        "Path",
+        "β",
+        "t-value",
+        "p-value",
+        "Result"
+       ],
+       [
+        "Panel B: Indirect effects",
+        "",
+        "",
+        "",
+        ""
+       ],
+       [
+        "H9: Accuracy → Trust → Reliance",
+        "0.48**",
+        "3.54",
+        "< .001",
+        "Supported"
+       ],
+       [
+        "H10: Transparency → Trust → Reliance",
+        "0.55**",
+        "8.19",
+        "< .001",
+        "Supported"
+       ],
+       [
+        "H11: Explainability → Trust → Reliance",
+        "-0.24***",
+        "7.83",
+        "< .001",
+        "Supported"
+       ],
+       [
+        "H12: Familiarity → Trust → Reliance",
+        "-0.24**",
+        "8.96",
+        "< .001",
+        "Supported"
+       ],
+       [
+        "H13: Expertise → Trust → Reliance",
+        "0.00**",
+        "3.37",
+        "< .001",
+        "Supported"
+       ],
+       {
+        "cells": [
+         "H14: Algorithm explanation depth → perceived",
+         "",
+         "",
+         "",
+         ""
+        ],
+        "y": 140.0,
+        "height": 11.0
+       },
+       {
+        "cells": [
+         "fairness → reliance",
+         "-0.08***",
+         "4.56",
+         "< .001",
+         "Supported"
+        ],
+        "y": 150.0,
+        "height": 11.0
+       },
+       [
+        "SRMR",
+        "0.061",
+        "",
+        "",
+        ""
+       ],
+       [
+        "Note: Bootstrapping with 5,000 resamples."
+       ]
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "table_class": "REGRESSION_SEM",
+    "table_subclass": "SEM_PATH",
+    "base_k": 14,
+    "expected_rows_min": 11,
+    "expected_rows_max": 17,
+    "wrapped_rows": 2,
+    "section_rows": 2
+   }
+  },
+  {
+   "id": "F06_appendix_zero_extracted",
+   "description": "Appendix robustness table (2SLS), 6 main rows; extraction returned 0 rows",
+   "table": {
+    "table_id": "TA2",
+    "paper_id": "Mock_2024",
+    "caption": "Table A2. Robustness checks with 2SLS estimation",
+    "source_section": "APPENDIX",
+    "header_rows": [
+     [
+      "Variable",
+      "(1) OLS",
+      "(2) 2SLS"
+     ]
+    ],
+    "rows": [
+     [
+      "Algorithm transparency",
+      "-0.06**",
+      "0.04*"
+     ],
+     [
+      "",
+      "(0.047)",
+      "(0.056)"
+     ],
+     [
+      "Perceived accuracy",
+      "-0.10*",
+      "-0.29*"
+     ],
+     [
+      "",
+      "(0.088)",
+      "(0.027)"
+     ],
+     [
+      "Explanation quality",
+      "-0.13*",
+      "0.51*"
+     ],
+     [
+      "",
+      "(0.039)",
+      "(0.029)"
+     ],
+     [
+      "Advice distance",
+      "0.02***",
+      "0.42**"
+     ],
+     [
+      "",
+      "(0.048)",
+      "(0.058)"
+     ],
+     [
+      "Task difficulty",
+      "0.11**",
+      "0.30*"
+     ],
+     [
+      "",
+      "(0.040)",
+      "(0.076)"
+     ],
+     [
+      "Transparency × Difficulty",
+      "-0.22*",
+      "-0.13*"
+     ],
+     [
+      "",
+      "(0.064)",
+      "(0.076)"
+     ],
+     [
+      "Observations",
+      "2,410",
+      "2,410"
+     ],
+     [
+      "Adj. R²",
+      "0.19",
+      "0.23"
+     ],
+     [
+      "Notes: Standard errors in parentheses."
+     ]
+    ]
+   },
+   "extraction_attempts": [
+    0,
+    0
+   ],
+   "expect": {
+    "table_class": "REGRESSION_SEM",
+    "base_k": 6,
+    "expected_rows_min": 5,
+    "expected_rows_max": 7,
+    "verdicts": [
+     {
+      "audit_status": "ZERO_EXTRACTED_WARNING",
+      "targeted_retry_allowed": true
+     },
+     {
+      "audit_status": "ZERO_EXTRACTED_WARNING",
+      "targeted_retry_allowed": false
+     }
+    ]
+   }
+  },
+  {
+   "id": "F07_missing_then_retry",
+   "description": "12 hypothesis paths (min 10); 1st extraction 6 rows, retry 8 rows",
+   "table": {
+    "table_id": "T7",
+    "paper_id": "Mock_2024",
+    "caption": "Table 7. Hypothesis testing (PLS-SEM)",
+    "source_section": "RESULTS",
+    "header_rows": [
+     [
+      "Path",
+      "β",
+      "t-value",
+      "p-value",
+      "Result"
+     ]
+    ],
+    "rows": [
+     [
+      "H1: A → Trust",
+      "-0.32*",
+      "2.47",
+      "< .001",
+      "Supported"
+     ],
+     [
+      "H2: B → Trust",
+      "0.46**",
+      "2.08",
+      "< .001",
+      "Supported"
+     ],
+     [
+      "H3: C → Trust",
+      "0.59**",
+      "8.49",
+      "< .001",
+      "Supported"
+     ],
+     [
+      "H4: D → Trust",
+      "-0.13*",
+      "2.30",
+      "< .001",
+      "Supported"
+     ],
+     [
+      "H5: E → Reliance",
+      "0.31*",
+      "8.78",
+      "< .001",
+      "Supported"
+     ],
+     [
+      "H6: F → Reliance",
+      "-0.14*",
+      "3.41",
+      "< .001",
+      "Supported"
+     ],
+     [
+      "H7: G → Reliance",
+      "-0.09**",
+      "5.72",
+      "< .001",
+      "Supported"
+     ],
+     [
+      "H8: H → Reliance",
+      "-0.19**",
+      "5.50",
+      "< .001",
+      "Supported"
+     ],
+     [
+      "H9: Trust → Reliance",
+      "-0.22**",
+      "7.63",
+      "< .001",
+      "Supported"
+     ],
+     [
+      "H10: Trust → Intention",
+      "0.59*",
+      "2.11",
+      "< .001",
+      "Supported"
+     ],
+     [
+      "H11: Reliance → Intention",
+      "0.33***",
+      "8.85",
+      "< .001",
+      "Supported"
+     ],
+     [
+      "H12: I → Intention",
+      "0.11*",
+      "8.54",
+      "< .001",
+      "Supported"
+     ],
+     [
+      "SRMR",
+      "0.055",
+      "",
+      "",
+      ""
+     ],
+     [
+      "Note: PLS-SEM, bootstrapping with 5,000 resamples."
+     ]
+    ]
+   },
+   "extraction_attempts": [
+    6,
+    8
+   ],
+   "expect": {
+    "table_class": "REGRESSION_SEM",
+    "table_subclass": "SEM_PATH",
+    "base_k": 12,
+    "expected_rows_min": 10,
+    "expected_rows_max": 14,
+    "verdicts": [
+     {
+      "audit_status": "MISSING_ROWS_WARNING",
+      "targeted_retry_allowed": true
+     },
+     {
+      "audit_status": "MISSING_ROWS_WARNING",
+      "targeted_retry_allowed": false
+     }
+    ]
+   }
+  },
+  {
+   "id": "F08_means_by_condition",
+   "description": "Experiment table with only Mean (SD) per condition, no F/t/p",
+   "table": {
+    "table_id": "T2",
+    "paper_id": "Mock_2025",
+    "caption": "Table 2. Means and standard deviations by condition (Experiment 1)",
+    "source_section": "RESULTS",
+    "header_rows": [
+     [
+      "Condition",
+      "n",
+      "Trust M (SD)",
+      "Reliance M (SD)"
+     ]
+    ],
+    "rows": [
+     [
+      "Human advisor",
+      "102",
+      "3.21 (1.21)",
+      "3.73 (1.05)"
+     ],
+     [
+      "Algorithm advisor",
+      "98",
+      "4.67 (1.00)",
+      "4.03 (1.14)"
+     ],
+     [
+      "Algorithm with explanation",
+      "101",
+      "4.96 (0.97)",
+      "5.33 (1.15)"
+     ]
+    ]
+   },
+   "expect": {
+    "table_class": "DESCRIPTIVE_CORR",
+    "audit_status": "IGNORED_NON_REGRESSION"
+   }
+  },
+  {
+   "id": "F09_literature_review",
+   "description": "Literature review table: 15 text rows (Author, Year, Context, Key findings)",
+   "table": {
+    "table_id": "T1",
+    "paper_id": "Mock_2025",
+    "caption": "Table 1. Summary of prior studies on algorithm aversion",
+    "source_section": "LITERATURE",
+    "header_rows": [
+     [
+      "Author(s)",
+      "Year",
+      "Context",
+      "Key findings"
+     ]
+    ],
+    "rows": [
+     [
+      "Author0 et al.",
+      "2010",
+      "Forecasting",
+      "Experts discount algorithmic advice."
+     ],
+     [
+      "Author1 et al.",
+      "2011",
+      "HR hiring",
+      "People avoid algorithms after seeing errors."
+     ],
+     [
+      "Author2 et al.",
+      "2012",
+      "Forecasting",
+      "People avoid algorithms after seeing errors."
+     ],
+     [
+      "Author3 et al.",
+      "2013",
+      "Medical diagnosis",
+      "Control over the output reduces aversion."
+     ],
+     [
+      "Author4 et al.",
+      "2014",
+      "Credit scoring",
+      "Explanations increase reliance."
+     ],
+     [
+      "Author5 et al.",
+      "2015",
+      "Medical diagnosis",
+      "People avoid algorithms after seeing errors."
+     ],
+     [
+      "Author6 et al.",
+      "2016",
+      "Credit scoring",
+      "Control over the output reduces aversion."
+     ],
+     [
+      "Author7 et al.",
+      "2017",
+      "Retail",
+      "Explanations increase reliance."
+     ],
+     [
+      "Author8 et al.",
+      "2018",
+      "HR hiring",
+      "People avoid algorithms after seeing errors."
+     ],
+     [
+      "Author9 et al.",
+      "2019",
+      "Credit scoring",
+      "Explanations increase reliance."
+     ],
+     [
+      "Author10 et al.",
+      "2020",
+      "Forecasting",
+      "Control over the output reduces aversion."
+     ],
+     [
+      "Author11 et al.",
+      "2021",
+      "Credit scoring",
+      "People avoid algorithms after seeing errors."
+     ],
+     [
+      "Author12 et al.",
+      "2022",
+      "HR hiring",
+      "Control over the output reduces aversion."
+     ],
+     [
+      "Author13 et al.",
+      "2023",
+      "HR hiring",
+      "Control over the output reduces aversion."
+     ],
+     [
+      "Author14 et al.",
+      "2024",
+      "Forecasting",
+      "People avoid algorithms after seeing errors."
+     ]
+    ]
+   },
+   "expect": {
+    "table_class": "OTHER",
+    "audit_status": "IGNORED_NON_REGRESSION"
+   }
+  },
+  {
+   "id": "F10_broken_columns",
+   "description": "Table read without ruling lines: 60% of rows have the wrong number of cells",
+   "table": {
+    "table_id": "T4",
+    "paper_id": "Mock_2025",
+    "caption": "Table 4. Regression results",
+    "source_section": "RESULTS",
+    "header_rows": [
+     [
+      "Variable",
+      "Model 1",
+      "Model 2",
+      "Model 3"
+     ]
+    ],
+    "rows": [
+     [
+      "Var0",
+      "0.12**",
+      "(0.03)",
+      "0.10*",
+      "(0.04)",
+      "0.2"
+     ],
+     [
+      "Variable 1 0.12** (0.04) 0.11*",
+      "(0.05)"
+     ],
+     [
+      "Var2",
+      "0.12**",
+      "(0.03)",
+      "0.10*",
+      "(0.04)",
+      "0.2"
+     ],
+     [
+      "Var3",
+      "0.57**",
+      "-0.18*",
+      "-0.40**"
+     ],
+     [
+      "Var4",
+      "-0.32**",
+      "0.10*",
+      "-0.15*"
+     ],
+     [
+      "Variable 5 0.52** (0.04) 0.51*",
+      "(0.05)"
+     ],
+     [
+      "Var6",
+      "0.12**",
+      "(0.03)",
+      "0.10*",
+      "(0.04)",
+      "0.2"
+     ],
+     [
+      "Variable 7 0.72** (0.04) 0.71*",
+      "(0.05)"
+     ],
+     [
+      "Var8",
+      "-0.31*",
+      "-0.26***",
+      "-0.36*"
+     ],
+     [
+      "Var9",
+      "-0.10***",
+      "-0.17***",
+      "0.56*"
+     ]
+    ]
+   },
+   "extraction_attempts": [
+    0
+   ],
+   "expect": {
+    "audit_status": "MANUAL_CHECK_LAYOUT",
+    "layout_issues_include": "COLUMN_MISMATCH",
+    "verdicts": [
+     {
+      "audit_status": "MANUAL_CHECK_LAYOUT",
+      "targeted_retry_allowed": false
+     }
+    ]
+   }
+  }
+ ]
+}
