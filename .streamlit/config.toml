@@ -1,0 +1,45 @@
+# Research EZ – Streamlit settings (checked with Streamlit 1.67: every key below exists there).
+# Docs: https://docs.streamlit.io/develop/api-reference/configuration/config.toml
+#
+# Both a light and a dark theme are defined, so the theme switch in the app menu
+# (top right, "Settings") keeps working. The main background colors stay #ffffff / #0e1117
+# because APP.py paints the sticky language bar and tab bar with exactly these colors.
+
+[browser]
+gatherUsageStats = false          # nothing is sent to Streamlit's servers
+
+[client]
+toolbarMode = "viewer"            # hide the developer menu (Deploy, Clear cache) so it feels like an app
+
+[theme]
+headingFontWeights = [700, 650, 600, 600, 600, 600]
+baseRadius = "0.6rem"
+buttonRadius = "0.5rem"
+showWidgetBorder = true
+showSidebarBorder = false
+
+[theme.light]
+primaryColor = "#2563eb"
+backgroundColor = "#ffffff"
+secondaryBackgroundColor = "#f3f6fb"
+textColor = "#1f2937"
+linkColor = "#1d4ed8"
+borderColor = "#e3e8f0"
+dataframeHeaderBackgroundColor = "#eef3fb"
+
+[theme.light.sidebar]
+backgroundColor = "#f5f7fc"
+secondaryBackgroundColor = "#ffffff"
+
+[theme.dark]
+primaryColor = "#4f86f7"
+backgroundColor = "#0e1117"
+secondaryBackgroundColor = "#1a2030"
+textColor = "#e6e9ef"
+linkColor = "#8db4ff"
+borderColor = "#2a3142"
+dataframeHeaderBackgroundColor = "#1d2435"
+
+[theme.dark.sidebar]
+backgroundColor = "#131824"
+secondaryBackgroundColor = "#1a2030"
