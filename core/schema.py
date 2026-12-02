@@ -37,6 +37,15 @@ class TestedRelationship(BaseModel):
     estimator: str = Field(description="Estimator used for this test, e.g. 'OLS', 'FE', 'System GMM'.")
     is_main_or_robustness: Literal["main", "robustness"]
 
+    # Prompt v4: study design details, mainly for experimental / multi-study papers.
+    # Optional, so older extractions (v3.x) still load.
+    study_id: Optional[str] = Field(default=None, description="'Study 1', 'Study 2a', 'Pilot'...; null for a single-study paper.")
+    conditions: Optional[str] = Field(default=None, description="Experiment: the levels compared or the subgroup, "
+                                                               "e.g. 'utilitarian condition only'; null otherwise.")
+    sample: Optional[str] = Field(default=None, description="Sample of this test, e.g. 'N = 400, Prolific'.")
+    effect_size: Optional[str] = Field(default=None, description="Test statistic and effect size as printed, "
+                                                                "e.g. 'F(1, 396) = 10.58, p = .001; d = 0.69'.")
+
     # Evidence used for quote verification against the stored page text
     page: int = Field(description="PDF page number (as marked '--- Page N ---' in the input).")
     quote: str = Field(description="Exact verbatim sentence from the RESULTS on that page reporting this "

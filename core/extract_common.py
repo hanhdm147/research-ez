@@ -30,12 +30,14 @@ JSON_TEMPLATE = """{
      "functional_form": "linear_positive | linear_negative | not_significant | nonlinear",
      "structural_role": "direct | mediation | moderation",
      "estimator": "...", "is_main_or_robustness": "main | robustness",
-     "page": 12, "quote": "exact sentence copied from that page"}
+     "page": 12, "quote": "exact sentence copied from that page",
+     "study_id": "Study 2 or null", "conditions": "... or null", "sample": "N = 400, Prolific",
+     "effect_size": "F(1, 396) = 10.58, p = .001; d = 0.69"}
   ]
 }"""
 
 
-PROMPT_VERSION = "v3.1"  # change when EXTRACTION_RULES change (used by the eval harness)
+PROMPT_VERSION = "v4.1"  # change when EXTRACTION_RULES change (used by the eval harness)
 
 EXTRACTION_RULES = """RULES
 1. Extract ONLY relationships that THIS paper tests with its OWN data. Do NOT extract
@@ -72,8 +74,41 @@ EXTRACTION_RULES = """RULES
      interaction, name every moderator (e.g. "Experience x Task complexity (...)").
    - quote: at most 40 words, copied word for word as ONE continuous piece of the sentence
      (you may stop before the end of a long sentence, but never paraphrase or skip words).
+   - study_id, conditions, sample, effect_size: at most 20 words each.
    - paper_info: each text field at most 20 words.
    - Write each relationship once; no text outside the JSON object.
+10. Every row: study_id = the paper's own label of the study ("Study 1", "Study 2a",
+   "Pilot study"), or null for a single-study paper. sample = the sample of that test
+   (e.g. "N = 400, Prolific" or "684 apps"). effect_size = the test statistic, p-value and
+   effect size exactly as printed (e.g. "F(1, 396) = 10.58, p = 0.001; d = 0.69" or
+   "b = 0.21, SE = 0.05"); null if none is printed.
+11. EXPERIMENTS AND GROUP COMPARISONS (the authors manipulate a factor, or compare a
+   treated / selected group with a reference group):
+   - iv = the factor, written "Factor (level A vs. level B)", e.g.
+     "Help provider type (human agent vs. service robot)". Use the SAME iv name in every
+     study. linear_positive = the dv is higher in level A (the level written first).
+   - A factor with more than two groups: one row per group compared with the reference
+     group, named after that group, e.g. "Data-rich algorithm ranking (vs. inspector
+     ranking)" and "Data-poor algorithm ranking (vs. inspector ranking)"; also a row for
+     a comparison between two non-reference groups when the paper tests it.
+   - Groups compared on several outcomes (e.g. a table of characteristics of chosen vs.
+     not chosen units): one row per outcome, significant or not.
+   - relation_type = "causal"; estimator = the test used (e.g. "two-way ANOVA",
+     "t-test", "PROCESS model 4", "logistic regression").
+   - For EACH study and EACH dv write separate rows for: every main effect (also
+     non-significant ones), every interaction (structural_role "moderation", the other
+     factor as moderator), every simple effect inside one level of the other factor
+     (structural_role "direct", that level in conditions, e.g. "utilitarian condition
+     only"), and every mediation (indirect effect; for moderated mediation, write the
+     condition where the indirect effect holds in conditions).
+   - Interaction sign when the moderator is a factor with levels: linear_positive when
+     the iv effect is larger (more positive) in the FIRST level of the moderator as you
+     wrote it, else linear_negative, whatever dummy coding the paper used. For a
+     continuous moderator, use the sign of the interaction term (rule 5).
+   - conditions = the levels compared or the subgroup of this row. Do NOT extract
+     manipulation checks, attention checks or pretests.
+12. If the paper tests NO relationship with its own data (literature review, research
+   agenda, conceptual or methods paper), return "tested_relationships": [].
 """
 
 
@@ -141,7 +176,8 @@ def dedupe(rels: List[TestedRelationship]) -> List[TestedRelationship]:
         # detail the short answer left out (e.g. a two-way vs a three-way interaction) stay.
         key = (r.iv.lower().strip(), r.dv.lower().strip(), (r.mediator or "").lower(),
                (r.moderator or "").lower(), r.functional_form, r.estimator.lower().strip(),
-               r.hypothesis_id.lower().strip(), " ".join(r.quote.lower().split()))
+               r.hypothesis_id.lower().strip(), " ".join(r.quote.lower().split()),
+               (r.study_id or "").lower().strip(), (r.conditions or "").lower().strip())
         if key not in seen:
             seen.add(key)
             out.append(r)
