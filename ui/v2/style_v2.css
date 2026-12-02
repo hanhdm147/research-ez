@@ -1,0 +1,65 @@
+/* Research EZ - extra styling for the new 4-screen interface (APP_v2.py), loaded after ui/style.css.
+   Pure CSS, no text. Kept under 120 lines (wireframe rule). Selectors: Streamlit 1.67
+   data-testid / .st-key-<widget key> classes; if a later Streamlit renames them, the rule just
+   stops applying. */
+
+/* ---------- fonts: Segoe UI for Vietnamese marks, Microsoft JhengHei for Traditional Chinese
+   (both ship with Windows 11), Noto Sans TC as a fallback, never the old serif PMingLiU ---------- */
+html, body, [data-testid="stAppViewContainer"], [data-testid="stSidebar"], button, input, textarea {
+  font-family: "Segoe UI", "Microsoft JhengHei", "Noto Sans TC", "Source Sans Pro", sans-serif;
+}
+[data-testid="stMainBlockContainer"] p, [data-testid="stMainBlockContainer"] li { line-height: 1.5; }
+
+/* no ALL CAPS anywhere (it piles up Vietnamese marks and does nothing for CJK) */
+button, [data-testid="stMetricLabel"], [data-testid="stCaptionContainer"] { text-transform: none; }
+
+/* ---------- 1366 x 768 laptops: narrower sidebar, no horizontal page scroll ---------- */
+@media (min-width: 900px) {
+  [data-testid="stSidebar"] { min-width: 260px; max-width: 260px; }
+}
+[data-testid="stMainBlockContainer"] { overflow-x: hidden; }
+
+/* ---------- Home ---------- */
+.st-key-home_next {                       /* next best action: the eye goes here first */
+  border-left: 4px solid rgba(37, 99, 235, 0.75) !important;
+  background: rgba(37, 99, 235, 0.05);
+}
+[class*="st-key-mc_"] [data-testid="stMarkdownContainer"] h3 { margin: 0; padding: 0.1rem 0; }
+[class*="st-key-mc_"] { min-height: 100%; }
+.st-key-home_attention { border-left: 4px solid rgba(217, 119, 6, 0.75) !important; }
+
+/* ---------- guided empty states ---------- */
+[class*="st-key-empty_"], [class*="st-key-start_"] {
+  border-style: dashed !important;
+  padding: 1.1rem 1.3rem;
+}
+
+/* ---------- verify screen: relationship list ---------- */
+[class*="st-key-rvl_"] button {
+  justify-content: flex-start;
+  text-align: left;
+  padding: 0.35rem 0.6rem;
+  min-height: 2.2rem;
+}
+[class*="st-key-rvl_"] button > div, [class*="st-key-rvl_"] button [data-testid="stMarkdownContainer"] {
+  justify-content: flex-start; text-align: left; width: 100%;
+}
+[class*="st-key-rvl_"] button p { white-space: normal; line-height: 1.35; }
+.st-key-rv_card { border-left: 4px solid rgba(37, 99, 235, 0.55) !important; }
+
+/* original quotes: separate frame + font so they never look like app text */
+.st-key-rv_quote, .st-key-ev_quote_box {
+  background: rgba(128, 140, 160, 0.08);
+  font-family: Georgia, "Times New Roman", "Microsoft JhengHei", serif;
+}
+
+/* ---------- evidence chips (popovers) ---------- */
+[data-testid="stPopover"] button {
+  padding: 0.1rem 0.55rem;
+  min-height: 1.9rem;
+  font-size: 0.85rem;
+  border-radius: 999px;
+}
+
+/* ---------- gap candidates ---------- */
+[class*="st-key-gapc_"] { border-left: 4px solid rgba(124, 58, 237, 0.55) !important; }

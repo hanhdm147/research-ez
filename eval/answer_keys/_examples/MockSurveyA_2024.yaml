@@ -1,0 +1,97 @@
+# Example stratified answer key, survey_sem branch (made-up paper, for the format only).
+# Files in _examples/ are never loaded by the harness. Copy one to eval/answer_keys/<citekey>.yaml.
+schema_version: "1.0"
+
+paper_metadata:
+  citekey: "MockSurveyA_2024"
+  paper_type: "survey_sem"
+  sub_method: "PLS_SEM"
+  has_appendix: true
+  appendix_start_page: 21
+  table_density: "HIGH"
+  include_controls_policy: false
+  annotator_notes: "One 18-row path table spanning pages 12-13 and a robustness table in Appendix B."
+  last_verified_at: "2026-12-02"
+
+construct_aliases:
+  Work Monitoring Software:
+    accepted_aliases: ["electronic monitoring", "digital surveillance", "work monitoring"]
+    forbidden_confusions: ["self-monitoring", "peer monitoring"]
+  Role Clarity:
+    accepted_aliases: ["task clarity", "job role clarity"]
+    forbidden_confusions: ["role ambiguity", "role conflict"]
+  Task Performance:
+    accepted_aliases: ["job performance", "employee task performance", "work performance"]
+    forbidden_confusions: ["firm performance", "contextual performance"]
+
+expected_relations:
+  - gold_id: "G01"
+    x_canonical: "Work Monitoring Software"
+    y_canonical: "Task Performance"
+    m_or_mod_canonical: null
+    relationship_role: "DIRECT"
+    effect_type: "DIRECT"
+    direction: "NEGATIVE"
+    source_section: "MAIN"
+    table_id: "Table 4"
+    is_long_table_row: true
+    page_numbers: [12, 13]
+    grounding_anchors:
+      - "direct effect of work monitoring on task performance was negative"
+      - "-0.16**"
+    importance_tier: "CORE_HYPOTHESIS"
+    design_specific:
+      hypothesis_label: "H1"
+      mediation_triad_group: "T1"
+      is_competitive_suppression: true
+      stat_anchor: { beta: -0.16, p_band: "lt_0.01", ci_excludes_zero: true }
+
+  - gold_id: "G02"
+    x_canonical: "Work Monitoring Software"
+    y_canonical: "Task Performance"
+    m_or_mod_canonical: "Role Clarity"
+    relationship_role: "MEDIATION"
+    effect_type: "INDIRECT"
+    direction: "POSITIVE"
+    source_section: "MAIN"
+    table_id: "Table 4"
+    is_long_table_row: true
+    page_numbers: [13]
+    grounding_anchors:
+      - "indirect effect via role clarity"
+      - "95% CI [0.09, 0.27]"
+    importance_tier: "CORE_HYPOTHESIS"
+    design_specific:
+      hypothesis_label: "H2_indirect"
+      mediation_triad_group: "T1"
+      is_competitive_suppression: true
+      stat_anchor: { beta: 0.18, p_band: "lt_0.001", ci_excludes_zero: true }
+
+  - gold_id: "G15"
+    x_canonical: "Work Monitoring Software"
+    y_canonical: "Task Performance"
+    m_or_mod_canonical: "Role Clarity"
+    relationship_role: "MEDIATION"
+    effect_type: "INDIRECT"
+    direction: "POSITIVE"
+    source_section: "APPENDIX"
+    table_id: "Appendix B1"
+    is_long_table_row: false
+    page_numbers: [22]
+    grounding_anchors:
+      - "robustness check with lagged subsample"
+      - "indirect effect remained positive"
+    importance_tier: "ROBUSTNESS_APPENDIX"
+    design_specific:
+      hypothesis_label: "Robustness_H2"
+      mediation_triad_group: "T1_robust"
+      is_competitive_suppression: false
+      stat_anchor: { beta: 0.14, p_band: "lt_0.05", ci_excludes_zero: true }
+
+perturbation_slices:
+  - slice_id: "long_table_only"
+    keep_pages: [12, 13]
+    expected_gold_ids: ["G01", "G02"]
+  - slice_id: "appendix_only"
+    keep_pages: [21, 22]
+    expected_gold_ids: ["G15"]

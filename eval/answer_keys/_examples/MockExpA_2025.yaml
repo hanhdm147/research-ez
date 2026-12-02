@@ -1,0 +1,75 @@
+# Example stratified answer key, experiment branch (made-up paper, for the format only).
+# Several studies in one PDF: study_number keeps them apart, baseline_condition fixes the sign.
+schema_version: "1.0"
+
+paper_metadata:
+  citekey: "MockExpA_2025"
+  paper_type: "experiment"
+  sub_method: "FIELD_EXPERIMENT"
+  has_appendix: true
+  appendix_start_page: 18
+  table_density: "MEDIUM"
+  include_controls_policy: false
+  annotator_notes: "Three studies; Study 2 is a 2x2 interaction with simple-slopes tests."
+  last_verified_at: "2026-12-02"
+
+construct_aliases:
+  AI Advice Transparency:
+    accepted_aliases: ["explanation transparency", "transparent AI condition", "XAI disclosure"]
+    forbidden_confusions: ["AI accuracy", "algorithmic opacity"]
+  Failure Severity:
+    accepted_aliases: ["error severity", "high-stakes failure"]
+    forbidden_confusions: ["failure frequency"]
+  Algorithmic Trust:
+    accepted_aliases: ["trust in AI", "advice utilization", "weight of advice"]
+    forbidden_confusions: ["distrust in AI", "human trust"]
+
+expected_relations:
+  - gold_id: "G01"
+    x_canonical: "AI Advice Transparency"
+    y_canonical: "Algorithmic Trust"
+    m_or_mod_canonical: null
+    relationship_role: "MAIN_EFFECT"
+    effect_type: "DIRECT"
+    direction: "POSITIVE"
+    source_section: "MAIN"
+    table_id: "Table 2"
+    is_long_table_row: false
+    page_numbers: [9]
+    grounding_anchors:
+      - "participants in the transparent AI condition reported higher trust"
+      - "F(1, 298) = 14.62"
+    importance_tier: "CORE_HYPOTHESIS"
+    design_specific:
+      study_number: "Study 1"
+      manipulation_x: "Transparent explanation vs. Black-box output"
+      baseline_condition: "Black-box output"
+      contrast_type: "MAIN_EFFECT"
+      stat_anchor: { f_or_t_value: "F=14.62", p_band: "lt_0.001" }
+
+  - gold_id: "G06"
+    x_canonical: "AI Advice Transparency"
+    y_canonical: "Algorithmic Trust"
+    m_or_mod_canonical: "Failure Severity"
+    relationship_role: "MODERATION"
+    effect_type: "DIRECT"
+    direction: "NEGATIVE"
+    source_section: "MAIN"
+    table_id: "Table 3"
+    is_long_table_row: true
+    page_numbers: [14]
+    grounding_anchors:
+      - "significant interaction between transparency and failure severity"
+      - "attenuated trust under high severity"
+    importance_tier: "CORE_HYPOTHESIS"
+    design_specific:
+      study_number: "Study 2"
+      manipulation_x: "2 (Transparency: High vs. Low) x 2 (Failure Severity: High vs. Low)"
+      baseline_condition: "Low Transparency x Low Severity"
+      contrast_type: "INTERACTION_2WAY"
+      stat_anchor: { f_or_t_value: "F=8.94", p_band: "lt_0.01" }
+
+perturbation_slices:
+  - slice_id: "long_table_only"
+    keep_pages: [14]
+    expected_gold_ids: ["G06"]

@@ -1,0 +1,160 @@
+# Effect-type rules v2 for core/effect_classifier_v2.py (DIRECT / INDIRECT / TOTAL / UNSPECIFIED).
+#
+# Edit this file to tune the classifier without touching Python and without any API call.
+# After an edit:
+#   1. bump classifier_version (it is stored with every label, so old and new labels can be told apart);
+#   2. run  python -m pytest tests/test_effect_classifier_v2.py -q   (the trap tests must stay green);
+#   3. run  python eval/compare_effect_classifiers.py   once eval/effect_labels/labels.json exists.
+#
+# Regular expressions: Python `re` syntax, matched case-insensitively on the quote.
+# Write them in SINGLE quotes so a backslash stays a backslash ('\b' = word boundary).
+# Inside single quotes, write an apostrophe as two apostrophes: 'c''' is the text c'.
+#
+# Order of decision for one relationship row (see core/effect_classifier_v2.py):
+#   tier 0  manual override (user's label in the Review tab)        -> never changed
+#   tier 1  quote score per class, after the false-positive guards  -> QUOTE_RULE
+#   tier 2  structure of the same paper (triads X -> M -> Y)        -> TRIANGLE_GRAPH
+#   tier 3  reconciliation (reconciliation below)                   -> COMBINED / UNSPECIFIED
+
+classifier_version: "effects-v2.0"
+
+# ---------------------------------------------------------------- tier 1 thresholds
+scoring_thresholds:
+  min_winning_score: 3.0          # best class below this -> no quote verdict (tier 2 or UNSPECIFIED)
+  min_margin_over_runner_up: 1.5  # best class must beat the second one by this much
+  strong_quote_score: 4.0         # a quote verdict this strong wins over the paper structure (needs_review if they disagree)
+  high_confidence_score: 6.0      # score at which the quote confidence reaches its top value
+  quote_confidence_min: 0.70      # confidence of a quote verdict at min_winning_score
+  quote_confidence_max: 0.90      # confidence of a quote verdict at high_confidence_score or more
+  needs_review_confidence_cutoff: 0.75   # confidence below this -> needs_review = 1
+
+# ---------------------------------------------------------------- false-positive guards
+# Applied BEFORE the class patterns: the matched words are blanked out for that class only,
+# so "total sample" can no longer score TOTAL and "direct comparison" can no longer score DIRECT.
+false_positive_guards:
+  ignore_for_direct:
+    - '\bdirect\s+(comparisons?|measures?|measurements?|observations?|access|contact|costs?|sales|reports?|questions?|experience|link\s+to)\b'
+    - '\bdirectly\s+(measured|observed|asked|collected|compared|reported|operationali[sz]ed|assessed|elicited)\b'
+  ignore_for_total:
+    - '\btotal\s+(sample|number|scores?|variance|respondents|participants|observations|items|revenue|sales|assets|costs?|time|n\s*=|of\b)'
+    - '\bin\s+total\b'
+    - '\ba\s+total\s+of\b'
+    - '\btotal\s+variance\s+explained\b'
+  # Negated mediation: subtract from the INDIRECT score (and blank the words for INDIRECT).
+  negate_indirect_penalty:
+    weight: -5.0
+    patterns:
+      - '\b(no|not|failed\s+to\s+find|did\s+not\s+find|absence\s+of|lack\s+of)\s+(a\s+)?(significant\s+)?(indirect|mediating|mediation|mediated)\s+(effects?|roles?|paths?|relationships?)\b'
+      - '\b(is|was|were|are)\s+not\s+mediated\s+(by|through)\b'
+      - '\b(do|does|did)\s+not\s+mediate\b'
+      - '\bno\s+(evidence\s+of\s+)?mediation\b'
+  # One quote that names BOTH the direct and the indirect effect: lower the confidence and ask for a check.
+  dual_mention_flag:
+    enabled: true
+    confidence_penalty: 0.25
+
+# ---------------------------------------------------------------- tier 1 class patterns
+# Each group adds its weight ONCE when at least one of its patterns matches.
+patterns:
+  INDIRECT:
+    strong_phrases:
+      weight: 4.0
+      regex_list:
+        - '\bindirect(ly)?\s+(effects?|paths?|relationships?|impacts?|influences?|associations?)\b'
+        - '\bspecific\s+indirect\b'
+        - '\bmediated\s+(effects?|relationships?|impacts?|by|through)\b'
+        - '\bmediation\s+(effects?|paths?|analys[ie]s|models?|results?|tests?)\b'
+        - '\b(full|partial|complementary|competitive|inconsistent|serial|parallel)\s+mediation\b'
+        - '\bsuppression\s+effects?\b'
+        - '\bmediat(es|ed|ing)\s+the\s+(relationship|effect|link|impact|association)\b'
+        - '\bmediating\s+(role|effect)\b'
+    statistical_signatures:
+      weight: 3.0
+      regex_list:
+        - '\b(sobel|aroian|goodman)\s*(test|z|statistic)?\b'
+        - '\bboot(strap|strapped)?\s+(95\s*%\s+)?(ci|confidence\s+intervals?)\b'
+        - '\b(llci|ulci|bootllci|bootulci)\b'
+        - '\ba\s*[×x*]\s*b\b'
+        - '\bab\s*='
+        - '\bprocess\s+(macro\s+)?(model\s+)?(4|6|7|8|14|15|58|59)\b'
+        - '\bvaf\s*(=|was|of)\s*\d+'
+    relational_connectors:
+      weight: 2.5
+      regex_list:
+        - '\b(via|through)\s+[a-z]'
+        - '(→|->)[^→]{2,40}(→|->)'
+        - '\bacts?\s+as\s+a\s+mediator\b'
+  DIRECT:
+    strong_phrases:
+      weight: 4.0
+      regex_list:
+        - '\bdirect\s+(effects?|paths?|relationships?|impacts?|influences?|associations?)\b'
+        - '\bresidual\s+(direct\s+)?(effects?|paths?)\b'
+    statistical_signatures:
+      weight: 3.0
+      regex_list:
+        - '(?<![\w])c\s*[''’′]'
+        - '\bc[- ]prime\b'
+        # Only the mediator: "controlling for age and gender" is an ordinary regression, not c'.
+        - '\b(controlling|accounting)\s+for\s+(the\s+)?(mediators?|mediating\s+variables?|indirect\s+effects?)\b'
+        - '\bwhen\s+the\s+mediators?\s+(is|was|were|are)\s+(included|entered|added|controlled)\b'
+    contextual_cues:
+      weight: 1.5               # too weak to win alone
+      regex_list:
+        - '\bdirectly\s+(affects?|affected|influences?|influenced|impacts?|impacted|increases?|increased|decreases?|decreased|predicts?|predicted|reduces?|reduced)\b'
+  TOTAL:
+    strong_phrases:
+      weight: 4.5
+      regex_list:
+        - '\btotal\s+(effects?|impacts?|influences?|relationships?|associations?)\b'
+        - '\boverall\s+(effects?|impacts?|influences?)\s+(of|on)\b'
+        - '\bcombined\s+(direct\s+and\s+indirect|effects?)\b'
+        - '\bunmediated\s+(effects?|models?|relationships?)\b'
+    statistical_signatures:
+      weight: 3.5
+      regex_list:
+        - '\bpath\s+c\b(?!\s*[''’′])'
+        - '\bwithout\s+(the\s+)?mediators?\b'
+        - '\bbefore\s+(entering|adding|including)\s+(the\s+)?mediators?\b'
+        - '\bsum\s+of\s+(the\s+)?direct\s+and\s+indirect\b'
+
+# Mediator name inside a quote, used when an INDIRECT row has no mediator column.
+# The found text is matched (fuzzy) against the variables of the same paper.
+mediator_extraction:
+  fuzzy_construct_match_cutoff: 80     # rapidfuzz token_set_ratio, 0-100
+  patterns:
+    - '(?:mediated\s+by|via|through)\s+(?P<mediator>[a-z0-9][a-z0-9\s\-]{2,50}?)(?=\s*[,.;:()]|\s+(?:on|to|in|was|is|were|with|and|b\s*=|β|95)\b|$)'
+    - '(?P<mediator>[a-z0-9][a-z0-9\s\-]{2,50}?)\s+mediat(?:es|ed)\s+the\s+(?:relationship|effect|link|impact|association)'
+    - '(?:→|->)\s*(?P<mediator>[^→]{2,45}?)\s*(?:→|->)'
+
+# ---------------------------------------------------------------- tier 2 (same paper)
+triad_detection:
+  # Two rows X -> Y of one paper without a clear quote, plus a significant triad X -> M (a), M -> Y (b).
+  # sign(a x b) tells which row is the indirect effect and which one is the direct effect.
+  duplicate_xy_disambiguation:
+    enabled: true
+    opposite_signs_confidence: 0.80    # one + and one - row: the row with sign(a x b) is INDIRECT, the other DIRECT
+    sig_and_ns_confidence: 0.78        # one significant row (sign = a x b) is INDIRECT, the ns row DIRECT
+  # Signal shown on the gap map for each per-paper mediation pattern (Zhao, Lynch & Chen 2010).
+  # Pattern codes are those of core/effect_contradictions.py.
+  pattern_signals:
+    COMPETITIVE: SUPPRESSION_MECHANISM
+    COMPLEMENTARY: CONSISTENT_MEDIATION
+    INDIRECT_ONLY: FULL_MEDIATION
+    DIRECT_ONLY: NO_MEDIATION_DIRECT_ONLY
+    NO_EFFECT: NO_EFFECT
+    INCONCLUSIVE: INCONCLUSIVE
+
+# ---------------------------------------------------------------- tier 3 reconciliation
+# Fixed order: MANUAL_OVERRIDE > COMBINED_AGREEMENT > STRONG_QUOTE_RULE > TRIANGLE_GRAPH_INFERENCE > FALLBACK_UNSPECIFIED
+reconciliation:
+  agreement_bonus: 0.15         # quote and paper structure point to the same class
+  agreement_cap: 0.98
+  conflict_needs_review: true   # strong quote kept, but flagged, when the structure disagrees
+
+# ---------------------------------------------------------------- gap-map conflict policy
+gap_map_conflict_policy:
+  min_papers_each_side_for_true_contradiction: 1   # positive papers AND negative papers needed, same group
+  treat_suppression_as_contradiction: false        # never turn direct(-) + indirect(+) into a contradiction
+  min_papers_for_status: 2      # fewer distinct papers (and no suppression / contradiction) -> INSUFFICIENT_DATA
+  unreviewed_only_is_insufficient: true   # a cell whose rows are all UNSPECIFIED + needs_review -> INSUFFICIENT_DATA
