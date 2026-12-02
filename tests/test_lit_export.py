@@ -95,7 +95,7 @@ def temp_db(tmp_path, monkeypatch):
         cols = list(db.REL_FIELDS) + ["verify_status", "approved"]
         for r in RELS:
             conn.execute(f"INSERT INTO relationships (citekey, row_no, {', '.join(cols)}) VALUES "
-                         f"(?, ?, {', '.join('?' for _ in cols)})", (r["citekey"], r["row_no"], *[r[c] for c in cols]))
+                         f"(?, ?, {', '.join('?' for _ in cols)})", (r["citekey"], r["row_no"], *[r.get(c) for c in cols]))
     conn.close()
     db.save_variables(VARS)
     return tmp_path

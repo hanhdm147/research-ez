@@ -296,11 +296,11 @@ def temp_db(monkeypatch):
 def _add_step6_tables():
     """The approved_gaps / research_models tables as step 6b-6d create them."""
     conn = db.get_connection()
-    conn.execute("""CREATE TABLE approved_gaps (gap_id TEXT PRIMARY KEY, gap_type INTEGER NOT NULL, x TEXT, y TEXT,
+    conn.execute("""CREATE TABLE IF NOT EXISTS approved_gaps (gap_id TEXT PRIMARY KEY, gap_type INTEGER NOT NULL, x TEXT, y TEXT,
         title TEXT NOT NULL, description TEXT NOT NULL, research_question TEXT NOT NULL, novelty_label TEXT,
         status TEXT NOT NULL, question TEXT, card_json TEXT NOT NULL,
         created_at TEXT DEFAULT (datetime('now', 'localtime')))""")
-    conn.execute("""CREATE TABLE research_models (thread_id TEXT PRIMARY KEY, gap_id TEXT NOT NULL,
+    conn.execute("""CREATE TABLE IF NOT EXISTS research_models (thread_id TEXT PRIMARY KEY, gap_id TEXT NOT NULL,
         model_json TEXT NOT NULL, created_at TEXT DEFAULT (datetime('now', 'localtime')))""")
     for card, when in ((make_card(), "2026-12-01 20:00:00"),
                        (make_card(gap_id="2:void:x|y", gap_type=2, title="Second"), "2026-12-01 21:00:00")):
