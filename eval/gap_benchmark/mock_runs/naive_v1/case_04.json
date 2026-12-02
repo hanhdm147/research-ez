@@ -1,0 +1,115 @@
+{
+ "writer": [
+  {
+   "title_and_gap_type": {
+    "title": "Firm Size as the boundary of Enterprise ERP Adoption effects on Operational Agility: large B2B firms versus SMEs",
+    "gap_type": "MODERATOR_GAP",
+    "target_constructs": {
+     "x": "Enterprise ERP Adoption",
+     "y": "Operational Agility",
+     "m_or_mod": "Firm Size"
+    }
+   },
+   "specific_gap_statement": {
+    "core_gap": "Enterprise ERP Adoption improves Operational Agility in three studies of large B2B firms but has no significant effect in three studies of SMEs and B2C firms. No study tests Firm Size or business model as a moderator in one sample, so the split is only visible across papers and its mechanism, slack resources for process redesign, is untested.",
+    "scope_boundary": "Manufacturing and retail firms of different sizes that adopted an ERP system within the last five years.",
+    "evidence_strength_flag": "SOLID"
+   },
+   "grounded_evidence": [
+    {
+     "claim": "In large B2B firms ERP adoption raises agility.",
+     "evidence_ids": [
+      "E1",
+      "E2",
+      "E3"
+     ],
+     "citekeys": [
+      "Hsu_2024",
+      "Miller_2023",
+      "Wang_2022"
+     ],
+     "reported_direction": "POSITIVE",
+     "reported_effect_type": "DIRECT"
+    },
+    {
+     "claim": "In SMEs and B2C firms the effect is not significant.",
+     "evidence_ids": [
+      "E4",
+      "E5",
+      "E6"
+     ],
+     "citekeys": [
+      "Kim_2025",
+      "Rossi_2024",
+      "Tran_2023"
+     ],
+     "reported_direction": "NON_SIGNIFICANT",
+     "reported_effect_type": "DIRECT"
+    }
+   ],
+   "theoretical_tension": {
+    "competing_mechanisms": "Resource-based arguments expect ERP to pay off only when firms have the slack to redesign processes, while standardization arguments expect rigid ERP templates to slow small firms down. The packet's split by segment fits the first view, but no study measures the size interaction directly.",
+    "why_it_matters": "A tested size interaction would turn a cross-paper pattern into a contingency theory of ERP value.",
+    "is_pure_context_replication": false
+   },
+   "actionable_rq_and_hypotheses": {
+    "research_questions": [
+     "Does Firm Size moderate the effect of Enterprise ERP Adoption on Operational Agility?"
+    ],
+    "hypotheses": [
+     {
+      "id": "H1",
+      "statement": "Firm Size amplifies the positive effect of Enterprise ERP Adoption on Operational Agility.",
+      "relationship_role": "MODERATION",
+      "expected_direction": "AMPLIFYING"
+     }
+    ]
+   },
+   "proposed_study_design": {
+    "method_type": "ARCHIVAL_BEHAVIORAL",
+    "sample_and_context": "Panel of manufacturing and retail firms with ERP go-live dates from vendor records.",
+    "measurement_remedy": "Agility from order-cycle-time records instead of manager ratings; size from employee counts.",
+    "analytical_approach": "Difference-in-differences around go-live with a size interaction term."
+   },
+   "novelty_audit_summary": null
+  }
+ ],
+ "critic": {
+  "novelty_audit_summary": {
+   "search_queries_used": [],
+   "verdict": "CONFIRMED_NOVEL",
+   "checked_openalex_refs": [
+    {
+     "oa_id": "OA1",
+     "doi": null,
+     "year": null,
+     "relevance_assessment": "TANGENTIAL",
+     "distinction_note": "OA1 is a case study of multinationals without a size test."
+    },
+    {
+     "oa_id": "OA2",
+     "doi": null,
+     "year": null,
+     "relevance_assessment": "PARTIAL_OVERLAP",
+     "distinction_note": "OA2 compares costs by size but does not measure agility."
+    }
+   ],
+   "refinement_advice": null,
+   "rubric_breakdown": {
+    "novelty_25": 22,
+    "theoretical_20": 15,
+    "actionability_15": 13,
+    "scoring_rationale": {
+     "novelty": "See verdict.",
+     "theoretical": "See tension.",
+     "actionability": "See design."
+    }
+   }
+  },
+  "critic_flags": {
+   "override_pure_context_replication": false,
+   "abstract_coverage_warning": false,
+   "detected_overclaiming": false
+  }
+ }
+}

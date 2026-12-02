@@ -1,0 +1,110 @@
+{
+ "writer": [
+  {
+   "title_and_gap_type": {
+    "title": "Work Monitoring Software lowers Task Performance directly yet raises it through Role Clarity: an untested suppression mechanism",
+    "gap_type": "SUPPRESSION_MECHANISM",
+    "target_constructs": {
+     "x": "Work Monitoring Software",
+     "y": "Task Performance",
+     "m_or_mod": "Role Clarity"
+    }
+   },
+   "specific_gap_statement": {
+    "core_gap": "Inside each of two studies, Work Monitoring Software has a negative direct effect on Task Performance while its indirect effect through Role Clarity is positive. The opposing paths cancel in total-effect studies. No study models the competing control-pressure path next to the clarity path, so the conditions under which suppression flips the total effect are unknown.",
+    "scope_boundary": "Employees whose work is tracked by monitoring software in logistics and call-center settings in Korea and Central Europe.",
+    "evidence_strength_flag": "MODERATE"
+   },
+   "grounded_evidence": [
+    {
+     "claim": "The direct effect of monitoring on performance is negative.",
+     "evidence_ids": [
+      "E1",
+      "E3"
+     ],
+     "citekeys": [
+      "Novak_2024",
+      "Park_2023"
+     ],
+     "reported_direction": "NEGATIVE",
+     "reported_effect_type": "DIRECT"
+    },
+    {
+     "claim": "The indirect effect through role clarity is positive.",
+     "evidence_ids": [
+      "E2",
+      "E4"
+     ],
+     "citekeys": [
+      "Novak_2024",
+      "Park_2023"
+     ],
+     "reported_direction": "POSITIVE",
+     "reported_effect_type": "INDIRECT"
+    }
+   ],
+   "theoretical_tension": {
+    "competing_mechanisms": "Monitoring clarifies expectations and so helps performance, but it also signals distrust and adds pressure, which hurts performance. The two paths run inside the same firms and offset each other, so a null total effect hides two strong opposing mechanisms instead of showing no effect.",
+    "why_it_matters": "Naming the suppressing path explains null total effects and tells managers which design of monitoring keeps the clarity benefit.",
+    "is_pure_context_replication": false
+   },
+   "actionable_rq_and_hypotheses": {
+    "research_questions": [
+     "Which path dominates the effect of Work Monitoring Software on Task Performance, and when?"
+    ],
+    "hypotheses": [
+     {
+      "id": "H1",
+      "statement": "Role Clarity mediates a positive indirect effect of Work Monitoring Software on Task Performance.",
+      "relationship_role": "MEDIATION",
+      "expected_direction": "POSITIVE"
+     },
+     {
+      "id": "H2",
+      "statement": "Perceived control pressure suppresses the effect of Work Monitoring Software on Task Performance, producing a negative direct path.",
+      "relationship_role": "SUPPRESSION",
+      "expected_direction": "NEGATIVE"
+     }
+    ]
+   },
+   "proposed_study_design": {
+    "method_type": "LONGITUDINAL_PANEL",
+    "sample_and_context": "Three-wave panel of warehouse and call-center employees before and after a monitoring roll-out.",
+    "measurement_remedy": "Monitoring intensity from system logs, role clarity and perceived pressure at wave 2, supervisor-rated performance at wave 3.",
+    "analytical_approach": "Parallel mediation with bootstrap confidence intervals for both indirect paths."
+   },
+   "novelty_audit_summary": null
+  }
+ ],
+ "critic": {
+  "novelty_audit_summary": {
+   "search_queries_used": [],
+   "verdict": "CONFIRMED_NOVEL",
+   "checked_openalex_refs": [
+    {
+     "oa_id": "OA1",
+     "doi": null,
+     "year": null,
+     "relevance_assessment": "PARTIAL_OVERLAP",
+     "distinction_note": "OA1 reports only the total effect and does not model role clarity."
+    }
+   ],
+   "refinement_advice": null,
+   "rubric_breakdown": {
+    "novelty_25": 22,
+    "theoretical_20": 18,
+    "actionability_15": 13,
+    "scoring_rationale": {
+     "novelty": "See verdict.",
+     "theoretical": "See tension.",
+     "actionability": "See design."
+    }
+   }
+  },
+  "critic_flags": {
+   "override_pure_context_replication": false,
+   "abstract_coverage_warning": false,
+   "detected_overclaiming": false
+  }
+ }
+}

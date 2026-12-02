@@ -1,0 +1,165 @@
+{
+ "writer": [
+  {
+   "title_and_gap_type": {
+    "title": "User Expertise as the boundary of Perceived Usefulness of GenAI effects on Continuous Usage Intention",
+    "gap_type": "MODERATOR_GAP",
+    "target_constructs": {
+     "x": "Perceived Usefulness of GenAI",
+     "y": "Continuous Usage Intention",
+     "m_or_mod": "User Expertise"
+    }
+   },
+   "specific_gap_statement": {
+    "core_gap": "Alpha_2023 finds that Perceived Usefulness of GenAI raises Continuous Usage Intention, while Beta_2024 finds no effect among intensive expert users. With only two studies the split suggests that user expertise bounds the effect, but no study tests expertise as a moderator in one sample.",
+    "scope_boundary": "Knowledge workers using generative AI tools, comparing occasional users with intensive expert users.",
+    "evidence_strength_flag": "MODERATE"
+   },
+   "grounded_evidence": [
+    {
+     "claim": "Perceived usefulness increases continuance intention in a general sample.",
+     "evidence_ids": [
+      "E1"
+     ],
+     "citekeys": [
+      "Alpha_2023"
+     ],
+     "reported_direction": "POSITIVE",
+     "reported_effect_type": "DIRECT"
+    },
+    {
+     "claim": "Among intensive expert users the effect is not significant.",
+     "evidence_ids": [
+      "E2"
+     ],
+     "citekeys": [
+      "Beta_2024"
+     ],
+     "reported_direction": "NON_SIGNIFICANT",
+     "reported_effect_type": "DIRECT"
+    }
+   ],
+   "theoretical_tension": {
+    "competing_mechanisms": "As Davis_1989 and (Venkatesh et al., 2003) argued, usefulness drives use, Usefulness should drive continued use when users still evaluate the tool, but for experts usage may become habitual or driven by task requirements, so usefulness judgments stop predicting intention. The two studies point to this shift without testing it.",
+    "why_it_matters": "Showing where usefulness stops mattering refines acceptance research for tools that become routine.",
+    "is_pure_context_replication": false
+   },
+   "actionable_rq_and_hypotheses": {
+    "research_questions": [
+     "Does user expertise moderate the effect of Perceived Usefulness of GenAI on Continuous Usage Intention?"
+    ],
+    "hypotheses": [
+     {
+      "id": "H1",
+      "statement": "User expertise attenuates the positive effect of Perceived Usefulness of GenAI on Continuous Usage Intention.",
+      "relationship_role": "MODERATION",
+      "expected_direction": "ATTENUATING"
+     }
+    ]
+   },
+   "proposed_study_design": {
+    "method_type": "LONGITUDINAL_PANEL",
+    "sample_and_context": "Employees of firms rolling out a GenAI assistant, followed over six months.",
+    "measurement_remedy": "Expertise from usage logs; intention and actual continued use measured at later waves.",
+    "analytical_approach": "Multilevel growth model with an expertise interaction."
+   },
+   "novelty_audit_summary": null
+  },
+  {
+   "title_and_gap_type": {
+    "title": "User Expertise as the boundary of Perceived Usefulness of GenAI effects on Continuous Usage Intention",
+    "gap_type": "MODERATOR_GAP",
+    "target_constructs": {
+     "x": "Perceived Usefulness of GenAI",
+     "y": "Continuous Usage Intention",
+     "m_or_mod": "User Expertise"
+    }
+   },
+   "specific_gap_statement": {
+    "core_gap": "Alpha_2023 finds that Perceived Usefulness of GenAI raises Continuous Usage Intention, while Beta_2024 finds no effect among intensive expert users. With only two studies the split suggests that user expertise bounds the effect, but no study tests expertise as a moderator in one sample.",
+    "scope_boundary": "Knowledge workers using generative AI tools, comparing occasional users with intensive expert users.",
+    "evidence_strength_flag": "MODERATE"
+   },
+   "grounded_evidence": [
+    {
+     "claim": "Perceived usefulness increases continuance intention in a general sample.",
+     "evidence_ids": [
+      "E1"
+     ],
+     "citekeys": [
+      "Alpha_2023"
+     ],
+     "reported_direction": "POSITIVE",
+     "reported_effect_type": "DIRECT"
+    },
+    {
+     "claim": "Among intensive expert users the effect is not significant.",
+     "evidence_ids": [
+      "E2"
+     ],
+     "citekeys": [
+      "Beta_2024"
+     ],
+     "reported_direction": "NON_SIGNIFICANT",
+     "reported_effect_type": "DIRECT"
+    }
+   ],
+   "theoretical_tension": {
+    "competing_mechanisms": "As Davis_1989 and (Venkatesh et al., 2003) argued, usefulness drives use, Usefulness should drive continued use when users still evaluate the tool, but for experts usage may become habitual or driven by task requirements, so usefulness judgments stop predicting intention. The two studies point to this shift without testing it.",
+    "why_it_matters": "Showing where usefulness stops mattering refines acceptance research for tools that become routine.",
+    "is_pure_context_replication": false
+   },
+   "actionable_rq_and_hypotheses": {
+    "research_questions": [
+     "Does user expertise moderate the effect of Perceived Usefulness of GenAI on Continuous Usage Intention?"
+    ],
+    "hypotheses": [
+     {
+      "id": "H1",
+      "statement": "User expertise attenuates the positive effect of Perceived Usefulness of GenAI on Continuous Usage Intention.",
+      "relationship_role": "MODERATION",
+      "expected_direction": "ATTENUATING"
+     }
+    ]
+   },
+   "proposed_study_design": {
+    "method_type": "LONGITUDINAL_PANEL",
+    "sample_and_context": "Employees of firms rolling out a GenAI assistant, followed over six months.",
+    "measurement_remedy": "Expertise from usage logs; intention and actual continued use measured at later waves.",
+    "analytical_approach": "Multilevel growth model with an expertise interaction."
+   },
+   "novelty_audit_summary": null
+  }
+ ],
+ "critic": {
+  "novelty_audit_summary": {
+   "search_queries_used": [],
+   "verdict": "PARTIALLY_ADDRESSED",
+   "checked_openalex_refs": [
+    {
+     "oa_id": "OA1",
+     "doi": null,
+     "year": null,
+     "relevance_assessment": "PARTIAL_OVERLAP",
+     "distinction_note": "OA1 surveys developers' GenAI use but does not test expertise as a moderator."
+    }
+   ],
+   "refinement_advice": "Differentiate from OA1 by testing the expertise interaction outside software development.",
+   "rubric_breakdown": {
+    "novelty_25": 15,
+    "theoretical_20": 13,
+    "actionability_15": 11,
+    "scoring_rationale": {
+     "novelty": "See verdict.",
+     "theoretical": "See tension.",
+     "actionability": "See design."
+    }
+   }
+  },
+  "critic_flags": {
+   "override_pure_context_replication": false,
+   "abstract_coverage_warning": false,
+   "detected_overclaiming": false
+  }
+ }
+}

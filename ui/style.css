@@ -1,0 +1,86 @@
+/* Research EZ – extra styling on top of the theme in .streamlit/config.toml.
+   Loaded by ui/style.py -> apply_style(). Pure CSS: no text, so nothing to translate.
+   Colors use the theme through currentColor / transparent tints, so light and dark both work.
+   Selectors use Streamlit's data-testid attributes (checked with Streamlit 1.67). If a Streamlit
+   upgrade renames them, the rule simply stops applying; the app keeps working. */
+
+/* ---------- page width and spacing ---------- */
+[data-testid="stMainBlockContainer"] {
+  max-width: 1500px;
+  padding-top: 2.5rem;
+}
+
+/* ---------- title: a little tighter (no gradient text: it would hide the emoji's colors) ---------- */
+[data-testid="stMainBlockContainer"] h1 {
+  letter-spacing: -0.02em;
+}
+
+/* ---------- language bar: compact pills (height unchanged: APP.py's LANG_BAR_PX = 68 relies on it) ---------- */
+.st-key-lang_bar [data-testid="stRadioOption"] {
+  border: 1px solid rgba(128, 140, 160, 0.30);
+  border-radius: 999px;
+  padding: 0 0.7rem 0 0.4rem;
+  transition: background-color 0.15s, border-color 0.15s;
+}
+.st-key-lang_bar [data-testid="stRadioOption"]:hover { border-color: rgba(37, 99, 235, 0.55); }
+.st-key-lang_bar [data-testid="stRadioOption"][data-selected="true"] {
+  background-color: rgba(37, 99, 235, 0.10);
+  border-color: rgba(37, 99, 235, 0.55);
+}
+
+/* ---------- main tabs: rounded, clear active state (same text size, so all 7 tabs still fit) ---------- */
+[data-testid="stTabs"] [role="tablist"] {
+  gap: 0.25rem;
+  padding: 0.35rem 0;
+  border-bottom: 1px solid rgba(128, 140, 160, 0.25);
+}
+[data-testid="stTabs"] [role="tab"] {
+  border-radius: 0.55rem 0.55rem 0 0;
+  padding: 0.35rem 0.6rem;
+  transition: background-color 0.15s;
+}
+[data-testid="stTabs"] [role="tab"] p { font-weight: 550; }
+[data-testid="stTabs"] [role="tab"]:hover { background-color: rgba(37, 99, 235, 0.07); }
+[data-testid="stTabs"] [role="tab"][aria-selected="true"] { background-color: rgba(37, 99, 235, 0.11); }
+
+/* ---------- buttons ---------- */
+[data-testid="stBaseButton-primary"],
+[data-testid="stBaseButton-secondary"],
+[data-testid="stDownloadButton"] button {
+  font-weight: 550;
+  transition: transform 0.08s ease, box-shadow 0.15s ease;
+}
+[data-testid="stBaseButton-primary"] { box-shadow: 0 1px 2px rgba(37, 99, 235, 0.25); }
+[data-testid="stBaseButton-primary"]:hover:not(:disabled),
+[data-testid="stBaseButton-secondary"]:hover:not(:disabled) {
+  box-shadow: 0 3px 10px rgba(37, 99, 235, 0.18);
+  transform: translateY(-1px);
+}
+
+/* ---------- cards: bordered containers, expanders, forms, metrics ---------- */
+[data-testid="stVerticalBlockBorderWrapper"]:has(> div > [data-testid="stVerticalBlock"]),
+[data-testid="stExpander"] details,
+[data-testid="stForm"] {
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+}
+[data-testid="stExpander"] summary:hover { background-color: rgba(37, 99, 235, 0.05); }
+[data-testid="stMetric"] {
+  border: 1px solid rgba(128, 140, 160, 0.25);
+  border-radius: 0.7rem;
+  padding: 0.7rem 0.9rem;
+}
+[data-testid="stMetricValue"] { font-weight: 700; }
+
+/* ---------- tables and alerts ---------- */
+[data-testid="stDataFrame"], [data-testid="stTable"] { border-radius: 0.6rem; overflow: hidden; }
+[data-testid="stAlert"] { border-radius: 0.6rem; }
+
+/* ---------- sidebar ---------- */
+[data-testid="stSidebar"] h2, [data-testid="stSidebar"] h3 { font-size: 1.05rem; letter-spacing: 0; }
+[data-testid="stSidebar"] hr { margin: 0.8rem 0; }
+
+/* ---------- small screens / narrow windows ---------- */
+@media (max-width: 760px) {
+  [data-testid="stMainBlockContainer"] { padding-top: 1.5rem; }
+  [data-testid="stTabs"] [role="tab"] { padding: 0.35rem 0.55rem; }
+}

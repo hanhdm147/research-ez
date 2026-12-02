@@ -1,0 +1,250 @@
+{
+  "version": 1,
+  "status": "template",
+  "written_before_run": "",
+  "author": "",
+  "library_note": "Which papers were in the library when the answers were written (citekeys).",
+  "library": [],
+  "questions": [
+    {
+      "qid": "Q01",
+      "question": "",
+      "scope": "multi_paper",
+      "notes": "",
+      "expected_gaps": [
+        {
+          "gap_id": "Q01-G1",
+          "gap_type": null,
+          "description": "",
+          "x": "",
+          "x_aliases": [],
+          "y": "",
+          "y_aliases": [],
+          "keywords": [],
+          "min_keywords": null,
+          "source": {
+            "citekey": "",
+            "page": null,
+            "quote": ""
+          }
+        }
+      ]
+    },
+    {
+      "qid": "Q02",
+      "question": "",
+      "scope": "multi_paper",
+      "notes": "",
+      "expected_gaps": [
+        {
+          "gap_id": "Q02-G1",
+          "gap_type": null,
+          "description": "",
+          "x": "",
+          "x_aliases": [],
+          "y": "",
+          "y_aliases": [],
+          "keywords": [],
+          "min_keywords": null,
+          "source": {
+            "citekey": "",
+            "page": null,
+            "quote": ""
+          }
+        }
+      ]
+    },
+    {
+      "qid": "Q03",
+      "question": "",
+      "scope": "multi_paper",
+      "notes": "",
+      "expected_gaps": [
+        {
+          "gap_id": "Q03-G1",
+          "gap_type": null,
+          "description": "",
+          "x": "",
+          "x_aliases": [],
+          "y": "",
+          "y_aliases": [],
+          "keywords": [],
+          "min_keywords": null,
+          "source": {
+            "citekey": "",
+            "page": null,
+            "quote": ""
+          }
+        }
+      ]
+    },
+    {
+      "qid": "Q04",
+      "question": "",
+      "scope": "multi_paper",
+      "notes": "",
+      "expected_gaps": [
+        {
+          "gap_id": "Q04-G1",
+          "gap_type": null,
+          "description": "",
+          "x": "",
+          "x_aliases": [],
+          "y": "",
+          "y_aliases": [],
+          "keywords": [],
+          "min_keywords": null,
+          "source": {
+            "citekey": "",
+            "page": null,
+            "quote": ""
+          }
+        }
+      ]
+    },
+    {
+      "qid": "Q05",
+      "question": "",
+      "scope": "multi_paper",
+      "notes": "",
+      "expected_gaps": [
+        {
+          "gap_id": "Q05-G1",
+          "gap_type": null,
+          "description": "",
+          "x": "",
+          "x_aliases": [],
+          "y": "",
+          "y_aliases": [],
+          "keywords": [],
+          "min_keywords": null,
+          "source": {
+            "citekey": "",
+            "page": null,
+            "quote": ""
+          }
+        }
+      ]
+    },
+    {
+      "qid": "Q06",
+      "question": "",
+      "scope": "multi_paper",
+      "notes": "",
+      "expected_gaps": [
+        {
+          "gap_id": "Q06-G1",
+          "gap_type": null,
+          "description": "",
+          "x": "",
+          "x_aliases": [],
+          "y": "",
+          "y_aliases": [],
+          "keywords": [],
+          "min_keywords": null,
+          "source": {
+            "citekey": "",
+            "page": null,
+            "quote": ""
+          }
+        }
+      ]
+    },
+    {
+      "qid": "Q07",
+      "question": "",
+      "scope": "multi_paper",
+      "notes": "",
+      "expected_gaps": [
+        {
+          "gap_id": "Q07-G1",
+          "gap_type": null,
+          "description": "",
+          "x": "",
+          "x_aliases": [],
+          "y": "",
+          "y_aliases": [],
+          "keywords": [],
+          "min_keywords": null,
+          "source": {
+            "citekey": "",
+            "page": null,
+            "quote": ""
+          }
+        }
+      ]
+    },
+    {
+      "qid": "Q08",
+      "question": "",
+      "scope": "multi_paper",
+      "notes": "",
+      "expected_gaps": [
+        {
+          "gap_id": "Q08-G1",
+          "gap_type": null,
+          "description": "",
+          "x": "",
+          "x_aliases": [],
+          "y": "",
+          "y_aliases": [],
+          "keywords": [],
+          "min_keywords": null,
+          "source": {
+            "citekey": "",
+            "page": null,
+            "quote": ""
+          }
+        }
+      ]
+    },
+    {
+      "qid": "Q09",
+      "question": "",
+      "scope": "multi_paper",
+      "notes": "",
+      "expected_gaps": [
+        {
+          "gap_id": "Q09-G1",
+          "gap_type": null,
+          "description": "",
+          "x": "",
+          "x_aliases": [],
+          "y": "",
+          "y_aliases": [],
+          "keywords": [],
+          "min_keywords": null,
+          "source": {
+            "citekey": "",
+            "page": null,
+            "quote": ""
+          }
+        }
+      ]
+    },
+    {
+      "qid": "Q10",
+      "question": "",
+      "scope": "multi_paper",
+      "notes": "",
+      "expected_gaps": [
+        {
+          "gap_id": "Q10-G1",
+          "gap_type": null,
+          "description": "",
+          "x": "",
+          "x_aliases": [],
+          "y": "",
+          "y_aliases": [],
+          "keywords": [],
+          "min_keywords": null,
+          "source": {
+            "citekey": "",
+            "page": null,
+            "quote": ""
+          }
+        }
+      ]
+    }
+  ]
+}

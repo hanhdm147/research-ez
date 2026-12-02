@@ -1,0 +1,108 @@
+{
+ "writer": [
+  {
+   "title_and_gap_type": {
+    "title": "Knowledge Codification: the untested bridge from AI Copilot Usage to Team Innovation",
+    "gap_type": "MEDIATION_BRIDGE",
+    "target_constructs": {
+     "x": "AI Copilot Usage",
+     "y": "Team Innovation",
+     "m_or_mod": "Knowledge Codification"
+    }
+   },
+   "specific_gap_statement": {
+    "core_gap": "Three studies show that AI Copilot Usage increases Knowledge Codification and three others that Knowledge Codification increases Team Innovation, but no study tests AI Copilot Usage -> Knowledge Codification -> Team Innovation in one sample or the direct link AI Copilot Usage -> Team Innovation. The indirect path is inferred across separate samples and may not hold.",
+    "scope_boundary": "Knowledge-work teams that adopted an AI copilot, measured at team level.",
+    "evidence_strength_flag": "MODERATE"
+   },
+   "grounded_evidence": [
+    {
+     "claim": "AI copilot usage increases knowledge codification.",
+     "evidence_ids": [
+      "E1",
+      "E2",
+      "E3"
+     ],
+     "citekeys": [
+      "Cho_2025",
+      "Lin_2023",
+      "Roy_2024"
+     ],
+     "reported_direction": "POSITIVE",
+     "reported_effect_type": "DIRECT"
+    },
+    {
+     "claim": "Knowledge codification increases team innovation.",
+     "evidence_ids": [
+      "E4",
+      "E5",
+      "E6"
+     ],
+     "citekeys": [
+      "Bell_2021",
+      "Kwak_2024",
+      "Wu_2022"
+     ],
+     "reported_direction": "POSITIVE",
+     "reported_effect_type": "DIRECT"
+    }
+   ],
+   "theoretical_tension": {
+    "competing_mechanisms": "Copilots may help teams write down tacit knowledge, which feeds recombination and innovation, but codification can also lock teams into existing routines and reduce exploration. The two literatures were never joined, so the net indirect effect is unknown.",
+    "why_it_matters": "Testing the full chain shows whether AI tools create innovation through knowledge management or only speed up existing work.",
+    "is_pure_context_replication": false
+   },
+   "actionable_rq_and_hypotheses": {
+    "research_questions": [
+     "Does Knowledge Codification mediate the effect of AI Copilot Usage on Team Innovation?"
+    ],
+    "hypotheses": [
+     {
+      "id": "H1",
+      "statement": "Knowledge Codification mediates a positive indirect effect of AI Copilot Usage on Team Innovation.",
+      "relationship_role": "MEDIATION",
+      "expected_direction": "POSITIVE"
+     }
+    ]
+   },
+   "proposed_study_design": {
+    "method_type": "LONGITUDINAL_PANEL",
+    "sample_and_context": "Teams in firms that rolled out an AI copilot, measured over three waves.",
+    "measurement_remedy": "Copilot usage from logs at wave 1, codification from document repositories at wave 2, innovation rated by managers at wave 3.",
+    "analytical_approach": "Bootstrap test of the indirect effect in a three-wave mediation model."
+   },
+   "novelty_audit_summary": null
+  }
+ ],
+ "critic": {
+  "novelty_audit_summary": {
+   "search_queries_used": [],
+   "verdict": "CONFIRMED_NOVEL",
+   "checked_openalex_refs": [
+    {
+     "oa_id": "OA1",
+     "doi": null,
+     "year": null,
+     "relevance_assessment": "TANGENTIAL",
+     "distinction_note": "OA1 measures individual drafting speed, not codification or team innovation."
+    }
+   ],
+   "refinement_advice": null,
+   "rubric_breakdown": {
+    "novelty_25": 21,
+    "theoretical_20": 17,
+    "actionability_15": 12,
+    "scoring_rationale": {
+     "novelty": "See verdict.",
+     "theoretical": "See tension.",
+     "actionability": "See design."
+    }
+   }
+  },
+  "critic_flags": {
+   "override_pure_context_replication": false,
+   "abstract_coverage_warning": false,
+   "detected_overclaiming": false
+  }
+ }
+}

@@ -1,0 +1,5 @@
+{
+  "_about": "Paper-level metadata for the answer keys, used by eval/run_reliable_eval.py to split results. A value written inside eval/gold/<citekey>.json wins over this file. paper_type: survey_sem | experiment | archival_econometric | qualitative | other. Filled in from each key's own notes; please check.",
+  "Kim_2023": {"paper_type": "archival_econometric", "has_appendix": true, "table_density": "medium"},
+  "Knight_2026": {"paper_type": "experiment", "table_density": "high"}
+}
