@@ -1,0 +1,136 @@
+config_version: "1.0.0"
+
+# ==========================================================
+# Background extraction queue (core/queue_*.py).
+# Loaded and validated by core/queue_config.py; the worker refuses to start on a bad file.
+#
+# Verified against the official OpenRouter docs on 2026-12-02
+# (https://openrouter.ai/docs/api_reference/limits, .../api-reference/errors, .../faq):
+#   - ':free' model variants: 20 requests/minute; 50 requests/day with less than 10 credits
+#     purchased (all time), 1000 requests/day with at least 10 credits purchased.
+#   - The daily counter is per UTC day.
+#   - OpenRouter-originated 429s for free-model limits carry X-RateLimit-Limit,
+#     X-RateLimit-Remaining and X-RateLimit-Reset (milliseconds since the Unix epoch).
+#     Successful responses do NOT carry X-RateLimit-* headers.
+#   - A negative credit balance can give 402 errors "including for free models".
+#   - 'openrouter/free' is the Free Models Router (FAQ).
+# NOT found in the docs (so only used as optional extra hints, see error_hints below):
+#   the header 'x-openrouter-error-origin' and the strings 'free-models-per-min' /
+#   'free-models-per-day'.
+# ==========================================================
+
+# 1. OPENROUTER ACCOUNT LIMIT PROFILES (free models)
+openrouter_account:
+  active_profile: "free_unfunded_50_rpd"    # switch to "free_funded_1000_rpd" after buying >= 10 credits
+  strict_free_only_guard: true              # refuse any model id that does not end in ":free" (or is not "openrouter/free")
+  daily_reset_utc_hour: 0
+  daily_reset_utc_minute: 0
+  daily_reset_jitter_sec: [60, 180]         # wait 1-3 minutes after 00:00 UTC before resuming
+
+  profiles:
+    free_unfunded_50_rpd:
+      rpm_hard_limit: 20
+      rpm_soft_cap: 15                      # 25% safety margin below the per-minute limit
+      rpd_hard_limit: 50
+      rpd_soft_cap: 46                      # keep 4 requests for manual checks during the day
+      min_interval_between_requests_sec: 4.0
+    free_funded_1000_rpd:
+      rpm_hard_limit: 20
+      rpm_soft_cap: 16
+      rpd_hard_limit: 1000
+      rpd_soft_cap: 960
+      min_interval_between_requests_sec: 3.6
+
+# 2. FREE MODEL CHAIN AND COOLDOWNS
+# primary_chain is intentionally EMPTY: model ids are not hard-coded in the repository
+# (project rule). When it is empty, the worker uses the models chosen in the app sidebar
+# (OPENROUTER_MODELS in .env, already filtered to ':free'). To pin a chain here, add entries
+# with ids copied from https://openrouter.ai/models, e.g.
+#   - id: "<vendor>/<model>:free"
+#     role: "extraction_primary"
+#     min_context_tokens: 128000
+#     request_timeout_sec: 90
+model_routing:
+  primary_chain: []
+  default_min_context_tokens: 100000        # used for models taken from OPENROUTER_MODELS
+  default_request_timeout_sec: 90
+  last_resort_auto_router:
+    enabled: true
+    id: "openrouter/free"                   # Free Models Router, used when every listed model is cooled down/removed
+    min_context_tokens: 0                   # unknown: the router picks the model
+    request_timeout_sec: 90
+
+  model_cooldowns:
+    upstream_429_initial_sec: 120           # a model whose upstream provider is full rests 2 minutes
+    upstream_429_max_sec: 900               # doubles on repeated 429s, at most 15 minutes
+    region_403_or_not_found_404_sec: 86400  # blocked region or model removed -> skip it for 24 hours
+    switch_model_after_json_failures: 2     # 2 JSON failures of one chunk on one model -> next model
+
+# 3. CONCURRENCY, LEASES AND CRASH RECOVERY
+concurrency_and_lease:
+  max_concurrent_chunks: 1                  # the worker is sequential; values above 1 are rejected for now
+  chunk_lease_duration_sec: 300             # a lease not finished in 5 minutes (crash) goes back to PENDING
+  heartbeat_interval_sec: 10
+  stale_worker_threshold_sec: 45
+  poll_idle_interval_sec: 3
+  paused_quota_check_interval_sec: 60
+
+# 4. RETRY POLICY AND BACKOFF PER ERROR GROUP
+retry_policy:
+  max_technical_attempts_default: 4         # 5xx, network timeout, invalid JSON
+  max_attempts_targeted_table_retry: 1      # at most one targeted retry per incomplete table
+  max_throttle_waits_per_chunk: 12          # cap for 429 per-minute / upstream waits of one chunk
+
+  backoff_profiles:
+    client_rpm_429:
+      honor_ratelimit_reset_header: true
+      fallback_base_sec: 15
+      max_wait_sec: 70
+      jitter_sec: [2, 5]
+      counts_toward_technical_attempts: false
+    upstream_provider_429:
+      base_sec: 5
+      multiplier: 1.5
+      max_wait_sec: 45
+      jitter_ratio: 0.25
+      counts_toward_technical_attempts: false
+    transient_5xx_or_network:
+      base_sec: 8                           # 8s -> 24s -> 72s -> 180s
+      multiplier: 3.0
+      max_wait_sec: 180
+      jitter_ratio: 0.25
+      counts_toward_technical_attempts: true
+    json_parse_failure:
+      base_sec: 3
+      multiplier: 2.0
+      max_wait_sec: 15
+      jitter_ratio: 0.10
+      counts_toward_technical_attempts: true
+
+  error_classification:
+    non_recoverable_to_dead_letter:
+      - "PDF_CORRUPTED"
+      - "PDF_ENCRYPTED"
+      - "PDF_ZERO_TEXT"
+      - "FILE_MISSING_ON_DISK"
+      - "CONTEXT_LIMIT_EXCEEDED_AFTER_SPLIT"
+    pause_entire_worker_codes:
+      - "CLIENT_DAILY_QUOTA_429"            # -> PAUSED_DAILY_QUOTA
+      - "ACCOUNT_NEGATIVE_BALANCE_402"      # -> PAUSED_AUTH_BILLING
+      - "INVALID_API_KEY_401"               # -> PAUSED_AUTH_BILLING
+
+  # Optional, NOT in the official docs: substrings that, if they ever appear in a 429
+  # message or in an 'x-openrouter-error-origin' header, help the classifier. The
+  # documented signals (X-RateLimit-Limit value, error.metadata.provider_name) are used first.
+  error_hints:
+    per_minute_markers: ["free-models-per-min", "per minute"]
+    per_day_markers: ["free-models-per-day", "per day", "requests/day"]
+    origin_header: "x-openrouter-error-origin"
+
+# 5. WINDOWS RUNTIME AND HOUSEKEEPING
+windows_runtime:
+  prevent_system_sleep_while_running: true  # SetThreadExecutionState only while RUNNING (Windows only)
+  pid_lock_path: "data/.worker.lock"        # a second worker process refuses to start
+  graceful_shutdown_timeout_sec: 60
+  sqlite_wal_busy_timeout_ms: 5000
+  quota_ledger_retention_days: 7
