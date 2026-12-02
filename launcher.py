@@ -1,6 +1,6 @@
 """One-click launcher for Research EZ (Windows first, also works on macOS/Linux).
 
-What it does when you double-click "Research EZ.bat" (or the Desktop shortcut):
+What it does when you double-click "Research EZ v2.bat" (or the Desktop shortcut):
 1. If Research EZ is already running on its port, it only opens the window again.
 2. Otherwise it starts Streamlit in the background (no browser tab from Streamlit itself),
    waits until the server answers its health check, then opens the app in its own
@@ -12,7 +12,8 @@ What it does when you double-click "Research EZ.bat" (or the Desktop shortcut):
 Everything stays on this computer: the server listens on localhost only.
 
 Usage:
-    python launcher.py                 # start (or re-open) Research EZ
+    python launcher.py                 # start (or re-open) Research EZ (new interface, APP_v2.py)
+    python launcher.py --classic       # start the classic 7-tab interface alone (APP.py)
     python launcher.py --browser       # open in a normal browser tab instead of an app window
     python launcher.py --no-window     # start the server only (used by tests)
     python launcher.py --shortcut      # create a "Research EZ" shortcut on the Desktop (Windows)
@@ -39,9 +40,10 @@ from pathlib import Path
 from typing import Callable, Iterable, List, Optional, Sequence
 
 ROOT = Path(__file__).resolve().parent
-APP_FILE = ROOT / "APP.py"
+APP_FILE = ROOT / "APP_v2.py"        # new interface; it includes APP.py as its "Classic view" page
+CLASSIC_FILE = ROOT / "APP.py"
 ICON_FILE = ROOT / "assets" / "research_ez.ico"
-BAT_FILE = ROOT / "Research EZ.bat"
+BAT_FILE = ROOT / "Research EZ v2.bat"
 DEFAULT_PORT = 8765
 HOST = "localhost"
 START_TIMEOUT_S = 90  # first start after a reboot can be slow (imports, antivirus scan)
@@ -57,7 +59,7 @@ LAUNCHER_TEXT = {
         "timeout": "❌ Research EZ không khởi động được sau {s} giây. Xem thông báo lỗi ở trên.",
         "crashed": "❌ Research EZ đã dừng bất ngờ (mã {code}). Xem thông báo lỗi ở trên.",
         "no_streamlit": "❌ Chưa cài Streamlit trong môi trường Python này. Chạy: pip install -r requirements.txt",
-        "no_app": "❌ Không tìm thấy APP.py trong {folder}.",
+        "no_app": "❌ Không tìm thấy {file} trong {folder}.",
         "shortcut_ok": "✅ Đã tạo shortcut trên Desktop: {path}",
         "shortcut_fail": "❌ Không tạo được shortcut: {err}",
         "shortcut_windows_only": "Shortcut Desktop hiện chỉ hỗ trợ Windows.",
@@ -71,7 +73,7 @@ LAUNCHER_TEXT = {
         "timeout": "❌ Research EZ did not start within {s} seconds. See the error messages above.",
         "crashed": "❌ Research EZ stopped unexpectedly (code {code}). See the error messages above.",
         "no_streamlit": "❌ Streamlit is not installed in this Python environment. Run: pip install -r requirements.txt",
-        "no_app": "❌ APP.py was not found in {folder}.",
+        "no_app": "❌ {file} was not found in {folder}.",
         "shortcut_ok": "✅ Desktop shortcut created: {path}",
         "shortcut_fail": "❌ Could not create the shortcut: {err}",
         "shortcut_windows_only": "The Desktop shortcut is only supported on Windows for now.",
@@ -85,7 +87,7 @@ LAUNCHER_TEXT = {
         "timeout": "❌ Research EZ 在 {s} 秒內未能啟動。請查看上方的錯誤訊息。",
         "crashed": "❌ Research EZ 意外停止（代碼 {code}）。請查看上方的錯誤訊息。",
         "no_streamlit": "❌ 此 Python 環境尚未安裝 Streamlit。請執行：pip install -r requirements.txt",
-        "no_app": "❌ 在 {folder} 中找不到 APP.py。",
+        "no_app": "❌ 在 {folder} 中找不到 {file}。",
         "shortcut_ok": "✅ 已在桌面建立捷徑：{path}",
         "shortcut_fail": "❌ 無法建立捷徑：{err}",
         "shortcut_windows_only": "桌面捷徑目前僅支援 Windows。",
@@ -169,10 +171,10 @@ def configured_port(env: Optional[dict] = None) -> int:
         return DEFAULT_PORT
 
 
-def streamlit_command(port: int, python: str = sys.executable) -> List[str]:
+def streamlit_command(port: int, python: str = sys.executable, app: Optional[Path] = None) -> List[str]:
     """The command that starts the app server. Flags here override .streamlit/config.toml."""
     return [
-        python, "-m", "streamlit", "run", str(APP_FILE),
+        python, "-m", "streamlit", "run", str(app or APP_FILE),
         "--server.headless", "true",          # Streamlit must not open its own browser tab
         "--server.port", str(port),
         "--server.address", "localhost",      # reachable from this computer only
@@ -287,13 +289,15 @@ def run(argv: Optional[Sequence[str]] = None) -> int:
     parser.add_argument("--no-window", action="store_true", help="start the server only")
     parser.add_argument("--shortcut", action="store_true", help="create a Desktop shortcut (Windows)")
     parser.add_argument("--port", type=int, default=None, help="port (default: RESEARCH_EZ_PORT or 8765)")
+    parser.add_argument("--classic", action="store_true", help="start the classic interface (APP.py) alone")
     args = parser.parse_args(argv)
 
     lang = detect_lang()
     if args.shortcut:
         return create_shortcut(lang)
-    if not APP_FILE.is_file():
-        say(lang, "no_app", folder=ROOT)
+    app = CLASSIC_FILE if args.classic else APP_FILE
+    if not app.is_file():
+        say(lang, "no_app", file=app.name, folder=ROOT)
         return 1
     try:
         import streamlit  # noqa: F401  (only checks that it is installed in this .venv)
@@ -313,7 +317,7 @@ def run(argv: Optional[Sequence[str]] = None) -> int:
         port = free_port()
 
     say(lang, "starting")
-    proc = subprocess.Popen(streamlit_command(port), cwd=str(ROOT))
+    proc = subprocess.Popen(streamlit_command(port, app=app), cwd=str(ROOT))
     try:
         state = wait_until_ready(port, proc)
         if state != "ready":

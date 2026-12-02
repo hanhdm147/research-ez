@@ -48,7 +48,8 @@ def test_configured_port():
 def test_streamlit_command_is_local_and_headless():
     cmd = launcher.streamlit_command(8765, python="py")
     assert cmd[:4] == ["py", "-m", "streamlit", "run"]
-    assert cmd[4].endswith("APP.py")
+    assert cmd[4].endswith("APP_v2.py")   # the new interface (it includes APP.py as a page)
+    assert launcher.streamlit_command(8765, python="py", app=launcher.CLASSIC_FILE)[4].endswith("APP.py")
     flags = dict(zip(cmd[5::2], cmd[6::2]))
     assert flags["--server.headless"] == "true"
     assert flags["--server.port"] == "8765"
@@ -136,7 +137,7 @@ def test_streamlit_server_starts_and_answers_health(tmp_path, monkeypatch):
 
 
 # ----------------------------------------------------------------- Windows files as text
-@pytest.mark.parametrize("name", ["Research EZ.bat", "Create Desktop Shortcut.bat"])
+@pytest.mark.parametrize("name", ["Research EZ v2.bat", "Create Desktop Shortcut.bat"])
 def test_bat_files_use_crlf_and_the_venv(name):
     raw = (ROOT / name).read_bytes()
     assert b"\r\n" in raw and raw.count(b"\n") == raw.count(b"\r\n"), "cmd.exe needs CRLF"

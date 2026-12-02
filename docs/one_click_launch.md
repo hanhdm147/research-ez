@@ -7,7 +7,7 @@ These files only change how it is started and how it looks.
 
 | File | What it does |
 |---|---|
-| `Research EZ.bat` | Double-click to start. Uses `.venv`, starts Streamlit in the background on `localhost:8765`, waits until it is ready, then opens the app in its **own window** (Microsoft Edge or Chrome "app mode": no tabs, no address bar). If Research EZ is already running, it only opens the window again. |
+| `Research EZ v2.bat` | Double-click to start the **new interface** (`APP_v2.py`, which includes the classic 7 tabs as "Classic view"; `launcher.py --classic` starts `APP.py` alone). Uses `.venv`, starts Streamlit in the background on `localhost:8765`, waits until it is ready, then opens the app in its **own window** (Microsoft Edge or Chrome "app mode": no tabs, no address bar). If Research EZ is already running, it only opens the window again. |
 | `Create Desktop Shortcut.bat` | Run once. Puts a **Research EZ** icon (from `assets/research_ez.ico`) on the Desktop (also a OneDrive Desktop). The shortcut starts the console minimized. |
 | `launcher.py` | The logic behind both files (pure standard library). |
 
@@ -18,7 +18,7 @@ Options (environment variables, all optional):
 
 - `RESEARCH_EZ_PORT` – another port if 8765 is taken (if it is taken by something else, a free port is picked automatically).
 - `RESEARCH_EZ_LANG` – `vi`, `en` or `zh` for the console messages (default: the Windows display language).
-- `RESEARCH_EZ_WINDOW=browser` or `Research EZ.bat --browser` – open in a normal browser tab instead.
+- `RESEARCH_EZ_WINDOW=browser` or `Research EZ v2.bat --browser` – open in a normal browser tab instead.
 
 The old way still works: `streamlit run APP.py`.
 

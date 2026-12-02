@@ -82,6 +82,6 @@ Fonts: Segoe UI, Microsoft JhengHei, Noto Sans TC (never the serif PMingLiU). Li
 ## Local follow-ups
 
 1. Try `streamlit run APP_v2.py` on Windows (fonts, 1366 px width, PDF page images with real PDFs).
-2. When happy, point `launcher.py` / `Research EZ.bat` at `APP_v2.py`.
+2. Done 02/12: `launcher.py` / `Research EZ v2.bat` start `APP_v2.py` (the old `Research EZ.bat` was removed).
 3. Later: move the remaining classic-only tools into the screens one by one (analysis job, upload,
    AI normalization, gap chat), then retire `APP.py`.
