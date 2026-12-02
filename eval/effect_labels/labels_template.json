@@ -1,0 +1,10 @@
+{
+  "_comment": "Copy to labels.json and fill ~30 rows from the loaded papers (citekey + row_no from the Review tab). expected: DIRECT | INDIRECT | TOTAL | UNSPECIFIED | MODERATION. Label what the QUOTE and the paper say, not what the classifier would guess.",
+  "labels": [
+    {"citekey": "Knight_2026", "row_no": 1, "expected": "UNSPECIFIED", "note": "plain effect, no mediator in this paper"},
+    {"citekey": "Toy_2024", "row_no": 1, "expected": "INDIRECT", "note": "self-contained example row",
+     "row": {"iv": "Transparency", "dv": "Trust", "mediator": "Understanding (quiz)", "structural_role": "mediation",
+             "functional_form": "linear_positive", "page": 7,
+             "quote": "The indirect effect through understanding was positive (ab = 0.30)."}}
+  ]
+}
