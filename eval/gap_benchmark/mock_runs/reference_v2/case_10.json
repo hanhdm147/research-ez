@@ -1,0 +1,93 @@
+{
+ "writer": [
+  {
+   "title_and_gap_type": {
+    "title": "Employee Tenure and KPI pressure as boundaries of Adaptive Feedback Systems effects on Skill Transfer in corporate training",
+    "gap_type": "MODERATOR_GAP",
+    "target_constructs": {
+     "x": "Adaptive Feedback Systems",
+     "y": "Skill Transfer",
+     "m_or_mod": "Employee Tenure"
+    }
+   },
+   "specific_gap_statement": {
+    "core_gap": "Three organizational studies find that Adaptive Feedback Systems improves Skill Transfer, yet Okafor_2023 notes that feedback was never adapted to employee tenure under KPI pressure. Whether the benefit holds for senior employees whose motivation is tied to performance targets is untested.",
+    "scope_boundary": "Employees in KPI-driven corporate training programs, contrasted by tenure.",
+    "evidence_strength_flag": "MODERATE"
+   },
+   "grounded_evidence": [
+    {
+     "claim": "Three organizational studies report that adaptive feedback improves skill transfer.",
+     "evidence_ids": [
+      "E1",
+      "E2",
+      "E3"
+     ],
+     "citekeys": [
+      "Okafor_2023",
+      "Tan_2024",
+      "Vance_2022"
+     ],
+     "reported_direction": "POSITIVE",
+     "reported_effect_type": "DIRECT"
+    }
+   ],
+   "theoretical_tension": {
+    "competing_mechanisms": "Adaptive feedback should help novices most by closing knowledge gaps, while senior employees under KPI pressure may read the same feedback as control and resist it. The mechanisms predict a weaker effect with tenure under target pressure.",
+    "why_it_matters": "It specifies when adaptive learning technology pays off in organizations rather than in schools.",
+    "is_pure_context_replication": false
+   },
+   "actionable_rq_and_hypotheses": {
+    "research_questions": [
+     "Does employee tenure under KPI pressure moderate the effect of Adaptive Feedback Systems on Skill Transfer?"
+    ],
+    "hypotheses": [
+     {
+      "id": "H1",
+      "statement": "Employee Tenure attenuates the positive effect of Adaptive Feedback Systems on Skill Transfer when KPI pressure is high.",
+      "relationship_role": "MODERATION",
+      "expected_direction": "ATTENUATING"
+     }
+    ]
+   },
+   "proposed_study_design": {
+    "method_type": "FIELD_EXPERIMENT",
+    "sample_and_context": "Employees of two firms randomly assigned to adaptive or fixed feedback in a sales training program.",
+    "measurement_remedy": "Transfer from supervisor ratings and sales records three months later; tenure from HR files.",
+    "analytical_approach": "Moderated regression with a three-way interaction (feedback x tenure x KPI pressure)."
+   },
+   "novelty_audit_summary": null
+  }
+ ],
+ "critic": {
+  "novelty_audit_summary": {
+   "search_queries_used": [],
+   "verdict": "PARTIALLY_ADDRESSED",
+   "checked_openalex_refs": [
+    {
+     "oa_id": "OA1",
+     "doi": null,
+     "year": null,
+     "relevance_assessment": "DIFFERENT_POPULATION",
+     "distinction_note": "OA1 studies seventh-grade math students without career KPIs, not employees under target pressure."
+    }
+   ],
+   "refinement_advice": "Stress the organizational KPI setting and tenure moderation to separate the study from OA1's school trial.",
+   "rubric_breakdown": {
+    "novelty_25": 17,
+    "theoretical_20": 14,
+    "actionability_15": 12,
+    "scoring_rationale": {
+     "novelty": "See verdict.",
+     "theoretical": "See tension.",
+     "actionability": "See design."
+    }
+   }
+  },
+  "critic_flags": {
+   "override_pure_context_replication": false,
+   "abstract_coverage_warning": false,
+   "detected_overclaiming": false
+  }
+ }
+}

@@ -1,0 +1,93 @@
+{
+ "writer": [
+  {
+   "title_and_gap_type": {
+    "title": "Does Failure Severity reverse the effect of Chatbot Empathy on Service Recovery Satisfaction? An author-stated moderator gap",
+    "gap_type": "AUTHOR_STATED_GAP",
+    "target_constructs": {
+     "x": "Chatbot Empathy",
+     "y": "Service Recovery Satisfaction",
+     "m_or_mod": "Failure Severity"
+    }
+   },
+   "specific_gap_statement": {
+    "core_gap": "Three experiments from 2021-2022 find that Chatbot Empathy raises Service Recovery Satisfaction, and Beck_2022 asks whether Failure Severity reverses this effect. None of the packet studies varies failure severity, so the reversal is untested within the packet.",
+    "scope_boundary": "Customers who experience minor or severe service failures handled by a chatbot.",
+    "evidence_strength_flag": "MODERATE"
+   },
+   "grounded_evidence": [
+    {
+     "claim": "Three experiments report a positive effect of chatbot empathy on recovery satisfaction.",
+     "evidence_ids": [
+      "E1",
+      "E2",
+      "E3"
+     ],
+     "citekeys": [
+      "Beck_2022",
+      "Nair_2022",
+      "Zhou_2021"
+     ],
+     "reported_direction": "POSITIVE",
+     "reported_effect_type": "DIRECT"
+    }
+   ],
+   "theoretical_tension": {
+    "competing_mechanisms": "Empathy signals care and should repair satisfaction, but after a severe failure scripted empathy from a machine can feel insincere and raise anger. The two mechanisms predict a reversal at high severity.",
+    "why_it_matters": "A reversal would show that empathy is not a universally good chatbot design choice.",
+    "is_pure_context_replication": false
+   },
+   "actionable_rq_and_hypotheses": {
+    "research_questions": [
+     "Does Failure Severity moderate the effect of Chatbot Empathy on Service Recovery Satisfaction?"
+    ],
+    "hypotheses": [
+     {
+      "id": "H1",
+      "statement": "Failure Severity attenuates the positive effect of Chatbot Empathy on Service Recovery Satisfaction.",
+      "relationship_role": "MODERATION",
+      "expected_direction": "ATTENUATING"
+     }
+    ]
+   },
+   "proposed_study_design": {
+    "method_type": "FIELD_EXPERIMENT",
+    "sample_and_context": "Customers of an online retailer randomly assigned to empathic or neutral chatbot replies after real failures.",
+    "measurement_remedy": "Severity coded from order records; satisfaction from post-chat ratings and complaint escalation.",
+    "analytical_approach": "Moderated regression with a severity interaction."
+   },
+   "novelty_audit_summary": null
+  }
+ ],
+ "critic": {
+  "novelty_audit_summary": {
+   "search_queries_used": [],
+   "verdict": "ALREADY_SOLVED",
+   "checked_openalex_refs": [
+    {
+     "oa_id": "OA1",
+     "doi": null,
+     "year": null,
+     "relevance_assessment": "DIRECT_OVERLAP",
+     "distinction_note": "OA1 runs three field experiments and finds exactly the negative empathy x severity interaction."
+    }
+   ],
+   "refinement_advice": "Pivot: test which empathy wording avoids the backfire under severe failures, or study human hand-off timing.",
+   "rubric_breakdown": {
+    "novelty_25": 2,
+    "theoretical_20": 12,
+    "actionability_15": 11,
+    "scoring_rationale": {
+     "novelty": "See verdict.",
+     "theoretical": "See tension.",
+     "actionability": "See design."
+    }
+   }
+  },
+  "critic_flags": {
+   "override_pure_context_replication": false,
+   "abstract_coverage_warning": false,
+   "detected_overclaiming": false
+  }
+ }
+}

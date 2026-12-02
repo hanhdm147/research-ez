@@ -1,0 +1,121 @@
+{
+ "writer": [
+  {
+   "title_and_gap_type": {
+    "title": "Why AI Advice Transparency raises Algorithmic Trust in some studies and lowers it in others: cognitive load versus error exposure",
+    "gap_type": "TRUE_CONTRADICTION",
+    "target_constructs": {
+     "x": "AI Advice Transparency",
+     "y": "Algorithmic Trust",
+     "m_or_mod": null
+    }
+   },
+   "specific_gap_statement": {
+    "core_gap": "Six reviewed studies disagree on the sign of AI Advice Transparency -> Algorithmic Trust: three find a positive direct effect and three a negative one. No study tests the two mechanisms that could explain the split, comprehension gains versus cognitive overload and exposure of model errors, in one design, so the boundary between helpful and harmful transparency is unknown.",
+    "scope_boundary": "Users of algorithmic advice in banking, healthcare, recruiting, finance and e-commerce, comparing explanation depth and user expertise.",
+    "evidence_strength_flag": "SOLID"
+   },
+   "grounded_evidence": [
+    {
+     "claim": "Three studies report that transparency increases trust.",
+     "evidence_ids": [
+      "E1",
+      "E2",
+      "E3"
+     ],
+     "citekeys": [
+      "Chen_2022",
+      "Gomez_2024",
+      "Patel_2023"
+     ],
+     "reported_direction": "POSITIVE",
+     "reported_effect_type": "DIRECT"
+    },
+    {
+     "claim": "Three studies report that transparency decreases trust.",
+     "evidence_ids": [
+      "E4",
+      "E5",
+      "E6"
+     ],
+     "citekeys": [
+      "Lim_2025",
+      "Sato_2024",
+      "Weber_2023"
+     ],
+     "reported_direction": "NEGATIVE",
+     "reported_effect_type": "DIRECT"
+    }
+   ],
+   "theoretical_tension": {
+    "competing_mechanisms": "Transparency may build trust by making the advice understandable, yet the same explanations can overload users or reveal small model errors, so experts lower their trust. The two mechanisms predict opposite signs and the packet shows both, which means the direction depends on which mechanism dominates.",
+    "why_it_matters": "Locating the switch point between comprehension and overload turns a contradiction into a boundary condition for theories of trust in algorithms.",
+    "is_pure_context_replication": false
+   },
+   "actionable_rq_and_hypotheses": {
+    "research_questions": [
+     "When does AI Advice Transparency increase rather than decrease Algorithmic Trust?"
+    ],
+    "hypotheses": [
+     {
+      "id": "H1",
+      "statement": "AI Advice Transparency increases Algorithmic Trust when explanation depth is low and decreases Algorithmic Trust when depth is high.",
+      "relationship_role": "MODERATION",
+      "expected_direction": "ATTENUATING"
+     },
+     {
+      "id": "H2",
+      "statement": "User expertise weakens the positive effect of AI Advice Transparency on Algorithmic Trust.",
+      "relationship_role": "MODERATION",
+      "expected_direction": "ATTENUATING"
+     }
+    ]
+   },
+   "proposed_study_design": {
+    "method_type": "LAB_EXPERIMENT",
+    "sample_and_context": "Two-by-three between-subjects experiment with novice and expert decision makers using a credit-scoring advisor.",
+    "measurement_remedy": "Manipulate explanation depth; measure trust with behavioral reliance (advice taking) in addition to a validated trust scale.",
+    "analytical_approach": "Moderated regression with interaction terms and simple slopes; mediation of comprehension and cognitive load."
+   },
+   "novelty_audit_summary": null
+  }
+ ],
+ "critic": {
+  "novelty_audit_summary": {
+   "search_queries_used": [],
+   "verdict": "CONFIRMED_NOVEL",
+   "checked_openalex_refs": [
+    {
+     "oa_id": "OA1",
+     "doi": null,
+     "year": null,
+     "relevance_assessment": "TANGENTIAL",
+     "distinction_note": "OA1 manipulates forecast accuracy, not transparency."
+    },
+    {
+     "oa_id": "OA2",
+     "doi": null,
+     "year": null,
+     "relevance_assessment": "TANGENTIAL",
+     "distinction_note": "OA2 is a qualitative ethics review without trust tests."
+    }
+   ],
+   "refinement_advice": null,
+   "rubric_breakdown": {
+    "novelty_25": 23,
+    "theoretical_20": 18,
+    "actionability_15": 13,
+    "scoring_rationale": {
+     "novelty": "See verdict.",
+     "theoretical": "See tension.",
+     "actionability": "See design."
+    }
+   }
+  },
+  "critic_flags": {
+   "override_pure_context_replication": false,
+   "abstract_coverage_warning": false,
+   "detected_overclaiming": false
+  }
+ }
+}

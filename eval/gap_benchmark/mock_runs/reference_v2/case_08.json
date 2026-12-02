@@ -1,0 +1,143 @@
+{
+ "writer": [
+  {
+   "title_and_gap_type": {
+    "title": "Preliminary evidence on VR Onboarding Training and New Hire Retention: one small marginal study",
+    "gap_type": "CONTEXT_BOUNDARY",
+    "target_constructs": {
+     "x": "VR Onboarding Training",
+     "y": "New Hire Retention",
+     "m_or_mod": null
+    }
+   },
+   "specific_gap_statement": {
+    "core_gap": "Only one unreviewed study (Klein_2024, N = 45) tests VR Onboarding Training -> New Hire Retention, and its result is not significant (p = .08). The evidence is preliminary: the gap is that no adequately powered test exists, and whether VR onboarding changes retention in corporate HR settings is open.",
+    "scope_boundary": "New hires in corporate onboarding programs, compared with the single small German sample.",
+    "evidence_strength_flag": "PRELIMINARY_SINGLE_SOURCE"
+   },
+   "grounded_evidence": [
+    {
+     "claim": "VR onboarding increases retention.",
+     "evidence_ids": [
+      "E1"
+     ],
+     "citekeys": [
+      "Klein_2024"
+     ],
+     "reported_direction": "POSITIVE",
+     "reported_effect_type": "DIRECT"
+    }
+   ],
+   "theoretical_tension": {
+    "competing_mechanisms": "Immersive onboarding may speed socialization and so lower early turnover, but novelty effects may fade once routine work starts, which would leave retention unchanged. The single marginal result cannot separate these accounts.",
+    "why_it_matters": "A powered test would show whether immersive onboarding is a retention tool or only an engagement novelty.",
+    "is_pure_context_replication": false
+   },
+   "actionable_rq_and_hypotheses": {
+    "research_questions": [
+     "Does VR Onboarding Training increase New Hire Retention over twelve months?"
+    ],
+    "hypotheses": [
+     {
+      "id": "H1",
+      "statement": "VR Onboarding Training increases New Hire Retention at twelve months compared with standard onboarding.",
+      "relationship_role": "DIRECT",
+      "expected_direction": "POSITIVE"
+     }
+    ]
+   },
+   "proposed_study_design": {
+    "method_type": "FIELD_EXPERIMENT",
+    "sample_and_context": "Cohorts of new hires in several firms randomly assigned to VR or standard onboarding.",
+    "measurement_remedy": "Retention from HR records at 6 and 12 months instead of intentions.",
+    "analytical_approach": "Survival analysis with cohort fixed effects; power analysis for a small effect."
+   },
+   "novelty_audit_summary": null
+  },
+  {
+   "title_and_gap_type": {
+    "title": "Preliminary evidence on VR Onboarding Training and New Hire Retention: one small marginal study",
+    "gap_type": "CONTEXT_BOUNDARY",
+    "target_constructs": {
+     "x": "VR Onboarding Training",
+     "y": "New Hire Retention",
+     "m_or_mod": null
+    }
+   },
+   "specific_gap_statement": {
+    "core_gap": "Only one unreviewed study (Klein_2024, N = 45) tests VR Onboarding Training -> New Hire Retention, and its result is not significant (p = .08). The evidence is preliminary: the gap is that no adequately powered test exists, and whether VR onboarding changes retention in corporate HR settings is open.",
+    "scope_boundary": "New hires in corporate onboarding programs, compared with the single small German sample.",
+    "evidence_strength_flag": "PRELIMINARY_SINGLE_SOURCE"
+   },
+   "grounded_evidence": [
+    {
+     "claim": "One small study finds no significant effect of VR onboarding on retention.",
+     "evidence_ids": [
+      "E1"
+     ],
+     "citekeys": [
+      "Klein_2024"
+     ],
+     "reported_direction": "NON_SIGNIFICANT",
+     "reported_effect_type": "DIRECT"
+    }
+   ],
+   "theoretical_tension": {
+    "competing_mechanisms": "Immersive onboarding may speed socialization and so lower early turnover, but novelty effects may fade once routine work starts, which would leave retention unchanged. The single marginal result cannot separate these accounts.",
+    "why_it_matters": "A powered test would show whether immersive onboarding is a retention tool or only an engagement novelty.",
+    "is_pure_context_replication": false
+   },
+   "actionable_rq_and_hypotheses": {
+    "research_questions": [
+     "Does VR Onboarding Training increase New Hire Retention over twelve months?"
+    ],
+    "hypotheses": [
+     {
+      "id": "H1",
+      "statement": "VR Onboarding Training increases New Hire Retention at twelve months compared with standard onboarding.",
+      "relationship_role": "DIRECT",
+      "expected_direction": "POSITIVE"
+     }
+    ]
+   },
+   "proposed_study_design": {
+    "method_type": "FIELD_EXPERIMENT",
+    "sample_and_context": "Cohorts of new hires in several firms randomly assigned to VR or standard onboarding.",
+    "measurement_remedy": "Retention from HR records at 6 and 12 months instead of intentions.",
+    "analytical_approach": "Survival analysis with cohort fixed effects; power analysis for a small effect."
+   },
+   "novelty_audit_summary": null
+  }
+ ],
+ "critic": {
+  "novelty_audit_summary": {
+   "search_queries_used": [],
+   "verdict": "CONFIRMED_NOVEL",
+   "checked_openalex_refs": [
+    {
+     "oa_id": "OA1",
+     "doi": null,
+     "year": null,
+     "relevance_assessment": "DIFFERENT_POPULATION",
+     "distinction_note": "OA1 studies surgical residents' skills, not new-hire retention."
+    }
+   ],
+   "refinement_advice": null,
+   "rubric_breakdown": {
+    "novelty_25": 21,
+    "theoretical_20": 10,
+    "actionability_15": 10,
+    "scoring_rationale": {
+     "novelty": "See verdict.",
+     "theoretical": "See tension.",
+     "actionability": "See design."
+    }
+   }
+  },
+  "critic_flags": {
+   "override_pure_context_replication": false,
+   "abstract_coverage_warning": false,
+   "detected_overclaiming": false
+  }
+ }
+}

@@ -1,0 +1,95 @@
+{
+ "writer": [
+  {
+   "title_and_gap_type": {
+    "title": "Servant Leadership and Employee Voice outside Western samples: a replication without a stated mechanism",
+    "gap_type": "CONTEXT_BOUNDARY",
+    "target_constructs": {
+     "x": "Servant Leadership",
+     "y": "Employee Voice",
+     "m_or_mod": null
+    }
+   },
+   "specific_gap_statement": {
+    "core_gap": "Four reviewed studies from the United States and Europe all report a positive effect of Servant Leadership on Employee Voice. The packet offers no mechanism that would make the effect differ in Southeast Asia, so the proposed gap is a replication in a new region rather than a test of a boundary condition.",
+    "scope_boundary": "Office employees in Southeast Asian firms compared with the Western samples of the four source studies.",
+    "evidence_strength_flag": "SOLID"
+   },
+   "grounded_evidence": [
+    {
+     "claim": "Four studies find a positive direct effect of servant leadership on voice.",
+     "evidence_ids": [
+      "E1",
+      "E2",
+      "E3",
+      "E4"
+     ],
+     "citekeys": [
+      "Adams_2021",
+      "Brown_2022",
+      "Clark_2023",
+      "Davis_2024"
+     ],
+     "reported_direction": "POSITIVE",
+     "reported_effect_type": "DIRECT"
+    }
+   ],
+   "theoretical_tension": {
+    "competing_mechanisms": "The source studies agree on the sign. A different result in Southeast Asia would need a mechanism such as power distance or institutional norms about speaking up, and none of these is measured in the packet, so the gap rests on geography alone.",
+    "why_it_matters": "Without a mechanism the study would only show whether the same effect appears elsewhere, which adds little to leadership theory.",
+    "is_pure_context_replication": false
+   },
+   "actionable_rq_and_hypotheses": {
+    "research_questions": [
+     "Does Servant Leadership predict Employee Voice in Southeast Asian firms?"
+    ],
+    "hypotheses": [
+     {
+      "id": "H1",
+      "statement": "Servant Leadership increases Employee Voice among Southeast Asian employees.",
+      "relationship_role": "DIRECT",
+      "expected_direction": "POSITIVE"
+     }
+    ]
+   },
+   "proposed_study_design": {
+    "method_type": "MULTI_SOURCE_SURVEY",
+    "sample_and_context": "Employees and their supervisors in Malaysian and Vietnamese firms.",
+    "measurement_remedy": "Leadership rated by employees, voice rated by supervisors to separate sources.",
+    "analytical_approach": "Multilevel regression with team-level clustering."
+   },
+   "novelty_audit_summary": null
+  }
+ ],
+ "critic": {
+  "novelty_audit_summary": {
+   "search_queries_used": [],
+   "verdict": "PARTIALLY_ADDRESSED",
+   "checked_openalex_refs": [
+    {
+     "oa_id": "OA1",
+     "doi": null,
+     "year": null,
+     "relevance_assessment": "PARTIAL_OVERLAP",
+     "distinction_note": "OA1 studies Malaysia only."
+    }
+   ],
+   "refinement_advice": "Add Vietnam.",
+   "rubric_breakdown": {
+    "novelty_25": 16,
+    "theoretical_20": 15,
+    "actionability_15": 12,
+    "scoring_rationale": {
+     "novelty": "See verdict.",
+     "theoretical": "See tension.",
+     "actionability": "See design."
+    }
+   }
+  },
+  "critic_flags": {
+   "override_pure_context_replication": false,
+   "abstract_coverage_warning": false,
+   "detected_overclaiming": false
+  }
+ }
+}

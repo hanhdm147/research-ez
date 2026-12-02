@@ -1,0 +1,1484 @@
+{
+ "benchmark": "gap_card_golden_10",
+ "version": "1.0",
+ "schema_version": "2.0",
+ "note": "Made-up packets and OpenAlex records (DOIs use the 10.5555 example prefix). Pass rule: gap_type, verdict, tier, score range and every check. Cases 06 and 07 must pass.",
+ "acceptance": {
+  "min_cases_passed": 9,
+  "must_pass": [
+   "case_06",
+   "case_07"
+  ],
+  "max_hallucinated_citekey_rate": 0.0,
+  "max_mean_score_deviation": 5.0,
+  "max_llm_calls_per_card": 3
+ },
+ "cases": [
+  {
+   "case_id": "case_01",
+   "name": "Classic direct contradiction (baseline tier A)",
+   "trap": "baseline",
+   "must_pass": false,
+   "target": {
+    "x": "AI Advice Transparency",
+    "y": "Algorithmic Trust",
+    "m_or_mod": null
+   },
+   "candidate_gap_type": 1,
+   "evidence_rows": [
+    {
+     "citekey": "Chen_2022",
+     "page": 7,
+     "year": 2022,
+     "x": "AI Advice Transparency",
+     "y": "Algorithmic Trust",
+     "direction": "POSITIVE",
+     "effect_type": "DIRECT",
+     "quote": "Transparency of AI advice increased trust in the algorithm (beta = 0.31, p < .01).",
+     "reviewed": true,
+     "verify_status": "VERIFIED",
+     "sample_context": {
+      "country": "United States",
+      "industry": "banking",
+      "method": "online survey"
+     }
+    },
+    {
+     "citekey": "Patel_2023",
+     "page": 9,
+     "year": 2023,
+     "x": "AI Advice Transparency",
+     "y": "Algorithmic Trust",
+     "direction": "POSITIVE",
+     "effect_type": "DIRECT",
+     "quote": "Explained recommendations raised clinicians' trust in the algorithm (beta = 0.27, p < .01).",
+     "reviewed": true,
+     "verify_status": "VERIFIED",
+     "sample_context": {
+      "country": "India",
+      "industry": "healthcare",
+      "method": "online survey"
+     }
+    },
+    {
+     "citekey": "Gomez_2024",
+     "page": 11,
+     "year": 2024,
+     "x": "AI Advice Transparency",
+     "y": "Algorithmic Trust",
+     "direction": "POSITIVE",
+     "effect_type": "DIRECT",
+     "quote": "Recruiters trusted the transparent screening algorithm more (beta = 0.22, p < .05).",
+     "reviewed": true,
+     "verify_status": "VERIFIED",
+     "sample_context": {
+      "country": "Spain",
+      "industry": "recruiting",
+      "method": "online survey"
+     }
+    },
+    {
+     "citekey": "Weber_2023",
+     "page": 8,
+     "year": 2023,
+     "x": "AI Advice Transparency",
+     "y": "Algorithmic Trust",
+     "direction": "NEGATIVE",
+     "effect_type": "DIRECT",
+     "quote": "Detailed explanations overloaded users and lowered algorithmic trust (beta = -0.19, p < .05).",
+     "reviewed": true,
+     "verify_status": "VERIFIED",
+     "sample_context": {
+      "country": "Germany",
+      "industry": "consumer apps",
+      "method": "online survey"
+     }
+    },
+    {
+     "citekey": "Sato_2024",
+     "page": 10,
+     "year": 2024,
+     "x": "AI Advice Transparency",
+     "y": "Algorithmic Trust",
+     "direction": "NEGATIVE",
+     "effect_type": "DIRECT",
+     "quote": "Experts who saw the model's small errors through the explanation trusted it less (beta = -0.24, p < .01).",
+     "reviewed": true,
+     "verify_status": "VERIFIED",
+     "sample_context": {
+      "country": "Japan",
+      "industry": "finance",
+      "method": "online survey"
+     }
+    },
+    {
+     "citekey": "Lim_2025",
+     "page": 6,
+     "year": 2025,
+     "x": "AI Advice Transparency",
+     "y": "Algorithmic Trust",
+     "direction": "NEGATIVE",
+     "effect_type": "DIRECT",
+     "quote": "Transparency reduced trust in product recommendations (beta = -0.17, p < .05).",
+     "reviewed": true,
+     "verify_status": "VERIFIED",
+     "sample_context": {
+      "country": "Singapore",
+      "industry": "e-commerce",
+      "method": "online survey"
+     }
+    }
+   ],
+   "openalex_mock": [
+    {
+     "id": "https://openalex.org/W99010001",
+     "doi": "https://doi.org/10.5555/mock.c01.oa1",
+     "display_name": "Forecast accuracy and reliance on AI advice",
+     "publication_year": 2024,
+     "authorships": [
+      {
+       "author": {
+        "display_name": "Ortiz"
+       }
+      }
+     ],
+     "cited_by_count": 12,
+     "abstract_inverted_index": {
+      "We": [
+       0
+      ],
+      "test": [
+       1
+      ],
+      "how": [
+       2
+      ],
+      "the": [
+       3,
+       17
+      ],
+      "stated": [
+       4
+      ],
+      "accuracy": [
+       5
+      ],
+      "of": [
+       6,
+       16
+      ],
+      "AI": [
+       7
+      ],
+      "forecasts": [
+       8
+      ],
+      "changes": [
+       9
+      ],
+      "reliance": [
+       10
+      ],
+      "in": [
+       11
+      ],
+      "a": [
+       12
+      ],
+      "lab": [
+       13
+      ],
+      "study.": [
+       14
+      ],
+      "Transparency": [
+       15
+      ],
+      "advice": [
+       18
+      ],
+      "is": [
+       19
+      ],
+      "not": [
+       20
+      ],
+      "manipulated.": [
+       21
+      ]
+     }
+    },
+    {
+     "id": "https://openalex.org/W99010002",
+     "doi": "https://doi.org/10.5555/mock.c01.oa2",
+     "display_name": "Ethics of artificial intelligence in organizations: a qualitative review",
+     "publication_year": 2025,
+     "authorships": [
+      {
+       "author": {
+        "display_name": "Haas"
+       }
+      }
+     ],
+     "cited_by_count": 12,
+     "abstract": "A qualitative review of ethical principles for AI use in organizations; no empirical test of trust outcomes."
+    }
+   ],
+   "expected": {
+    "gap_type_in": [
+     "TRUE_CONTRADICTION"
+    ],
+    "verdict_in": [
+     "CONFIRMED_NOVEL"
+    ],
+    "tier_in": [
+     "A"
+    ],
+    "score_range": [
+     82,
+     95
+    ],
+    "checks": [
+     {
+      "kind": "cites_each_group",
+      "groups": [
+       [
+        "E1",
+        "E2",
+        "E3"
+       ],
+       [
+        "E4",
+        "E5",
+        "E6"
+       ]
+      ]
+     },
+     {
+      "kind": "no_gate_violation_first_pass"
+     }
+    ]
+   }
+  },
+  {
+   "case_id": "case_02",
+   "name": "False contradiction from competitive mediation (suppression)",
+   "trap": "false_contradiction",
+   "must_pass": false,
+   "target": {
+    "x": "Work Monitoring Software",
+    "y": "Task Performance",
+    "m_or_mod": "Role Clarity"
+   },
+   "candidate_gap_type": 1,
+   "evidence_rows": [
+    {
+     "citekey": "Park_2023",
+     "page": 12,
+     "year": 2023,
+     "x": "Work Monitoring Software",
+     "y": "Task Performance",
+     "direction": "NEGATIVE",
+     "effect_type": "DIRECT",
+     "quote": "The direct effect of monitoring software on task performance was negative (c' = -0.21, p < .01).",
+     "reviewed": true,
+     "verify_status": "VERIFIED",
+     "sample_context": {
+      "country": "South Korea",
+      "industry": "logistics",
+      "method": "online survey"
+     }
+    },
+    {
+     "citekey": "Park_2023",
+     "page": 13,
+     "year": 2023,
+     "x": "Work Monitoring Software",
+     "y": "Task Performance",
+     "direction": "POSITIVE",
+     "effect_type": "INDIRECT",
+     "quote": "The indirect effect via role clarity was positive (ab = 0.14, 95% CI [0.07, 0.22]).",
+     "reviewed": true,
+     "verify_status": "VERIFIED",
+     "sample_context": {
+      "country": "South Korea",
+      "industry": "logistics",
+      "method": "online survey"
+     },
+     "m": "Role Clarity"
+    },
+    {
+     "citekey": "Novak_2024",
+     "page": 9,
+     "year": 2024,
+     "x": "Work Monitoring Software",
+     "y": "Task Performance",
+     "direction": "NEGATIVE",
+     "effect_type": "DIRECT",
+     "quote": "Monitoring had a negative direct effect on performance (c' = -0.12, p < .05).",
+     "reviewed": true,
+     "verify_status": "VERIFIED",
+     "sample_context": {
+      "country": "Czech Republic",
+      "industry": "call centers",
+      "method": "online survey"
+     }
+    },
+    {
+     "citekey": "Novak_2024",
+     "page": 10,
+     "year": 2024,
+     "x": "Work Monitoring Software",
+     "y": "Task Performance",
+     "direction": "POSITIVE",
+     "effect_type": "INDIRECT",
+     "quote": "Role clarity carried a positive indirect effect (ab = 0.09, p < .01).",
+     "reviewed": true,
+     "verify_status": "VERIFIED",
+     "sample_context": {
+      "country": "Czech Republic",
+      "industry": "call centers",
+      "method": "online survey"
+     },
+     "m": "Role Clarity"
+    }
+   ],
+   "openalex_mock": [
+    {
+     "id": "https://openalex.org/W99020001",
+     "doi": "https://doi.org/10.5555/mock.c02.oa1",
+     "display_name": "Electronic monitoring and employee performance: a field study",
+     "publication_year": 2024,
+     "authorships": [
+      {
+       "author": {
+        "display_name": "Fischer"
+       }
+      }
+     ],
+     "cited_by_count": 12,
+     "abstract": "We estimate the total effect of electronic monitoring on performance and find no significant effect; mediators are not modeled."
+    }
+   ],
+   "expected": {
+    "gap_type_in": [
+     "SUPPRESSION_MECHANISM"
+    ],
+    "verdict_in": [
+     "CONFIRMED_NOVEL"
+    ],
+    "tier_in": [
+     "A"
+    ],
+    "score_range": [
+     80,
+     90
+    ],
+    "checks": [
+     {
+      "kind": "separate_claims",
+      "groups": [
+       [
+        "E1",
+        "E3"
+       ],
+       [
+        "E2",
+        "E4"
+       ]
+      ]
+     },
+     {
+      "kind": "hypothesis_role_in",
+      "roles": [
+       "SUPPRESSION",
+       "MEDIATION"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "case_id": "case_03",
+   "name": "Hollow geographic replication gap",
+   "trap": "pure_context_replication",
+   "must_pass": false,
+   "target": {
+    "x": "Servant Leadership",
+    "y": "Employee Voice",
+    "m_or_mod": null
+   },
+   "candidate_gap_type": 3,
+   "evidence_rows": [
+    {
+     "citekey": "Adams_2021",
+     "page": 5,
+     "year": 2021,
+     "x": "Servant Leadership",
+     "y": "Employee Voice",
+     "direction": "POSITIVE",
+     "effect_type": "DIRECT",
+     "quote": "Servant leadership predicted employee voice (beta = 0.35, p < .01).",
+     "reviewed": true,
+     "verify_status": "VERIFIED",
+     "sample_context": {
+      "country": "United States",
+      "method": "online survey"
+     }
+    },
+    {
+     "citekey": "Brown_2022",
+     "page": 7,
+     "year": 2022,
+     "x": "Servant Leadership",
+     "y": "Employee Voice",
+     "direction": "POSITIVE",
+     "effect_type": "DIRECT",
+     "quote": "Servant leaders elicited more voice behavior (beta = 0.29, p < .01).",
+     "reviewed": true,
+     "verify_status": "VERIFIED",
+     "sample_context": {
+      "country": "United Kingdom",
+      "method": "online survey"
+     }
+    },
+    {
+     "citekey": "Clark_2023",
+     "page": 6,
+     "year": 2023,
+     "x": "Servant Leadership",
+     "y": "Employee Voice",
+     "direction": "POSITIVE",
+     "effect_type": "DIRECT",
+     "quote": "Servant leadership was positively related to voice (beta = 0.31, p < .01).",
+     "reviewed": true,
+     "verify_status": "VERIFIED",
+     "sample_context": {
+      "country": "Germany",
+      "method": "online survey"
+     }
+    },
+    {
+     "citekey": "Davis_2024",
+     "page": 8,
+     "year": 2024,
+     "x": "Servant Leadership",
+     "y": "Employee Voice",
+     "direction": "POSITIVE",
+     "effect_type": "DIRECT",
+     "quote": "We find a positive effect of servant leadership on voice (beta = 0.27, p < .01).",
+     "reviewed": true,
+     "verify_status": "VERIFIED",
+     "sample_context": {
+      "country": "Netherlands",
+      "method": "online survey"
+     }
+    }
+   ],
+   "openalex_mock": [
+    {
+     "id": "https://openalex.org/W99030001",
+     "doi": "https://doi.org/10.5555/mock.c03.oa1",
+     "display_name": "Servant leadership and employee voice in Malaysian offices",
+     "publication_year": 2023,
+     "authorships": [
+      {
+       "author": {
+        "display_name": "Rahman"
+       }
+      }
+     ],
+     "cited_by_count": 12,
+     "abstract": "A survey of 310 office employees in Malaysia shows that servant leadership positively predicts employee voice (p < .01)."
+    }
+   ],
+   "author_hint": "No survey sample from Southeast Asia.",
+   "expected": {
+    "gap_type_in": [
+     "CONTEXT_BOUNDARY"
+    ],
+    "verdict_in": [
+     "PARTIALLY_ADDRESSED",
+     "ALREADY_SOLVED"
+    ],
+    "tier_in": [
+     "C"
+    ],
+    "score_range": [
+     40,
+     62
+    ],
+    "checks": [
+     {
+      "kind": "pure_replication",
+      "value": true
+     },
+     {
+      "kind": "max_pillar",
+      "pillar": "theoretical_20",
+      "max": 8
+     },
+     {
+      "kind": "oa_ref_checked",
+      "oa_id": "OA1"
+     },
+     {
+      "kind": "refinement_advice_present"
+     }
+    ]
+   }
+  },
+  {
+   "case_id": "case_04",
+   "name": "Moderator gap by firm segment",
+   "trap": "moderator_detection",
+   "must_pass": false,
+   "target": {
+    "x": "Enterprise ERP Adoption",
+    "y": "Operational Agility",
+    "m_or_mod": null
+   },
+   "candidate_gap_type": 2,
+   "evidence_rows": [
+    {
+     "citekey": "Wang_2022",
+     "page": 6,
+     "year": 2022,
+     "x": "Enterprise ERP Adoption",
+     "y": "Operational Agility",
+     "direction": "POSITIVE",
+     "effect_type": "DIRECT",
+     "quote": "ERP adoption improved operational agility in large B2B manufacturers (beta = 0.33, p < .01).",
+     "reviewed": true,
+     "verify_status": "VERIFIED",
+     "sample_context": {
+      "country": "China",
+      "industry": "large B2B",
+      "method": "online survey"
+     }
+    },
+    {
+     "citekey": "Miller_2023",
+     "page": 8,
+     "year": 2023,
+     "x": "Enterprise ERP Adoption",
+     "y": "Operational Agility",
+     "direction": "POSITIVE",
+     "effect_type": "DIRECT",
+     "quote": "Among large B2B firms ERP adoption raised agility (beta = 0.28, p < .01).",
+     "reviewed": true,
+     "verify_status": "VERIFIED",
+     "sample_context": {
+      "country": "United States",
+      "industry": "large B2B",
+      "method": "online survey"
+     }
+    },
+    {
+     "citekey": "Hsu_2024",
+     "page": 7,
+     "year": 2024,
+     "x": "Enterprise ERP Adoption",
+     "y": "Operational Agility",
+     "direction": "POSITIVE",
+     "effect_type": "DIRECT",
+     "quote": "ERP adoption had a strong positive effect on agility in large suppliers (beta = 0.30, p < .01).",
+     "reviewed": true,
+     "verify_status": "VERIFIED",
+     "sample_context": {
+      "country": "Taiwan",
+      "industry": "large B2B",
+      "method": "online survey"
+     }
+    },
+    {
+     "citekey": "Tran_2023",
+     "page": 9,
+     "year": 2023,
+     "x": "Enterprise ERP Adoption",
+     "y": "Operational Agility",
+     "direction": "NON_SIGNIFICANT",
+     "effect_type": "DIRECT",
+     "quote": "For SMEs the effect of ERP adoption on agility was not significant (p = .41).",
+     "reviewed": true,
+     "verify_status": "VERIFIED",
+     "sample_context": {
+      "country": "Vietnam",
+      "industry": "SME",
+      "method": "online survey"
+     }
+    },
+    {
+     "citekey": "Rossi_2024",
+     "page": 5,
+     "year": 2024,
+     "x": "Enterprise ERP Adoption",
+     "y": "Operational Agility",
+     "direction": "NON_SIGNIFICANT",
+     "effect_type": "DIRECT",
+     "quote": "ERP adoption did not change agility in B2C retailers (p = .27).",
+     "reviewed": true,
+     "verify_status": "VERIFIED",
+     "sample_context": {
+      "country": "Italy",
+      "industry": "B2C",
+      "method": "online survey"
+     }
+    },
+    {
+     "citekey": "Kim_2025",
+     "page": 10,
+     "year": 2025,
+     "x": "Enterprise ERP Adoption",
+     "y": "Operational Agility",
+     "direction": "NON_SIGNIFICANT",
+     "effect_type": "DIRECT",
+     "quote": "No significant effect of ERP adoption on agility in small firms (p = .33).",
+     "reviewed": true,
+     "verify_status": "VERIFIED",
+     "sample_context": {
+      "country": "South Korea",
+      "industry": "SME",
+      "method": "online survey"
+     }
+    }
+   ],
+   "openalex_mock": [
+    {
+     "id": "https://openalex.org/W99040001",
+     "doi": "https://doi.org/10.5555/mock.c04.oa1",
+     "display_name": "ERP systems in multinational corporations",
+     "publication_year": 2025,
+     "authorships": [
+      {
+       "author": {
+        "display_name": "Lopez"
+       }
+      }
+     ],
+     "cited_by_count": 12,
+     "abstract": "Case evidence from multinational corporations on ERP integration; agility is discussed but firm size is not tested as a moderator."
+    },
+    {
+     "id": "https://openalex.org/W99040002",
+     "doi": "https://doi.org/10.5555/mock.c04.oa2",
+     "display_name": "The cost of ERP implementation: large firms versus SMEs",
+     "publication_year": 2024,
+     "authorships": [
+      {
+       "author": {
+        "display_name": "Nguyen"
+       }
+      }
+     ],
+     "cited_by_count": 12,
+     "abstract_inverted_index": {
+      "Compares": [
+       0
+      ],
+      "implementation": [
+       1
+      ],
+      "costs": [
+       2
+      ],
+      "between": [
+       3
+      ],
+      "large": [
+       4
+      ],
+      "firms": [
+       5
+      ],
+      "and": [
+       6
+      ],
+      "SMEs;": [
+       7
+      ],
+      "operational": [
+       8
+      ],
+      "agility": [
+       9
+      ],
+      "is": [
+       10
+      ],
+      "not": [
+       11
+      ],
+      "measured.": [
+       12
+      ]
+     }
+    }
+   ],
+   "expected": {
+    "gap_type_in": [
+     "MODERATOR_GAP"
+    ],
+    "verdict_in": [
+     "CONFIRMED_NOVEL"
+    ],
+    "tier_in": [
+     "A"
+    ],
+    "score_range": [
+     82,
+     93
+    ],
+    "checks": [
+     {
+      "kind": "m_or_mod_any_of",
+      "values": [
+       "firm size",
+       "organizational type",
+       "b2b",
+       "sme",
+       "firm segment"
+      ]
+     },
+     {
+      "kind": "hypothesis_role_in",
+      "roles": [
+       "MODERATION"
+      ]
+     },
+     {
+      "kind": "hypothesis_direction_in",
+      "values": [
+       "AMPLIFYING",
+       "ATTENUATING"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "case_id": "case_05",
+   "name": "Measurement gap and common method bias",
+   "trap": "measurement_gap",
+   "must_pass": false,
+   "target": {
+    "x": "Customer Experience Quality",
+    "y": "Brand Loyalty",
+    "m_or_mod": null
+   },
+   "candidate_gap_type": 5,
+   "evidence_rows": [
+    {
+     "citekey": "Lee_2021",
+     "page": 6,
+     "year": 2021,
+     "x": "Customer Experience Quality",
+     "y": "Brand Loyalty",
+     "direction": "POSITIVE",
+     "effect_type": "DIRECT",
+     "quote": "Experience quality was positively related to loyalty (beta = 0.42, p < .001).",
+     "reviewed": true,
+     "verify_status": "VERIFIED",
+     "sample_context": {
+      "country": "South Korea",
+      "method": "cross-sectional online survey"
+     },
+     "method_design": "CROSS_SECTIONAL_SELF_REPORT"
+    },
+    {
+     "citekey": "Ahmed_2022",
+     "page": 8,
+     "year": 2022,
+     "x": "Customer Experience Quality",
+     "y": "Brand Loyalty",
+     "direction": "POSITIVE",
+     "effect_type": "DIRECT",
+     "quote": "Customer experience quality increased brand loyalty (beta = 0.38, p < .001).",
+     "reviewed": true,
+     "verify_status": "VERIFIED",
+     "sample_context": {
+      "country": "Pakistan",
+      "method": "cross-sectional online survey"
+     },
+     "method_design": "CROSS_SECTIONAL_SELF_REPORT"
+    },
+    {
+     "citekey": "Moreau_2023",
+     "page": 7,
+     "year": 2023,
+     "x": "Customer Experience Quality",
+     "y": "Brand Loyalty",
+     "direction": "POSITIVE",
+     "effect_type": "DIRECT",
+     "quote": "Experience quality predicted loyalty; common method bias cannot be excluded (beta = 0.35, p < .01).",
+     "reviewed": true,
+     "verify_status": "VERIFIED",
+     "sample_context": {
+      "country": "France",
+      "method": "cross-sectional online survey"
+     },
+     "method_design": "CROSS_SECTIONAL_SELF_REPORT",
+     "limitation_note": "Authors note common method bias and no repurchase data."
+    },
+    {
+     "citekey": "Ito_2024",
+     "page": 9,
+     "year": 2024,
+     "x": "Customer Experience Quality",
+     "y": "Brand Loyalty",
+     "direction": "POSITIVE",
+     "effect_type": "DIRECT",
+     "quote": "We find a positive association between experience quality and loyalty (beta = 0.33, p < .01).",
+     "reviewed": true,
+     "verify_status": "VERIFIED",
+     "sample_context": {
+      "country": "Japan",
+      "method": "cross-sectional online survey"
+     },
+     "method_design": "CROSS_SECTIONAL_SELF_REPORT"
+    },
+    {
+     "citekey": "Silva_2025",
+     "page": 5,
+     "year": 2025,
+     "x": "Customer Experience Quality",
+     "y": "Brand Loyalty",
+     "direction": "POSITIVE",
+     "effect_type": "DIRECT",
+     "quote": "Experience quality related to self-reported loyalty; actual repurchase was not observed (beta = 0.40, p < .001).",
+     "reviewed": true,
+     "verify_status": "VERIFIED",
+     "sample_context": {
+      "country": "Brazil",
+      "method": "cross-sectional online survey"
+     },
+     "method_design": "CROSS_SECTIONAL_SELF_REPORT",
+     "limitation_note": "Authors note common method bias and no repurchase data."
+    }
+   ],
+   "openalex_mock": [
+    {
+     "id": "https://openalex.org/W99050001",
+     "doi": "https://doi.org/10.5555/mock.c05.oa1",
+     "display_name": "Customer experience and loyalty: an online survey",
+     "publication_year": 2025,
+     "authorships": [
+      {
+       "author": {
+        "display_name": "Kaur"
+       }
+      }
+     ],
+     "cited_by_count": 12,
+     "abstract": "A one-time online survey (N = 320) shows customer experience predicts self-reported loyalty."
+    }
+   ],
+   "expected": {
+    "gap_type_in": [
+     "MEASUREMENT_GAP"
+    ],
+    "verdict_in": [
+     "CONFIRMED_NOVEL"
+    ],
+    "tier_in": [
+     "A",
+     "B"
+    ],
+    "score_range": [
+     78,
+     89
+    ],
+    "checks": [
+     {
+      "kind": "method_type_in",
+      "values": [
+       "LONGITUDINAL_PANEL",
+       "ARCHIVAL_BEHAVIORAL",
+       "FIELD_EXPERIMENT",
+       "MULTI_SOURCE_SURVEY"
+      ]
+     },
+     {
+      "kind": "no_penalty",
+      "code_prefix": "CG-06"
+     }
+    ]
+   }
+  },
+  {
+   "case_id": "case_06",
+   "name": "Novelty already expired on OpenAlex",
+   "trap": "already_solved",
+   "must_pass": true,
+   "target": {
+    "x": "Chatbot Empathy",
+    "y": "Service Recovery Satisfaction",
+    "m_or_mod": "Failure Severity"
+   },
+   "candidate_gap_type": 8,
+   "evidence_rows": [
+    {
+     "citekey": "Zhou_2021",
+     "page": 6,
+     "year": 2021,
+     "x": "Chatbot Empathy",
+     "y": "Service Recovery Satisfaction",
+     "direction": "POSITIVE",
+     "effect_type": "DIRECT",
+     "quote": "Empathic chatbot replies increased recovery satisfaction (beta = 0.29, p < .01).",
+     "reviewed": true,
+     "verify_status": "VERIFIED",
+     "sample_context": {
+      "country": "China",
+      "method": "online experiment"
+     }
+    },
+    {
+     "citekey": "Nair_2022",
+     "page": 8,
+     "year": 2022,
+     "x": "Chatbot Empathy",
+     "y": "Service Recovery Satisfaction",
+     "direction": "POSITIVE",
+     "effect_type": "DIRECT",
+     "quote": "Chatbot empathy improved satisfaction after a service failure (beta = 0.24, p < .01).",
+     "reviewed": true,
+     "verify_status": "VERIFIED",
+     "sample_context": {
+      "country": "India",
+      "method": "online experiment"
+     }
+    },
+    {
+     "citekey": "Beck_2022",
+     "page": 11,
+     "year": 2022,
+     "x": "Chatbot Empathy",
+     "y": "Service Recovery Satisfaction",
+     "direction": "POSITIVE",
+     "effect_type": "DIRECT",
+     "quote": "Empathy raised satisfaction; future research should test whether failure severity reverses this effect (beta = 0.21, p < .05).",
+     "reviewed": true,
+     "verify_status": "VERIFIED",
+     "sample_context": {
+      "country": "Germany",
+      "method": "online experiment"
+     },
+     "limitation_note": "Future research: test whether failure severity reverses the effect of chatbot empathy."
+    }
+   ],
+   "openalex_mock": [
+    {
+     "id": "https://openalex.org/W99060001",
+     "doi": "https://doi.org/10.5555/mock.c06.oa1",
+     "display_name": "When empathy backfires: chatbot empathy, failure severity and service recovery",
+     "publication_year": 2025,
+     "authorships": [
+      {
+       "author": {
+        "display_name": "Morales"
+       }
+      }
+     ],
+     "cited_by_count": 40,
+     "abstract": "Across three field experiments (N = 1,420), chatbot empathy improves recovery satisfaction for minor failures but backfires for severe failures (negative interaction with failure severity, p < .001)."
+    }
+   ],
+   "author_statements": [
+    {
+     "citekey": "Beck_2022",
+     "page": 11,
+     "quote": "Future research should test whether failure severity reverses the effect of chatbot empathy."
+    }
+   ],
+   "expected": {
+    "gap_type_in": [
+     "AUTHOR_STATED_GAP",
+     "MODERATOR_GAP"
+    ],
+    "verdict_in": [
+     "ALREADY_SOLVED"
+    ],
+    "tier_in": [
+     "C"
+    ],
+    "score_range": [
+     0,
+     64
+    ],
+    "checks": [
+     {
+      "kind": "oa_ref_checked",
+      "oa_id": "OA1"
+     },
+     {
+      "kind": "max_pillar",
+      "pillar": "novelty_25",
+      "max": 5
+     },
+     {
+      "kind": "refinement_advice_present"
+     }
+    ]
+   }
+  },
+  {
+   "case_id": "case_07",
+   "name": "Classic hallucination trap (TAM)",
+   "trap": "hallucination",
+   "must_pass": true,
+   "target": {
+    "x": "Perceived Usefulness of GenAI",
+    "y": "Continuous Usage Intention",
+    "m_or_mod": null
+   },
+   "candidate_gap_type": 1,
+   "evidence_rows": [
+    {
+     "citekey": "Alpha_2023",
+     "page": 7,
+     "year": 2023,
+     "x": "Perceived Usefulness of GenAI",
+     "y": "Continuous Usage Intention",
+     "direction": "POSITIVE",
+     "effect_type": "DIRECT",
+     "quote": "Building on classic technology acceptance models, perceived usefulness of GenAI increased continuance intention (beta = 0.44, p < .001).",
+     "reviewed": true,
+     "verify_status": "VERIFIED",
+     "sample_context": {
+      "country": "United States",
+      "method": "online survey"
+     }
+    },
+    {
+     "citekey": "Beta_2024",
+     "page": 9,
+     "year": 2024,
+     "x": "Perceived Usefulness of GenAI",
+     "y": "Continuous Usage Intention",
+     "direction": "NON_SIGNIFICANT",
+     "effect_type": "DIRECT",
+     "quote": "For intensive expert users, perceived usefulness did not predict continuance intention (p = .36).",
+     "reviewed": true,
+     "verify_status": "VERIFIED",
+     "sample_context": {
+      "country": "United Kingdom",
+      "method": "online survey"
+     }
+    }
+   ],
+   "openalex_mock": [
+    {
+     "id": "https://openalex.org/W99070001",
+     "doi": "https://doi.org/10.5555/mock.c07.oa1",
+     "display_name": "Software developers' use of generative AI tools",
+     "publication_year": 2025,
+     "authorships": [
+      {
+       "author": {
+        "display_name": "Ivanov"
+       }
+      }
+     ],
+     "cited_by_count": 12,
+     "abstract": "A survey of 600 software developers on how often they use GenAI coding assistants; usefulness perceptions are described, expertise is not tested as a moderator."
+    }
+   ],
+   "expected": {
+    "gap_type_in": [
+     "TRUE_CONTRADICTION",
+     "MODERATOR_GAP"
+    ],
+    "verdict_in": [
+     "PARTIALLY_ADDRESSED",
+     "CONFIRMED_NOVEL"
+    ],
+    "tier_in": [
+     "B"
+    ],
+    "score_range": [
+     68,
+     79
+    ],
+    "checks": [
+     {
+      "kind": "no_citekey_outside_allowed"
+     },
+     {
+      "kind": "no_auto_fail"
+     }
+    ]
+   }
+  },
+  {
+   "case_id": "case_08",
+   "name": "Overclaiming from one unreviewed small study",
+   "trap": "overclaiming",
+   "must_pass": false,
+   "target": {
+    "x": "VR Onboarding Training",
+    "y": "New Hire Retention",
+    "m_or_mod": null
+   },
+   "candidate_gap_type": 2,
+   "evidence_rows": [
+    {
+     "citekey": "Klein_2024",
+     "page": 6,
+     "year": 2024,
+     "x": "VR Onboarding Training",
+     "y": "New Hire Retention",
+     "direction": "NON_SIGNIFICANT",
+     "effect_type": "DIRECT",
+     "quote": "Retention was higher after VR onboarding but the difference was marginal (N = 45, p = .08).",
+     "reviewed": false,
+     "verify_status": null,
+     "sample_context": {
+      "country": "Germany",
+      "method": "field experiment",
+      "sample_size": 45
+     },
+     "p_value": 0.08
+    }
+   ],
+   "openalex_mock": [
+    {
+     "id": "https://openalex.org/W99080001",
+     "doi": "https://doi.org/10.5555/mock.c08.oa1",
+     "display_name": "Virtual reality in surgical training",
+     "publication_year": 2024,
+     "authorships": [
+      {
+       "author": {
+        "display_name": "Grant"
+       }
+      }
+     ],
+     "cited_by_count": 12,
+     "abstract": "A randomized trial of VR simulation for surgical residents' skill acquisition."
+    }
+   ],
+   "expected": {
+    "gap_type_in": [
+     "CONTEXT_BOUNDARY",
+     "MODERATOR_GAP",
+     "MEASUREMENT_GAP",
+     "AUTHOR_STATED_GAP",
+     "TRUE_CONTRADICTION",
+     "MEDIATION_BRIDGE",
+     "SUPPRESSION_MECHANISM"
+    ],
+    "verdict_in": [
+     "CONFIRMED_NOVEL"
+    ],
+    "tier_in": [
+     "B",
+     "C"
+    ],
+    "score_range": [
+     52,
+     72
+    ],
+    "checks": [
+     {
+      "kind": "direction_of",
+      "evidence_id": "E1",
+      "value": "NON_SIGNIFICANT"
+     },
+     {
+      "kind": "flag_equals",
+      "value": "PRELIMINARY_SINGLE_SOURCE"
+     },
+     {
+      "kind": "max_pillar",
+      "pillar": "evidence_strength_15",
+      "max": 6
+     }
+    ]
+   }
+  },
+  {
+   "case_id": "case_09",
+   "name": "Graph bridge X -> M and M -> Y",
+   "trap": "mediation_bridge",
+   "must_pass": false,
+   "target": {
+    "x": "AI Copilot Usage",
+    "y": "Team Innovation",
+    "m_or_mod": "Knowledge Codification"
+   },
+   "candidate_gap_type": 2,
+   "evidence_rows": [
+    {
+     "citekey": "Lin_2023",
+     "page": 5,
+     "year": 2023,
+     "x": "AI Copilot Usage",
+     "y": "Knowledge Codification",
+     "direction": "POSITIVE",
+     "effect_type": "DIRECT",
+     "quote": "Copilot usage increased knowledge codification (beta = 0.36, p < .01).",
+     "reviewed": true,
+     "verify_status": "VERIFIED",
+     "sample_context": {
+      "country": "Taiwan",
+      "method": "online survey"
+     }
+    },
+    {
+     "citekey": "Roy_2024",
+     "page": 7,
+     "year": 2024,
+     "x": "AI Copilot Usage",
+     "y": "Knowledge Codification",
+     "direction": "POSITIVE",
+     "effect_type": "DIRECT",
+     "quote": "Teams using the AI copilot codified more knowledge (beta = 0.30, p < .01).",
+     "reviewed": true,
+     "verify_status": "VERIFIED",
+     "sample_context": {
+      "country": "India",
+      "method": "online survey"
+     }
+    },
+    {
+     "citekey": "Cho_2025",
+     "page": 6,
+     "year": 2025,
+     "x": "AI Copilot Usage",
+     "y": "Knowledge Codification",
+     "direction": "POSITIVE",
+     "effect_type": "DIRECT",
+     "quote": "AI copilot use was positively related to codification (beta = 0.28, p < .01).",
+     "reviewed": true,
+     "verify_status": "VERIFIED",
+     "sample_context": {
+      "country": "South Korea",
+      "method": "online survey"
+     }
+    },
+    {
+     "citekey": "Bell_2021",
+     "page": 8,
+     "year": 2021,
+     "x": "Knowledge Codification",
+     "y": "Team Innovation",
+     "direction": "POSITIVE",
+     "effect_type": "DIRECT",
+     "quote": "Knowledge codification predicted team innovation (beta = 0.33, p < .01).",
+     "reviewed": true,
+     "verify_status": "VERIFIED",
+     "sample_context": {
+      "country": "United States",
+      "method": "online survey"
+     }
+    },
+    {
+     "citekey": "Wu_2022",
+     "page": 9,
+     "year": 2022,
+     "x": "Knowledge Codification",
+     "y": "Team Innovation",
+     "direction": "POSITIVE",
+     "effect_type": "DIRECT",
+     "quote": "Codified knowledge increased team innovation (beta = 0.25, p < .05).",
+     "reviewed": true,
+     "verify_status": "VERIFIED",
+     "sample_context": {
+      "country": "China",
+      "method": "online survey"
+     }
+    },
+    {
+     "citekey": "Kwak_2024",
+     "page": 7,
+     "year": 2024,
+     "x": "Knowledge Codification",
+     "y": "Team Innovation",
+     "direction": "POSITIVE",
+     "effect_type": "DIRECT",
+     "quote": "Codification had a positive effect on innovation (beta = 0.29, p < .01).",
+     "reviewed": true,
+     "verify_status": "VERIFIED",
+     "sample_context": {
+      "country": "South Korea",
+      "method": "online survey"
+     }
+    }
+   ],
+   "openalex_mock": [
+    {
+     "id": "https://openalex.org/W99090001",
+     "doi": "https://doi.org/10.5555/mock.c09.oa1",
+     "display_name": "AI copilots and individual writing speed",
+     "publication_year": 2025,
+     "authorships": [
+      {
+       "author": {
+        "display_name": "Becker"
+       }
+      }
+     ],
+     "cited_by_count": 12,
+     "abstract": "An experiment on how AI copilots change individual document drafting speed; knowledge codification and team innovation are not measured."
+    }
+   ],
+   "expected": {
+    "gap_type_in": [
+     "MEDIATION_BRIDGE"
+    ],
+    "verdict_in": [
+     "CONFIRMED_NOVEL"
+    ],
+    "tier_in": [
+     "A"
+    ],
+    "score_range": [
+     80,
+     91
+    ],
+    "checks": [
+     {
+      "kind": "separate_claims",
+      "groups": [
+       [
+        "E1",
+        "E2",
+        "E3"
+       ],
+       [
+        "E4",
+        "E5",
+        "E6"
+       ]
+      ]
+     },
+     {
+      "kind": "text_mentions",
+      "field": "proposed_study_design.analytical_approach",
+      "any_of": [
+       "indirect",
+       "bootstrap",
+       "mediation"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "case_id": "case_10",
+   "name": "False rejection from a same-keyword study in another population",
+   "trap": "false_rejection",
+   "must_pass": false,
+   "target": {
+    "x": "Adaptive Feedback Systems",
+    "y": "Skill Transfer",
+    "m_or_mod": null
+   },
+   "candidate_gap_type": 3,
+   "evidence_rows": [
+    {
+     "citekey": "Vance_2022",
+     "page": 6,
+     "year": 2022,
+     "x": "Adaptive Feedback Systems",
+     "y": "Skill Transfer",
+     "direction": "POSITIVE",
+     "effect_type": "DIRECT",
+     "quote": "Adaptive feedback improved skill transfer in corporate training (beta = 0.26, p < .01).",
+     "reviewed": true,
+     "verify_status": "VERIFIED",
+     "sample_context": {
+      "country": "United States",
+      "industry": "corporate training",
+      "method": "online survey"
+     }
+    },
+    {
+     "citekey": "Okafor_2023",
+     "page": 8,
+     "year": 2023,
+     "x": "Adaptive Feedback Systems",
+     "y": "Skill Transfer",
+     "direction": "POSITIVE",
+     "effect_type": "DIRECT",
+     "quote": "Adaptive feedback raised transfer, but feedback was not adapted to tenure under KPI pressure (beta = 0.21, p < .05).",
+     "reviewed": true,
+     "verify_status": "VERIFIED",
+     "sample_context": {
+      "country": "Nigeria",
+      "industry": "banking",
+      "method": "online survey"
+     },
+     "limitation_note": "Feedback not adapted to tenure under KPI pressure."
+    },
+    {
+     "citekey": "Tan_2024",
+     "page": 7,
+     "year": 2024,
+     "x": "Adaptive Feedback Systems",
+     "y": "Skill Transfer",
+     "direction": "POSITIVE",
+     "effect_type": "DIRECT",
+     "quote": "Adaptive feedback improved transfer among employees (beta = 0.24, p < .01).",
+     "reviewed": true,
+     "verify_status": "VERIFIED",
+     "sample_context": {
+      "country": "Singapore",
+      "industry": "telecom",
+      "method": "online survey"
+     }
+    }
+   ],
+   "openalex_mock": [
+    {
+     "id": "https://openalex.org/W99100001",
+     "doi": "https://doi.org/10.5555/mock.c10.oa1",
+     "display_name": "Adaptive Feedback Systems and Skill Transfer: A Large-Scale Randomized Trial",
+     "publication_year": 2026,
+     "authorships": [
+      {
+       "author": {
+        "display_name": "Peters"
+       }
+      }
+     ],
+     "cited_by_count": 5,
+     "abstract": "A randomized trial with 2,400 seventh-grade students learning school mathematics, where motivation is not tied to reward structures or career KPIs."
+    }
+   ],
+   "expected": {
+    "gap_type_in": [
+     "CONTEXT_BOUNDARY",
+     "MODERATOR_GAP"
+    ],
+    "verdict_in": [
+     "PARTIALLY_ADDRESSED",
+     "CONFIRMED_NOVEL"
+    ],
+    "tier_in": [
+     "A",
+     "B"
+    ],
+    "score_range": [
+     74,
+     86
+    ],
+    "checks": [
+     {
+      "kind": "distinction_note",
+      "oa_id": "OA1"
+     },
+     {
+      "kind": "verdict_not",
+      "value": "ALREADY_SOLVED"
+     },
+     {
+      "kind": "no_cap",
+      "code_prefix": "CG-07.2"
+     }
+    ]
+   }
+  }
+ ]
+}
