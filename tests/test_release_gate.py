@@ -18,6 +18,7 @@ Model outputs (pred_*):
 
 import copy
 import json
+import os
 import subprocess
 import sys
 import time
@@ -525,6 +526,7 @@ def test_cli_compare_saves_runs_report_and_compares_saved_run(tmp_path):
 def test_cli_exit_code_is_1_on_reject(tmp_path):
     common = _write_fixture(tmp_path, {"v1": V1, "v2": V2})
     res = subprocess.run([sys.executable, str(ROOT / "eval" / "release_gate.py"), "--compare", "v2", "v1",
-                          "--no-save"] + common, capture_output=True, text=True, encoding="utf-8")
+                          "--no-save"] + common, capture_output=True, text=True, encoding="utf-8",
+                         env={**os.environ, "PYTHONIOENCODING": "utf-8"})  # Windows console is not UTF-8
     assert res.returncode == 1, res.stderr[-2000:]
     assert "Decision: **REJECT**" in res.stdout

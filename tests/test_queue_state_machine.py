@@ -7,6 +7,7 @@ Model ids below are FAKE placeholders ("vendor/model-a:free"), not real OpenRout
 """
 
 import json
+import os
 import sqlite3
 import sys
 import threading
@@ -507,7 +508,7 @@ def test_pid_lock_refuses_second_worker_and_takes_over_stale_lock(tmp_path):
     lock = PidLock(tmp_path / "data" / ".worker.lock")
     lock.acquire()
     other = PidLock(tmp_path / "data" / ".worker.lock")
-    (tmp_path / "data" / ".worker.lock").write_text("1")    # PID 1 is alive on Linux
+    (tmp_path / "data" / ".worker.lock").write_text(str(os.getppid()))  # parent process: alive on any OS (PID 1 does not exist on Windows)
     with pytest.raises(RuntimeError, match="another worker"):
         other.acquire()
     (tmp_path / "data" / ".worker.lock").write_text("999999999")   # dead PID: stale

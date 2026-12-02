@@ -20,6 +20,8 @@ Main flow: find papers (OpenAlex) → upload PDFs (a DOI is required) → AI ext
 
 **Check on 01/12 (Windows machine, Python 3.14, real folder):** `python -m pytest tests eval -q` -> **37 passed**, with `.env` and `research_gap.db` unchanged (same hash). Before the fix, `test_families.py::test_ai_jobs` failed because `APP.py` loads the real `.env` with `override=True`, so the real keys replaced the fake ones. `smoke_test_langgraph.py` re-run on Windows on 01/12: OK. After 6a–6d: **186 passed** (same command).
 
+**Check on 02/12 (Windows, after PRs #4–#18 and AP1):** **563 passed**. Two cloud tests written on Linux failed on Windows and were fixed (tests only): `test_queue_state_machine.py` used PID 1 as an "alive" process (it does not exist on Windows; now the parent process), and `test_release_gate.py` read the CLI output as UTF-8 while the Windows console writes cp1252 (now `PYTHONIOENCODING=utf-8` for the subprocess). Earlier the same day `test_lit_export.py` / `test_md_export.py` were adapted to the AP1 columns and the step-6 tables.
+
 **Test safety net:** `tests/conftest.py` (pytest only) removes keys/models from the environment, replaces `load_dotenv` / `set_key` / `unset_key` with no-ops, blocks every connection outside localhost (8 attempts with fake keys are blocked and listed at the end of the run), and makes a test fail when a `check()` fails (before, `check()` only printed FAIL). Running a file directly (`python tests/test_x.py`) or only `pytest eval` does **not** use it: run `python -m pytest tests eval -q`.
 
 **GitHub:** private repository `hanhdm147/research-ez` (first commit `681d756`, 01/12/2026). `.gitignore` keeps `.env`, `.venv`, `*.db`, `data/papers/` and `*.bak*` out of the repository.

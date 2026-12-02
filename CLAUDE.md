@@ -19,7 +19,7 @@ A new PowerShell window opens in `C:\WINDOWS\system32`, so always start with `cd
 cd C:\Users\hanhd\research-gap-copilot
 .\.venv\Scripts\Activate.ps1          # if blocked: Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
 pip install -r requirements.txt
-python -m pytest tests eval -q        # all tests (currently 403)
+python -m pytest tests eval -q        # all tests (currently 563)
 python smoke_test_langgraph.py        # LangGraph interrupt/resume check, no API needed
 streamlit run APP.py                  # run the app
 python eval/run_eval.py               # extraction harness against eval/gold/
