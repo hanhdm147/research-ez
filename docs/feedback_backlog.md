@@ -117,6 +117,203 @@ Design note for FB-01 and FB-05 to FB-08 (external AI proposal, adopt / change /
   every gap approved by the user).
 - **Design details pending** (external AI proposal).
 
+### FB-09 · The research-model builder is hard to find and needs an approved gap first · open
+- **Logged:** 2026-12-03 (Hân: "why is there no model drawing and hypothesis building yet?").
+- **What the user sees:** the builder (step 6d + batch 2) is only at the bottom of 5. Gaps › Gap chat,
+  and only when at least one gap was approved in the chat. The real DB has 0 approved gaps, so the
+  section never shows.
+- **Fix direction:** its own entry point (e.g. a "Research model" view in 5. Gaps or its own screen)
+  that also starts from variables the user picks (no gap needed); an interactive canvas where the user
+  connects constructs (MVP: `st.data_editor` nodes / edges + Graphviz preview; a drag-and-drop component
+  only after checking its docs); hypotheses drafted from the library rows of each edge, with the
+  evidence / "needs citation" / OpenAlex search of batch 2; an empty state that says what is missing.
+
+### FB-10 to FB-22 · From the external review of 2026-12-03 · open
+Sources: `docs/external_review_2026-12-03.md` (part 1: where the project is wrong) and
+`docs/external_review_2026-12-03_part2.md` (part 2: the standard PhD process mapped onto the app), each
+with our check against the code and the database. Priority: **P1** = needed for gap accuracy or a fair
+evaluation, **P2** = UX / model builder, **P3** = clean-up. FB-09 (builder entry point) is folded into
+FB-17 and FB-18.
+
+**Decisions by Hân (2026-12-03):** (1) rows with a VERIFIED quote count without a click; only flagged
+rows go to review (FB-11). (2) The UI keeps all three languages (VI / EN / zh-TW); the review's advice
+to freeze translations is not followed.
+
+**Plan (final order, after the external review of the plan, 2026-12-03):** step codes A1–A7 / B1–B4
+are the ones used in the project chat.
+1. **A7 = FB-10 first:** prompt v5.1, pilot on 3 papers, check the schema, then re-extract all 20
+   papers (A3, A4 and A5 need the v5.1 fields; coding them on mixed v4 / v5 data means debugging
+   twice). Cache the JSON of each PDF so a stopped run resumes; at most 2 days.
+2. **A1 = FB-11**, **A2 = FB-12**, **A3 = FB-15**, **A4 = FB-21**, **A5 = FB-13 + FB-22**,
+   **A6 = FB-14**.
+3. **B4 = FB-19** right after A6, so screens 3 and 4 share one OpenAlex helper.
+4. **B1 = FB-20**, **B2 = FB-17**, **B3 = FB-18**.
+5. **Evaluation = FB-16.** Hân writes the 10 questions and their answer key before any run (can start
+   now). The last 3 days are kept for B3 and the RAG benchmark.
+- **Languages:** the UI keeps VI / EN / zh-TW, but new strings are written in English while a batch is
+  being built and translated once at the end of each batch (before its commit).
+- **Biggest risk:** free-model limits and latency in A7 (20 PDFs × 1–6 min) eat the days meant for B3
+  and the evaluation. Mitigation: the 3-paper pilot, the per-PDF cache, the 2-day cap.
+
+**Acceptance tests:**
+| Step | Done when |
+|---|---|
+| A7 (FB-10) | 20 / 20 papers on v5.1; UNVERIFIED < 10%; 0 categorical moderators coded `linear_*`; ≥ 85% row recall on 3–5 hand-coded papers |
+| A1 (FB-11) | 0% rows silently dropped; all 5 Seyfi barriers appear in the graph |
+| A2 (FB-12) | 0 traits tagged `outcome`; use / purchase / WOM intention split; cross-theory aliases badged |
+| A3 (FB-15) | "Enjoyment → Use Intention" returns the direct, mediated and moderated rows with PDF pages |
+| A4 (FB-21) | TCCM counts sum to N = 20 for theory, design, outcome class, country |
+| A5 (FB-13, FB-22) | 0 trait-as-DV gaps; 0 conflict cards at k < 3; ≥ 70% of author-stated gaps linked |
+| A6 (FB-14) | 0 duplicate (X, Y) cards; 0 "untested" claims that contradict rows in the DB |
+| B4 (FB-19) | one click returns ≥ 3 real OpenAlex DOIs in < 3 s |
+| B1 (FB-20) | topic and focal DV are used in the OpenAlex queries |
+| B2 (FB-17) | PDF → gap → model in 4 screens, no blocking gate |
+| B3 (FB-18) | editing the edge table updates the DOT drawing and the evidence; 0 "?" edges; valid Word / Excel export |
+| Eval (FB-16) | 10-question key committed before the run; citation accuracy ≥ 90% and 0 false gaps, better than the RAG baseline |
+
+### FB-10 · P1 · Re-extract the whole library with one prompt version (v5.1) · open
+- **Why:** 4 of the 8 analyzed papers are on v4.1 / v4.2 (no design label, no hypothesis blueprint);
+  12 of the 20 loaded papers are not analyzed. Mixed versions make any benchmark invalid.
+- **Prompt v5.1:** multi-group / categorical moderators (Generation, Country, Customer type) get a
+  group-difference result (`group_difference` significant / ns + a short direction note), not
+  `linear_positive` / `linear_negative`; when the only sentence is an omnibus summary, take the value
+  from the results table row (β, p) into `effect_size`; mediation rows never reuse the label of a direct
+  path (Seyfi_2025 H1b / H3b / H5b); a structured `author_gaps` list in the same call (limitation or
+  future-research sentence, verbatim, PDF page, kind, constructs it mentions), replacing the regex of
+  gap type 8 (feeds FB-13); paper-level fields for FB-21 (country, sample N, data-collection year,
+  outcome class: intention / behaviour / WOM / purchase).
+- **Done when:** 20 / 20 papers on v5.1; UNVERIFIED < 10%; 0 categorical moderators with a linear sign.
+  Cost: about 20 free calls (one per paper).
+
+### FB-11 · P1 · No silent dropping of rows; exception-only review · open (decided 2026-12-03)
+- **Why:** 33 of 117 rows (28%) vanished from the map and the gaps because 13 variables were still
+  "suggested"; 100% of the rows were approved, so reviewing every row is not a real check.
+- **Change:** rows with suggested variables enter the graph with a badge, and the pages show a banner
+  with the count; Review shows only rows that need judgment (UNVERIFIED, PAGE_FIXED far from the
+  stated page, omnibus summary without a table value, sign conflict with the hypothesis, cross-theory
+  merge). **Decided (Hân, 2026-12-03):** a VERIFIED row counts without a click; flagged rows wait for
+  the user's decision. **Refined the same day:** only VERIFIED rows with `quote_type = specific` count
+  automatically; `omnibus_summary` rows go to review even when VERIFIED (Foroughi_2025 had 20 / 20
+  VERIFIED summary quotes).
+- **Done when:** 0 rows dropped without a visible count; the review queue holds only flagged rows.
+
+### FB-12 · P1 · Normalization: outcome types, construct roles, cross-theory aliases · open
+- **Why:** "Behavioral Intention" merges use, purchase and recommendation intention (fake replication of
+  Trust → BI); "Generation" was merged into "Customer Type"; effort expectancy = perceived ease of use
+  (UTAUT2 vs. TAM) was merged silently and produced the fake conflict of the approved gap PEU → BI.
+- **Change:** keep use / purchase / recommendation intention as separate constructs (a family may group
+  them); a `role` per construct (trait or context, antecedent, mediator state, outcome) suggested by the
+  AI and editable; cross-theory synonyms stored as a flagged alias / family link, never as a silent merge;
+  conflict and replication rules say when a pair rests on such a link.
+- **Keep it simple (2026-12-03):** one `family` column for the cross-theory link plus one view toggle
+  (native constructs / cross-theory families); no versioned merge / unmerge state machine.
+- **Done when:** 0 traits proposed as outcomes; 0 unflagged cross-theory merges; a manual audit of the
+  construct list ≥ 90% clean.
+
+### FB-13 · P1 · Gap finders for a small library (10–30 papers) · open
+- **Why:** on 8 papers the count rules gave 11 "common untested" pairs that are mostly implausible,
+  57 unlinked author statements, and none of the gaps a supervisor would name.
+- **Change:** drop or hide 2b `common_untested` (at least: never with a trait as Y, never across
+  unrelated models); add **thin evidence** (a pair tested by 1–2 papers, with direct / mediated /
+  moderated tests side by side), **missing mechanism** (a replicated X → Y with no mediator tested),
+  **method and outcome audit** (paper-level counts: design, cross-sectional, self-reported intention vs.
+  behaviour, country), and **author-stated gaps** linked to constructs (fuzzy + LLM suggestion) and
+  grouped. Mixed results report the theories and measures of each side and do not fire across an
+  unconfirmed cross-theory alias.
+- **Minimum counts (part 2, rules of thumb kept as constants):** method / outcome audit ≥ 5 papers and
+  > 75% one design or outcome class; author-stated theme ≥ 2 papers; missing mechanism ≥ 2 papers on
+  the pair; context dominance at corpus level, ≥ 8 coded papers, > 70% one country; conflict only with
+  ≥ 3 papers on the same native pair (below that an "insufficient replications" note, not a gap card);
+  untested-pair (2b) and bridge (2a) cards off below 30 papers, replaced by a "check a specific pair"
+  lookup.
+- **Done when:** on the 20-paper library at least 4 gap kinds have real candidates; author-stated link
+  rate > 70% (today 6 / 63).
+
+### FB-14 · P1 · Gap agent: provenance lock and de-duplication · open
+- **Why:** the same pair came back as type 1 and type 6; the card for "Enjoyment → Consumer
+  Innovativeness" got a research question about a different model, which the library already tested
+  (Foroughi_2025 H5, H8e). `check_draft()` checks citations only.
+- **Change:** one card per (X, Y) per question (merge the reasons of several gap types); a Python check
+  that the title and research question name the card's X and Y (and no other construct as the main
+  pair); a check that a claim "not tested" is false when the library has a direct, mediated or moderated
+  row for it; rewrite twice, then skip.
+- **Done when:** 0 duplicate pairs per question; 0 cards whose question contradicts the library.
+
+### FB-15 · P1 · Use mediation and moderation rows in the gap answers · open
+- **Why:** they are stored and shown in the Map evidence card, but every pair-based gap rule counts
+  direct rows only, so the answer about enjoyment → intention missed AbouShouk_2025 (via attitude) and
+  Foroughi_2025 (moderated by risk aversion and personal innovativeness).
+- **Change:** the evidence pack of a pair = direct + mediated (with the mediator) + moderated (with the
+  moderator) tests, counted apart; direct-only counting stays for sign conflicts.
+- **Done when:** the question "gaps about enjoyment and intention" shows 1 direct, 1 mediated and the
+  moderations, with citations.
+
+### FB-16 · P1 · Honest evaluation on the 20-paper library · open
+- **Change:** (a) extraction audit: Hân codes 5 papers by hand before looking at the output (precision,
+  recall, sign, role, exact page, normalization errors); (b) 10 questions written before any run, from
+  the papers' limitation sections (4), focal relationships (3) and method / context synthesis (3), with
+  the answer key and citations; (c) vector-RAG baseline with the same free model; blind scoring of top-3
+  recall, strict citation accuracy (paper + page + direction), false-gap rate. Time Machine: drop it for
+  this library (2021–2025, mostly 2024–2025) and explain why in the report.
+- Fits with: `eval/score_questions.py`, `eval/baseline_rag.py` (PR #3), `eval/run_eval.py`.
+
+### FB-17 · P2 · Fewer screens: Papers → Fix flags → Evidence & gaps → Research model · open
+- **Why:** 7 screens / 17 views and four mandatory gates before the first gap.
+- **Change:** four working screens (Settings stays): 1. Papers & extraction, 2. Fix flags (FB-11, FB-12),
+  3. Evidence & gaps (map, evidence matrix, gap cards), 4. Research model (always reachable, FB-09).
+  Hide Find papers and the advanced tables behind "More". A status bar on every screen: PDFs, extracted,
+  flags to check, relationships active (and hidden, which should be 0).
+- **Done when:** a new user reaches cited gaps and a draft model without being blocked; timed walkthrough.
+
+### FB-18 · P2 · Research model from a focal outcome and a theory, with vote breakdown · open
+- **Why:** the 3 saved models have direction "?" on every edge and start from one gap pair; two are
+  duplicates; one is built on an implausible pair.
+- **Change:** start from a gap or from a chosen DV + theory; show `+2 / ns1` with citations instead of
+  "?"; a path with no library evidence is marked "new: needs theoretical justification"; do not save a
+  second model for the same gap without asking. Includes FB-09.
+- **HypothesisSpec (part 2):** each hypothesis stores id, role (direct / mediation / moderation),
+  source, target, mediator or moderator + target hypothesis, direction (+ / − / group difference; never
+  "?": with mixed evidence the user commits or adds a moderator), primary theory (chosen by the user),
+  mechanism ("why", 2–3 sentences written by the LLM from that theory), evidence pack (supporting /
+  contrasting rows with citekey, page, quote, sign, effect size; status replicated / thin / mixed / new),
+  OpenAlex query + top 5 hits, external references the user attaches.
+- **Model studio:** construct palette with roles (IV, mediator, moderator, DV, control), an edge table
+  in `st.data_editor`, a control-variable picker from the corpus (each with a one-line reason), live
+  Graphviz preview coloured by evidence status, one arrow = one hypothesis. No drag-and-drop component
+  in this sprint (`streamlit-flow-component` not verified with Streamlit 1.67 / Python 3.14).
+- **Needed for a defensible model (2026-12-03):** the controls extracted from the papers, each with a
+  one-line justification, and the source of each construct's measurement scale (paper, page, number of
+  items) in the model and in the Word / Excel export.
+
+### FB-19 · P3 · Critic as a one-click OpenAlex check; freeze unwired modules · open
+- **Why:** all three cards came back "partly_done" (no signal); about a dozen back-end modules are not
+  wired.
+- **Change:** replace the automatic rewrite loop by a button that lists the top 5 OpenAlex hits (title,
+  year, DOI, abstract) for the user to judge; stop work on discovery, screening, Zotero, queue, table
+  auditor until the evaluation is done; keep LangGraph `interrupt()` only where a human approves (gap
+  card, research model). The three UI languages stay (Hân, 2026-12-03).
+
+### FB-20 · P2 · Project scope card · open
+- **Why:** gap claims need a bounded review question; today there is none (the pilot topic moved from
+  algorithm aversion to GenAI in tourism without a record).
+- **Change (cut down 2026-12-03):** two text inputs only, topic and focal DV, saved with the other
+  settings and used in the OpenAlex queries (and the gap / model prompts); no new table or card.
+
+### FB-21 · P1 · TCCM / concept matrix of the library · open
+- **Why:** the strongest gaps at 10–30 papers are method, outcome and context patterns ("8 / 8
+  cross-sectional PLS-SEM, 0 actual behaviour"), and they need a paper-level table.
+- **Change:** a deterministic table of papers × theory, context (country, platform), characteristics
+  (sample N, respondents), methodology (design, estimator, cross-sectional or not), outcome class,
+  controls; counts per column; a papers × constructs matrix. Reuse `papers.design / theories / controls`,
+  `paper_info.country_or_context` and `core/lit_export.py` (concept matrix, not wired yet). Feeds the
+  method / context gaps of FB-13.
+
+### FB-22 · P1 · Corpus readiness strip · open
+- **Why:** show honestly which gap kinds the library can support.
+- **Change:** a strip on the gaps screen, e.g. "Method and author-stated gaps: ready (20 papers) ·
+  Mechanism and thin evidence: ready · Conflict and untested pairs: locked (needs ≥ 3 papers per pair or
+  ≥ 30 papers; now 5 pairs have ≥ 2)", computed from the thresholds of FB-13.
+
 ### FB-02 · Quick edit inside the relationship card (Review › One at a time) · open
 - **Logged:** 2026-12-02 (unified interface plan, not built yet).
 - Edit X, Y, sign and role directly on the card instead of opening the full table.
