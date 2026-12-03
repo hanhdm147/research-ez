@@ -327,8 +327,9 @@ are the ones used in the project chat.
 - **Limits:** no hypothesis labels, no sign or significance per hypothesis, no PDF pages, and the
   moderator column follows Hân's reading (e.g. multi-group analyses are listed as N/A), so it does not
   replace the relationship-level answer keys (`eval/gold/`, 3–5 hand-coded papers of FB-16).
-- **Next step (only if Hân agrees):** copy Table 2.1 into a small file in `eval/` (one row per paper,
-  the 9 columns above, citekey added), with a script that compares it with the DB.
+- **Done 2026-12-03 (Hân agreed):** `eval/reference/thesis_table_2_1.csv` (19 papers, the 9 columns +
+  citekey and theme; notes in `eval/reference/README.md`). Still to do in A7: a script that compares it
+  with the extraction (theory, constructs by role, sample N, method).
 
 ### FB-23 to FB-29 · Launch group (open source) · open, **after batches A, B and the evaluation**
 Source: `docs/positioning_and_launch.md` (external advice of 2026-12-03, with our check). Tagline (A):
