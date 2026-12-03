@@ -1,4 +1,4 @@
-"""Review and normalize views of the new interface (used by page_review.py and page_normalize.py).
+"""Review view of the new interface (used by page_review.py).
 
 view_review (split view, as in the wireframe): paper picker with previous / next; the paper's
 research model; left the list of relationships of that paper (filter pills); right the evidence
@@ -6,23 +6,20 @@ card of the selected row: original quote with X / Y / M marked, page, role, sign
 "View PDF page" (dialog), and "Approve & next" / "Not approved & next". Ticks are saved at once
 with core.db.update_relationships; "Approve all verified" uses core.db.approve_verified.
 Editing a cell (variable name, sign, page, quote) is the "Full table" view of the Review screen.
-view_normalize (split view): constructs with their raw variables; confirm or reopen a construct's
-variables (core.db.save_variables). AI grouping and renaming: the "Table & AI" view of Normalize.
+(The Normalize screen has its own module: page_normalize.py.)
 """
 
 from __future__ import annotations
 
 import re
-from collections import Counter, defaultdict
 
-import pandas as pd
 import streamlit as st
 
 import core.db as db
 from ui.model_view import render_model
 from ui.v2.common import empty_state, go, open_tool, t, verify_badge
 from ui.v2.components import FORM_SIGN, SIGN_ICON, view_pdf_button
-from ui.v2.progress import paper_rows, verify_key
+from ui.v2.progress import verify_key
 
 FILTERS = ("open", "unverified")
 TRUSTED = ("VERIFIED", "PAGE_FIXED")
@@ -122,7 +119,7 @@ def view_review(rows) -> None:
     with right:
         _card(next(r for r in shown if r["id"] == st.session_state["rv_sel"]), ids)
     st.caption(t("rv_edit_where"))
-    if st.button(f"✏️ {t('rv_btn_edit_classic')}", key="rv_edit_classic"):
+    if st.button(f"✏️ {t('rv_btn_edit_classic')}", key="rv_edit_classic", help=t("tip_edit_table")):
         open_tool("review")
 
 
@@ -157,69 +154,10 @@ def _card(r, order) -> None:
             st.caption(t("rv_measures", x=r.get("iv_measure") or "—", y=r.get("dv_measure") or "—"))
         b1, b2 = st.columns(2)
         b1.button(f"✔ {t('rv_btn_approve_next')}", key="rv_yes", type="primary", width="stretch",
-                  on_click=_decide, args=(r["id"], 1, order))
+                  on_click=_decide, args=(r["id"], 1, order), help=t("tip_approve_next"))
         b2.button(f"✖ {t('rv_btn_reject_next')}", key="rv_no", width="stretch",
                   on_click=_decide, args=(r["id"], 0, order), help=t("rv_btn_reject_help"))
         st.caption(t("rv_state_approved") if r.get("approved") else t("rv_state_open"))
 
 
 # ------------------------------------------------------------------ normalize
-def _set_status(var_keys, status: str) -> None:
-    variables = db.list_variables()
-    db.save_variables([{"var_key": k, "status": status} for k in var_keys
-                       if k in variables and (status != "confirmed" or (variables[k].get("construct") or "").strip())])
-
-
-def _pick_construct(name: str) -> None:
-    st.session_state["nm_sel"] = name
-
-
-def view_normalize() -> None:
-    variables = db.list_variables()
-    if not variables:
-        empty_state("🔀", "nm_empty_title", "nm_empty_body",
-                    [("nm_btn_classic", lambda: open_tool("normalize"), "nm_empty_classic")])
-        return
-    groups = defaultdict(list)
-    for k, v in variables.items():
-        groups[(v.get("construct") or "").strip() or "—"].append((k, v))
-    names = sorted(groups, key=lambda g: (-len(groups[g]), g))
-    open_n = {g: sum(1 for _, v in groups[g] if v.get("status") != "confirmed") for g in names}
-    by = Counter((v.get("status") or "suggested") for v in variables.values())
-    st.caption(t("nm_summary", vars=len(variables), conf=by.get("confirmed", 0), constructs=len(names)))
-
-    left, right = st.columns([1, 1.3])
-    with left:
-        flt = st.pills(t("nm_filter"), ("open", "done"), key="v2_nm_filter", format_func=lambda f: t("nm_filter_" + f))
-        shown = [g for g in names if not flt or (flt == "open" and open_n[g]) or (flt == "done" and not open_n[g])]
-        if not shown:
-            st.info(t("nm_none_in_filter"))
-            return
-        if st.session_state.get("nm_sel") not in shown:
-            st.session_state["nm_sel"] = shown[0]
-        with st.container(height=480, key="nm_list"):
-            for i, g in enumerate(shown):
-                mark = "⚠️" if open_n[g] else "✅"
-                with st.container(key=f"rvl_nm_{i}"):
-                    st.button(f"{mark} {g} · {len(groups[g])}", key=f"nm_pick_{i}", width="stretch",
-                              on_click=_pick_construct, args=(g,),
-                              type="primary" if g == st.session_state["nm_sel"] else "tertiary")
-    with right, st.container(border=True, key="nm_card"):
-        g = st.session_state["nm_sel"]
-        members = groups[g]
-        st.markdown(f"#### {g}")
-        df = pd.DataFrame([{t("col_variable"): v.get("raw_name"), t("col_measure"): v.get("measure") or "",
-                            t("col_status"): t("vst_confirmed" if v.get("status") == "confirmed" else "vst_suggested")}
-                           for _, v in members])
-        st.dataframe(df, hide_index=True, width="stretch", key="nm_members")
-        keys = [k for k, _ in members]
-        b1, b2 = st.columns(2)
-        b1.button(f"✔ {t('nm_btn_confirm')}", key="nm_confirm", type="primary", width="stretch",
-                  on_click=_set_status, args=(keys, "confirmed"), disabled=g == "—" or not open_n[g])
-        b2.button(t("nm_btn_reopen"), key="nm_reopen", width="stretch", on_click=_set_status,
-                  args=(keys, "suggested"), disabled=open_n[g] == len(members))
-        if g == "—":
-            st.warning(t("nm_no_construct"))
-        st.caption(t("nm_classic_where"))
-        if st.button(f"🔀 {t('nm_btn_classic')}", key="nm_classic"):
-            open_tool("normalize")

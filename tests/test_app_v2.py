@@ -36,7 +36,7 @@ PAGES = ("home", "library", "review", "normalize", "map", "gaps", "settings")
 # every view of every multi-view screen: (page, view key, views)
 VIEWS = (("library", "v2_lib_view", ("list", "import", "find", "analyze")),
          ("review", "v2_review_view", ("focus", "table")),
-         ("normalize", "v2_norm_view", ("groups", "table")),
+         ("normalize", "v2_norm_view", ("assign", "merge", "families", "table")),
          ("map", "v2_gaps_view", ("map", "graph", "explore")),
          ("gaps", "v2_gapwork_view", ("candidates", "chat")),
          ("settings", "v2_settings_view", ("api", "prefs")))
@@ -158,12 +158,18 @@ DYNAMIC_PREFIX_KEYS = {   # keys built in code as prefix + code: every code must
     "att_": ("no_text", "unverified_open", "skipped_rows", "candidates"),
     "att_btn_": ("no_text", "unverified_open", "skipped_rows", "candidates"),
     "lib_view_": ("list", "import", "find", "analyze"), "rv_view_": ("focus", "table"),
-    "nm_view_": ("groups", "table"), "gp_view_": ("map", "graph", "explore"),
+    "nm_view_": ("assign", "merge", "families", "table"),
+    "nm_reason_": ("no_suggestion", "reverse", "negative_word", "new_name", "compound"),
+    "nm_pair_why_": ("ai", "name"), "nm_merge_": ("same", "opposite"), "nm_pol_": ("pos", "neg"),
+    "nm_pol_btn_": ("pos", "neg"), "gp_view_": ("map", "graph", "explore"),
     "gw_view_": ("candidates", "chat"), "set_view_": ("api", "prefs"),
-    "job_kind_": ("analysis", "norm", "fam", "agent"), "rv_filter_": ("open", "unverified"), "nm_filter_": ("open", "done"),
+    "job_kind_": ("analysis", "norm", "fam", "agent"), "rv_filter_": ("open", "unverified"),
     "main_": ("main", "robustness"), "sign_": ("pos", "neg", "ns", "nl"), "vst_": ("suggested", "confirmed"),
     "role_": ("direct", "mediation", "moderation", "author_statement"),
     "gstrength_": ("high", "medium", "low"),
+    "help_page_": ("home", "library", "review", "normalize", "map", "gaps", "settings"),
+    "help_": ("home_next", "home_jobs", "home_attention", "gp_chat", "tip_hint"),   # section_title(...) help keys
+    "": ("nm_a_help", "nm_b_help", "nm_merge_help", "fm_help"),
     "gm_l_": ("positive", "negative", "mixed", "ns", "nonlinear", "empty"),
 }
 
@@ -386,17 +392,20 @@ def test_evidence_dialog_shows_highlighted_page(full_db):
     assert any(V2_TEXT[EN]["ev_no_pdf_file"] in str(i.value) for i in at.info)   # no PDF file in the test
 
 
-def test_normalize_confirms_a_group(full_db):
+def test_normalize_baskets_and_focus_card(full_db):
+    """Price is suggested (basket A: +1, its own name); confirming it from basket A is saved.
+    Reopening it from the confirmed list sets it back to suggested."""
     at = _app().run()
     at.session_state["v2_lang"] = EN
-    at.session_state["v2_norm_view"] = "groups"
-    at.session_state["nm_sel"] = "Price"
+    at.session_state["v2_norm_view"] = "assign"
     _goto(at, "normalize")
-    assert not at.exception
-    at.button(key="nm_confirm").click().run()
+    assert not at.exception, [e.value for e in at.exception]
+    at.button(key="nm_confirm_a").click().run()
     assert db.list_variables()[var_key("Price", "m")]["status"] == "confirmed"
-    at.button(key="nm_reopen").click().run()
+    at.selectbox(key="nm_reopen_pick").set_value(var_key("Price", "m")).run()
+    at.button(key="nm_reopen_one").click().run()
     assert db.list_variables()[var_key("Price", "m")]["status"] == "suggested"
+    assert not at.exception, [e.value for e in at.exception]
 
 
 def test_language_switch_keeps_the_view(full_db):
@@ -417,7 +426,7 @@ def test_home_next_step_is_a_deep_link(full_db):
     assert V2_TEXT[EN]["home_attention_title"] in _texts(at)
     at.button(key="home_next_btn").click().run()   # -> Normalize screen, construct groups view
     assert not at.exception, [e.value for e in at.exception]
-    assert at.session_state["v2_norm_view"] == "groups"
+    assert at.session_state["v2_norm_view"] == "assign"
     assert V2_TEXT[EN]["nm_caption"] in _texts(at)
 
 
@@ -436,7 +445,7 @@ def test_pending_navigation_opens_page_and_view(full_db):
 
 def test_job_monitor_follows_a_finished_job_to_its_screen(full_db):
     """A normalization job that finished while the user was on Home: the sidebar monitor says so,
-    and "Open" goes to Normalize > Table & AI, where APP.py saves the result and clears the job."""
+    and "Open" goes to Normalize > Assign, where the job follower reads the result and clears the job."""
     import queue
     import threading
     import time
@@ -456,8 +465,8 @@ def test_job_monitor_follows_a_finished_job_to_its_screen(full_db):
     assert V2_TEXT[EN]["job_kind_norm"] in _texts(at)
     at.button(key="job_open_sidebar").click().run()
     assert not at.exception, [e.value for e in at.exception]
-    assert at.session_state["v2_norm_view"] == "table"
-    assert at.session_state["job"] is None   # follow_norm saved the outcome and unlocked the page
+    assert at.session_state["v2_norm_view"] == "assign"
+    assert at.session_state["job"] is None   # follow_norm_job read the outcome and unlocked the page
     assert any("test-model" in str(m.value) for m in at.success)
 
 

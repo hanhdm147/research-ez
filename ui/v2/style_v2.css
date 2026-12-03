@@ -1,6 +1,7 @@
 /* Research EZ - extra styling for the new 4-screen interface (APP_v2.py), loaded after ui/style.css.
    Pure CSS, no text. Kept under 120 lines (wireframe rule). Selectors: Streamlit 1.67
-   data-testid / .st-key-<widget key> classes; if a later Streamlit renames them, the rule just
+   data-testid / .st-key-{widget key} classes (no angle brackets here: st.html
+   sanitizes the style block and drops it); if a later Streamlit renames them, the rule just
    stops applying. */
 
 /* ---------- fonts: Segoe UI for Vietnamese marks, Microsoft JhengHei for Traditional Chinese
@@ -63,3 +64,13 @@ button, [data-testid="stMetricLabel"], [data-testid="stCaptionContainer"] { text
 
 /* ---------- gap candidates ---------- */
 [class*="st-key-gapc_"] { border-left: 4px solid rgba(124, 58, 237, 0.55) !important; }
+
+/* "?" help popovers (help_tip in ui/v2/common.py): a small round badge, no chevron */
+[class*="st-key-help_"] [data-testid="stPopoverButton"] {
+    width: 1.6rem; height: 1.6rem; min-height: 1.6rem; padding: 0;
+    border-radius: 50%; border: 1.5px solid rgba(128, 128, 128, 0.55);
+    background: transparent; font-weight: 700; opacity: 0.8;
+}
+[class*="st-key-help_"] [data-testid="stPopoverButton"] p { font-size: 0.85rem; line-height: 1; }
+[class*="st-key-help_"] [data-testid="stPopoverButton"]:hover { opacity: 1; border-color: currentColor; }
+[class*="st-key-help_"] [data-testid="stPopoverButton"] [data-testid="stIconMaterial"] { display: none; }

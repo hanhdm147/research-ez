@@ -646,12 +646,18 @@ def rename_paper(old: str, new: str, papers_dir: Path) -> Dict[str, int]:
     return {"pages": n_pages, "relationships": n_rels}
 
 
-def delete_paper(citekey: str, papers_dir: Path, deleted_dir: Path) -> Dict:
+def delete_paper(citekey: str, papers_dir: Path, deleted_dir: Path, cascade: bool = True) -> Dict:
     """Delete a paper with its pages and relationships (no ON DELETE CASCADE, see init_db).
-    The PDF copy is not destroyed: it is moved to deleted_dir. Returns the counts and the
-    new PDF path (or None)."""
+    cascade=True also removes the variables, constructs and families that no relationship uses
+    any more (core/cleanup.py, after a backup copy of the database).
+    The PDF copy is not destroyed: it is moved to deleted_dir. Returns the counts, the new PDF
+    path (or None) and, with cascade, the orphan counts ("variables", "constructs", "families")."""
     import time as _time
     counts = paper_counts(citekey)
+    backup = None
+    if cascade:
+        from core.cleanup import backup_db
+        backup = backup_db("before_delete")
     conn = get_connection()
     try:
         with conn:
@@ -666,7 +672,12 @@ def delete_paper(citekey: str, papers_dir: Path, deleted_dir: Path) -> Dict:
         Path(deleted_dir).mkdir(parents=True, exist_ok=True)
         moved = Path(deleted_dir) / f"{citekey}_{_time.strftime('%Y%m%d_%H%M%S')}.pdf"
         pdf.rename(moved)
-    return {**counts, "pdf": str(moved) if moved else None}
+    out = {**counts, "pdf": str(moved) if moved else None, "backup": backup}
+    if cascade:
+        from core.cleanup import purge_orphans
+        purged = purge_orphans(backup=False)   # the backup above was taken before the delete
+        out.update({k: purged[k] for k in ("variables", "constructs", "families")})
+    return out
 
 
 # ------------------------------------------------------------ step 3: constructs and variables
@@ -867,6 +878,35 @@ def rename_construct(old: str, new: str) -> str:
             conn.execute("UPDATE variables SET construct = ? WHERE construct = ? COLLATE NOCASE", (new, old))
             conn.execute("UPDATE constructs SET merge_into = ? WHERE merge_into = ? COLLATE NOCASE", (new, old))
             return "renamed"
+    finally:
+        conn.close()
+
+
+def merge_constructs(source: str, target: str, flip: bool = False) -> int:
+    """Merge construct `source` INTO `target`: every variable of source follows (with its status).
+    flip=True when the two are measured in opposite directions (source = the opposite of target):
+    the polarity of the moved variables is reversed. The source's definition fills an empty target
+    definition; the source leaves the dictionary. Returns the number of variables moved."""
+    source, target = (source or "").strip(), (target or "").strip()
+    if not source or not target or source.lower() == target.lower():
+        return 0
+    conn = get_connection()
+    try:
+        with conn:
+            if not conn.execute("SELECT 1 FROM constructs WHERE name = ?", (target,)).fetchone():
+                conn.execute("INSERT INTO constructs (name, definition) VALUES (?, '')", (target,))
+            src_def = conn.execute("SELECT definition FROM constructs WHERE name = ?", (source,)).fetchone()
+            if src_def and (src_def[0] or "").strip():
+                conn.execute("UPDATE constructs SET definition = ? WHERE name = ? AND COALESCE(TRIM(definition), '') = ''",
+                             (src_def[0], target))
+            sql = "UPDATE variables SET construct = ?, updated_at = datetime('now', 'localtime')"
+            if flip:
+                sql += ", polarity = -polarity"
+            moved = conn.execute(sql + " WHERE construct = ? COLLATE NOCASE", (target, source)).rowcount
+            conn.execute("DELETE FROM constructs WHERE name = ? COLLATE NOCASE", (source,))
+            conn.execute("UPDATE constructs SET merge_into = ? WHERE merge_into = ? COLLATE NOCASE", (target, source))
+            conn.execute("UPDATE constructs SET merge_into = NULL WHERE merge_into = name COLLATE NOCASE")
+            return moved
     finally:
         conn.close()
 

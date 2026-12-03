@@ -16,7 +16,7 @@ from __future__ import annotations
 import streamlit as st
 
 from ui.classic_embed import embed_classic
-from ui.v2.common import empty_state, go, open_tool, page_header, t
+from ui.v2.common import empty_state, go, open_tool, page_header, section_title, t
 from ui.v2.components import chips_row, render_card
 from ui.v2.progress import collect_stats, gap_line
 
@@ -113,21 +113,22 @@ def view_gaps() -> None:
                 st.markdown(t("gapr_" + code, **params))
                 st.caption(t("gp_counts", tests=g.get("n_tests", 0), papers=g.get("n_papers", 0)))
                 chips_row(g.get("evidence") or [], key=f"gp_ev_{i}", limit=8)
-                st.button(f"📌 {t('gp_btn_pin')}", key=f"gp_pin_{i}", on_click=_pin, args=(g["gap_id"],))
+                st.button(f"📌 {t('gp_btn_pin')}", key=f"gp_pin_{i}", on_click=_pin, args=(g["gap_id"],),
+                          help=t("tip_pin"))
         if len(shown) > MAX_GAPS:
             st.caption(t("gp_more_gaps", n=len(shown) - MAX_GAPS))
         with st.expander(t("gp_not_evaluable_title")):
             for n in report.get("not_evaluable") or []:
                 st.markdown(f"- {t('gaptype_' + str(n['type']))}: {t('gpne_' + n['reason_code'])}")
     with right, st.container(border=True, key="gp_chat"):
-        st.markdown(f"#### 💬 {t('gp_chat_title')}")
+        section_title(f"💬 {t('gp_chat_title')}", "help_gp_chat", "gp_chat")
         anchor = next((g for g in gaps if g["gap_id"] == st.session_state.get("gp_anchor")), None)
         if anchor:
             st.markdown(t("gp_anchor", title=_gap_title(anchor)))
         else:
             st.caption(t("gp_anchor_none"))
         st.caption(t("gp_agent_where"))
-        if st.button(f"💬 {t('gp_btn_agent_classic')}", key="gp_agent_classic", width="stretch"):
+        if st.button(f"💬 {t('gp_btn_agent_classic')}", key="gp_agent_classic", width="stretch", help=t("tip_agent")):
             open_tool("chat")
 
 
@@ -148,7 +149,7 @@ def no_tests_state() -> bool:
 
 
 def render() -> None:
-    page_header("🗺️", "nav_map", "gp_caption", step=4)
+    page_header("🗺️", "nav_map", "gp_caption", step=4, help_page="map")
     if st.session_state.get("v2_gaps_view") not in VIEWS:
         st.session_state["v2_gaps_view"] = "map"
     view = st.segmented_control(t("gp_view"), VIEWS, key="v2_gaps_view", label_visibility="collapsed",

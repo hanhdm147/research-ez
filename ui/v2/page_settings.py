@@ -37,7 +37,7 @@ def _view_prefs() -> None:
 
 
 def render() -> None:
-    page_header("⚙️", "nav_settings", "set_caption")
+    page_header("⚙️", "nav_settings", "set_caption", help_page="settings")
     if st.session_state.get("v2_settings_view") not in VIEWS:
         st.session_state["v2_settings_view"] = "api"
     view = st.segmented_control(t("set_view"), VIEWS, key="v2_settings_view", label_visibility="collapsed",

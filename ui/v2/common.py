@@ -79,10 +79,18 @@ def apply_pending_nav() -> Optional[str]:
     return req.get("page")
 
 
-def page_header(icon: str, title_key: str, caption_key: str, step: Optional[int] = None) -> None:
+def page_header(icon: str, title_key: str, caption_key: str, step: Optional[int] = None,
+                help_page: Optional[str] = None) -> None:
+    """Step badge, title (with a "?" that explains the whole page: text key help_page_<help_page>), caption."""
     if step is not None:
         st.caption(t("step_badge", n=step, total=STEPS))
-    st.title(f"{icon} {t(title_key)}")
+    if help_page:
+        c1, c2 = st.columns([0.93, 0.07], vertical_alignment="center")
+        c1.title(f"{icon} {t(title_key)}")
+        with c2:
+            help_tip("help_page_" + help_page, "page_" + help_page)
+    else:
+        st.title(f"{icon} {t(title_key)}")
     st.caption(t(caption_key))
 
 
@@ -100,6 +108,20 @@ def empty_state(icon: str, title_key: str, body_key: str,
                 if cols[i].button(t(label_key), key=key, type="primary" if i == 0 else "secondary",
                                   width="stretch"):
                     callback()
+
+
+def help_tip(text_key: str, key: str, **params) -> None:
+    """A small round "?" button; a click opens a short explanation of the feature next to it."""
+    with st.popover("?", key=f"help_{key}", help=t("help_tip_hint")):
+        st.markdown(t(text_key, **params))
+
+
+def section_title(title: str, help_key: str, key: str, level: int = 4, **params) -> None:
+    """A section heading with its "?" explanation on the right."""
+    c1, c2 = st.columns([0.92, 0.08], vertical_alignment="center")
+    c1.markdown(f"{'#' * level} {title}")
+    with c2:
+        help_tip(help_key, key, **params)
 
 
 def state_badge(state: str) -> str:

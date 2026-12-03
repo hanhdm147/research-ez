@@ -10,8 +10,10 @@ owning screen. When the thread has finished, the owner must be opened once to sa
 
 from __future__ import annotations
 
+import queue
+import threading
 import time
-from typing import Dict, Optional, Tuple
+from typing import Dict, List, Optional, Tuple
 
 import streamlit as st
 
@@ -20,8 +22,8 @@ from ui.v2.common import PENDING_KEY, t
 # job kind -> (page, {view key: view}) of the screen that follows it
 JOB_OWNER: Dict[str, Tuple[str, Dict[str, str]]] = {
     "analysis": ("library", {"v2_lib_view": "analyze"}),
-    "norm": ("normalize", {"v2_norm_view": "table"}),
-    "fam": ("normalize", {"v2_norm_view": "table"}),
+    "norm": ("normalize", {"v2_norm_view": "assign"}),
+    "fam": ("normalize", {"v2_norm_view": "families"}),
     "agent": ("gaps", {"v2_gapwork_view": "chat"}),
 }
 REFRESH_SECONDS = 3
@@ -88,3 +90,58 @@ def job_monitor(where: str = "sidebar") -> None:
         _monitor_body(where)
     else:
         _live_monitor(where)
+
+
+# ------------------------------------------------------------ AI normalization jobs (Normalize screen)
+def start_norm_job(kind: str, items: List[Dict], dictionary: List[Dict]) -> None:
+    """Start an AI normalization job ("norm" or "fam") in a thread, in the same format as APP.py
+    (st.session_state["job"]), so the classic follower and follow_norm_job() both understand it."""
+    from core.norm_jobs import run_norm_worker
+    from ui.api_settings import current_api_settings
+
+    api = current_api_settings()
+    q = queue.Queue()
+    worker = threading.Thread(target=run_norm_worker, daemon=True,
+                              args=(q, kind, items, dictionary, api["openrouter_choice"], api["gemini_choice"]))
+    worker.start()
+    st.session_state["job"] = {"kind": kind, "thread": worker, "queue": q, "started_at": time.time(),
+                               "lot": 0, "lots": 1, "lot_started": time.time(), "log": []}
+
+
+def _drain(job: dict) -> Optional[Dict]:
+    """Read what the worker sent so far; returns the outcome when the job has ended."""
+    while True:
+        try:
+            msg = job["queue"].get_nowait()
+        except queue.Empty:
+            break
+        if msg[0] == "batch":
+            job["lot"], job["lots"], job["lot_started"] = msg[1], msg[2], time.time()
+        elif msg[0] == "event":
+            job["log"].append((msg[1], msg[2]))
+        elif msg[0] == "result":
+            return {"ok": True, **msg[1]}
+        elif msg[0] == "error":
+            return {"ok": False, "error": str(msg[1])}
+    if not job["thread"].is_alive() and job["queue"].empty():
+        return {"ok": False, "error": "stopped"}
+    return None
+
+
+@st.fragment(run_every=2)
+def follow_norm_job(kind: str) -> None:
+    """Progress of a running "norm" / "fam" job WITHOUT blocking the page: a fragment that reads
+    the queue every 2 s. When the job ends, the outcome goes to st.session_state["v2_nm_outcome"]
+    and the whole page is drawn again with the AI buttons unlocked."""
+    job = current_job()
+    if job is None or job.get("kind") != kind:
+        return
+    outcome = _drain(job)
+    if outcome is not None:
+        st.session_state["v2_nm_outcome"] = {"kind": kind, **outcome}
+        st.session_state["job"] = None
+        st.rerun(scope="app")
+    lots = max(1, int(job.get("lots") or 1))
+    done = max(0, int(job.get("lot") or 1) - 1)
+    st.progress(min(0.95, done / lots + 0.02), text=t("nm_job_progress", lot=max(1, job.get("lot") or 1), lots=lots,
+                                                       time=fmt_seconds(time.time() - job["started_at"])))

@@ -49,7 +49,8 @@ def _view_list(rows, n_cand: int) -> None:
     if any(r["stage"] == "to_analyze" for r in shown):
         a1, a2 = st.columns([0.7, 0.3], vertical_alignment="center")
         a1.caption(t("ex_analyze_where"))
-        if a2.button(f"🚀 {t('ex_btn_analyze_classic')}", key="lib_analyze_classic", width="stretch"):
+        if a2.button(f"🚀 {t('ex_btn_analyze_classic')}", key="lib_analyze_classic", width="stretch",
+                      help=t("tip_analyze")):
             open_tool("analyze")
 
     df = pd.DataFrame([{"citekey": r["citekey"], "title": f"{r['title']} ({r['year'] or '?'})",
@@ -94,11 +95,12 @@ def _detail(r) -> None:
             st.caption(t("lib_audit_later"))
         c1, c2 = st.columns(2)
         if c1.button(f"🔬 {t('lib_btn_review_this')}", key="lib_review_this", type="primary", width="stretch",
-                     disabled=r["n_rels"] == 0):
+                     disabled=r["n_rels"] == 0, help=t("tip_review_this")):
             st.session_state["v2_review_paper"] = r["citekey"]
             st.session_state["v2_review_view"] = "focus"
             go("review")
-        if c2.button(f"✏️ {t('lib_btn_edit_classic')}", key="lib_edit_classic", width="stretch"):
+        if c2.button(f"✏️ {t('lib_btn_edit_classic')}", key="lib_edit_classic", width="stretch",
+                      help=t("tip_edit_classic")):
             open_tool("ingest")
 
 
@@ -111,7 +113,7 @@ def _view_import() -> None:
 
 
 def render() -> None:
-    page_header("📚", "nav_library", "lib_caption", step=1)
+    page_header("📚", "nav_library", "lib_caption", step=1, help_page="library")
     if st.session_state.get("v2_lib_view") not in VIEWS:
         st.session_state["v2_lib_view"] = "list"
     view = st.segmented_control(t("lib_view"), VIEWS, key="v2_lib_view", label_visibility="collapsed",

@@ -19,7 +19,7 @@ existing `core/` functions. `APP.py` still runs on its own (`streamlit run APP.p
 | 0 | Home | – | 4 stage cards, next best action (deep link to the screen and view), AI-jobs panel, "needs attention" list; 3 start cards when the library is empty | – |
 | 1 | Library | List & progress · Import PDF · Find papers · AI analysis | filter pills with counts, search, table with progress and warnings, detail panel | upload + metadata + edit/delete (`ingest`), OpenAlex search and snowballing (`find`), AI extraction with live progress (`analyze`) |
 | 2 | Review | One at a time · Full table | paper picker + prev/next, research model, relationship list, evidence card, approve & next, approve all verified | the editable review table (`review`) |
-| 3 | Normalize | Construct groups · Table & AI | constructs with their raw variables, confirm / reopen | AI construct suggestions, variable table, dictionary, families, Excel (`normalize`) |
+| 3 | Normalize | 1. Assign · 2. Merge & terms · 3. Families · Advanced table | progress checklist, quick explanation, orphan clean-up; AI suggestions (background), basket A quick confirm, basket B focus card, reopen; synonym pairs (merge A/B with direction, keep apart), dictionary; family cards | the old variable table, dictionary, families, Excel (`normalize`) |
 | 4 | Map | Gap map · Graph · Explore | gap map with the evidence card of the clicked cell, knowledge graph | filters, tables, JSON export, "ask the agent about this cell" (`graph`) |
 | 5 | Gaps | Gap candidates · Gap chat | deterministic gap candidates (core/gaps.py) with evidence chips, pin a gap | the gap-finding agent: Gap Cards, critic, approval, research model, Excel/Word (`chat`) |
 | – | Settings (System group) | API & models · Preferences | language note, where the data is, how to start APP.py alone | API keys and models (`ui/api_settings.py`, shared with the classic sidebar) |
@@ -31,8 +31,8 @@ the new interface and with the keys and models saved in `.env`. Nothing is copie
 APP.py shows up in both.
 
 **AI jobs.** A job (thread + queue in `st.session_state["job"]`) is followed only on the view that
-owns it: analysis → Library › AI analysis, construct suggestions and families → Normalize › Table &
-AI, agent → Gaps › Gap chat. On every other screen the sidebar job monitor (`ui/v2/jobs.py`, a
+owns it: analysis → Library › AI analysis, construct suggestions and families → Normalize › 1. Assign /
+3. Families, agent → Gaps › Gap chat. On every other screen the sidebar job monitor (`ui/v2/jobs.py`, a
 fragment refreshed every 3 s) shows the job and its time; when the thread has finished, "Open" goes
 to the owner, which saves the result and unlocks the buttons.
 
@@ -44,6 +44,10 @@ screen on the right view. A widget callback cannot switch pages, so it leaves
 sign, role and verify status. "View PDF" opens an `st.dialog` with the PDF page rendered locally
 by PyMuPDF (when `data/papers/<file>.pdf` or the original path exists) and the stored page text with
 the quote marked. Page numbers are PDF page numbers.
+
+**"?" help.** `page_header(..., help_page=...)` puts a "?" popover next to every page title
+(`help_page_<page>`), `section_title(title, help_key, key)` does the same for a section, and the main
+buttons have `help=t("tip_...")`.
 
 **Sidebar counts.** Library = papers without PDF text + papers to analyze; Review = relationships
 not approved; Normalize = variables not confirmed; Gaps = strong/medium gap candidates (cached until
@@ -100,6 +104,9 @@ Fonts: Segoe UI, Microsoft JhengHei, Noto Sans TC (never the serif PMingLiU). Li
 - every embedded APP.py section runs without its tab bar or language radio; the Home next step, a
   pending navigation request and the job monitor open the right screen and view; a finished job is
   saved by its owner view; Settings shows the API block.
+- `tests/test_normalize_v2.py`: cascade delete and orphan clean-up (with backup), baskets, merge with
+  polarity flip, keep apart in the side DB, focus card, merge dialog, family card, orphan button, an AI
+  job that does not lock the cards, and the "?" help of every page in every language.
 
 ## Local follow-ups
 

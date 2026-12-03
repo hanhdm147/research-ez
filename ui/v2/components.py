@@ -37,36 +37,37 @@ def pdf_path(citekey: str) -> Optional[Path]:
 
 
 @st.cache_data(show_spinner=False, max_entries=64)
-def render_page_png(path: str, page: int, mtime: float, zoom: float = 1.6) -> Optional[bytes]:
-    """PNG of one PDF page (1-based PDF page number). mtime is only part of the cache key."""
-    try:
-        import fitz  # PyMuPDF
-        with fitz.open(path) as doc:
-            if not 1 <= page <= doc.page_count:
-                return None
-            return doc[page - 1].get_pixmap(matrix=fitz.Matrix(zoom, zoom)).tobytes("png")
-    except Exception:
-        return None
+def render_page_png(path: str, page: int, mtime: float, quote: str = ""):
+    """(page PNG with the quote boxed in yellow, zoomed PNG of the quote or None, found), or None.
+    page is the 1-based PDF page number; mtime is only part of the cache key (core/pdf_mark.py)."""
+    from core.pdf_mark import render_marked_page
+    return render_marked_page(path, page, quote)
 
 
 def _show_evidence(citekey: str, page: Optional[int], quote: str, status: str,
                    verified_page: Optional[int]) -> None:
-    st.markdown(f"**{citekey}** · {t('ev_page', page=page if page is not None else '?')} · {verify_badge(status)}")
+    show_page = int(verified_page or page or 0)   # the page that is shown: where the quote was found
+    st.markdown(f"**{citekey}** · {t('ev_page', page=show_page or '?')} · {verify_badge(status)}")
     if verified_page and page and verified_page != page:
         st.caption(t("ev_page_fixed", ai=page, found=verified_page))
     with st.container(border=True, key="ev_quote_box"):
         st.caption(t("ev_original_label"))
         st.markdown(f"_{quote}_" if quote else t("ev_no_quote"))
-    show_page = int(verified_page or page or 0)
     if not show_page:
         st.info(t("ev_no_page_text"))
         return
     tab_img, tab_txt = st.tabs([t("ev_tab_image"), t("ev_tab_text")])
     with tab_img:
         path = pdf_path(citekey)
-        png = render_page_png(str(path), show_page, path.stat().st_mtime) if path else None
-        if png:
-            st.image(png, width="stretch")
+        shot = render_page_png(str(path), show_page, path.stat().st_mtime, quote) if path else None
+        if shot:
+            full, crop, found = shot
+            if crop:
+                st.caption(t("ev_zoom_caption"))
+                st.image(crop, width="stretch")
+            elif quote:
+                st.caption(t("ev_mark_not_found"))
+            st.image(full, width="stretch")
         else:
             st.info(t("ev_no_pdf_file"))
     with tab_txt:

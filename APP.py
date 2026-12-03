@@ -26,6 +26,8 @@ from core.db import list_approved_gaps, list_research_models
 from core.db import (approved_relationships, list_constructs, list_variables, rename_construct, save_variables,
                      set_construct_definition)
 from core.llm import LLMUnavailable
+from core.cleanup import delete_preview
+from core.norm_jobs import run_norm_worker
 from core.normalize import BATCH_SIZE, FAMILY_BATCH, collect_variables, suggest_constructs, suggest_families
 from core.db import (family_map, list_families, rename_family, save_construct_families,
                      set_family_definition)
@@ -585,6 +587,7 @@ EDIT_TEXT = {
         "ed_renamed": "Đã đổi ID {old} → {new} (kèm {pages} trang, {rels} quan hệ và file PDF).",
         "del_title": "### 🗑️ Xóa paper?",
         "del_body": "Xóa **{key}** sẽ xóa {pages} trang, {rels} quan hệ (trong đó {appr} dòng đã duyệt) khỏi cơ sở dữ liệu. File PDF được chuyển vào `data/deleted/` để có thể lấy lại.",
+        "del_cascade": "Cùng lúc sẽ dọn **{vars}** biến, **{cons}** khái niệm và **{fams}** nhóm lớn không còn paper nào dùng (trước khi xóa, một bản sao database được lưu vào `data/backups/`).",
         "del_yes": "🗑️ Xóa", "del_no": "Hủy",
         "del_done": "Đã xóa {key}. File PDF được chuyển tới {path}.",
         "del_done_nopdf": "Đã xóa {key}.",
@@ -606,6 +609,7 @@ EDIT_TEXT = {
         "ed_renamed": "ID changed {old} → {new} (with {pages} pages, {rels} relationships and the PDF file).",
         "del_title": "### 🗑️ Delete this paper?",
         "del_body": "Deleting **{key}** removes {pages} pages and {rels} relationships ({appr} of them approved) from the database. The PDF file is moved to `data/deleted/` so it can be recovered.",
+        "del_cascade": "It also cleans up **{vars}** variables, **{cons}** constructs and **{fams}** families that no paper uses any more (a copy of the database is saved to `data/backups/` first).",
         "del_yes": "🗑️ Delete", "del_no": "Cancel",
         "del_done": "Deleted {key}. The PDF file was moved to {path}.",
         "del_done_nopdf": "Deleted {key}.",
@@ -627,6 +631,7 @@ EDIT_TEXT = {
         "ed_renamed": "ID 已更改 {old} → {new}（含 {pages} 頁、{rels} 個關係和 PDF 檔）。",
         "del_title": "### 🗑️ 刪除此論文？",
         "del_body": "刪除 **{key}** 將從資料庫移除 {pages} 頁和 {rels} 個關係（其中 {appr} 個已核准）。PDF 檔會移到 `data/deleted/`，之後仍可找回。",
+        "del_cascade": "同時會清除 **{vars}** 個變數、**{cons}** 個概念與 **{fams}** 個概念家族，因為已無任何論文使用（刪除前會先將資料庫備份到 `data/backups/`）。",
         "del_yes": "🗑️ 刪除", "del_no": "取消",
         "del_done": "已刪除 {key}。PDF 檔已移到 {path}。",
         "del_done_nopdf": "已刪除 {key}。",
@@ -658,7 +663,7 @@ NORM_TEXT = {
         "nm_need_construct": "Bỏ qua {n} dòng được tick xác nhận nhưng chưa có khái niệm.",
         "nm_unsaved": "✏️ Có **{n} dòng** đã sửa nhưng chưa lưu.",
         "nm_dict_header": "#### 📖 Từ điển khái niệm",
-        "nm_dict_intro": "Sửa tên để đổi tên khái niệm; gõ trùng tên một khái niệm khác để **gộp** hai khái niệm (mọi biến đi theo).",
+        "nm_dict_intro": "Sửa tên để đổi tên khái niệm. Muốn gộp hai khái niệm, dùng tab **Gộp trùng & Từ điển** (có hỏi chiều đo trước khi gộp).",
         "nm_dict_empty": "Từ điển còn trống. Khái niệm được thêm vào khi bạn xác nhận biến.",
         "nm_d_name": "Khái niệm", "nm_d_def": "Định nghĩa", "nm_d_n": "Số biến",
         "nm_dict_save": "💾 Lưu từ điển",
@@ -733,7 +738,7 @@ NORM_TEXT = {
         "nm_need_construct": "Skipped {n} rows ticked as confirmed but without a construct.",
         "nm_unsaved": "✏️ **{n} rows** are edited but not saved.",
         "nm_dict_header": "#### 📖 Construct dictionary",
-        "nm_dict_intro": "Edit a name to rename the construct; type the name of another construct to **merge** the two (all variables follow).",
+        "nm_dict_intro": "Edit a name to rename the construct. To merge two constructs, use the **Merge & terms** tab (it asks about the direction first).",
         "nm_dict_empty": "The dictionary is empty. Constructs are added when you confirm variables.",
         "nm_d_name": "Construct", "nm_d_def": "Definition", "nm_d_n": "Variables",
         "nm_dict_save": "💾 Save dictionary",
@@ -808,7 +813,7 @@ NORM_TEXT = {
         "nm_need_construct": "已略過 {n} 列：勾選確認但尚未填概念。",
         "nm_unsaved": "✏️ 有 **{n} 列**已修改但尚未儲存。",
         "nm_dict_header": "#### 📖 概念詞典",
-        "nm_dict_intro": "修改名稱即可重新命名概念；輸入另一個概念的名稱即可**合併**兩者（所有變數會跟著變）。",
+        "nm_dict_intro": "編輯名稱即可重新命名概念。若要合併兩個概念，請使用「**合併與詞典**」分頁（合併前會先確認方向）。",
         "nm_dict_empty": "詞典尚為空。確認變數時會自動加入概念。",
         "nm_d_name": "概念", "nm_d_def": "定義", "nm_d_n": "變數數",
         "nm_dict_save": "💾 儲存詞典",
@@ -1560,10 +1565,12 @@ def edit_paper_dialog(citekey: str):
 @st.dialog(" ")
 def delete_paper_dialog(citekey: str):
     """Pop-up: confirm deleting one paper (database rows; the PDF goes to data/deleted/)."""
-    n = paper_counts(citekey)
+    n = delete_preview(citekey)
     st.markdown(text["del_title"])
     st.markdown(text["del_body"].format(key=citekey, pages=n["pages"], rels=n["relationships"],
                                         appr=n["approved"]))
+    if n["variables"] or n["constructs"] or n["families"]:
+        st.markdown(text["del_cascade"].format(vars=n["variables"], cons=n["constructs"], fams=n["families"]))
     c_yes, c_no = st.columns(2)
     if c_yes.button(text["del_yes"], type="primary", use_container_width=True, key=f"del_yes_{citekey}"):
         res = delete_paper(citekey, PAPERS_DIR, DELETED_DIR)
@@ -2097,38 +2104,7 @@ def follow_analysis(job):
 
 
 # ---- AI jobs of the normalization tab (same pattern as the analysis: thread + queue + BUSY)
-def run_norm_worker(q, kind, items, dictionary, openrouter_choice, gemini_choice):
-    """Background thread for 'norm' (constructs for variables) or 'fam' (families for constructs).
-    It must NOT call st.*; it saves the suggestions itself, so they are kept even if the page
-    is reloaded while it runs."""
-    size = BATCH_SIZE if kind == "norm" else FAMILY_BATCH
-
-    def status(code, params):
-        if code in ("norm_batch", "fam_batch"):
-            lots = max(1, math.ceil(params["total"] / size))
-            lot = params["done"] // size + 1
-            q.put(("batch", lot, lots))
-            q.put(("event", code, {"lot": lot, "lots": lots, "n": min(size, params["total"] - params["done"])}))
-        else:
-            q.put(("event", code, params))
-    try:
-        if kind == "norm":
-            rows, used = suggest_constructs(items, dictionary, openrouter_models=openrouter_choice,
-                                            gemini_models=gemini_choice, on_status=status)
-            q.put(("event", "norm_saving", {}))
-            save_variables(rows)
-            result = {"n": len(rows), "total": len(items), "used": ", ".join(dict.fromkeys(used))}
-        else:
-            rows, used = suggest_families(items, dictionary, openrouter_models=openrouter_choice,
-                                          gemini_models=gemini_choice, on_status=status)
-            q.put(("event", "norm_saving", {}))
-            save_construct_families(rows)
-            result = {"n": len(rows), "total": len(items), "used": ", ".join(dict.fromkeys(used)),
-                      "merges": sum(1 for r in rows if r.get("merge_into"))}
-    except Exception as e:  # noqa: BLE001 - shown to the user
-        q.put(("error", e))
-        return
-    q.put(("result", result))
+# run_norm_worker: core/norm_jobs.py (shared with the Normalize screen of APP_v2.py)
 
 
 def start_norm(kind, items, dictionary):

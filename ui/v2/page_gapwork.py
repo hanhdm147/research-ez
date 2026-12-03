@@ -19,7 +19,7 @@ VIEWS = ("candidates", "chat")
 
 
 def render() -> None:
-    page_header("💡", "nav_gaps", "gw_caption", step=5)
+    page_header("💡", "nav_gaps", "gw_caption", step=5, help_page="gaps")
     if st.session_state.get("v2_gapwork_view") not in VIEWS:
         st.session_state["v2_gapwork_view"] = "candidates"
     view = st.segmented_control(t("gw_view"), VIEWS, key="v2_gapwork_view", label_visibility="collapsed",

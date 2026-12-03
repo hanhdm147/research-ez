@@ -19,7 +19,7 @@ A new PowerShell window opens in `C:\WINDOWS\system32`, so always start with `cd
 cd C:\Users\hanhd\research-gap-copilot
 .\.venv\Scripts\Activate.ps1          # if blocked: Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
 pip install -r requirements.txt
-python -m pytest tests eval -q        # all tests (currently 581)
+python -m pytest tests eval -q        # all tests (currently 598)
 python smoke_test_langgraph.py        # LangGraph interrupt/resume check, no API needed
 streamlit run APP_v2.py               # run the app (APP.py alone: the classic 7-tab interface)
 python eval/run_eval.py               # extraction harness against eval/gold/
@@ -33,7 +33,7 @@ python eval/run_eval.py               # extraction harness against eval/gold/
 - `core/extract*.py` – extraction: prompt v4.2 (`PROMPT_VERSION` in `extract_common.py`), OpenRouter `:free` models first, then Gemini.
 - `core/llm.py` – `ask_json()` for short JSON questions, same provider chain, answer checked with a Pydantic schema.
 - `core/verify.py` – quote check: VERIFIED / PAGE_FIXED / UNVERIFIED.
-- `core/normalize.py` – variable → construct + polarity; construct families.
+- `core/normalize.py` – variable → construct + polarity; construct families. `core/norm_review.py` (baskets, synonym pairs), `core/norm_store.py` (side DB `<db>_norm.db`, keep-apart pairs), `core/norm_jobs.py` (AI job worker), `core/cleanup.py` (orphans, backups in `data/backups/`).
 - `core/graph.py`, `core/gap_map.py` – graph from approved relationships and confirmed variables; gap map grid.
 - `core/openalex.py` – citation snowballing from a DOI.
 - `eval/` – harness, answer keys (`eval/gold/`), results. `tests/` – pytest + Streamlit AppTest.
