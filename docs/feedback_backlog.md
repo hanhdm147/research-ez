@@ -314,6 +314,22 @@ are the ones used in the project chat.
   Mechanism and thin evidence: ready · Conflict and untested pairs: locked (needs ≥ 3 papers per pair or
   ≥ 30 papers; now 5 pairs have ≥ 2)", computed from the thresholds of FB-13.
 
+### FB-30 · P1 · Hân's thesis Table 2.1 as a reference for A7, A4 and the evaluation · open
+- **Source:** Table 2.1 "The review of selected studies on AI applications in tourism" of Hân's thesis
+  (sent 2026-12-03 as text; the thesis itself is never committed). Hân coded the library papers by hand,
+  in three themes (generative AI, AI chatbot / ChatGPT, …): study, research background, sample and
+  method, theory, antecedents, mediators, moderators, consequences, key findings.
+- **Uses:** (1) A7 / FB-10: compare the v5.1 extraction per paper for theory, constructs by role
+  (antecedent / mediator / moderator / outcome), sample N and method (recall of names, not of rows);
+  (2) A4 / FB-21: the expected TCCM counts (theory, design, country, outcome class) for the 20 papers;
+  (3) FB-16: a hand-made source for the answer key of the method / context and focal-construct
+  questions, written before any run.
+- **Limits:** no hypothesis labels, no sign or significance per hypothesis, no PDF pages, and the
+  moderator column follows Hân's reading (e.g. multi-group analyses are listed as N/A), so it does not
+  replace the relationship-level answer keys (`eval/gold/`, 3–5 hand-coded papers of FB-16).
+- **Next step (only if Hân agrees):** copy Table 2.1 into a small file in `eval/` (one row per paper,
+  the 9 columns above, citekey added), with a script that compares it with the DB.
+
 ### FB-23 to FB-29 · Launch group (open source) · open, **after batches A, B and the evaluation**
 Source: `docs/positioning_and_launch.md` (external advice of 2026-12-03, with our check). Tagline (A):
 "Turn empirical PDFs into page-cited evidence, honest small-corpus gaps, and a draft SEM/hypothesis
