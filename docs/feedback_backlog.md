@@ -314,6 +314,39 @@ are the ones used in the project chat.
   Mechanism and thin evidence: ready · Conflict and untested pairs: locked (needs ≥ 3 papers per pair or
   ≥ 30 papers; now 5 pairs have ≥ 2)", computed from the thresholds of FB-13.
 
+### FB-23 to FB-29 · Launch group (open source) · open, **after batches A, B and the evaluation**
+Source: `docs/positioning_and_launch.md` (external advice of 2026-12-03, with our check). Tagline (A):
+"Turn empirical PDFs into page-cited evidence, honest small-corpus gaps, and a draft SEM/hypothesis
+model." Nothing here starts before FB-16 is done; the repository stays private until FB-29 is ticked.
+
+### FB-23 · Launch · Demo database that needs no API key · open
+- About 5 open-access papers under CC-BY (licence checked per paper), extracted and reviewed, shipped as
+  a demo DB (or as extracted JSON / tables only, no PDFs); the app opens on it when no key is set.
+
+### FB-24 · Launch · Mac launcher · open
+- A double-click `.command` next to `Research EZ v2.bat`, plus `pip` / `uv` install steps; tested on a Mac
+  before it is announced.
+
+### FB-25 · Launch · LICENSE and CITATION.cff · open
+- Hân chooses the licence (the advice names Apache-2.0 or MIT); `CITATION.cff` with title, author, version.
+
+### FB-26 · Launch · Zenodo DOI for the first release · open
+- Tag `v0.1` and archive it on Zenodo (needs the GitHub repository to be public and linked to Zenodo).
+
+### FB-27 · Launch · Scrub check of the repository history · open
+- Checked 2026-12-03: no `.env`, `*.db` or `*.pdf` ever committed, no OpenRouter / Google key pattern in
+  any diff. Re-run the check right before going public, and decide what to do with the short quotes and
+  answer keys of copyrighted papers in `eval/gold/` and `eval/output/`.
+
+### FB-28 · Launch · README with GIF, install and benchmark · open
+- A 30-second GIF (PDF → boxed quote → model export) above the fold, 3-line install, the Research EZ vs.
+  RAG benchmark of FB-16, free-tier limits, and a clear note that PDF text is sent to OpenRouter / Gemini.
+
+### FB-29 · Launch · Go-public checklist · open
+- Stable 4-screen flow (FB-17), zero silent row drops (FB-11), benchmark published (FB-16), FB-23 to
+  FB-28 done; then the 30-day plan of `docs/positioning_and_launch.md` (soft launch in VI / zh-TW PhD
+  groups first). Posting anywhere is Hân's own step.
+
 ### FB-02 · Quick edit inside the relationship card (Review › One at a time) · open
 - **Logged:** 2026-12-02 (unified interface plan, not built yet).
 - Edit X, Y, sign and role directly on the card instead of opening the full table.
