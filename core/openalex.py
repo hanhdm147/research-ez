@@ -11,6 +11,9 @@ API facts used (OpenAlex docs, checked 17/11/2026, https://help.openalex.org):
   - per_page max 100; OR filter ("a|b|c") up to 100 values; select = root-level fields only
   - 403 key_not_activated; 429 over budget or too fast (retry with backoff on 429/500)
   - GET /rate-limit?api_key=... shows the daily budget and what is left
+  - search (checked 03/12/2026, help.openalex.org "Search works"): ?search=... looks in title,
+    abstract, full text and keywords; Boolean AND / OR / NOT in upper case, "double quotes" for a
+    phrase; results come sorted by relevance_score
 Each response's meta.cost_usd (when present) is added up so the app can show the cost.
 """
 
@@ -186,6 +189,21 @@ def fetch_citing(client: Client, work_id: str, limit: int = DEFAULT_MAX_FORWARD,
             break
         page += 1
     return out[:limit], total
+
+
+def search_works(client: Client, query: str, limit: int = 10, known_dois: Iterable[str] = (),
+                 select: str = SELECT) -> List[dict]:
+    """Candidates for one search query (most relevant first, one list call), works whose DOI is
+    already in the library left out. Used by the research-model builder for paths without papers."""
+    known = {normalize_doi(d) for d in known_dois if d}
+    data = client.get("/works", {"search": query, "per_page": min(max(limit, 1), PER_PAGE),
+                                 "select": select}) or {}
+    out = []
+    for w in data.get("results") or []:
+        c = to_candidate(w, "search")
+        if not c["doi"] or c["doi"] not in known:
+            out.append(c)
+    return out[:limit]
 
 
 # ============================================================ candidates and score

@@ -21,7 +21,7 @@ from ui.v2.components import chips_row, render_card
 from ui.v2.progress import collect_stats, gap_line
 
 VIEWS = ("map", "graph", "explore")
-GAP_TYPE_ICON = {1: "⚡", 2: "🕳️", 3: "🌍", 5: "📏", 8: "✍️"}
+GAP_TYPE_ICON = {1: "⚡", 2: "🕳️", 3: "🌍", 5: "📏", 6: "📚", 8: "✍️"}
 STRENGTH_COLOR = {"high": "red", "medium": "orange", "low": "gray"}
 MAX_GAPS = 40
 

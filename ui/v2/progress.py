@@ -172,6 +172,15 @@ def gap_line(gap: Dict) -> Tuple[str, Dict]:
     if code == "alternative_measures":
         return code, {"construct": p.get("construct") or "?", "used": p.get("measure_used") or "?",
                       "alternatives": _names(a.get("measure") for a in p.get("alternatives") or [])}
+    if code == "atheoretical":
+        return code, {"n_papers": gap.get("n_papers", 0)}
+    if code == "single_theory":
+        return code, {"theory": p.get("theory") or "?", "n_papers": gap.get("n_papers", 0),
+                      "n_without": p.get("n_without", 0)}
+    if code == "theory_conflict":
+        names = {"+": "+", "-": "−", "0": "ns"}
+        sides = "; ".join(f"{names.get(k, k)}: {_names(v)}" for k, v in (p.get("by_sign") or {}).items())
+        return code, {"sides": sides or "-"}
     if code in ("not_checked", "possibly_addressed", "unlinked"):
         return code, {"year": p.get("year") or "?", "mentioned": _names(p.get("mentioned") or []),
                       "later": _names(p.get("later_papers") or [])}
@@ -179,4 +188,5 @@ def gap_line(gap: Dict) -> Tuple[str, Dict]:
 
 
 GAP_REASON_CODES = ("mixed_results", "bridge", "common_untested", "moderator_coverage", "single_context",
-                    "alternative_measures", "not_checked", "possibly_addressed", "unlinked", "unknown")
+                    "alternative_measures", "atheoretical", "single_theory", "theory_conflict", "not_checked",
+                    "possibly_addressed", "unlinked", "unknown")

@@ -1,14 +1,17 @@
-# core/model_diagram.py
 """Draw a paper's research model from its extracted relationships (Graphviz DOT text).
 
 Pure function, no Streamlit and no UI text: the caller translates the legend.
-- direct rows:      IV -> DV
-- mediation rows:   IV -> mediator -> DV
-- moderation rows:  IV -> (junction) -> DV, with a dashed arrow moderator -> junction
-Edge label = the paper's hypothesis ids (H1a, H2...); edge colour = what the paper found.
-Robustness rows are left out, so the drawing looks like the paper's own model figure.
+- direct rows:      IV -> DV, labelled with the paper's hypothesis ids (H1a, H2...)
+- mediation rows:   an indirect path IV -> [M] -> DV does NOT put its label on the direct edges
+                    (so the edge labels match the row list, FB-01). The mediator is drawn; a leg
+                    IV -> M or M -> DV that no direct row tests is drawn thin and dotted, unlabelled.
+                    The indirect paths are listed by model_notes() under the drawing.
+- moderation rows:  compact view (default): ONE dashed arrow per moderator into the DV, labelled
+                    with its hypothesis ids in short form (H7a-f); full view: a dashed arrow from
+                    the moderator into a junction on every moderated IV -> DV edge.
+Edge colour = what the paper found. Robustness rows are left out, so the drawing looks like the
+paper's own model figure.
 """
-
 from __future__ import annotations
 
 import re
@@ -21,6 +24,7 @@ COLORS = {
     "nonlinear": "#6a1b9a",         # purple
     "mixed": "#ef6c00",             # orange: the same arrow has different results (studies, groups)
 }
+MOD_COLOR = "#a66f00"               # compact view: one moderator arrow (its results are in the notes)
 
 
 def short_name(name: Optional[str]) -> str:
@@ -86,11 +90,60 @@ def select_rows(rows: Iterable[Dict], approved_only: bool = True) -> List[Dict]:
     return out
 
 
-def build_model(rows: Iterable[Dict], approved_only: bool = True) -> Tuple[str, int]:
+def compact_labels(labels: List[str]) -> str:
+    """['H7a', 'H7b', 'H7c', 'H8'] -> 'H7a-c, H8': runs of letters of one number are shortened."""
+    out: List[str] = []
+    groups: Dict[str, List[str]] = {}
+    order: List[str] = []
+    for lab in labels:
+        m = re.fullmatch(r"(.*?\d+)([a-z])", lab)
+        if m:
+            if m.group(1) not in groups:
+                groups[m.group(1)] = []
+                order.append(m.group(1))
+            groups[m.group(1)].append(m.group(2))
+        else:
+            order.append(lab)
+            groups.setdefault(lab, [])
+    for key in order:
+        letters = sorted(set(groups.get(key) or []))
+        if not letters:
+            out.append(key)
+        elif len(letters) >= 3 and "".join(letters) == "".join(chr(ord(letters[0]) + k) for k in range(len(letters))):
+            out.append(f"{key}{letters[0]}\u2013{letters[-1]}")
+        else:
+            out.extend(f"{key}{x}" for x in letters)
+    return ", ".join(out)
+
+
+def model_notes(rows: Iterable[Dict], approved_only: bool = True) -> Dict[str, List[Dict]]:
+    """What the drawing does not label on its arrows: {"indirect": [{h, x, m, y, form}],
+    "moderation": [{moderator, labels (short form), targets: ["X -> Y", ...], forms}]}."""
+    indirect, mods = [], {}
+    for r in select_rows(rows, approved_only):
+        role, h, form = r.get("structural_role") or "direct", _hyp(r), r.get("functional_form") or ""
+        if role == "mediation" and r.get("mediator"):
+            indirect.append({"h": h, "x": r["iv"].strip(), "m": short_name(r["mediator"]),
+                             "y": r["dv"].strip(), "form": form})
+        elif role == "moderation" and r.get("moderator"):
+            d = mods.setdefault(short_name(r["moderator"]), {"labels": [], "targets": [], "forms": []})
+            if h and h not in d["labels"]:
+                d["labels"].append(h)
+            target = f"{r['iv'].strip()} \u2192 {r['dv'].strip()}"
+            if target not in d["targets"]:
+                d["targets"].append(target)
+            d["forms"].append(form)
+    moderation = [{"moderator": k, "labels": compact_labels(v["labels"]), "targets": v["targets"],
+                   "forms": v["forms"]} for k, v in mods.items()]
+    return {"indirect": indirect, "moderation": moderation}
+
+
+def build_model(rows: Iterable[Dict], approved_only: bool = True, compact: bool = True) -> Tuple[str, int]:
     """Return (DOT text, number of arrows drawn). 0 arrows means there is nothing to draw."""
     edges: Dict[Tuple[str, str], _Edge] = {}
-    junctions: Dict[Tuple[str, str], str] = {}    # (iv, dv) -> junction node id
-    mod_edges: Dict[Tuple[str, str], _Edge] = {}  # (moderator, junction) -> edge
+    legs: Dict[Tuple[str, str], _Edge] = {}       # mediation legs not tested as direct paths
+    junctions: Dict[Tuple[str, str], str] = {}    # (iv, dv) -> junction node id (full view)
+    mod_edges: Dict[Tuple[str, str], _Edge] = {}  # (moderator, junction or dv) -> edge
     nodes: Dict[str, str] = {}                    # name -> role (iv / dv / mediator / moderator)
 
     def node(name: str, role: str) -> str:
@@ -102,21 +155,29 @@ def build_model(rows: Iterable[Dict], approved_only: bool = True) -> Tuple[str, 
     def edge(a: str, b: str) -> _Edge:
         return edges.setdefault((a, b), _Edge())
 
-    for r in select_rows(rows, approved_only):
-        iv, dv = node(r["iv"].strip(), "iv"), node(r["dv"].strip(), "dv")
+    selected = select_rows(rows, approved_only)
+    for r in selected:   # direct rows first, so a leg already tested as a direct path is known
+        if (r.get("structural_role") or "direct") == "direct" or not (r.get("mediator") or r.get("moderator")):
+            edge(node(r["iv"].strip(), "iv"), node(r["dv"].strip(), "dv")).add(_hyp(r), r.get("functional_form") or "")
+    for r in selected:
         role, form, h = r.get("structural_role") or "direct", r.get("functional_form") or "", _hyp(r)
         med = short_name(r.get("mediator")) if role == "mediation" and r.get("mediator") else ""
         mod = short_name(r.get("moderator")) if role == "moderation" and r.get("moderator") else ""
+        if not (med or mod):
+            continue
+        iv, dv = node(r["iv"].strip(), "iv"), node(r["dv"].strip(), "dv")
         if med:
             node(med, "mediator")
-            edge(iv, med).add(h, form)
-            edge(med, dv).add(h, form)
-        elif mod:
+            for a, b in ((iv, med), (med, dv)):
+                if (a, b) not in edges:
+                    legs.setdefault((a, b), _Edge()).add("", form)
+        elif compact:
+            node(mod, "moderator")
+            mod_edges.setdefault((mod, dv), _Edge()).add(h, form)
+        else:
             node(mod, "moderator")
             j = junctions.setdefault((iv, dv), f"__j{len(junctions)}")
             mod_edges.setdefault((mod, j), _Edge()).add(h, form)
-        else:
-            edge(iv, dv).add(h, form)
 
     lines = ["digraph model {",
              '  rankdir=LR; nodesep=0.35; ranksep=0.9; bgcolor="transparent";',
@@ -127,6 +188,9 @@ def build_model(rows: Iterable[Dict], approved_only: bool = True) -> Tuple[str, 
     for name, role in nodes.items():
         extra = ', fillcolor="#fff8e1"' if role == "moderator" else (', fillcolor="#e8f0fe"' if role == "mediator" else "")
         lines.append(f"  {ids[name]} [label={_q(_wrap(name))}{extra}];")
+    moderators = [ids[n] for n, role in nodes.items() if role == "moderator"]
+    if compact and moderators:   # moderators in one row under the model, as in most model figures
+        lines.append("  { rank=sink; " + "; ".join(moderators) + "; }")
 
     def attrs(e: _Edge, arrow: bool = True) -> str:
         form = e.form()
@@ -150,8 +214,14 @@ def build_model(rows: Iterable[Dict], approved_only: bool = True) -> Tuple[str, 
     for (a, b), e in edges.items():
         lines.append(f"  {ids[a]} -> {ids[b]} [{attrs(e)}];")
         n_arrows += 1
-    for (mod, j), e in mod_edges.items():
-        lines.append(f"  {ids[mod]} -> {j} [{attrs(e)}, style=\"dashed\"];")
+    for (a, b), e in legs.items():
+        lines.append(f'  {ids[a]} -> {ids[b]} [color="#9aa5b4", style="dotted", penwidth=0.8];')
+        n_arrows += 1
+    for (mod, target), e in mod_edges.items():
+        dst = ids.get(target, target)
+        lines.append(f'  {ids[mod]} -> {dst} [color="{MOD_COLOR}", fontcolor="{MOD_COLOR}", '
+                     f'label={_q(compact_labels(e.labels))}, style="dashed", constraint=false];'
+                     if compact else f"  {ids[mod]} -> {dst} [{attrs(e)}, style=\"dashed\"];")
         n_arrows += 1
     lines.append("}")
     return "\n".join(lines), n_arrows

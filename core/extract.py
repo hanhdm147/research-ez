@@ -18,9 +18,10 @@ from google.genai import errors, types
 
 from core.extract_common import (PROMPT_VERSION, StatusFn, build_prompt,
                                  count_relationships_so_far, dedupe, emit, input_stats,
-                                 no_status, paper_text, parse_chunk)
+                                 no_status, paper_text, parse_chunk, parse_plan)
 from core.extract_openrouter import OpenRouterUnavailable, extract_with_openrouter, openrouter_key
 from core.gemini_client import is_daily_quota, make_client, short_name
+from core.extract_check import self_check, summary as check_summary
 from core.schema import ExtractionResult, PaperExtraction, RunInfo
 
 MAX_ATTEMPTS = 2          # per Gemini model; then the next model
@@ -97,7 +98,7 @@ def extract_with_gemini(citekey: str, models: Optional[List[str]] = None,
                 if info is None:
                     raise GeminiUnavailable("answer had no valid paper_info")
                 result = PaperExtraction(citekey=citekey, paper_info=info,
-                                         tested_relationships=dedupe(rels))
+                                         tested_relationships=dedupe(rels), **parse_plan(text))
                 emit(on_status, "answer", provider="Gemini", model=model,
                      secs=round(time.time() - started), rels=len(result.tested_relationships))
                 return result, model
@@ -124,11 +125,14 @@ def extract_with_gemini(citekey: str, models: Optional[List[str]] = None,
 
 
 def _with_run_info(result: PaperExtraction, provider: str, model: str,
-                   seconds: float) -> ExtractionResult:
-    """Attach how this extraction was made (filled by our code, not by the AI)."""
+                   seconds: float, on_status: StatusFn = no_status) -> ExtractionResult:
+    """Run the deterministic self-check (prompt v5) and attach how this extraction was made
+    (filled by our code, not by the AI)."""
+    result, checks = self_check(result)
+    emit(on_status, "self_check", rels=len(result.tested_relationships), **check_summary(checks))
     info = RunInfo(prompt_version=PROMPT_VERSION, provider=provider, model=model,
                    seconds=round(seconds, 1), finished_at=time.strftime("%Y-%m-%d %H:%M:%S"))
-    return ExtractionResult(**result.model_dump(), run_info=info)
+    return ExtractionResult(**result.model_dump(), run_info=info, checks=checks)
 
 
 def extract_paper_data(
@@ -151,7 +155,7 @@ def extract_paper_data(
             started = time.time()
             result, served = extract_with_openrouter(citekey, openrouter_models, on_status)
             emit(on_status, "extracted", provider="OpenRouter", model=served)
-            return _with_run_info(result, "OpenRouter", served, time.time() - started)
+            return _with_run_info(result, "OpenRouter", served, time.time() - started, on_status)
         except OpenRouterUnavailable as e:
             problems.append(f"OpenRouter: {e}")
             emit(on_status, "switch", provider="OpenRouter", err=str(e)[:150])
@@ -161,7 +165,7 @@ def extract_paper_data(
             started = time.time()
             result, served = extract_with_gemini(citekey, gemini_models, on_status)
             emit(on_status, "extracted", provider="Gemini", model=served)
-            return _with_run_info(result, "Gemini", served, time.time() - started)
+            return _with_run_info(result, "Gemini", served, time.time() - started, on_status)
         except GeminiUnavailable as e:
             problems.append(str(e))
 

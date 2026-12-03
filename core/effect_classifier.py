@@ -7,7 +7,7 @@ database by core/effect_store.py and used by core/effect_contradictions.py, so t
 never mixes an indirect effect (X -> M -> Y) with a direct or total effect of X on Y.
 
 Why this is needed: prompt v3.1 (core/extract_common.py, rule 5) stores a MEDIATION row with the
-sign of the INDIRECT effect, while core/graph.py counts direct and mediation rows together in the
+sign of the INDIRECT effect, while core/graph.py counted direct and mediation rows together (before the v5 batch) in the
 X -> Y cell (COUNTED_ROLES). A positive indirect effect next to a negative direct effect
 (competitive mediation / suppression) then looks like a contradiction, which it is not.
 

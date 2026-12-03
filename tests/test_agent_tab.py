@@ -157,9 +157,9 @@ def test_clarify_then_cards(app):
 def test_not_found_and_unsupported(app):
     run, fake = app
     add_data(1)
-    fake.route = RouterAnswer(gap_types=[6], x="Trust")
+    fake.route = RouterAnswer(gap_types=[7], x="Trust")
     at = ask(run())
-    assert any("Loại gap 6" in i.value for i in at.info) and not has_button(at, "ag_approve")
+    assert any("Loại gap 7" in i.value for i in at.info) and not has_button(at, "ag_approve")
     fake.route = RouterAnswer(gap_types=[5], x="Trust")
     at = ask(at, "Which measures are missing for Trust?")
     assert any("Không tìm thấy gap" in i.value for i in at.info)

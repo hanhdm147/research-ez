@@ -19,7 +19,7 @@ A new PowerShell window opens in `C:\WINDOWS\system32`, so always start with `cd
 cd C:\Users\hanhd\research-gap-copilot
 .\.venv\Scripts\Activate.ps1          # if blocked: Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
 pip install -r requirements.txt
-python -m pytest tests eval -q        # all tests (currently 598)
+python -m pytest tests eval -q        # all tests (currently 621)
 python smoke_test_langgraph.py        # LangGraph interrupt/resume check, no API needed
 streamlit run APP_v2.py               # run the app (APP.py alone: the classic 7-tab interface)
 python eval/run_eval.py               # extraction harness against eval/gold/
@@ -30,11 +30,12 @@ python eval/run_eval.py               # extraction harness against eval/gold/
 - `APP_v2.py` + `ui/v2/` – the interface (Workspace: Home, Library, Review, Normalize, Map, Gaps; System: Settings); texts in `ui/v2/i18n.py`.
 - `APP.py` – the classic 7-tab UI and its strings; its sections are embedded in the screens by `ui/classic_embed.py` (`_show(section)`). `ui/api_settings.py` – API keys and models.
 - `core/db.py` – every SQLite table (`papers`, `pages`, `relationships`, `variables`, `constructs`, `families`, `candidates`, `approved_gaps`, `research_models`); `init_db()` adds missing tables/columns. `DB_PATH` is a module variable.
-- `core/extract*.py` – extraction: prompt v4.2 (`PROMPT_VERSION` in `extract_common.py`), OpenRouter `:free` models first, then Gemini.
+- `core/extract*.py` – extraction: prompt v5.0 (`PROMPT_VERSION` in `extract_common.py`: design → hypothesis list → rows), OpenRouter `:free` models first, then Gemini; `core/extract_check.py` = deterministic self-check before saving.
 - `core/llm.py` – `ask_json()` for short JSON questions, same provider chain, answer checked with a Pydantic schema.
 - `core/verify.py` – quote check: VERIFIED / PAGE_FIXED / UNVERIFIED.
 - `core/normalize.py` – variable → construct + polarity; construct families. `core/norm_review.py` (baskets, synonym pairs), `core/norm_store.py` (side DB `<db>_norm.db`, keep-apart pairs), `core/norm_jobs.py` (AI job worker), `core/cleanup.py` (orphans, backups in `data/backups/`).
 - `core/graph.py`, `core/gap_map.py` – graph from approved relationships and confirmed variables; gap map grid.
+- `core/gaps.py` – deterministic gap finders (types 1, 2, 3, 5, 6 theoretical, 8); `core/theory.py` merges theory names across papers. `core/research_model.py` – approved gap → research model (evidence per hypothesis, suggestions, add / drop, Excel / Word).
 - `core/openalex.py` – citation snowballing from a DOI.
 - `eval/` – harness, answer keys (`eval/gold/`), results. `tests/` – pytest + Streamlit AppTest.
 
@@ -52,6 +53,7 @@ python eval/run_eval.py               # extraction harness against eval/gold/
 
 ## How to work with the user
 
+- **Feedback backlog:** log every UI or accuracy remark from the user in `docs/feedback_backlog.md` (FB-xx), then implement the open items together in one batch, not one by one.
 - One small step at a time: say what the step does and its completion criteria, then wait for approval before coding.
 - Deliver complete, runnable code; say which files are NEW and which are REPLACED.
 - Test before delivering: pytest, Streamlit AppTest, a temporary DB (set `db.DB_PATH` to a temp file, as the tests do) or a copy of `research_gap.db`. Say clearly what was not tested with the real APIs.

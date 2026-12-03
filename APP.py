@@ -136,6 +136,7 @@ UPLOAD_TEXT = {
         "ev_waiting": "Đã gửi, đang chờ model đọc bài… (bước này thường lâu nhất)",
         "ev_stream": "Model đang viết kết quả: đã nhận {chars:,} ký tự, khoảng {rels} quan hệ…",
         "ev_answer": "{provider} · {model} trả lời xong sau {secs} giây: {rels} quan hệ",
+        "ev_self_check": "Tự kiểm tra: sửa {fixed} nhãn/liên kết, bỏ {dropped} dòng trùng, đánh dấu {flagged} chỗ cần xem ({rels} quan hệ còn lại)",
         "ev_attempt_failed": "{provider} · {model}: thất bại sau {secs} giây ({err})",
         "ev_retry_wait": "Chờ {secs} giây rồi thử lại…",
         "ev_no_json_mode": "{model} không hỗ trợ chế độ JSON, gửi lại không dùng chế độ này",
@@ -191,6 +192,7 @@ UPLOAD_TEXT = {
         "ev_waiting": "Sent. Waiting for the model to read the paper… (usually the longest step)",
         "ev_stream": "The model is writing the result: {chars:,} characters received, about {rels} relationships…",
         "ev_answer": "{provider} · {model} answered in {secs} s: {rels} relationships",
+        "ev_self_check": "Self-check: {fixed} labels/links fixed, {dropped} duplicate rows removed, {flagged} items flagged ({rels} relationships left)",
         "ev_attempt_failed": "{provider} · {model}: failed after {secs} s ({err})",
         "ev_retry_wait": "Waiting {secs} s before trying again…",
         "ev_no_json_mode": "{model} does not support JSON mode; sending again without it",
@@ -246,6 +248,7 @@ UPLOAD_TEXT = {
         "ev_waiting": "已送出，等待模型閱讀論文…（通常最久的一步）",
         "ev_stream": "模型正在撰寫結果：已收到 {chars:,} 個字元，約 {rels} 個關係…",
         "ev_answer": "{provider} · {model} 於 {secs} 秒後完成：{rels} 個關係",
+        "ev_self_check": "自我檢查：修正 {fixed} 個標籤／連結，移除 {dropped} 筆重複列，標記 {flagged} 處待確認（剩 {rels} 個關係）",
         "ev_attempt_failed": "{provider} · {model}：{secs} 秒後失敗（{err}）",
         "ev_retry_wait": "等待 {secs} 秒後重試…",
         "ev_no_json_mode": "{model} 不支援 JSON 模式，改為不使用此模式重新傳送",
@@ -293,7 +296,12 @@ REVIEW_TEXT = {
         "rev_c_study": "Nghiên cứu (study)", "rev_c_cond": "Điều kiện / nhóm", "rev_c_sample": "Mẫu",
         "rev_c_effect": "Thống kê / effect size",
         "rev_model_header": "#### 🧭 Research model (vẽ từ các dòng đã trích)", "rev_model_only_ok": "Chỉ dòng đã duyệt",
-        "rev_model_legend": "Mũi tên xanh = dương · đỏ = âm · xám nét đứt = không có ý nghĩa · cam = kết quả khác nhau giữa các study/nhóm. Ô xanh nhạt = mediator, ô vàng + nét đứt = moderator. Không gồm dòng robustness.",
+        "rev_model_legend": "Mũi tên xanh = dương · đỏ = âm · xám nét đứt = không có ý nghĩa · cam = kết quả khác nhau giữa các study/nhóm. Nhãn trên mũi tên = giả thuyết trực tiếp. Ô xanh nhạt = mediator (đường gián tiếp chấm mờ, liệt kê bên dưới); ô vàng + nét đứt nâu = moderator (một mũi tên cho mỗi moderator, chi tiết bên dưới). Không gồm dòng robustness.",
+        "rev_model_mod_line": "{w} ({labels}) điều tiết {n} đường: {results}",
+        "rev_model_moderation": "**Điều tiết (moderation)**",
+        "rev_model_indirect": "**Đường gián tiếp (mediation)**",
+        "rev_model_compact_help": "Bật: mỗi moderator chỉ một mũi tên. Tắt: vẽ moderator vào từng đường mà nó điều tiết (như hình trong bài, nhưng rối hơn).",
+        "rev_model_compact": "Gọn",
         "rev_model_empty": "Chưa có dòng nào để vẽ (hãy bỏ chọn \"Chỉ dòng đã duyệt\" hoặc duyệt vài dòng).",
         "rev_status_help": "🟢 VERIFIED: câu trích khớp đúng trang · 🔵 PAGE_FIXED: khớp ở trang khác · 🟡 UNVERIFIED: không tìm thấy trong paper",
         "rev_save": "💾 Lưu thay đổi",
@@ -326,11 +334,16 @@ REVIEW_TEXT = {
         "rev_c_med": "Mediator", "rev_c_dv": "Dependent variable (DV)", "rev_c_dv_m": "DV measure",
         "rev_c_role": "Role", "rev_c_form": "Result", "rev_c_type": "Relation type",
         "rev_c_est": "Estimator", "rev_c_main": "Main / Robustness",
+        "rev_model_mod_line": "{w} ({labels}) moderates {n} paths: {results}",
+        "rev_model_moderation": "**Moderation**",
+        "rev_model_indirect": "**Indirect paths (mediation)**",
+        "rev_model_compact_help": "On: one arrow per moderator. Off: an arrow from the moderator into every path it moderates (like the paper's figure, but busier).",
+        "rev_model_compact": "Compact",
         "rev_c_page": "Page (AI)", "rev_c_found": "Page found", "rev_c_quote": "Quote",
         "rev_c_study": "Study", "rev_c_cond": "Conditions / group", "rev_c_sample": "Sample",
         "rev_c_effect": "Statistic / effect size",
         "rev_model_header": "#### 🧭 Research model (drawn from the extracted rows)", "rev_model_only_ok": "Approved rows only",
-        "rev_model_legend": "Green arrow = positive · red = negative · grey dashed = not significant · orange = results differ across studies/groups. Light-blue box = mediator, yellow box + dashed arrow = moderator. Robustness rows are left out.",
+        "rev_model_legend": "Green arrow = positive · red = negative · grey dashed = not significant · orange = results differ across studies/groups. Labels on arrows = direct hypotheses. Light-blue box = mediator (indirect paths dotted, listed below); yellow box + brown dashed arrow = moderator (one arrow per moderator, details below). Robustness rows are left out.",
         "rev_model_empty": "No row to draw yet (turn off \"Approved rows only\" or approve some rows).",
         "rev_status_help": "🟢 VERIFIED: quote found on its page · 🔵 PAGE_FIXED: found on another page · 🟡 UNVERIFIED: not found in the paper",
         "rev_save": "💾 Save changes",
@@ -358,6 +371,11 @@ REVIEW_TEXT = {
         "rev_filter": "顯示：",
         "rev_f_all": "全部", "rev_f_unverified": "只顯示 🟡 找不到", "rev_f_unapproved": "只顯示未核准",
         "rev_filtered_empty": "此篩選條件下沒有資料列。",
+        "rev_model_mod_line": "{w}（{labels}）調節 {n} 條路徑：{results}",
+        "rev_model_moderation": "**調節**",
+        "rev_model_indirect": "**間接路徑（中介）**",
+        "rev_model_compact_help": "開啟：每個調節變數只有一個箭頭。關閉：調節變數指向每一條被調節的路徑（如論文圖，但較雜亂）。",
+        "rev_model_compact": "精簡",
         "rev_c_approved": "已核准", "rev_c_status": "引文檢查", "rev_c_row": "#", "rev_c_hyp": "假說",
         "rev_c_iv": "自變數 (IV)", "rev_c_iv_m": "IV 測量方式", "rev_c_mod": "調節變數",
         "rev_c_med": "中介變數", "rev_c_dv": "依變數 (DV)", "rev_c_dv_m": "DV 測量方式",
@@ -367,7 +385,7 @@ REVIEW_TEXT = {
         "rev_c_study": "研究（Study）", "rev_c_cond": "實驗條件 / 組別", "rev_c_sample": "樣本",
         "rev_c_effect": "統計量 / 效果量",
         "rev_model_header": "#### 🧭 研究模型（由擷取的關係繪製）", "rev_model_only_ok": "僅已核准的列",
-        "rev_model_legend": "綠色箭頭 = 正向 · 紅色 = 負向 · 灰色虛線 = 不顯著 · 橘色 = 各研究/組別結果不同。淺藍框 = 中介變數，黃框 + 虛線 = 調節變數。不含穩健性檢定的列。",
+        "rev_model_legend": "綠色箭頭 = 正向 · 紅色 = 負向 · 灰色虛線 = 不顯著 · 橘色 = 各研究/組別結果不同。箭頭上的標籤 = 直接假設。淺藍框 = 中介變數（間接路徑以淡點線表示，列於下方）；黃框 + 棕色虛線 = 調節變數（每個調節變數一個箭頭，詳情見下方）。不含穩健性檢定的列。",
         "rev_model_empty": "尚無可繪製的列（請關閉「僅已核准的列」或先核准幾列）。",
         "rev_status_help": "🟢 VERIFIED：引文在該頁找到 · 🔵 PAGE_FIXED：在其他頁找到 · 🟡 UNVERIFIED：論文中找不到",
         "rev_save": "💾 儲存變更",
@@ -1003,7 +1021,7 @@ AGENT_TEXT = {
         "ag_clarify_input": "Bổ sung (X, Y hoặc chủ đề)",
         "ag_clarify_send": "Tiếp tục",
         "ag_not_found": "Không tìm thấy gap phù hợp trong dữ liệu đã duyệt. Hệ thống không bịa thêm gap.",
-        "ag_unsupported": "Loại gap {types} chưa được hỗ trợ (chỉ có loại 1, 2, 3, 5, 8).",
+        "ag_unsupported": "Loại gap {types} chưa được hỗ trợ (chỉ có loại 1, 2, 3, 5, 6, 8).",
         "ag_llm_down": "AI không trả lời được nên chưa viết đủ thẻ. Kiểm tra key, model hoặc lượt miễn phí còn lại rồi hỏi lại.",
         "ag_skipped": "Đã bỏ qua {n} gap không viết được thẻ đạt yêu cầu.",
         "ag_failed": "Agent gặp lỗi: {err}",
@@ -1014,6 +1032,7 @@ AGENT_TEXT = {
         "ag_type_2": "Khoảng trống kiến thức",
         "ag_type_3": "Bối cảnh",
         "ag_type_5": "Cách đo",
+        "ag_type_6": "Lý thuyết",
         "ag_type_8": "Tác giả tự nêu",
         "ag_str_high": "cao",
         "ag_str_medium": "trung bình",
@@ -1108,6 +1127,33 @@ AGENT_TEXT = {
         "rm_xlsx": "⬇️ Excel",
         "rm_docx": "⬇️ Word",
         "rm_gap_gone": "Không tìm thấy gap này trong danh sách đã duyệt.",
+        "rm_support": "📚 {n} paper trong thư viện kiểm định quan hệ này: {papers} (+{pos} · −{neg} · ns {ns})",
+        "rm_support_theory": "Lý thuyết các paper này dùng: {t}",
+        "rm_legs": "🧩 Chưa paper nào kiểm định đường gián tiếp, nhưng hai đoạn X → M và M → Y đã được kiểm định: {papers}",
+        "rm_needs_cite": "Chưa có dòng nào trong thư viện kiểm định quan hệ này: cần thêm trích dẫn.",
+        "rm_query": "Truy vấn gợi ý (dán vào OpenAlex hoặc Google Scholar):",
+        "rm_oa_btn": "🔎 Tìm trên OpenAlex",
+        "rm_oa_nokey": "Thêm OpenAlex API key trong Cài đặt để tìm trực tiếp trong app.",
+        "rm_oa_none": "OpenAlex không trả về kết quả nào.",
+        "rm_oa_err": "OpenAlex lỗi: {e}",
+        "rm_oa_found": "{n} kết quả từ OpenAlex (chưa có trong thư viện; thêm ở 1. Thư viện nếu phù hợp):",
+        "rm_edit": "✏️ Chỉnh mô hình: thêm biến từ thư viện, bỏ giả thuyết",
+        "rm_edit_help": "Gợi ý chỉ lấy từ các dòng đã duyệt (số paper ủng hộ ở cuối mỗi dòng). Sau khi chọn, bấm Dựng lại: Python dựng lại sơ đồ và bằng chứng, AI viết lại câu giả thuyết.",
+        "rm_add": "Thêm vào mô hình",
+        "rm_drop": "Bỏ giả thuyết",
+        "rm_rebuild": "🔁 Dựng lại với các thay đổi (gọi AI)",
+        "rm_no_change": "Chưa chọn thay đổi nào.",
+        "rm_no_suggest": "Thư viện chưa có biến nào để gợi ý thêm cho mô hình này.",
+        "rm_sug_antecedent": "Nguyên nhân khác: {name} → {y}",
+        "rm_sug_outcome": "Kết quả khác: {x} → {name}",
+        "rm_sug_mediator": "Trung gian: {x} → [{name}] → {y}",
+        "rm_sug_moderator": "Điều tiết: {name} điều tiết {x} → {y}",
+        "rm_sug_papers": "{n} paper",
+        "rm_c_support": "Bằng chứng trong thư viện",
+        "rm_c_query": "Truy vấn tìm thêm",
+        "rm_st_tested": "Đã kiểm định",
+        "rm_st_legs_only": "Chỉ có hai đoạn",
+        "rm_st_needs_citation": "Cần trích dẫn",
         "ev_model_structure": "Dựng cấu trúc mô hình ({n} giả thuyết)",
         "ev_model_write": "Viết giả thuyết (lần {attempt})",
         "ev_model_saved": "Đã lưu mô hình",
@@ -1128,7 +1174,7 @@ AGENT_TEXT = {
         "ag_clarify_input": "More detail (X, Y or topic)",
         "ag_clarify_send": "Continue",
         "ag_not_found": "No matching gap was found in the approved data. The app does not make one up.",
-        "ag_unsupported": "Gap type {types} is not supported yet (only types 1, 2, 3, 5, 8).",
+        "ag_unsupported": "Gap type {types} is not supported yet (only types 1, 2, 3, 5, 6, 8).",
         "ag_llm_down": "The AI could not answer, so not every card was written. Check the key, the model or the free calls left, then ask again.",
         "ag_skipped": "{n} gap(s) were skipped: no acceptable card could be written.",
         "ag_failed": "The agent failed: {err}",
@@ -1139,6 +1185,7 @@ AGENT_TEXT = {
         "ag_type_2": "Knowledge void",
         "ag_type_3": "Context",
         "ag_type_5": "Measurement",
+        "ag_type_6": "Theory",
         "ag_type_8": "Author-stated",
         "ag_str_high": "high",
         "ag_str_medium": "medium",
@@ -1233,6 +1280,33 @@ AGENT_TEXT = {
         "rm_xlsx": "⬇️ Excel",
         "rm_docx": "⬇️ Word",
         "rm_gap_gone": "This gap is not in the approved list.",
+        "rm_support": "📚 {n} library papers test this link: {papers} (+{pos} · −{neg} · ns {ns})",
+        "rm_support_theory": "Theories these papers use: {t}",
+        "rm_legs": "🧩 No paper tests the indirect path itself, but X → M and M → Y are both tested: {papers}",
+        "rm_needs_cite": "No row in the library tests this link: it needs citations.",
+        "rm_query": "Suggested search (paste into OpenAlex or Google Scholar):",
+        "rm_oa_btn": "🔎 Search OpenAlex",
+        "rm_oa_nokey": "Add an OpenAlex API key in Settings to search from the app.",
+        "rm_oa_none": "OpenAlex returned no results.",
+        "rm_oa_err": "OpenAlex error: {e}",
+        "rm_oa_found": "{n} results from OpenAlex (not in the library; add them in 1. Library if they fit):",
+        "rm_edit": "✏️ Edit the model: add variables from the library, drop hypotheses",
+        "rm_edit_help": "Suggestions come from approved rows only (the number of backing papers is at the end of each line). After choosing, press Rebuild: Python rebuilds the diagram and the evidence, the AI writes the hypotheses again.",
+        "rm_add": "Add to the model",
+        "rm_drop": "Drop hypotheses",
+        "rm_rebuild": "🔁 Rebuild with these changes (calls AI)",
+        "rm_no_change": "No change selected.",
+        "rm_no_suggest": "The library has no variable to suggest for this model yet.",
+        "rm_sug_antecedent": "Other antecedent: {name} → {y}",
+        "rm_sug_outcome": "Other outcome: {x} → {name}",
+        "rm_sug_mediator": "Mediator: {x} → [{name}] → {y}",
+        "rm_sug_moderator": "Moderator: {name} moderates {x} → {y}",
+        "rm_sug_papers": "{n} papers",
+        "rm_c_support": "Library evidence",
+        "rm_c_query": "Search query",
+        "rm_st_tested": "Tested",
+        "rm_st_legs_only": "Legs only",
+        "rm_st_needs_citation": "Needs citation",
         "ev_model_structure": "Building the model structure ({n} hypotheses)",
         "ev_model_write": "Writing the hypotheses (attempt {attempt})",
         "ev_model_saved": "Model saved",
@@ -1253,7 +1327,7 @@ AGENT_TEXT = {
         "ag_clarify_input": "補充說明（X、Y 或主題）",
         "ag_clarify_send": "繼續",
         "ag_not_found": "在已核准的資料中找不到符合的缺口。系統不會自行編造。",
-        "ag_unsupported": "尚不支援缺口類型 {types}（僅支援 1、2、3、5、8）。",
+        "ag_unsupported": "尚不支援缺口類型 {types}（僅支援 1、2、3、5、6、8）。",
         "ag_llm_down": "AI 無法回應，因此未能寫完所有卡片。請檢查金鑰、模型或剩餘免費次數後再試。",
         "ag_skipped": "已略過 {n} 個無法寫出合格卡片的缺口。",
         "ag_failed": "代理發生錯誤：{err}",
@@ -1264,6 +1338,7 @@ AGENT_TEXT = {
         "ag_type_2": "知識空白",
         "ag_type_3": "情境",
         "ag_type_5": "測量方式",
+        "ag_type_6": "理論",
         "ag_type_8": "作者自述",
         "ag_str_high": "高",
         "ag_str_medium": "中",
@@ -1358,6 +1433,33 @@ AGENT_TEXT = {
         "rm_xlsx": "⬇️ Excel",
         "rm_docx": "⬇️ Word",
         "rm_gap_gone": "已核准清單中找不到此缺口。",
+        "rm_support": "📚 資料庫中有 {n} 篇論文檢驗此關係：{papers}（+{pos} · −{neg} · ns {ns}）",
+        "rm_support_theory": "這些論文使用的理論：{t}",
+        "rm_legs": "🧩 尚無論文檢驗此間接路徑，但 X → M 與 M → Y 均已被檢驗：{papers}",
+        "rm_needs_cite": "資料庫中沒有任何資料列檢驗此關係：需要補充引用。",
+        "rm_query": "建議搜尋字串（可貼到 OpenAlex 或 Google Scholar）：",
+        "rm_oa_btn": "🔎 在 OpenAlex 搜尋",
+        "rm_oa_nokey": "請在設定中加入 OpenAlex API 金鑰，即可在應用程式內搜尋。",
+        "rm_oa_none": "OpenAlex 沒有傳回任何結果。",
+        "rm_oa_err": "OpenAlex 錯誤：{e}",
+        "rm_oa_found": "OpenAlex 傳回 {n} 筆結果（尚未在資料庫中；適合的話請在「1. 資料庫」加入）：",
+        "rm_edit": "✏️ 編輯模型：從資料庫加入變數、刪除假設",
+        "rm_edit_help": "建議只來自已核准的資料列（每行末尾為支持的論文數）。選好後按「重新建立」：Python 重建圖與證據，AI 重寫假設句。",
+        "rm_add": "加入模型",
+        "rm_drop": "刪除假設",
+        "rm_rebuild": "🔁 依變更重新建立（呼叫 AI）",
+        "rm_no_change": "尚未選擇任何變更。",
+        "rm_no_suggest": "資料庫中暫無可為此模型建議的變數。",
+        "rm_sug_antecedent": "其他前因：{name} → {y}",
+        "rm_sug_outcome": "其他結果：{x} → {name}",
+        "rm_sug_mediator": "中介：{x} → [{name}] → {y}",
+        "rm_sug_moderator": "調節：{name} 調節 {x} → {y}",
+        "rm_sug_papers": "{n} 篇論文",
+        "rm_c_support": "資料庫證據",
+        "rm_c_query": "搜尋字串",
+        "rm_st_tested": "已檢驗",
+        "rm_st_legs_only": "僅有兩段",
+        "rm_st_needs_citation": "需要引用",
         "ev_model_structure": "建立模型結構（{n} 個假說）",
         "ev_model_write": "撰寫假說（第 {attempt} 次）",
         "ev_model_saved": "模型已儲存",
@@ -2161,7 +2263,7 @@ def follow_norm(job):
 # ---- the gap agent (step 6b): same pattern, one job per question or per reviewer decision
 def run_agent_worker(q, op, thread_id, payload, level, openrouter_choice, gemini_choice, openalex_key):
     """Background thread. op = 'start' (payload = question), 'resume' (payload = answer),
-    'model' (payload = {gap_id, pair}) or 'model_resume' (payload = answer).
+    'model' (payload = {gap_id, pair, extra, drop}) or 'model_resume' (payload = answer).
     The checkpoint file keeps the state, so each job opens it and closes it again."""
     from contextlib import closing
 
@@ -2183,7 +2285,8 @@ def run_agent_worker(q, op, thread_id, payload, level, openrouter_choice, gemini
             with closing(saver.conn):
                 graph = research_model.build_model_graph(ask, saver, on_status=status)
                 if op == "model":
-                    research_model.start(graph, payload["gap_id"], thread_id, payload["pair"])
+                    research_model.start(graph, payload["gap_id"], thread_id, payload["pair"],
+                                         payload.get("extra"), payload.get("drop"))
                 else:
                     research_model.resume(graph, thread_id, payload)
             q.put(("result", {}))
@@ -2360,7 +2463,89 @@ def model_labels():
             "paper": text["ag_c_paper"], "page": text["ag_c_page"], "quote": text["ag_c_quote"],
             "method": text["rm_c_method"], "n_tests": text["rm_c_n"], "title": text["ag_f_title"],
             "question": text["ag_f_research_question"], "no_measure": text["rm_no_measure"],
-            "note": text["rm_note"], "note_label": text["rm_note_label"]}
+            "note": text["rm_note"], "note_label": text["rm_note_label"], "support": text["rm_c_support"],
+            "query": text["rm_c_query"], "st_tested": text["rm_st_tested"], "st_legs_only": text["rm_st_legs_only"],
+            "st_needs_citation": text["rm_st_needs_citation"]}
+
+
+def show_support(h, key, can_search=False):
+    """Library evidence of one hypothesis (batch 2, FB-08); for a path without papers: the search
+    query and, with an OpenAlex key, a direct search. Models saved before batch 2 have no support."""
+    sup = h.get("support")
+    if not sup:
+        return
+    if sup["status"] == "tested":
+        st.caption(text["rm_support"].format(n=sup["n_papers"], papers=", ".join(sup["papers"]), pos=sup["pos"],
+                                             neg=sup["neg"], ns=sup["ns"]))
+    elif sup["status"] == "legs_only":
+        st.caption(text["rm_legs"].format(papers=", ".join(sup["papers"])))
+    if sup.get("theories"):
+        st.caption(text["rm_support_theory"].format(t="; ".join(sup["theories"])))
+    if sup["status"] == "tested" or not h.get("search_query"):
+        return
+    if sup["status"] == "needs_citation":
+        st.warning(text["rm_needs_cite"], icon="⚠️")
+    st.caption(text["rm_query"])
+    st.code(h["search_query"], language=None)
+    if not can_search:
+        return
+    if not openalex_key:
+        st.caption(text["rm_oa_nokey"])
+        return
+    found_key = f"{key}_oa"
+    if st.button(text["rm_oa_btn"], key=f"{key}_oa_btn", disabled=BUSY):
+        try:
+            st.session_state[found_key] = openalex.search_works(openalex.Client(openalex_key), h["search_query"],
+                                                                known_dois=library_dois())
+        except openalex.OpenAlexError as e:
+            st.session_state[found_key] = None
+            st.error(text["rm_oa_err"].format(e=e.code))
+    found = st.session_state.get(found_key)
+    if found is not None and found_key in st.session_state:
+        if not found:
+            st.caption(text["rm_oa_none"])
+        else:
+            st.caption(text["rm_oa_found"].format(n=len(found)))
+            for c in found:
+                link = f"https://doi.org/{c['doi']}" if c["doi"] else c["oa_url"]
+                title = f"[{c['title']}]({link})" if link else c["title"]
+                st.markdown(f"- {title} ({c['year'] or '?'}) · {c['journal'] or '-'} · {c['cited_by_count']}×")
+
+
+def suggestion_label(sug):
+    e = sug["edge"]
+    return (text["rm_sug_" + sug["kind"]].format(name=sug["name"], x=e["x"], y=e["y"])
+            + " · " + text["rm_sug_papers"].format(n=sug["n_papers"]))
+
+
+def show_model_edit(run, rm_thread):
+    """Add library suggestions / drop hypotheses, then build the model again (a new thread)."""
+    model = run["model"]
+    with st.expander(text["rm_edit"]):
+        st.caption(text["rm_edit_help"])
+        sugs = model.get("suggestions") or []
+        add = []
+        if sugs:
+            add = st.multiselect(text["rm_add"], list(range(len(sugs))), key=f"rm_add_{rm_thread}", disabled=BUSY,
+                                 format_func=lambda i: suggestion_label(sugs[i]))
+        else:
+            st.caption(text["rm_no_suggest"])
+        hyps = {h["id"]: h for h in model["hypotheses"]}
+        drop = st.multiselect(text["rm_drop"], list(hyps), key=f"rm_drop_{rm_thread}", disabled=BUSY,
+                              format_func=lambda i: f"{i}: {hyps[i]['x']} → {hyps[i]['y']}"
+                              + (f" ({hyps[i]['via']})" if hyps[i].get("via") else ""))
+        if st.button(text["rm_rebuild"], key=f"rm_rebuild_{rm_thread}", disabled=BUSY):
+            from core.research_model import edge_key
+            if not add and not drop:
+                st.warning(text["rm_no_change"])
+                return
+            extra = list(run.get("extra") or []) + [sugs[i]["edge"] for i in add]
+            dropped = list(run.get("drop") or []) + [edge_key(hyps[i]) for i in drop]
+            new = f"m-{time.time_ns()}"
+            st.session_state.rm_thread, st.session_state.rm_view = new, None
+            start_agent("model", new, {"gap_id": run["gap_id"], "pair": run.get("pair") or {}, "extra": extra,
+                                       "drop": dropped})
+            st.rerun()
 
 
 def show_model_section(saved_gaps):
@@ -2395,7 +2580,9 @@ def show_model_section(saved_gaps):
                     st.caption(text["rm_theory"].format(t=h["theory"]))
                 if h["source"] == "template":
                     st.caption(text["rm_template"])
+                show_support(h, f"rm_sup_{rm_thread}_{h['id']}", can_search=True)
             show_model(model)
+            show_model_edit(run, rm_thread)
             row = st.container(horizontal=True)
             ok = row.button(text["rm_approve"], key="rm_approve", type="primary", disabled=BUSY)
             no = row.button(text["rm_reject"], key="rm_reject", disabled=BUSY)
@@ -2437,6 +2624,7 @@ def show_model_section(saved_gaps):
             model = by_thread[tid]["model"]
             for h in model["hypotheses"]:
                 st.markdown(f"**{h['id']}.** {h['text']}" + (f" *({h['theory']})*" if h["theory"] else ""))
+                show_support(h, f"rm_saved_{tid}_{h['id']}")
             show_model(model)
             st.caption(text["rm_note"])
             row = st.container(horizontal=True)
@@ -2593,7 +2781,9 @@ if _show("review"):
                     f=int((df["verify_status"] == "PAGE_FIXED").sum()),
                     u=int((df["verify_status"] == "UNVERIFIED").sum()), a=int(df["approved"].sum())))
                 # the paper's research model first, then the X -> Y rows under it
-                render_model(rows, {k: text[f"rev_model_{k}"] for k in ("header", "only_ok", "legend", "empty")},
+                render_model(rows, {k: text[f"rev_model_{k}"] for k in ("header", "only_ok", "legend", "empty",
+                                                                        "compact", "compact_help", "indirect",
+                                                                        "moderation", "mod_line")},
                              key="rev_model", disabled=BUSY)
                 if rev_filter == "unverified":
                     view = df[df["verify_status"] == "UNVERIFIED"]

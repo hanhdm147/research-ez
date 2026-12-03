@@ -109,7 +109,7 @@ def test_evaluation_mode_never_asks(temp_db, monkeypatch):
     assert r["pending"]["kind"] == "approval"
 
 
-@pytest.mark.parametrize("gap_type", [4, 6, 7])
+@pytest.mark.parametrize("gap_type", [4, 7])        # type 6 has a finder since batch 2
 def test_unsupported_types_are_reported(temp_db, monkeypatch, gap_type):
     llm = FakeLLM(route=RouterAnswer(gap_types=[gap_type], x=TRUST))
     r = ag.start(agent(monkeypatch, llm, [make_gap(1)]), "q", "t")
@@ -118,9 +118,9 @@ def test_unsupported_types_are_reported(temp_db, monkeypatch, gap_type):
 
 
 def test_supported_type_next_to_unsupported_still_runs(temp_db, monkeypatch):
-    llm = FakeLLM(route=RouterAnswer(gap_types=[1, 6], x=TRUST))
+    llm = FakeLLM(route=RouterAnswer(gap_types=[1, 7], x=TRUST))
     r = ag.start(agent(monkeypatch, llm, [make_gap(1), make_gap(2, gtype=8)]), "q", "t")
-    assert [c["gap_type"] for c in r["cards"]] == [1] and r["route"]["unsupported"] == [6]
+    assert [c["gap_type"] for c in r["cards"]] == [1] and r["route"]["unsupported"] == [7]
 
 
 def test_invented_constructs_are_dropped():

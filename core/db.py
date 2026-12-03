@@ -18,6 +18,10 @@ REL_EXTRA_COLUMNS = {
     "conditions": "TEXT",
     "sample": "TEXT",
     "effect_size": "TEXT",
+    # prompt v5: links and anchors
+    "target_hypothesis": "TEXT",  # moderation row: label of the direct hypothesis it moderates
+    "table_ref": "TEXT",          # results table and row, e.g. "Table 5: PI x Habit -> BI"
+    "quote_type": "TEXT",         # specific / omnibus_summary
 }
 
 # Columns added after the first version. init_db() adds them to old databases.
@@ -33,6 +37,10 @@ PAPER_EXTRA_COLUMNS = {
     "extracted_at": "TEXT", # time of the last successful AI extraction (NULL = not yet)
     "extraction_json": "TEXT",
     "original_path": "TEXT",  # where the uploaded file was found on this computer (may move later)
+    # prompt v5 (filled from the extraction by mark_extracted)
+    "design": "TEXT",          # SURVEY_SEM / SURVEY_REGRESSION / EXPERIMENT / ... (core/schema.py DESIGNS)
+    "theories": "TEXT",        # JSON list of the paper's base theories
+    "controls": "TEXT",        # JSON list of control variables
 }
 
 
@@ -198,6 +206,7 @@ def init_db() -> None:
     conn.close()
     sync_relationships_from_extractions()
     verify_pending_quotes()
+    backfill_paper_meta()
 
 
 def existing_citekeys() -> Set[str]:
@@ -233,12 +242,15 @@ def save_paper_meta(citekey: str, first_author: str, year: Optional[int], title:
 def mark_extracted(citekey: str, extraction_json: str, source: str = "app") -> None:
     """Remember that this paper has been analyzed, keep the result, and refresh its
     rows in the relationships table (old rows of this paper are replaced)."""
-    relationships = json.loads(extraction_json).get("tested_relationships", [])
+    data = json.loads(extraction_json)
+    relationships = data.get("tested_relationships", [])
+    design, theories, controls = paper_meta(data)
     conn = get_connection()
     try:
         conn.execute(
-            "UPDATE papers SET extracted_at = datetime('now', 'localtime'), extraction_json = ? WHERE citekey = ?",
-            (extraction_json, citekey),
+            "UPDATE papers SET extracted_at = datetime('now', 'localtime'), extraction_json = ?, "
+            "design = ?, theories = ?, controls = ? WHERE citekey = ?",
+            (extraction_json, design, theories, controls, citekey),
         )
         _replace_relationships(conn, citekey, relationships, source)
         conn.commit()  # both changes are saved together, or neither
@@ -247,12 +259,46 @@ def mark_extracted(citekey: str, extraction_json: str, source: str = "app") -> N
     verify_pending_quotes(citekey)  # check the quotes of the new rows
 
 
+def paper_meta(extraction: Dict) -> tuple:
+    """(design, theories JSON, controls JSON) of one extraction dict; None where it has none."""
+    info = extraction.get("paper_info") or {}
+    design = (extraction.get("paper_design") or {}).get("primary_design")
+    theories = [t for t in info.get("base_theories") or [] if str(t).strip()]
+    controls = [c for c in info.get("control_variables") or [] if str(c).strip()]
+    return (design, json.dumps(theories, ensure_ascii=False) if theories else None,
+            json.dumps(controls, ensure_ascii=False) if controls else None)
+
+
+def backfill_paper_meta() -> int:
+    """Fill design / theories / controls of papers extracted before prompt v5 (from their saved
+    extraction_json; old extractions have theories only). Returns the number of papers updated."""
+    conn = get_connection()
+    n = 0
+    try:
+        for citekey, raw in conn.execute(
+                "SELECT citekey, extraction_json FROM papers WHERE extraction_json IS NOT NULL "
+                "AND theories IS NULL AND design IS NULL").fetchall():
+            try:
+                design, theories, controls = paper_meta(json.loads(raw))
+            except (ValueError, AttributeError):
+                continue
+            if design or theories or controls:
+                conn.execute("UPDATE papers SET design = ?, theories = ?, controls = ? WHERE citekey = ?",
+                             (design, theories, controls, citekey))
+                n += 1
+        conn.commit()
+    finally:
+        conn.close()
+    return n
+
+
 # ------------------------------------------------------------ relationships
 REL_FIELDS = [
     "hypothesis_id", "iv", "iv_measure", "dv", "dv_measure", "mediator", "moderator",
     "relation_type", "functional_form", "structural_role", "estimator",
     "is_main_or_robustness", "page", "quote",
     "study_id", "conditions", "sample", "effect_size",  # prompt v4
+    "target_hypothesis", "table_ref", "quote_type",     # prompt v5
 ]
 
 

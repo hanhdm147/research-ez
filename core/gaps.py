@@ -24,6 +24,13 @@ type 1 keeps it with strength "low".
                           mediation rows (no interaction-term measures). Spellings are merged with
                           rapidfuzz token_set_ratio >= 85 (plain ratio when one side is 1 word, so
                           "ROA" and "industry-adjusted ROA" stay different).
+  6 theoretical           (FB-07) over the theories each paper names (core/theory.py, merged spellings);
+                          only pairs with >= 2 papers, direct rows:
+                          atheoretical   no paper of the pair names a theory;
+                          single_theory  every paper that names a theory names the same ONE theory
+                                         (and >= 2 papers do): the link is explained one way only;
+                          theory_conflict the papers disagree on the sign (+ / - / ns) and the papers
+                                         on each side build on different, non-overlapping theories.
   8 author_stated         "future research / limitation" sentences in the stored PDF pages
                           (References cut, first pages and lead-in sentences skipped), only for
                           papers with approved rows. Whether a later paper did it is NOT checked
@@ -52,8 +59,8 @@ from core.graph import COUNTED_ROLES
 from core.normalize import norm_text
 
 GAP_TYPES = {1: "conflicting_evidence", 2: "knowledge_void", 3: "context", 5: "measurement",
-             8: "author_stated"}
-MVP_TYPES = (1, 2, 3, 5, 8)
+             6: "theoretical", 8: "author_stated"}
+MVP_TYPES = (1, 2, 3, 5, 6, 8)
 
 MIN_PAPERS = 2             # types 2, 3, 5: a pair / construct must come from at least 2 papers
 CONTEXT_SHARE = 0.75       # type 3: share of one country above which a pair is "single context"
@@ -129,7 +136,7 @@ def evidence(t: Dict) -> Dict:
 
 
 def counted_tests(tests: Iterable[Dict]) -> List[Dict]:
-    """Tests that count for X -> Y (direct and mediation rows)."""
+    """Tests that count for X -> Y (direct rows; COUNTED_ROLES in core/graph.py)."""
     return [t for t in tests if t.get("role") in COUNTED_ROLES]
 
 
@@ -243,7 +250,7 @@ def _papers_of_construct(tests: Iterable[Dict]) -> Dict[str, Set[str]]:
 
 
 def find_knowledge_voids(tests: List[Dict], min_papers: int = MIN_PAPERS) -> List[Dict]:
-    """Type 2 (direct + mediation rows; X and Y must each appear in >= min_papers papers for a, b).
+    """Type 2 (counted rows, see COUNTED_ROLES; X and Y must each appear in >= min_papers papers for a, b).
     (a) 'bridge': X -> Z and Z -> Y are tested, X -> Y is not. One gap per (X, Y), listing every
         bridge Z. implied_sign = product of the two signs when every path agrees (+/-), else None.
     (b) 'common_untested': X is used as a cause and Y as an effect somewhere, and neither X -> Y
@@ -334,7 +341,7 @@ def find_moderator_coverage(tests: List[Dict], min_outcomes: int = 2) -> List[Di
 def find_context_gaps(tests: List[Dict], contexts: Optional[Dict[str, str]] = None,
                       share: float = CONTEXT_SHARE, min_tests: int = CONTEXT_MIN_TESTS,
                       min_papers: int = MIN_PAPERS) -> List[Dict]:
-    """Type 3 'single_context': a pair (direct + mediation rows) with >= min_papers papers and
+    """Type 3 'single_context': a pair (counted rows) with >= min_papers papers and
     >= min_tests tests where one country holds MORE than `share` of ALL its tests (tests whose
     country is unknown count in the total, so they never help). contexts = {citekey:
     country_or_context text}. strength: high with >= 3 papers, else medium. score = tests."""
@@ -385,7 +392,7 @@ def same_measure(a: str, b: str) -> bool:
 
 def find_measurement_gaps(tests: List[Dict], min_tests: int = MEASURE_MIN_TESTS,
                           min_papers: int = MIN_PAPERS) -> List[Dict]:
-    """Type 5 'alternative_measures': a pair (direct + mediation rows) with >= min_papers papers
+    """Type 5 'alternative_measures': a pair (counted rows) with >= min_papers papers
     and >= min_tests tests where every test measures X (or Y) the same way, while that construct
     is measured another way in some other direct / mediation row. One gap per pair and side.
     Evidence = the pair's tests + one test per alternative measure. strength: high with >= 3
@@ -528,13 +535,66 @@ def find_author_stated_gaps(pages: Iterable[Dict], tests: List[Dict],
     return gaps
 
 
+# ------------------------------------------------------------------ type 6: theoretical (FB-07)
+def _paper_sign(ts: Sequence[Dict]) -> str:
+    """The sign a paper reports for a pair: its single sign, else 'mixed'."""
+    signs = {t["sign"] for t in ts}
+    return next(iter(signs)) if len(signs) == 1 else "mixed"
+
+
+def find_theory_gaps(tests: List[Dict], theories: Optional[Dict[str, List[str]]],
+                     min_papers: int = MIN_PAPERS) -> List[Dict]:
+    """Type 6 over {citekey: [merged theory names]} (core.theory.paper_theories). One gap per pair
+    and rule; see the module docstring. A paper missing from `theories` (no saved extraction) is
+    unknown, not "no theory": atheoretical needs every paper of the pair to be known."""
+    if theories is None:
+        return []
+    gaps = []
+    for (x, y), ts in by_pair(counted_tests(tests)).items():
+        papers = _papers(ts)
+        if len(papers) < min_papers:
+            continue
+        named = {p: theories.get(p) or [] for p in papers}
+        with_theory = [p for p in papers if named[p]]
+        ev = [evidence(t) for t in ts]
+        if not with_theory and all(p in theories for p in papers):
+            gaps.append(_gap(6, "atheoretical", x, y, {"papers": papers}, ev, len(papers),
+                             "high" if len(papers) >= 3 else "medium"))
+            continue
+        if not with_theory:
+            continue
+        all_names = sorted({n for p in with_theory for n in named[p]})
+        if len(all_names) == 1 and len(with_theory) >= min_papers:
+            gaps.append(_gap(6, "single_theory", x, y,
+                             {"theory": all_names[0], "papers": papers,
+                              "n_without": len(papers) - len(with_theory)}, ev, len(with_theory),
+                             "high" if len(with_theory) >= 3 else "medium"))
+            continue
+        per_paper = defaultdict(list)
+        for t in ts:
+            per_paper[t["citekey"]].append(t)
+        by_sign: Dict[str, Set[str]] = defaultdict(set)
+        for p in with_theory:
+            sign = _paper_sign(per_paper[p])
+            if sign in ("+", "-", "0"):
+                by_sign[sign].update(named[p])
+        sides = [v for v in by_sign.values() if v]
+        if len(sides) >= 2 and all(a.isdisjoint(b) for a, b in combinations(sides, 2)):
+            params = {"by_sign": {k: sorted(v) for k, v in sorted(by_sign.items())}, "papers": papers}
+            gaps.append(_gap(6, "theory_conflict", x, y, params, ev, len(papers),
+                             "high" if len(papers) >= 3 else "medium"))
+    return gaps
+
+
 # ------------------------------------------------------------------ all together
 def find_gaps(tests: List[Dict], contexts: Optional[Dict[str, str]] = None,
               pages: Optional[Iterable[Dict]] = None,
               paper_years: Optional[Dict[str, Optional[int]]] = None,
               types: Iterable[int] = MVP_TYPES,
-              approved_citekeys: Optional[Iterable[str]] = None) -> List[Dict]:
-    """Run the chosen gap finders. Type 8 runs only when `pages` is given.
+              approved_citekeys: Optional[Iterable[str]] = None,
+              theories: Optional[Dict[str, List[str]]] = None) -> List[Dict]:
+    """Run the chosen gap finders. Type 8 runs only when `pages` is given, type 6 only when
+    `theories` ({citekey: [theory names]}) is given.
     Sorted by type, then score (high first), then X, Y, gap_id."""
     types = set(types)
     gaps: List[Dict] = []
@@ -546,6 +606,8 @@ def find_gaps(tests: List[Dict], contexts: Optional[Dict[str, str]] = None,
         gaps += find_context_gaps(tests, contexts)
     if 5 in types:
         gaps += find_measurement_gaps(tests)
+    if 6 in types:
+        gaps += find_theory_gaps(tests, theories)
     if 8 in types and pages is not None:
         gaps += find_author_stated_gaps(pages, tests, paper_years, approved_citekeys)
     return sorted(gaps, key=lambda g: (g["type"], -g["score"], g["x"] or "", g["y"] or "", g["gap_id"]))
@@ -570,11 +632,12 @@ def summary(gaps: Iterable[Dict]) -> Dict[str, int]:
 # ------------------------------------------------------------------ reading the database
 def load_inputs(families: Optional[Dict[str, Dict]] = None, with_pages: bool = True) -> Dict:
     """Everything the finders need, read from core.db.DB_PATH (read only):
-    {tests, skipped, contexts, paper_years, pages, approved_citekeys}. Only approved relationships
+    {tests, skipped, contexts, paper_years, pages, approved_citekeys, theories}. Only approved relationships
     and confirmed variables are used (core.graph.build_tests). contexts come from
     paper_info.country_or_context in each paper's extraction_json."""
     import core.db as db
     from core.graph import build_tests
+    from core.theory import paper_theories
 
     conn = db.get_connection()
     conn.row_factory = sqlite3.Row
@@ -598,7 +661,8 @@ def load_inputs(families: Optional[Dict[str, Dict]] = None, with_pages: bool = T
     rels = db.approved_relationships()
     tests, skipped = build_tests(rels, db.list_variables(), paper_years, families)
     return {"tests": tests, "skipped": skipped, "contexts": contexts, "paper_years": paper_years,
-            "pages": pages, "approved_citekeys": sorted({r["citekey"] for r in rels})}
+            "pages": pages, "approved_citekeys": sorted({r["citekey"] for r in rels}),
+            "theories": paper_theories()}
 
 
 def find_gaps_in_db(families: Optional[Dict[str, Dict]] = None, types: Iterable[int] = MVP_TYPES) -> Dict:
@@ -606,4 +670,4 @@ def find_gaps_in_db(families: Optional[Dict[str, Dict]] = None, types: Iterable[
     types = set(types)
     data = load_inputs(families, with_pages=8 in types)
     return find_gaps_report(data["tests"], data["contexts"], data["pages"], data["paper_years"], types,
-                            data["approved_citekeys"])
+                            data["approved_citekeys"], data["theories"])

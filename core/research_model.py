@@ -11,6 +11,16 @@ PDF page), the theories and the methods, all from approved data. The LLM only wr
 each hypothesis and picks its theory from the list of theories found in the papers. Directions come
 from the direct tests: one sign only -> that sign, otherwise the hypothesis has no direction.
 The page of a measure is the PDF page of the result that uses it.
+
+Batch 2 (FB-07 / FB-08), still without an LLM:
+  - every hypothesis carries its `support`: the library rows that test it (papers, signs, theories of
+    those papers, a few citations), or status "needs_citation" when no row does. For a mediation the
+    legs X -> M and M -> Y count as "legs_only" when no mediation row tests the indirect path itself.
+  - `suggestions`: variables the library could add (other antecedents of Y, other outcomes of X,
+    mediators that link X and Y, moderators tested on these paths), each backed by N papers.
+  - the reviewer can add suggestions and drop hypotheses; the model is then built again
+    (`extra` / `drop` in the state). Directions still come from the direct tests only.
+  - `search_query`: a Boolean query (OpenAlex / Google Scholar syntax) for a path that needs papers.
 """
 
 import io
@@ -34,11 +44,14 @@ from core.graph import _construct, _family, _name_index
 from core.llm import LLMUnavailable
 from core.normalize import norm_text, split_interaction, split_moderator
 from core.schema import HypothesisList
+from core.theory import paper_theories
 
 CHECKPOINT_NAME = "model_checkpoints.db"   # own file next to research_gap.db (git-ignored)
 MAX_RETRIES = 2
 MAX_OUTCOMES = 3           # moderator gaps: at most this many missing outcomes in one model
 MAX_MODERATORS = 2         # conflicting evidence: at most this many tested moderators
+MAX_SUGGESTIONS = 5        # per kind of suggestion
+MAX_SUPPORT_QUOTES = 3     # citations kept per hypothesis
 DIRECTION_WORDS = {"+": "positively", "-": "negatively"}
 OPPOSITE = {"+": r"\bnegativ", "-": r"\bpositiv", "?": r"\b(positiv|negativ)"}
 
@@ -46,6 +59,8 @@ OPPOSITE = {"+": r"\bnegativ", "-": r"\bpositiv", "?": r"\b(positiv|negativ)"}
 class State(TypedDict, total=False):
     gap_id: str
     pair: dict             # {x, y} chosen by the user, for gaps without a pair
+    extra: List[dict]      # edges the reviewer added from the suggestions: {kind, x, y, via}
+    drop: List[str]        # edge keys (edge_key) the reviewer removed
     model: dict
     items: List[dict]
     attempts: int
@@ -105,6 +120,129 @@ def edge_nodes(edges: List[dict]) -> List[str]:
     return out
 
 
+def edge_key(e: dict) -> str:
+    """Identity of an edge that does not depend on its H number."""
+    return f"{e['kind']}|{e['x']}|{e['y']}|{e.get('via') or ''}"
+
+
+def edit_edges(edges: List[dict], tests: List[dict], extra: Optional[List[dict]] = None,
+               drop: Optional[List[str]] = None) -> List[dict]:
+    """Remove the dropped edges, add the extra ones (no duplicates, no self-loops), number again
+    H1, H2, ... A new direct edge gets its direction from the direct tests."""
+    dropped = set(drop or [])
+    out = [e for e in edges if edge_key(e) not in dropped]
+    keys = {edge_key(e) for e in out}
+    for x in extra or []:
+        kind = x.get("kind")
+        e = {"kind": kind, "x": x.get("x"), "y": x.get("y"), "via": x.get("via") or None, "direction": "?"}
+        if kind not in ("direct", "mediation", "moderation") or not e["x"] or not e["y"] or e["x"] == e["y"] \
+                or (kind != "direct" and not e["via"]) or edge_key(e) in keys or edge_key(e) in dropped:
+            continue
+        if kind == "direct":
+            e["direction"] = direction(tests, e["x"], e["y"])
+        keys.add(edge_key(e))
+        out.append(e)
+    return [{**e, "id": f"H{i}"} for i, e in enumerate(out, start=1)]
+
+
+def _summary(ts: List[dict], theories: Dict[str, List[str]]) -> dict:
+    signs = Counter(t["sign"] for t in ts)
+    papers = sorted({t["citekey"] for t in ts if t.get("citekey")})
+    quotes, seen = [], set()
+    for t in ts:
+        key = (t.get("citekey"), t.get("page"))
+        if t.get("quote") and t.get("page") and t.get("verify_status") != "UNVERIFIED" and key not in seen:
+            seen.add(key)
+            quotes.append({"citekey": t["citekey"], "page": t["page"], "quote": t["quote"]})
+    names = sorted({n for p in papers for n in theories.get(p) or []})
+    return {"n_papers": len(papers), "papers": papers, "pos": signs["+"], "neg": signs["-"], "ns": signs["0"],
+            "other": signs["~"], "theories": names, "citations": quotes[:MAX_SUPPORT_QUOTES]}
+
+
+def edge_support(e: dict, tests: List[dict], theories: Optional[Dict[str, List[str]]] = None) -> dict:
+    """Library rows that test one hypothesis. status: tested | legs_only (mediation: only X -> M and
+    M -> Y are tested) | needs_citation."""
+    theories = theories or {}
+
+    def direct(a, b):
+        return [t for t in tests if t["role"] == "direct" and (t["x"], t["y"]) == (a, b)]
+
+    if e["kind"] == "direct":
+        ts = direct(e["x"], e["y"])
+    elif e["kind"] == "mediation":
+        ts = [t for t in tests if t["role"] == "mediation" and (t["x"], t["y"]) == (e["x"], e["y"])
+              and norm_text(t.get("mediator")) == norm_text(e["via"])]
+        if not ts:
+            legs = direct(e["x"], e["via"]), direct(e["via"], e["y"])
+            if all(legs):
+                return {**_summary(legs[0] + legs[1], theories), "status": "legs_only"}
+    else:
+        ts = [t for t in tests if t["role"] == "moderation" and (t["x"], t["y"]) == (e["x"], e["y"])
+              and e["via"] in (t.get("moderators") or [])]
+    return {**_summary(ts, theories), "status": "tested" if ts else "needs_citation"}
+
+
+def _quoted(name: str) -> str:
+    name = re.sub(r"\s*\([^)]*\)\s*$", "", str(name or "")).replace('"', "").strip()
+    return f'"{name}"' if name else ""
+
+
+def search_query(e: dict) -> str:
+    """A Boolean query for one hypothesis: "X" AND "Y" (AND "M"). Upper-case AND and double
+    quotes for phrases, as OpenAlex's `search` parameter documents (Google Scholar reads it too)."""
+    return " AND ".join(q for q in (_quoted(e["x"]), _quoted(e["y"]), _quoted(e.get("via") or "")) if q)
+
+
+def suggest_additions(edges: List[dict], tests: List[dict], limit: int = MAX_SUGGESTIONS) -> List[dict]:
+    """Variables the library could add to the model, from approved tests only:
+    antecedent (Z -> Y), outcome (X -> Z), mediator (X -> M and M -> Y tested), moderator (tested on
+    an X -> Y path of the model, or on another outcome of X). Each: {kind, name, edge: {kind, x, y,
+    via}, n_papers, papers}; at most `limit` per kind, most papers first."""
+    nodes = set(edge_nodes(edges))
+    pairs = [(e["x"], e["y"]) for e in edges if e["kind"] == "direct"] or \
+        list(dict.fromkeys((e["x"], e["y"]) for e in edges))
+    xs = list(dict.fromkeys(x for x, _ in pairs))
+    ys = list(dict.fromkeys(y for _, y in pairs))
+    direct = defaultdict(set)              # (a, b) -> papers
+    moderated = defaultdict(set)           # (x, y, m) -> papers
+    for t in tests:
+        if t["x"] == t["y"]:
+            continue
+        if t["role"] == "direct":
+            direct[(t["x"], t["y"])].add(t["citekey"])
+        elif t["role"] == "moderation":
+            for m in t.get("moderators") or []:
+                moderated[(t["x"], t["y"], m)].add(t["citekey"])
+    found: Dict[tuple, dict] = {}
+
+    def add(kind, name, edge, papers):
+        if not name or name in nodes:
+            return
+        key = (kind, name, edge["x"], edge["y"])
+        entry = found.setdefault(key, {"kind": kind, "name": name, "edge": dict(edge), "papers": set()})
+        entry["papers"] |= set(papers)
+
+    for (a, b), papers in direct.items():
+        if b in ys and a not in nodes:
+            add("antecedent", a, {"kind": "direct", "x": a, "y": b, "via": None}, papers)
+        if a in xs and b not in nodes:
+            add("outcome", b, {"kind": "direct", "x": a, "y": b, "via": None}, papers)
+    for x, y in pairs:
+        for (a, m), p1 in direct.items():
+            if a == x and m not in (x, y) and (m, y) in direct:
+                add("mediator", m, {"kind": "mediation", "x": x, "y": y, "via": m}, p1 | direct[(m, y)])
+    for (a, b, m), papers in moderated.items():
+        target = (a, b) if (a, b) in pairs else next((p for p in pairs if p[0] == a), None)
+        if target:
+            add("moderator", m, {"kind": "moderation", "x": target[0], "y": target[1], "via": m}, papers)
+    out = []
+    for kind in ("antecedent", "mediator", "moderator", "outcome"):
+        group = sorted((v for v in found.values() if v["kind"] == kind),
+                       key=lambda v: (-len(v["papers"]), v["name"]))
+        out += [{**v, "papers": sorted(v["papers"]), "n_papers": len(v["papers"])} for v in group[:limit]]
+    return out
+
+
 def measures_for(nodes: List[str], tests: List[dict], rels: List[dict], variables: Dict[str, dict],
                  families: Optional[dict] = None) -> List[dict]:
     """Measures of these constructs in the approved rows: {construct, variable, measure, citekey, page}.
@@ -137,28 +275,20 @@ def measures_for(nodes: List[str], tests: List[dict], rels: List[dict], variable
     return sorted(out, key=lambda m: (order[m["construct"]], m["citekey"], m["page"], m["measure"]))
 
 
-def theories_in_db() -> List[dict]:
-    """Theories named in the analyzed papers with approved rows: [{theory, papers}]."""
+def theories_in_db(theories: Optional[Dict[str, List[str]]] = None) -> List[dict]:
+    """Theories named in the analyzed papers with approved rows: [{theory, papers}]. Spellings are
+    merged by core/theory.py ("TAM" = "Technology Acceptance Model (TAM)")."""
     approved = {r["citekey"] for r in db.approved_relationships()}
-    conn = db.get_connection()
-    try:
-        rows = conn.execute("SELECT citekey, extraction_json FROM papers ORDER BY citekey").fetchall()
-    finally:
-        conn.close()
+    if theories is None:
+        theories = paper_theories(approved)
     found: Dict[str, dict] = {}
-    for citekey, raw in rows:
+    for citekey in sorted(theories):
         if citekey not in approved:
             continue
-        try:
-            names = json.loads(raw or "{}")["paper_info"]["base_theories"] or []
-        except (ValueError, KeyError, TypeError):
-            continue
-        for name in names:
-            key = norm_text(name) if isinstance(name, str) else ""
-            if key and key not in ("na", "n a", "none", "not specified", "not stated"):
-                entry = found.setdefault(key, {"theory": name.strip(), "papers": []})
-                if citekey not in entry["papers"]:
-                    entry["papers"].append(citekey)
+        for name in theories[citekey]:
+            entry = found.setdefault(name, {"theory": name, "papers": []})
+            if citekey not in entry["papers"]:
+                entry["papers"].append(citekey)
     return sorted(found.values(), key=lambda t: (-len(t["papers"]), t["theory"]))
 
 
@@ -249,26 +379,37 @@ def model_prompt(card: dict, model: dict, problem: str = "") -> str:
             + '\n\nReturn JSON: {"items": [{"id": "H1", "text": "", "theory": ""}]}')
 
 
-def build_structure(card: dict, pair: Optional[dict] = None, inputs: Callable = load_inputs) -> Optional[dict]:
+def build_structure(card: dict, pair: Optional[dict] = None, inputs: Callable = load_inputs,
+                    extra: Optional[List[dict]] = None, drop: Optional[List[str]] = None) -> Optional[dict]:
     """Everything of the model except the sentences, or None without a usable pair. Uses the family
-    level when the gap was found there (its names are not constructs)."""
+    level when the gap was found there (its names are not constructs). `extra` / `drop`: the
+    reviewer's changes (see edit_edges)."""
     families = None
-    tests = inputs(with_pages=False)["tests"]
+    data = inputs(with_pages=False)
+    tests = data["tests"]
     edges = plan_edges(card, tests, pair)
     if edges and not {edges[0]["x"], edges[0]["y"]} <= {n for t in tests for n in (t["x"], t["y"])}:
         fam_tests = inputs(families=db.family_map(), with_pages=False)["tests"]
         if {edges[0]["x"], edges[0]["y"]} <= {n for t in fam_tests for n in (t["x"], t["y"])}:
             families, tests = db.family_map(), fam_tests
             edges = plan_edges(card, tests, pair)
+    if extra or drop:
+        edges = edit_edges(edges, tests, extra, drop)
     if not edges:
         return None
+    theories = data.get("theories")
+    if theories is None:
+        theories = paper_theories()
+    edges = [{**e, "support": edge_support(e, tests, theories), "search_query": search_query(e)} for e in edges]
     nodes = edge_nodes(edges)
     measures = measures_for(nodes, tests, db.approved_relationships(), db.list_variables(), families)
     return {"gap_id": card["gap_id"], "title": card["title"], "research_question": card["research_question"],
             "novelty_label": card.get("novelty_label"), "edges": edges, "nodes": nodes, "dot": dot(edges),
             "measures": measures, "no_measure": [n for n in nodes if n not in {m["construct"] for m in measures}],
-            "theories": theories_in_db(), "methods": methods_for(nodes, tests),
-            "citations": card.get("citations") or [], "hypotheses": []}
+            "theories": theories_in_db(theories), "methods": methods_for(nodes, tests),
+            "citations": card.get("citations") or [], "hypotheses": [],
+            "suggestions": suggest_additions(edges, tests),
+            "needs_citation": [e["id"] for e in edges if e["support"]["status"] == "needs_citation"]}
 
 
 # ------------------------------------------------------------------ graph
@@ -283,7 +424,7 @@ def build_model_graph(ask: Optional[Callable[[str, type], object]], checkpointer
         card = card_of(state["gap_id"])
         if card is None:
             return {"outcome": "gap_not_found"}
-        model = build_structure(card, state.get("pair") or None, inputs)
+        model = build_structure(card, state.get("pair") or None, inputs, state.get("extra"), state.get("drop"))
         on_status("model_structure", {"n": len(model["edges"]) if model else 0})
         return {"outcome": "" if model else "needs_pair", "model": model or {}, "attempts": 0, "problem": ""}
 
@@ -358,7 +499,8 @@ def result(graph, thread_id: str) -> dict:
     state = graph.get_state({"configurable": {"thread_id": thread_id}})
     waiting = any(t.interrupts for t in state.tasks)
     return {"pending": waiting, "outcome": state.values.get("outcome") or "", "model": state.values.get("model") or {},
-            "gap_id": state.values.get("gap_id") or ""}
+            "gap_id": state.values.get("gap_id") or "", "pair": state.values.get("pair") or {},
+            "extra": state.values.get("extra") or [], "drop": state.values.get("drop") or []}
 
 
 def pending_models(graph, limit: int = 20) -> List[str]:
@@ -372,8 +514,10 @@ def pending_models(graph, limit: int = 20) -> List[str]:
     return [i for i in ids if result(graph, i)["pending"]]
 
 
-def start(graph, gap_id: str, thread_id: str, pair: Optional[dict] = None) -> dict:
-    graph.invoke({"gap_id": gap_id, "pair": pair or {}}, {"configurable": {"thread_id": thread_id}})
+def start(graph, gap_id: str, thread_id: str, pair: Optional[dict] = None, extra: Optional[List[dict]] = None,
+          drop: Optional[List[str]] = None) -> dict:
+    graph.invoke({"gap_id": gap_id, "pair": pair or {}, "extra": list(extra or []), "drop": list(drop or [])},
+                 {"configurable": {"thread_id": thread_id}})
     return result(graph, thread_id)
 
 
@@ -392,10 +536,23 @@ def _clean(v) -> str:
     return BAD_CHARS.sub("", str(v if v is not None else ""))
 
 
+def support_text(support: Optional[dict], lab: Dict[str, str]) -> str:
+    """One cell: status, papers and signs (models saved before batch 2 have no support)."""
+    if not support:
+        return ""
+    status = lab.get("st_" + support["status"], support["status"])
+    if not support["papers"]:
+        return status
+    signs = f"+{support['pos']} / -{support['neg']} / ns {support['ns']}"
+    return f"{status}: {', '.join(support['papers'])} ({signs})"
+
+
 def _tables(model: dict, lab: Dict[str, str]) -> List[tuple]:
     return [
-        (lab["hypotheses"], [lab["id"], lab["text"], lab["theory"]],
-         [[h["id"], h["text"], h["theory"]] for h in model["hypotheses"]]),
+        (lab["hypotheses"], [lab["id"], lab["text"], lab["theory"], lab.get("support", "Evidence"),
+                            lab.get("query", "Search query")],
+         [[h["id"], h["text"], h["theory"], support_text(h.get("support"), lab), h.get("search_query") or ""]
+          for h in model["hypotheses"]]),
         (lab["measures"], [lab["construct"], lab["variable"], lab["measure"], lab["paper"], lab["page"]],
          [[m["construct"], m["variable"], m["measure"], m["citekey"], m["page"]] for m in model["measures"]]
          + [[n, "", lab["no_measure"], "", ""] for n in model["no_measure"]]),

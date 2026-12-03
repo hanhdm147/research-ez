@@ -15,6 +15,36 @@ class PaperInfo(BaseModel):
     sample_size: str = Field(description="Sample size and period, e.g. '1,200 firm-years, 2010-2020'.")
     main_method: str = Field(description="Main estimation method, e.g. 'System GMM'.")
     base_theories: List[str] = Field(description="Underlying theories, e.g. ['Agency Theory'].")
+    # prompt v5: control variables are kept here, never as relationship rows
+    control_variables: List[str] = Field(default_factory=list,
+                                         description="Control variables / covariates, names only.")
+
+
+DESIGNS = ("SURVEY_SEM", "SURVEY_REGRESSION", "EXPERIMENT", "ARCHIVAL_ECONOMETRIC",
+           "CONFIGURATIONAL_QCA_NCA", "META_ANALYSIS", "QUALITATIVE_PROPOSITION")
+
+
+class PaperDesign(BaseModel):
+    """Prompt v5: the research design, decided BEFORE the relationships are extracted."""
+
+    primary_design: Literal["SURVEY_SEM", "SURVEY_REGRESSION", "EXPERIMENT", "ARCHIVAL_ECONOMETRIC",
+                            "CONFIGURATIONAL_QCA_NCA", "META_ANALYSIS", "QUALITATIVE_PROPOSITION"]
+    secondary_designs: List[str] = Field(default_factory=list, description="Other designs in the paper, if any.")
+    has_numbered_hypotheses: bool = Field(description="True if the paper labels its hypotheses (H1, H2a...).")
+
+
+class PlannedHypothesis(BaseModel):
+    """Prompt v5 blueprint: one hypothesis as the paper states it (hypothesis list / model figure),
+    written before any result, so the rows below keep the paper's own labels."""
+
+    hypothesis_id: str = Field(description="The paper's own label, e.g. 'H7a'.")
+    structural_role: Literal["direct", "mediation", "moderation"]
+    iv: str
+    dv: str
+    mediator: Optional[str] = None
+    moderator: Optional[str] = None
+    target_hypothesis: Optional[str] = Field(default=None, description="Moderation: the label of the direct "
+                                                                         "hypothesis it moderates.")
 
 
 class TestedRelationship(BaseModel):
@@ -46,6 +76,13 @@ class TestedRelationship(BaseModel):
     effect_size: Optional[str] = Field(default=None, description="Test statistic and effect size as printed, "
                                                                 "e.g. 'F(1, 396) = 10.58, p = .001; d = 0.69'.")
 
+    # Prompt v5: links and anchors (optional, so older extractions still load)
+    target_hypothesis: Optional[str] = Field(default=None, description="Moderation row: label of the direct "
+                                                                         "hypothesis it moderates.")
+    table_ref: Optional[str] = Field(default=None, description="Results table and row, e.g. 'Table 5: PI x Habit -> BI'.")
+    quote_type: Optional[Literal["specific", "omnibus_summary"]] = Field(
+        default=None, description="omnibus_summary = one sentence that summarizes several tests.")
+
     # Evidence used for quote verification against the stored page text
     page: int = Field(description="PDF page number (as marked '--- Page N ---' in the input).")
     quote: str = Field(description="Exact verbatim sentence from the RESULTS on that page reporting this "
@@ -57,6 +94,9 @@ class PaperExtraction(BaseModel):
 
     citekey: str
     paper_info: PaperInfo
+    # prompt v5: written BEFORE the relationships (design first, then the hypothesis list)
+    paper_design: Optional[PaperDesign] = None
+    hypotheses: List[PlannedHypothesis] = Field(default_factory=list)
     tested_relationships: List[TestedRelationship]
 
 class RunInfo(BaseModel):
@@ -76,6 +116,7 @@ class ExtractionResult(PaperExtraction):
     Gemini, and the AI must not be asked to fill run_info."""
 
     run_info: Optional[RunInfo] = None
+    checks: List[dict] = Field(default_factory=list)   # prompt v5 self-check (core/extract_check.py)
 
 
 class NormalizedVariable(BaseModel):

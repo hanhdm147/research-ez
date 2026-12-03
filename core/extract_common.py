@@ -1,5 +1,5 @@
 # core/extract_common.py
-"""Shared pieces of the extraction step: the prompt (v2 rules), reading pages from the DB,
+"""Shared pieces of the extraction step: the prompt (v5: design, hypothesis list, then results), reading pages from the DB,
 dropping the reference list, and reading / cleaning the model's JSON answer.
 Used by core/extract.py (Gemini) and core/extract_mistral.py (Mistral).
 (These lived in core/extract_groq.py before Groq was removed.)
@@ -14,7 +14,7 @@ from typing import Callable, List, Optional, Tuple
 from pydantic import ValidationError
 
 from core.db import DB_PATH
-from core.schema import PaperInfo, TestedRelationship
+from core.schema import PaperDesign, PaperInfo, PlannedHypothesis, TestedRelationship
 
 REFERENCES_RE = re.compile(r"^\s*(references|bibliography|reference list)\s*$",
                            re.IGNORECASE | re.MULTILINE)
@@ -22,7 +22,14 @@ REFERENCES_RE = re.compile(r"^\s*(references|bibliography|reference list)\s*$",
 JSON_TEMPLATE = """{
   "citekey": "<citekey>",
   "paper_info": {"title": "...", "year": 2024, "country_or_context": "...",
-                 "sample_size": "...", "main_method": "...", "base_theories": ["..."]},
+                 "sample_size": "...", "main_method": "...", "base_theories": ["..."],
+                 "control_variables": ["..."]},
+  "paper_design": {"primary_design": "SURVEY_SEM | SURVEY_REGRESSION | EXPERIMENT | ARCHIVAL_ECONOMETRIC | CONFIGURATIONAL_QCA_NCA | META_ANALYSIS | QUALITATIVE_PROPOSITION",
+                   "secondary_designs": [], "has_numbered_hypotheses": true},
+  "hypotheses": [
+    {"hypothesis_id": "H7a", "structural_role": "direct | mediation | moderation", "iv": "...", "dv": "...",
+     "mediator": null, "moderator": null, "target_hypothesis": "H1 or null"}
+  ],
   "tested_relationships": [
     {"hypothesis_id": "H1 or NA", "iv": "...", "iv_measure": "...", "dv": "...",
      "dv_measure": "...", "mediator": null, "moderator": null,
@@ -32,14 +39,35 @@ JSON_TEMPLATE = """{
      "estimator": "...", "is_main_or_robustness": "main | robustness",
      "page": 12, "quote": "exact sentence copied from that page",
      "study_id": "Study 2 or null", "conditions": "... or null", "sample": "N = 400, Prolific",
-     "effect_size": "F(1, 396) = 10.58, p = .001; d = 0.69"}
+     "effect_size": "F(1, 396) = 10.58, p = .001; d = 0.69",
+     "target_hypothesis": "H1 or null", "table_ref": "Table 5: PI x Habit -> BI, or null",
+     "quote_type": "specific | omnibus_summary"}
   ]
 }"""
 
 
-PROMPT_VERSION = "v4.2"  # change when EXTRACTION_RULES change (used by the eval harness)
+PROMPT_VERSION = "v5.0"  # change when EXTRACTION_RULES change (used by the eval harness)
 
-EXTRACTION_RULES = """RULES
+EXTRACTION_RULES = """WORK IN THREE STEPS, IN THIS ORDER (write the JSON keys in this order too):
+A. paper_design: decide the research design from the method section.
+   SURVEY_SEM = questionnaire + PLS-SEM / CB-SEM / path analysis; SURVEY_REGRESSION = questionnaire or
+   survey data + OLS / logistic / hierarchical / multilevel regression or t-tests; EXPERIMENT = the
+   authors manipulate a factor or randomly assign conditions (lab, online, field, vignette);
+   ARCHIVAL_ECONOMETRIC = secondary / panel data (fixed effects, DiD, IV, event study);
+   CONFIGURATIONAL_QCA_NCA = fsQCA / csQCA / NCA; META_ANALYSIS = pooled results of earlier studies;
+   QUALITATIVE_PROPOSITION = case study, interviews, conceptual paper with propositions.
+   A paper with two methods (e.g. PLS-SEM + fsQCA): the main one in primary_design, the other in
+   secondary_designs.
+B. hypotheses: copy EVERY hypothesis the paper states (hypothesis section, hypothesis table or model
+   figure), with the paper's EXACT label. Never renumber: if the paper calls the moderations of
+   personal innovativeness H7a-H7f, write H7a, H7b, ... H7f, even if another number seems more
+   logical. One entry per sub-hypothesis. A moderation hypothesis names its target_hypothesis (the
+   label of the direct path it moderates, or null if that path has no label). No results here.
+   If the paper has no labelled hypotheses, write "hypotheses": [].
+C. tested_relationships: the results, following the RULES below. A row for a hypothesis of step B
+   uses the SAME hypothesis_id (and the same target_hypothesis).
+
+RULES
 1. Extract ONLY relationships that THIS paper tests with its OWN data. Do NOT extract
    findings of other studies that the paper only cites (literature review, discussion).
    Do NOT extract effects of control variables or covariates (e.g. age, gender, income,
@@ -79,6 +107,7 @@ EXTRACTION_RULES = """RULES
      (you may stop before the end of a long sentence, but never paraphrase or skip words).
    - study_id, conditions, sample, effect_size: at most 20 words each.
    - paper_info: each text field at most 20 words.
+   - hypotheses: names only (no measures), at most 8 words each; table_ref: at most 15 words.
    - Write each relationship once; no text outside the JSON object.
 10. Every row: study_id = the paper's own label of the study ("Study 1", "Study 2a",
    "Pilot study"), or null for a single-study paper. sample = the sample of that test
@@ -110,7 +139,26 @@ EXTRACTION_RULES = """RULES
      continuous moderator, use the sign of the interaction term (rule 5).
    - conditions = the levels compared or the subgroup of this row. Do NOT extract
      manipulation checks, attention checks or pretests.
-12. If the paper tests NO relationship with its own data (literature review, research
+12. FEWER, CLEANER ROWS (prompt v5):
+   - Write each mediation path ONLY as a mediation row (iv, mediator, dv). Do NOT write it again as
+     a direct row iv -> dv, and do not split it into two direct rows. Write the direct paths
+     iv -> mediator and mediator -> dv only when the paper tests them as their own hypotheses or
+     paths.
+   - A moderation row is the interaction (iv x moderator -> dv); never repeat the direct path for it.
+   - Do NOT turn these into rows: rankings or relative importance of predictors (importance-
+     performance map, ANN / neural network importance, dominance analysis, "contributes 99%"),
+     explained variance (R2, f2, Q2), model fit, reliability or validity tests.
+   - When the paper has numbered hypotheses, the rows follow the hypothesis list of step B: one row
+     per hypothesis (per study / dv / group when the results differ, rule 4). Add a row without a
+     label (hypothesis_id "NA") only for a tested path of the paper's own model that has no label.
+13. EVIDENCE: read the result in the RESULTS TABLE first (hypothesis-testing / structural model /
+   regression table) and write table_ref = "Table N: <row label as printed>" (null if the result is
+   only in the text). Then quote the sentence that reports THIS test. If the only sentence is a
+   summary of several tests (e.g. "X does not moderate the effects of the other predictors"), quote
+   it, set quote_type = "omnibus_summary" and give table_ref; otherwise quote_type = "specific".
+14. Control variables and covariates go in paper_info.control_variables (names only), never in
+   tested_relationships.
+15. If the paper tests NO relationship with its own data (literature review, research
    agenda, conceptual or methods paper), return "tested_relationships": [].
 """
 
@@ -170,6 +218,28 @@ def parse_chunk(text: str) -> Tuple[Optional[PaperInfo], List[TestedRelationship
         except (ValidationError, TypeError):
             dropped += 1
     return info, good, dropped
+
+
+def parse_plan(text: str) -> dict:
+    """Prompt v5 parts written before the rows: {"paper_design": PaperDesign | None,
+    "hypotheses": [PlannedHypothesis]}. Missing or bad parts are left out, never fatal."""
+    try:
+        data = json.loads(text)
+    except (ValueError, TypeError):
+        return {"paper_design": None, "hypotheses": []}
+    design = None
+    try:
+        if isinstance(data.get("paper_design"), dict):
+            design = PaperDesign(**data["paper_design"])
+    except (ValidationError, TypeError):
+        pass
+    plan = []
+    for h in data.get("hypotheses") or []:
+        try:
+            plan.append(PlannedHypothesis(**h))
+        except (ValidationError, TypeError):
+            pass
+    return {"paper_design": design, "hypotheses": plan}
 
 
 def dedupe(rels: List[TestedRelationship]) -> List[TestedRelationship]:

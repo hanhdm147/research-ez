@@ -213,7 +213,7 @@ def test_context_gaps():
     assert set(by_reason(gaps, 3, "single_context")) == {("Transparency", "Trust")}   # T -> R: 2 tests
     g = gaps[0]
     assert (g["params"]["country"], g["params"]["share"], g["n_tests"], g["strength"]) == \
-        ("United States", 1.0, 4, "high")
+        ("United States", 1.0, 3, "high")   # direct rows only (the mediation row is not counted, FB-01)
     assert_evidence_complete(gaps)
 
 
@@ -338,6 +338,9 @@ def test_load_inputs_and_find_in_db(temp_db):
     assert len(data["tests"]) == 13 and not data["skipped"]  # the unapproved row is not loaded
     assert data["approved_citekeys"] == sorted(YEARS)       # Z_2025 has no approved row
     assert data["paper_years"]["E_2024"] == 2024 and len(data["pages"]) == len(PAGES)
+    assert data["theories"] == {k: [] for k in [*YEARS, "Z_2025"]}   # no paper names a theory
     rep = gp.find_gaps_in_db()
-    assert rep["gaps"] == gp.find_gaps(approved_tests(), CONTEXTS, PAGES, dict(YEARS, Z_2025=2025))
+    assert rep["gaps"] == gp.find_gaps(approved_tests(), CONTEXTS, PAGES, dict(YEARS, Z_2025=2025),
+                                       theories=data["theories"])
+    assert "6:atheoretical" in rep["summary"]
     assert {g["type"] for g in gp.find_gaps_in_db(types=[1, 2])["gaps"]} == {1, 2}

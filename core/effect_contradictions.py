@@ -45,7 +45,9 @@ from typing import Callable, Dict, Iterable, List, Optional, Tuple
 
 from core.effect_classifier import classify_rows
 from core.gap_map import cell_status
-from core.graph import COUNTED_ROLES
+# This module splits mediation rows into indirect / direct effects itself, so it reads both roles
+# (core.graph.COUNTED_ROLES counts direct rows only since the v5 batch).
+COUNTED_ROLES = ("direct", "mediation")
 from core.normalize import split_moderator
 
 SIGN_KEYS = {"+": "pos", "-": "neg", "0": "ns", "~": "nonlinear"}

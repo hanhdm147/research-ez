@@ -83,13 +83,13 @@ def test_mark_extracted_saves_and_edits_design_fields(temp_db):
 
 # ------------------------------------------------------------ prompt
 def test_prompt_v4_rules():
-    assert extract_common.PROMPT_VERSION.startswith("v4")
+    assert extract_common.PROMPT_VERSION.startswith(("v4", "v5"))
     rules = extract_common.EXTRACTION_RULES
     for needle in ("EXPERIMENTS", "simple effect", "more than two groups", "manipulation checks", '"tested_relationships": []',
                    "study_id", "effect_size", "control variables or covariates"):
         assert needle in rules, needle
     numbers = [int(n) for n in re.findall(r"^(\d+)\.", rules, re.M)]
-    assert numbers == list(range(1, 13))  # rules 1..12, no gap or repeat
+    assert numbers == list(range(1, 16))  # rules 1..15 (v5 added 12-14), no gap or repeat
     prompt = extract_common.build_prompt("Zz_2026", "text")
     assert '"study_id"' in prompt and '"effect_size"' in prompt
 

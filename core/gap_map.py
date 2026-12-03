@@ -1,6 +1,6 @@
 """Step 5B: the gap map - a grid of construct pairs (rows = independent, columns = dependent).
 
-Each cell counts the tests of X -> Y (direct and mediation rows; see core/graph.py):
+Each cell counts the tests of X -> Y (direct rows only since the v5 batch; see core/graph.py):
   empty     no test of this pair in the approved data -> a POSSIBLE gap
   positive  all tests positive          negative  all tests negative
   mixed     results disagree (e.g. positive and not significant)  -> shown with ⚡

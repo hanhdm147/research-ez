@@ -37,7 +37,7 @@ CHECKPOINT_NAME = "agent_checkpoints.db"   # own file next to research_gap.db (g
 TOP_K = 3                  # Gap Cards per question (proposal: top-3)
 MAX_RETRIES = 2            # write_card is asked again at most 2 times
 MAX_SKIPPED = 3            # stop after this many gaps that could not be written (saves free calls)
-UNSUPPORTED_TYPES = (4, 6, 7)          # Guidebook types without a finder function
+UNSUPPORTED_TYPES = (4, 7)             # Guidebook types without a finder function
 NOVELTY_NOT_CHECKED = "not_checked"    # no critic, or the critic could not decide (core/novelty.py)
 NOVELTY_DONE = "maybe_done"            # sends the card back to write_card, once per gap
 TEXT_FIELDS = ("title", "description", "research_question")
@@ -109,11 +109,13 @@ def gap_nodes(gap: dict) -> set:
     """Every construct a gap is about."""
     p = gap.get("params") or {}
     return {n for n in [gap.get("x"), gap.get("y"), p.get("moderator"), *(p.get("mentioned") or []),
-                        *(p.get("covered_outcomes") or []), *(p.get("missing_outcomes") or [])] if n}
+                        *(p.get("covered_outcomes") or []), *(p.get("missing_outcomes") or []),
+                        *(p.get("theory") and [p["theory"]] or [])] if n}
 
 
 def _keyword_hits(gap: dict, keywords: List[str]) -> int:
-    text = " ".join(sorted(gap_nodes(gap)) + [e.get("quote") or "" for e in gap["evidence"]])
+    theory = (gap.get("params") or {}).get("theory") or ""        # type 6 single_theory
+    text = " ".join(sorted(gap_nodes(gap)) + [theory] + [e.get("quote") or "" for e in gap["evidence"]])
     words = set(re.findall(r"\w+", norm_text(text)))
     hits = 0
     for k in keywords:
@@ -258,7 +260,7 @@ def build_agent(ask: Callable[[str, type], object], checkpointer,
     def query(state: State) -> dict:
         d = inputs()
         gaps = find_gaps(d["tests"], d["contexts"], d["pages"], d["paper_years"], MVP_TYPES,
-                         d["approved_citekeys"])
+                         d["approved_citekeys"], theories=d.get("theories"))
         queue = rank_gaps(gaps, state["route"])
         on_status("agent_query", {"n": len(queue)})
         return {"queue": queue, "cards": [], "skipped": [], "saved": [], "stop_fill": False,

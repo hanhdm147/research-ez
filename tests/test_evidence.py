@@ -122,9 +122,9 @@ def test_mediation_kept_apart_from_direct_g1():
     assert c["direct"]["counts"]["neg"] == 0                       # the negative mediation row is not direct
     assert c["mediated"]["n_tests"] == 1 and c["mediated"]["counts"]["neg"] == 1
     assert c["mediated"]["by_mediator"][0]["mediator"] == "Understanding"
-    # the gap map (COUNTED_ROLES) mixes them; the card does not
+    # since the v5 batch (FB-01) the gap map counts direct rows only, like the card
     cells, _, _ = gm.build_cells([t for t in _tests() if ev._is_trusted(t)])
-    assert cells[("Transparency", "Trust")]["neg"] == 1
+    assert cells[("Transparency", "Trust")]["neg"] == 0
 
 
 def test_moderation_and_reverse():

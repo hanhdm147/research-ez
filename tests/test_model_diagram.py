@@ -53,8 +53,27 @@ def test_mediation_and_moderation():
     assert '"Outcome focus"' in dot and "3-item" not in dot          # mediator / moderator: short name
     assert "Help provider\\ntype" in dot or '"Help provider type"' in dot
     assert "Experience type" in dot and "utilitarian vs" in dot      # an IV keeps its levels
-    assert "shape=point" in dot                                      # moderation junction
+    assert "shape=point" not in dot and n == 3   # compact: dotted legs iv->med, med->dv, one moderator arrow
+    assert 'label="H2"' not in dot                 # an indirect path does not label the legs (FB-01)
+    dot, n = build_model(rows, compact=False)
+    assert "shape=point" in dot                                      # full view: moderation junction
     assert n == 4   # iv->med, med->dv, iv->junction->dv, moderator->junction
+
+
+def test_indirect_labels_stay_off_direct_edges_and_moderators_are_grouped():
+    from core.model_diagram import compact_labels, model_notes
+    rows = [row("A", "M", h="H1"), row("M", "Y", h="H2"),
+            row("A", "Y", structural_role="mediation", mediator="M (3 items)", h="H3")]
+    rows += [row(x, "BI", h=f"H{i}") for i, x in enumerate(("PE", "EE", "SI"), start=4)]
+    rows += [row(x, "BI", "not_significant", structural_role="moderation", moderator="PI (Likert)", h=f"H7{c}")
+             for x, c in zip(("PE", "EE", "SI"), "abc")]
+    dot, n = build_model(rows)
+    assert 'label="H2"' in dot and "H3" not in dot   # M -> Y shows only its own direct hypothesis
+    assert dot.count('"PI"') == 1 and 'label="H7a–c"' in dot and n == 2 + 3 + 1
+    notes = model_notes(rows)
+    assert notes["indirect"] == [{"h": "H3", "x": "A", "m": "M", "y": "Y", "form": "linear_positive"}]
+    assert notes["moderation"][0]["moderator"] == "PI" and len(notes["moderation"][0]["targets"]) == 3
+    assert compact_labels(["H7a", "H7b", "H7c", "H8", "H9a", "H9c"]) == "H7a–c, H8, H9a, H9c"
 
 
 def test_mixed_results_and_repeated_rows():

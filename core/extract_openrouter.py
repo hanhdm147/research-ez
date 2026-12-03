@@ -22,7 +22,7 @@ from typing import List, Optional, Tuple
 import requests
 
 from core.extract_common import (StatusFn, build_prompt, count_relationships_so_far, dedupe,
-                                 emit, no_status, paper_text, parse_chunk)
+                                 emit, no_status, paper_text, parse_chunk, parse_plan)
 from core.openrouter_models import OPENROUTER_API
 from core.schema import PaperExtraction
 
@@ -180,6 +180,7 @@ def extract_with_openrouter(citekey: str, models: List[str],
         try:
             served, content = _read_stream(r, on_status, started)
             info, rels, dropped = parse_chunk(_strip_fences(content))
+            plan = parse_plan(_strip_fences(content))
         except (_StreamError, requests.RequestException, ValueError, json.JSONDecodeError) as e:
             last = f"unusable answer ({str(e)[:150]})"
             emit(on_status, "attempt_failed", provider="OpenRouter", model=models[0],
@@ -192,7 +193,7 @@ def extract_with_openrouter(citekey: str, models: List[str],
             emit(on_status, "attempt_failed", provider="OpenRouter", model=served, err=last,
                  secs=round(time.time() - started))
             continue
-        result = PaperExtraction(citekey=citekey, paper_info=info, tested_relationships=dedupe(rels))
+        result = PaperExtraction(citekey=citekey, paper_info=info, tested_relationships=dedupe(rels), **plan)
         emit(on_status, "answer", provider="OpenRouter", model=served,
              secs=round(time.time() - started), rels=len(result.tested_relationships))
         return result, served

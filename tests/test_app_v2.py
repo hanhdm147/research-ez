@@ -376,6 +376,29 @@ def test_review_decisions_are_saved_and_move_on(full_db):
     assert not at.exception
 
 
+def test_moderation_and_mediation_rows_are_notes_of_the_direct_row(full_db):
+    """FB-07 (Hân): note rows are not in the list, follow their direct row, loose notes have one button."""
+    conn = db.get_connection()
+    cols = list(_rel("x", 1, "a", "b", "linear_positive", 2, "q"))
+    for r in (dict(_rel("Beta_2022", 3, "Training", "Sales", "not_significant", 2, "Moderated quote.",
+                        role="moderation", approved=0), moderator="Store size"),
+              dict(_rel("Beta_2022", 4, "Bonus", "Loyalty", "linear_positive", 3, "Mediated quote.",
+                        role="mediation", approved=0), mediator="Pride")):
+        conn.execute(f"INSERT INTO relationships ({', '.join(cols)}) VALUES ({', '.join('?' * len(cols))})",
+                     [r[c] for c in cols])
+    conn.commit()
+    conn.close()
+    at = _review(_app().run(), "Beta_2022")
+    picks = {b.key for b in at.button if (b.key or "").startswith("rv_pick_")}
+    assert picks == {f"rv_pick_{_beta()[n]['id']}" for n in (1, 2)}          # notes are not in the list
+    at.button(key=f"rv_pick_{_beta()[1]['id']}").click().run()
+    assert any("Notes of this row (1)" in (c.value or "") for c in at.caption)
+    at.button(key="rv_yes").click().run()
+    assert _beta()[1]["approved"] == 1 and _beta()[3]["approved"] == 1 and _beta()[4]["approved"] == 0
+    at.button(key="rv_notes_approve").click().run()
+    assert _beta()[4]["approved"] == 1 and not at.exception
+
+
 def test_mark_terms_bolds_variables_and_escapes_markdown():
     from ui.v2.page_extract import mark_terms
     out = mark_terms("Training *raises* sales_total", ["Training", "sales"])

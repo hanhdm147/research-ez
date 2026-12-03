@@ -13,6 +13,8 @@ becomes "technology -> Service Efficiency: positive".
 
 Moderation rows report the sign of the INTERACTION term, not the X -> Y effect, so they are
 not counted in X -> Y; their moderators are kept on the edge ("moderators tested").
+Mediation rows report the INDIRECT effect X -> M -> Y, so they are not counted in X -> Y either
+(since the v5 batch, FB-01); they stay in the edge's test list and in the evidence card.
 An IV written as an interaction term ("Treatment × Experience") is read the same way:
 X = Treatment, moderator = Experience, role = moderation.
 
@@ -30,7 +32,8 @@ from core.normalize import norm_text, split_interaction, split_moderator, var_ke
 
 SIGN_OF_FORM = {"linear_positive": 1, "linear_negative": -1, "not_significant": 0, "nonlinear": None}
 SIGN_LABEL = {1: "+", -1: "-", 0: "0", None: "~"}   # ~ = nonlinear
-COUNTED_ROLES = ("direct", "mediation")           # roles counted in X -> Y
+COUNTED_ROLES = ("direct",)   # roles counted in X -> Y (FB-01: a mediation row reports the INDIRECT
+                              # effect X -> M -> Y, so it no longer adds a test to the direct X -> Y edge)
 
 
 def _name_index(variables: Dict[str, Dict]) -> Dict[str, set]:
@@ -83,7 +86,7 @@ def build_tests(relationships: List[Dict], variables: Dict[str, Dict],
             # the interaction term itself is not a construct: X is its first part
             x, pol_x = _construct(variables, iv_parts[0], "", by_name)
             extra_mods = iv_parts[1:]
-            if role in COUNTED_ROLES:
+            if role in ("direct", "mediation"):
                 role = "moderation"
         else:
             x, pol_x = _construct(variables, r.get("iv"), r.get("iv_measure"))
