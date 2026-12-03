@@ -45,7 +45,8 @@ def paper_rows(papers: List[Dict], rels: List[Dict]) -> List[Dict]:
                     "doi": p.get("doi") or "", "pages": p.get("pages") or 0, "extracted": bool(p.get("extracted")),
                     "n_rels": len(rs), "n_approved": n_approved,
                     "n_trusted": status["VERIFIED"] + status["PAGE_FIXED"],
-                    "n_unverified": status["UNVERIFIED"] + status["NONE"], "stage": stage})
+                    "n_unverified": status["UNVERIFIED"] + status["NONE"], "stage": stage,
+                    "design": p.get("design") or "", "sample_n": p.get("sample_n")})
     return out
 
 
@@ -184,9 +185,26 @@ def gap_line(gap: Dict) -> Tuple[str, Dict]:
     if code in ("not_checked", "possibly_addressed", "unlinked"):
         return code, {"year": p.get("year") or "?", "mentioned": _names(p.get("mentioned") or []),
                       "later": _names(p.get("later_papers") or [])}
+    # small-library rules (core/gaps_small.py, FB-13 / FB-15 / FB-22)
+    if code in ("pair_lookup", "thin_evidence"):
+        c = p.get("counts") or {}
+        return code, {"direct": c.get("direct", 0), "mediated": c.get("mediated", 0),
+                      "moderated": c.get("moderated", 0), "n_papers": len(p.get("papers") or [])}
+    if code == "missing_mechanism":
+        return code, {"n_papers": len(p.get("papers") or [])}
+    if code in ("design_dominance", "cross_sectional", "intention_only", "corpus_country"):
+        return code, {"value": p.get("design") or p.get("country") or "", "n": p.get("n", 0),
+                      "n_coded": p.get("n_coded", 0), "share": round(100 * float(p.get("share") or 0))}
+    if code == "author_stated":
+        return code, {"theme": p.get("theme") or "other", "mentioned": _names(p.get("mentioned") or [])}
+    if code == "author_theme":
+        return code, {"theme": p.get("theme") or "other", "n_papers": len(p.get("papers") or []),
+                      "n": p.get("n_statements", 0)}
     return "unknown", {"code": code}
 
 
 GAP_REASON_CODES = ("mixed_results", "bridge", "common_untested", "moderator_coverage", "single_context",
                     "alternative_measures", "atheoretical", "single_theory", "theory_conflict", "not_checked",
-                    "possibly_addressed", "unlinked", "unknown")
+                    "possibly_addressed", "unlinked", "pair_lookup", "thin_evidence", "missing_mechanism",
+                    "design_dominance", "cross_sectional", "intention_only", "corpus_country", "author_stated",
+                    "author_theme", "unknown")

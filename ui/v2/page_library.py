@@ -17,6 +17,7 @@ from ui.classic_embed import embed_classic
 from ui.v2.common import empty_state, go, open_tool, page_header, t
 from ui.v2.components import pdf_path
 from ui.v2.progress import PAPER_STAGES, paper_rows
+from ui.v2.support_ui import _support, support_cell, support_panel
 
 VIEWS = ("list", "import", "find", "analyze")
 
@@ -53,8 +54,12 @@ def _view_list(rows, n_cand: int) -> None:
                       help=t("tip_analyze")):
             open_tool("analyze")
 
+    sup = _support()
     df = pd.DataFrame([{"citekey": r["citekey"], "title": f"{r['title']} ({r['year'] or '?'})",
-                        "stage": t("stage_" + r["stage"]),
+                        "stage": t("stage_" + r["stage"]), "support": support_cell(sup.get(r["citekey"])),
+                        "design": " · ".join(x for x in ((r.get("design") or "").replace("_", " ").title(),
+                                                         f"N={r['sample_n']}" if r.get("sample_n") else "") if x)
+                        or "—",
                         "progress": (r["n_approved"] / r["n_rels"]) if r["n_rels"] else 0.0,
                         "rels": f"{r['n_approved']}/{r['n_rels']}", "warn": _warnings(r)} for r in shown])
     event = st.dataframe(
@@ -63,6 +68,8 @@ def _view_list(rows, n_cand: int) -> None:
             "citekey": st.column_config.TextColumn(t("col_citekey"), width="small"),
             "title": st.column_config.TextColumn(t("col_title_year"), width="large"),
             "stage": st.column_config.TextColumn(t("col_stage"), width="small"),
+            "support": st.column_config.TextColumn(t("col_support"), help=t("sup_why_none"), width="small"),
+            "design": st.column_config.TextColumn(t("col_design_n"), help=t("col_design_n_help"), width="small"),
             "progress": st.column_config.ProgressColumn(t("col_progress"), help=t("col_progress_help"),
                                                         min_value=0.0, max_value=1.0, format="percent",
                                                         width="small"),
@@ -93,6 +100,7 @@ def _detail(r) -> None:
             st.markdown(t("lib_detail_counts", rels=r["n_rels"], appr=r["n_approved"], trusted=r["n_trusted"],
                           unv=r["n_unverified"]))
             st.caption(t("lib_audit_later"))
+        support_panel(r["citekey"])     # FB-53: badge, reason, one-click override
         c1, c2 = st.columns(2)
         if c1.button(f"🔬 {t('lib_btn_review_this')}", key="lib_review_this", type="primary", width="stretch",
                      disabled=r["n_rels"] == 0, help=t("tip_review_this")):

@@ -19,8 +19,8 @@ from ui.v2.progress import paper_rows
 VIEWS = ("focus", "table")
 
 
-def render() -> None:
-    page_header("🔬", "nav_review", "rv_caption", step=2, help_page="review")
+def render(embedded: bool = False) -> None:
+    page_header("🔬", "nav_review", "rv_caption", step=2, help_page="review", embedded=embedded)
     if st.session_state.get("v2_review_view") not in VIEWS:
         st.session_state["v2_review_view"] = "focus"
     view = st.segmented_control(t("rv_view"), VIEWS, key="v2_review_view", label_visibility="collapsed",

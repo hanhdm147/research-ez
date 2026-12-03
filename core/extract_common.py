@@ -14,7 +14,7 @@ from typing import Callable, List, Optional, Tuple
 from pydantic import ValidationError
 
 from core.db import DB_PATH
-from core.schema import PaperDesign, PaperInfo, PlannedHypothesis, TestedRelationship
+from core.schema import AuthorGap, PaperDesign, PaperInfo, PlannedHypothesis, TestedRelationship
 
 REFERENCES_RE = re.compile(r"^\s*(references|bibliography|reference list)\s*$",
                            re.IGNORECASE | re.MULTILINE)
@@ -23,7 +23,9 @@ JSON_TEMPLATE = """{
   "citekey": "<citekey>",
   "paper_info": {"title": "...", "year": 2024, "country_or_context": "...",
                  "sample_size": "...", "main_method": "...", "base_theories": ["..."],
-                 "control_variables": ["..."]},
+                 "control_variables": ["..."], "country": "South Korea; USA", "sample_n": 628,
+                 "data_collection_year": "2023", "cross_sectional": true,
+                 "outcome_classes": ["intention"]},
   "paper_design": {"primary_design": "SURVEY_SEM | SURVEY_REGRESSION | EXPERIMENT | ARCHIVAL_ECONOMETRIC | CONFIGURATIONAL_QCA_NCA | META_ANALYSIS | QUALITATIVE_PROPOSITION",
                    "secondary_designs": [], "has_numbered_hypotheses": true},
   "hypotheses": [
@@ -41,12 +43,16 @@ JSON_TEMPLATE = """{
      "study_id": "Study 2 or null", "conditions": "... or null", "sample": "N = 400, Prolific",
      "effect_size": "F(1, 396) = 10.58, p = .001; d = 0.69",
      "target_hypothesis": "H1 or null", "table_ref": "Table 5: PI x Habit -> BI, or null",
-     "quote_type": "specific | omnibus_summary"}
+     "quote_type": "specific | omnibus_summary", "group_note": "stronger for Gen Z than Gen X, or null"}
+  ],
+  "author_gaps": [
+    {"kind": "limitation | future_research", "quote": "exact sentence", "page": 18,
+     "constructs": ["..."], "theme": "method | sample_context | construct | theory | outcome | other"}
   ]
 }"""
 
 
-PROMPT_VERSION = "v5.0"  # change when EXTRACTION_RULES change (used by the eval harness)
+PROMPT_VERSION = "v5.1"  # change when EXTRACTION_RULES change (used by the eval harness)
 
 EXTRACTION_RULES = """WORK IN THREE STEPS, IN THIS ORDER (write the JSON keys in this order too):
 A. paper_design: decide the research design from the method section.
@@ -160,6 +166,31 @@ RULES
    tested_relationships.
 15. If the paper tests NO relationship with its own data (literature review, research
    agenda, conceptual or methods paper), return "tested_relationships": [].
+16. CATEGORICAL / MULTI-GROUP MODERATORS (prompt v5.1): when the moderator is a set of groups
+   (generation, country, culture, gender, customer type, user vs. non-user; multi-group analysis /
+   MGA / permutation test), the result is NOT a linear sign. Use functional_form
+   "group_difference" when the path differs significantly between the groups and write in
+   group_note which group shows the stronger effect (e.g. "stronger for South Korea than USA");
+   use "not_significant" when the groups do not differ. linear_positive / linear_negative are only
+   for a continuous moderator (an interaction term).
+17. EFFECT SIZE FROM THE TABLE: when the quote is an omnibus_summary, copy the row's own values
+   from the results table into effect_size (e.g. "beta = 0.21, t = 3.4, p < 0.001").
+18. LABELS OF MEDIATION ROWS: a mediation row takes the label of its OWN mediation hypothesis
+   (e.g. H6, H2c). Never give a mediation row the label of a direct hypothesis; if the mediation
+   has no label of its own, use "NA".
+19. author_gaps (write this list LAST): every sentence of the limitations / future-research part
+   where the authors say what their study did not do or what future studies should do. Copy the
+   sentence word for word (at most 40 words), its PDF page, kind = "limitation" or
+   "future_research", the variables / constructs it names (constructs, may be []), and theme =
+   method (design, cross-sectional, self-report, common method), sample_context (country,
+   sample, platform), construct (a variable to add or test), theory, outcome (actual behaviour
+   instead of intention, other outcomes) or other. At most 12 entries; [] if the paper has none.
+20. paper_info (prompt v5.1): country = the country or countries where the data were collected
+   ("Online, global" if not stated); sample_n = the final sample size of the main study as a
+   number; data_collection_year = the year(s) of data collection or null; cross_sectional = true
+   if all variables come from one survey wave; outcome_classes = the kinds of final dependent
+   variable, from: intention, behaviour (actual use / behaviour), wom (recommendation /
+   word of mouth), purchase, satisfaction, attitude, other.
 """
 
 
@@ -203,20 +234,92 @@ def drop_references(pages: List[Tuple[int, str]]) -> List[Tuple[int, str]]:
     return kept
 
 
+_FORM_ALIASES = {
+    "positive": "linear_positive", "linear positive": "linear_positive", "+": "linear_positive",
+    "negative": "linear_negative", "linear negative": "linear_negative", "-": "linear_negative",
+    "ns": "not_significant", "not significant": "not_significant", "n.s.": "not_significant",
+    "non_significant": "not_significant", "insignificant": "not_significant",
+    "group difference": "group_difference", "groups differ": "group_difference",
+    "non-linear": "nonlinear", "curvilinear": "nonlinear",
+}
+OUTCOME_CLASSES = ("intention", "behaviour", "wom", "purchase", "satisfaction", "attitude", "other")
+_OUTCOME_ALIASES = {"behavior": "behaviour", "actual use": "behaviour", "use": "behaviour",
+                    "word of mouth": "wom", "recommendation": "wom", "ewom": "wom",
+                    "purchase intention": "purchase", "intentions": "intention"}
+
+# Rows the parser could not read, per citekey of the last answer (FB-11: no silent dropping).
+LAST_PARSE_DROPPED: dict = {}
+
+
+def _soften_row(rel: dict) -> dict:
+    """Repair small format slips of one answer row so it is not dropped (FB-11): sign words,
+    role / type spelling, a page written as text, missing optional texts."""
+    r = dict(rel)
+    form = str(r.get("functional_form") or "").strip()
+    if form and form not in ("linear_positive", "linear_negative", "not_significant", "nonlinear",
+                             "group_difference"):
+        r["functional_form"] = _FORM_ALIASES.get(form.lower().replace("_", " "),
+                                                 _FORM_ALIASES.get(form.lower(), form))
+    for key, allowed, default in (("structural_role", ("direct", "mediation", "moderation"), "direct"),
+                                  ("relation_type", ("causal", "associational", "configurational"),
+                                   "associational"),
+                                  ("is_main_or_robustness", ("main", "robustness"), "main")):
+        val = str(r.get(key) or "").strip().lower()
+        r[key] = val if val in allowed else (
+            "mediation" if key == "structural_role" and val.startswith("mediat") else
+            "moderation" if key == "structural_role" and val.startswith("moderat") else default)
+    if isinstance(r.get("page"), str):
+        m = re.search(r"\d+", r["page"])
+        if m:
+            r["page"] = int(m.group())
+    for key in ("iv_measure", "dv_measure", "estimator"):
+        if r.get(key) is None:
+            r[key] = ""
+    if r.get("hypothesis_id") in (None, ""):
+        r["hypothesis_id"] = "NA"
+    qt = r.get("quote_type")
+    if qt is not None and qt not in ("specific", "omnibus_summary"):
+        r["quote_type"] = "omnibus_summary" if "omnibus" in str(qt).lower() else "specific"
+    return r
+
+
+def outcome_classes(values) -> List[str]:
+    """Normalize the AI's outcome classes to OUTCOME_CLASSES (unknown words -> 'other')."""
+    out = []
+    for v in values or []:
+        k = " ".join(str(v).lower().replace("_", " ").split())
+        k = _OUTCOME_ALIASES.get(k, k)
+        k = k if k in OUTCOME_CLASSES else "other"
+        if k not in out:
+            out.append(k)
+    return out
+
+
 def parse_chunk(text: str) -> Tuple[Optional[PaperInfo], List[TestedRelationship], int]:
-    """Parse one chunk answer. Bad relationships are dropped, not fatal."""
+    """Parse one chunk answer. Bad relationships are dropped, not fatal (their number is returned
+    and kept in LAST_PARSE_DROPPED so the self-check can report it)."""
     data = json.loads(text)
     info = None
     try:
-        info = PaperInfo(**data.get("paper_info", {}))
+        raw_info = dict(data.get("paper_info", {}) or {})
+        if "outcome_classes" in raw_info:
+            raw_info["outcome_classes"] = outcome_classes(raw_info.get("outcome_classes"))
+        if isinstance(raw_info.get("sample_n"), str):
+            m = re.search(r"\d[\d,]*", raw_info["sample_n"])
+            raw_info["sample_n"] = int(m.group().replace(",", "")) if m else None
+        info = PaperInfo(**raw_info)
     except (ValidationError, TypeError):
         pass
     good, dropped = [], 0
     for rel in data.get("tested_relationships", []) or []:
+        if isinstance(rel, dict):
+            rel = _soften_row(rel)
         try:
             good.append(TestedRelationship(**rel))
         except (ValidationError, TypeError):
             dropped += 1
+    LAST_PARSE_DROPPED[str(data.get("citekey") or "")] = dropped
+    LAST_PARSE_DROPPED["_last"] = dropped
     return info, good, dropped
 
 
@@ -226,7 +329,7 @@ def parse_plan(text: str) -> dict:
     try:
         data = json.loads(text)
     except (ValueError, TypeError):
-        return {"paper_design": None, "hypotheses": []}
+        return {"paper_design": None, "hypotheses": [], "author_gaps": []}
     design = None
     try:
         if isinstance(data.get("paper_design"), dict):
@@ -239,7 +342,20 @@ def parse_plan(text: str) -> dict:
             plan.append(PlannedHypothesis(**h))
         except (ValidationError, TypeError):
             pass
-    return {"paper_design": design, "hypotheses": plan}
+    gaps = []
+    for g in data.get("author_gaps") or []:
+        try:
+            if isinstance(g, dict):
+                g = dict(g)
+                kind = str(g.get("kind") or "").lower()
+                g["kind"] = "limitation" if kind.startswith("limit") else "future_research"
+                if isinstance(g.get("page"), str):
+                    m = re.search(r"\d+", g["page"])
+                    g["page"] = int(m.group()) if m else 0
+            gaps.append(AuthorGap(**g))
+        except (ValidationError, TypeError):
+            pass
+    return {"paper_design": design, "hypotheses": plan, "author_gaps": gaps}
 
 
 def dedupe(rels: List[TestedRelationship]) -> List[TestedRelationship]:

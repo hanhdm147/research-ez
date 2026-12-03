@@ -226,7 +226,15 @@ def to_candidate(work: dict, direction: str) -> dict:
         "oa_url": oa.get("oa_url") or best.get("landing_page_url") or "",
         "is_oa": bool(oa.get("is_oa")),
         "direction": direction,
+        # FB-33: journal ranking (ABDC from OpenAlex listed_in + the curated list of core/journal_rank.py)
+        "issn_l": source.get("issn_l") or "",
+        "rank": _rank(source.get("display_name"), source.get("listed_in")),
     }
+
+
+def _rank(journal, listed_in) -> dict:
+    from core.journal_rank import rank
+    return rank(journal, listed_in)
 
 
 def parse_keywords(text: str) -> List[str]:

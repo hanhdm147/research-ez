@@ -119,6 +119,7 @@ def test_evidence_dialog_shows_the_zoom(tmp_path, pdf, monkeypatch):
     at.session_state["v2_lang"] = EN
     at.session_state["v2_review_view"] = "focus"
     at.session_state["v2_review_paper"] = "Alpha_2020"
+    at.session_state["rv_filter_pills"] = []          # every row, not only the flagged ones (FB-11)
     _goto(at, "review")
     rid = next(r["id"] for r in db.list_relationships("Alpha_2020") if r["row_no"] == 1)
     at.session_state["rv_sel"] = rid

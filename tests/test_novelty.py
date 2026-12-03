@@ -187,6 +187,7 @@ def gap(n):
 
 @pytest.fixture
 def run(tmp_path, monkeypatch):
+    monkeypatch.setattr(ag, "PROVENANCE_LOCK", False)   # fake gaps share one pair; the lock is tested in test_agent.py
     monkeypatch.setattr(db, "DB_PATH", str(tmp_path / "t.db"))
     db.init_db()
 

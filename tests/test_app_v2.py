@@ -32,14 +32,17 @@ from core.normalize import var_key  # noqa: E402
 from ui.v2 import progress  # noqa: E402
 from ui.v2.i18n import EN, LANG_NAMES, MISSING, V2_TEXT, VI, ZH, translate  # noqa: E402
 
-PAGES = ("home", "library", "review", "normalize", "map", "gaps", "settings")
+PAGES = ("home", "library", "fix", "evidence", "model", "review", "normalize", "map", "gaps", "settings")
 # every view of every multi-view screen: (page, view key, views)
 VIEWS = (("library", "v2_lib_view", ("list", "import", "find", "analyze")),
          ("review", "v2_review_view", ("focus", "table")),
          ("normalize", "v2_norm_view", ("assign", "merge", "families", "table")),
          ("map", "v2_gaps_view", ("map", "graph", "explore")),
          ("gaps", "v2_gapwork_view", ("candidates", "chat")),
-         ("settings", "v2_settings_view", ("api", "prefs")))
+         ("settings", "v2_settings_view", ("api", "prefs")),
+         ("fix", "v2_fix_view", ("rows", "variables")),
+         ("evidence", "v2_ev_view", ("map", "gaps", "tccm")),
+         ("model", "v2_model_view", ("gap", "studio")))
 MARK = MISSING.split("{")[0]   # "⟦"
 
 
@@ -163,11 +166,27 @@ DYNAMIC_PREFIX_KEYS = {   # keys built in code as prefix + code: every code must
     "nm_pair_why_": ("ai", "name"), "nm_merge_": ("same", "opposite"), "nm_pol_": ("pos", "neg"),
     "nm_pol_btn_": ("pos", "neg"), "gp_view_": ("map", "graph", "explore"),
     "gw_view_": ("candidates", "chat"), "set_view_": ("api", "prefs"),
-    "job_kind_": ("analysis", "norm", "fam", "agent"), "rv_filter_": ("open", "unverified"),
+    "fix_view_": ("rows", "variables"), "ev_view_": ("map", "gaps", "tccm"), "md_view_": ("gap", "studio"),
+    "ms_st_": ("replicated", "thin", "mixed", "new"),
+    "ms_problem_": ("incomplete", "self_loop", "missing_via", "duplicate"),
+    "sup_": ("good", "partial", "none", "unknown"), "sup_why_": ("good", "partial", "none"),
+    "sup_cue_": ("quant_hypotheses", "mixed_or_archival", "no_statistical_tests", "no_design_rows_found",
+                 "no_design_no_rows", "qualitative_with_rows", "no_hypothesis_rows"),
+    "ms_lab_": ("model", "hypotheses", "measures", "theories", "methods", "citations", "id", "text", "theory",
+                "construct", "variable", "measure", "paper", "page", "quote", "method", "n_tests", "title",
+                "question", "no_measure", "note", "note_label", "support", "query", "controls", "control",
+                "reason", "votes", "status", "vote", "st_tested", "st_legs_only", "st_needs_citation",
+                "st_replicated", "st_thin", "st_mixed", "st_new"),
+    "ready_": ("method", "author", "thin", "mechanism", "conflict", "context", "untested"),
+    "tccm_c_": ("citekey", "year", "theory", "country", "sample_n", "data_year", "design", "cross_sectional",
+                "outcome_class", "controls", "antecedents", "mediators", "moderators", "outcomes"),
+    "flag_": ("unverified", "page_fixed", "page_far", "omnibus", "no_value"),
+    "pack_role_": ("direct", "mediated", "moderated"),
+    "job_kind_": ("analysis", "norm", "fam", "agent", "model"), "rv_filter_": ("flagged", "open", "unverified"),
     "main_": ("main", "robustness"), "sign_": ("pos", "neg", "ns", "nl"), "vst_": ("suggested", "confirmed"),
     "role_": ("direct", "mediation", "moderation", "author_statement"),
     "gstrength_": ("high", "medium", "low"),
-    "help_page_": ("home", "library", "review", "normalize", "map", "gaps", "settings"),
+    "help_page_": ("home", "library", "review", "normalize", "map", "gaps", "settings", "fix", "evidence", "model"),
     "help_": ("home_next", "home_jobs", "home_attention", "gp_chat", "tip_hint"),   # section_title(...) help keys
     "": ("nm_a_help", "nm_b_help", "nm_merge_help", "fm_help"),
     "gm_l_": ("positive", "negative", "mixed", "ns", "nonlinear", "empty"),
@@ -253,8 +272,8 @@ def test_stats_and_stages_on_db(full_db):
     assert s["n_rels"] == 5 and s["n_approved"] == 3
     assert s["verify"]["UNVERIFIED"] == 1 and s["verify"]["VERIFIED"] == 4
     assert s["n_vars_confirmed"] == 3 and s["n_vars_open"] == 1
-    assert s["n_tests"] == 2          # Price is not confirmed -> its approved row is skipped
-    assert s["n_skipped"] == 1
+    assert s["n_tests"] == 3          # FB-17: Price is not confirmed -> its row counts as provisional
+    assert s["n_skipped"] == 0
     states = progress.step_state(s)
     assert states["library"]["state"] == "done" and states["extract"]["state"] == "active"
     assert states["gaps"]["state"] == "active"
@@ -306,7 +325,7 @@ def test_every_page_runs_on_empty_db(empty_db, lang):
         text = _run_page(at, lang, page)
         if page == "library":
             assert V2_TEXT[lang]["lib_empty_title"] in text
-        if page in ("map", "gaps"):
+        if page in ("map", "gaps", "evidence"):
             assert V2_TEXT[lang]["gp_empty_title"] in text
     # an empty library shows the 3 start cards on Home
     _goto(at, "home")
@@ -350,6 +369,7 @@ def _review(at, paper):
     at.session_state["v2_lang"] = EN
     at.session_state["v2_review_view"] = "focus"
     at.session_state["v2_review_paper"] = paper
+    at.session_state["rv_filter_pills"] = []            # every row, not only the flagged ones (FB-11)
     _goto(at, "review")
     assert not at.exception, [e.value for e in at.exception]
     return at

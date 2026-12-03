@@ -436,8 +436,8 @@ def _view_families(constructs: List[Dict]) -> None:
 
 
 # ------------------------------------------------------------------ page
-def render() -> None:
-    page_header("🔀", "nav_normalize", "nm_caption", step=3, help_page="normalize")
+def render(embedded: bool = False) -> None:
+    page_header("🔀", "nav_normalize", "nm_caption", step=2, help_page="normalize", embedded=embedded)
     variables = norm_review.active_variables()
     constructs = db.list_constructs()
     if st.session_state.get("v2_norm_view") not in VIEWS:

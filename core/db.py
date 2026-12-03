@@ -22,6 +22,7 @@ REL_EXTRA_COLUMNS = {
     "target_hypothesis": "TEXT",  # moderation row: label of the direct hypothesis it moderates
     "table_ref": "TEXT",          # results table and row, e.g. "Table 5: PI x Habit -> BI"
     "quote_type": "TEXT",         # specific / omnibus_summary
+    "group_note": "TEXT",         # prompt v5.1: which group shows the stronger effect (categorical moderator)
 }
 
 # Columns added after the first version. init_db() adds them to old databases.
@@ -41,6 +42,16 @@ PAPER_EXTRA_COLUMNS = {
     "design": "TEXT",          # SURVEY_SEM / SURVEY_REGRESSION / EXPERIMENT / ... (core/schema.py DESIGNS)
     "theories": "TEXT",        # JSON list of the paper's base theories
     "controls": "TEXT",        # JSON list of control variables
+    # prompt v5.1 (FB-10 / FB-21): paper-level TCCM fields and the authors' own gap statements
+    "country": "TEXT",
+    "sample_n": "INTEGER",
+    "data_year": "TEXT",
+    "cross_sectional": "INTEGER",  # 1 / 0 / NULL (unknown)
+    "outcome_class": "TEXT",       # JSON list: intention / behaviour / wom / purchase / ...
+    "author_gaps": "TEXT",         # JSON list of {kind, quote, page, constructs, theme}
+    "prompt_version": "TEXT",      # prompt version of the saved extraction
+    # FB-53: the user's support label (good / partial / none) when it differs from the automatic one
+    "support_override": "TEXT",
 }
 
 
@@ -202,6 +213,17 @@ def init_db() -> None:
             created_at TEXT DEFAULT (datetime('now', 'localtime'))
         )
     """)
+    # FB-53 / FB-39: audit trail of support-label changes (exported with the decision log)
+    c.execute("""
+        CREATE TABLE IF NOT EXISTS support_log (
+            id         INTEGER PRIMARY KEY AUTOINCREMENT,
+            citekey    TEXT NOT NULL,
+            auto_badge TEXT,
+            user_badge TEXT,
+            note       TEXT,
+            created_at TEXT DEFAULT (datetime('now', 'localtime'))
+        )
+    """)
     conn.commit()
     conn.close()
     sync_relationships_from_extractions()
@@ -245,6 +267,7 @@ def mark_extracted(citekey: str, extraction_json: str, source: str = "app") -> N
     data = json.loads(extraction_json)
     relationships = data.get("tested_relationships", [])
     design, theories, controls = paper_meta(data)
+    tccm = paper_tccm(data)
     conn = get_connection()
     try:
         conn.execute(
@@ -252,11 +275,15 @@ def mark_extracted(citekey: str, extraction_json: str, source: str = "app") -> N
             "design = ?, theories = ?, controls = ? WHERE citekey = ?",
             (extraction_json, design, theories, controls, citekey),
         )
+        conn.execute(f"UPDATE papers SET {', '.join(f'{k} = ?' for k in tccm)} WHERE citekey = ?",
+                     (*tccm.values(), citekey))
         _replace_relationships(conn, citekey, relationships, source)
         conn.commit()  # both changes are saved together, or neither
     finally:
         conn.close()
     verify_pending_quotes(citekey)  # check the quotes of the new rows
+    from core.flags import auto_approve  # FB-11: VERIFIED + specific rows count without a click
+    auto_approve(citekey)
 
 
 def paper_meta(extraction: Dict) -> tuple:
@@ -267,6 +294,24 @@ def paper_meta(extraction: Dict) -> tuple:
     controls = [c for c in info.get("control_variables") or [] if str(c).strip()]
     return (design, json.dumps(theories, ensure_ascii=False) if theories else None,
             json.dumps(controls, ensure_ascii=False) if controls else None)
+
+
+def paper_tccm(extraction: Dict) -> Dict:
+    """Prompt v5.1 paper-level fields of one extraction dict, ready for the papers columns
+    (None where the extraction has none, e.g. older prompts)."""
+    info = extraction.get("paper_info") or {}
+    cs = info.get("cross_sectional")
+    gaps = extraction.get("author_gaps") or []
+    oc = info.get("outcome_classes") or []
+    return {
+        "country": (info.get("country") or None),
+        "sample_n": info.get("sample_n") if isinstance(info.get("sample_n"), int) else None,
+        "data_year": info.get("data_collection_year") or None,
+        "cross_sectional": None if cs is None else int(bool(cs)),
+        "outcome_class": json.dumps(oc, ensure_ascii=False) if oc else None,
+        "author_gaps": json.dumps(gaps, ensure_ascii=False) if gaps else None,
+        "prompt_version": (extraction.get("run_info") or {}).get("prompt_version"),
+    }
 
 
 def backfill_paper_meta() -> int:
@@ -299,6 +344,7 @@ REL_FIELDS = [
     "is_main_or_robustness", "page", "quote",
     "study_id", "conditions", "sample", "effect_size",  # prompt v4
     "target_hypothesis", "table_ref", "quote_type",     # prompt v5
+    "group_note",                                       # prompt v5.1
 ]
 
 
@@ -1013,7 +1059,7 @@ def list_papers() -> List[Dict]:
     rows = conn.execute(
         """SELECT p.journal, p.year, p.title, p.authors, p.citekey,
                   p.extracted_at IS NOT NULL AS extracted, p.extracted_at,
-                  p.first_author, p.pdf_filename, p.original_path, p.doi,
+                  p.first_author, p.pdf_filename, p.original_path, p.doi, p.design, p.sample_n,
                   (SELECT COUNT(*) FROM pages g WHERE g.citekey = p.citekey) AS pages
            FROM papers p ORDER BY p.year DESC, p.citekey"""
     ).fetchall()

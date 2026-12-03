@@ -16,7 +16,7 @@ from typing import List, Optional, Tuple
 from dotenv import load_dotenv
 from google.genai import errors, types
 
-from core.extract_common import (PROMPT_VERSION, StatusFn, build_prompt,
+from core.extract_common import (LAST_PARSE_DROPPED, PROMPT_VERSION, StatusFn, build_prompt,
                                  count_relationships_so_far, dedupe, emit, input_stats,
                                  no_status, paper_text, parse_chunk, parse_plan)
 from core.extract_openrouter import OpenRouterUnavailable, extract_with_openrouter, openrouter_key
@@ -128,7 +128,7 @@ def _with_run_info(result: PaperExtraction, provider: str, model: str,
                    seconds: float, on_status: StatusFn = no_status) -> ExtractionResult:
     """Run the deterministic self-check (prompt v5) and attach how this extraction was made
     (filled by our code, not by the AI)."""
-    result, checks = self_check(result)
+    result, checks = self_check(result, LAST_PARSE_DROPPED.get("_last", 0))
     emit(on_status, "self_check", rels=len(result.tested_relationships), **check_summary(checks))
     info = RunInfo(prompt_version=PROMPT_VERSION, provider=provider, model=model,
                    seconds=round(seconds, 1), finished_at=time.strftime("%Y-%m-%d %H:%M:%S"))

@@ -13,7 +13,13 @@ the two and cleans what Python can decide on its own:
                     direct row of the same study and conditions (e.g. a ranking of predictors
                     written as extra rows) is removed;
   omnibus_quote     the same quote on rows about different tests: quote_type = "omnibus_summary";
-  missing_label     blueprint hypotheses that no row reports (flag only).
+  missing_label     blueprint hypotheses that no row reports (flag only);
+  categorical_fixed (v5.1) a moderation row whose moderator is a set of groups (generation, country,
+                    gender, customer type, multi-group analysis) but carries a linear sign: the sign
+                    becomes "group_difference" (a group comparison has no direction of its own);
+  mediation_label_cleared (v5.1) a mediation row that carries the label of a direct hypothesis
+                    (the same label is on a direct row or a direct blueprint entry) gets "NA";
+  parse_dropped     (v5.1) answer rows the parser could not read (count only, FB-11: never silent).
 
 Every change is listed in the returned checks (code + numbers + labels), saved with the extraction.
 """
@@ -29,6 +35,17 @@ from core.schema import PaperExtraction, TestedRelationship
 
 NAME_MATCH = 85
 _NA = {"", "NA", "N/A", "NONE"}
+
+# Words that mark a moderator made of groups (multi-group analysis), not a continuous score.
+CATEGORICAL_WORDS = re.compile(
+    r"\b(generation|gen ?[xyz]|millennial|country|countries|nation|national|culture|cultural|"
+    r"individualis\w*|collectivis\w*|gender|sex|male|female|customer type|user type|users? vs|"
+    r"group|groups|multi-?group|mga|segment|cohort|region|vs\.?|versus|type of)\b", re.IGNORECASE)
+
+
+def is_categorical(moderator: Optional[str]) -> bool:
+    """True when the moderator names groups (e.g. 'Generation (Gen Z vs. Gen X)', 'Country')."""
+    return bool(moderator and CATEGORICAL_WORDS.search(moderator))
 
 
 def _name(text: Optional[str]) -> str:
@@ -63,13 +80,41 @@ def _same_test(row: TestedRelationship, plan) -> bool:
     return True
 
 
-def self_check(result: PaperExtraction) -> Tuple[PaperExtraction, List[Dict]]:
+def self_check(result: PaperExtraction, parse_dropped: int = 0) -> Tuple[PaperExtraction, List[Dict]]:
     """(cleaned extraction, checks). Works on a copy; an extraction without a blueprint is only
     checked for duplicates and shared quotes."""
     rows = [r.model_copy() for r in result.tested_relationships]
     plan = list(result.hypotheses or [])
     plan_labels = {_label(h.hypothesis_id).lower(): h for h in plan if _label(h.hypothesis_id)}
     checks: List[Dict] = []
+    if parse_dropped:
+        checks.append({"code": "parse_dropped", "n": parse_dropped})
+
+    # 0. (v5.1) a mediation row must not carry the label of a direct hypothesis
+    direct_labels = {_label(r.hypothesis_id).lower() for r in rows
+                     if r.structural_role == "direct" and _label(r.hypothesis_id)}
+    direct_labels |= {k for k, h in plan_labels.items() if h.structural_role == "direct"}
+    cleared = []
+    for r in rows:
+        lab = _label(r.hypothesis_id)
+        if r.structural_role == "mediation" and lab and lab.lower() in direct_labels:
+            h = plan_labels.get(lab.lower())
+            if h is not None and h.structural_role == "mediation":
+                continue  # the blueprint itself calls it a mediation: keep
+            cleared.append(lab)
+            r.hypothesis_id = "NA"
+    if cleared:
+        checks.append({"code": "mediation_label_cleared", "n": len(cleared), "labels": cleared})
+
+    # 0b. (v5.1) categorical moderators never carry a linear sign
+    cat = []
+    for r in rows:
+        if (r.structural_role == "moderation" and r.functional_form in ("linear_positive", "linear_negative")
+                and is_categorical(r.moderator)):
+            cat.append(f"{r.hypothesis_id}: {_name(r.moderator)}")
+            r.functional_form = "group_difference"
+    if cat:
+        checks.append({"code": "categorical_fixed", "n": len(cat), "rows": cat})
 
     # 1. labels: a row label that is not in the blueprint -> the one matching unused blueprint label
     #    (also a label that IS in the blueprint but names another test there)
@@ -156,6 +201,7 @@ def summary(checks: List[Dict]) -> Dict[str, int]:
     n = {c["code"]: c.get("n", 0) for c in checks}
     omnibus = next((c for c in checks if c["code"] == "omnibus_quote"), {})
     # a summary sentence is only a problem when the row has no results-table reference to check
-    return {"fixed": n.get("label_fixed", 0) + n.get("target_filled", 0),
-            "dropped": n.get("duplicate_dropped", 0),
+    return {"fixed": (n.get("label_fixed", 0) + n.get("target_filled", 0) + n.get("categorical_fixed", 0)
+                      + n.get("mediation_label_cleared", 0)),
+            "dropped": n.get("duplicate_dropped", 0) + n.get("parse_dropped", 0),
             "flagged": omnibus.get("no_table", 0) + n.get("missing_label", 0)}

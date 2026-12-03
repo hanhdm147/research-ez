@@ -25,9 +25,10 @@ from core.model_diagram import short_name
 from ui.model_view import render_model
 from ui.v2.common import empty_state, go, open_tool, t, verify_badge
 from ui.v2.components import FORM_SIGN, SIGN_ICON, view_pdf_button
+from core.flags import row_flags
 from ui.v2.progress import verify_key
 
-FILTERS = ("open", "unverified")
+FILTERS = ("flagged", "open", "unverified")
 TRUSTED = ("VERIFIED", "PAGE_FIXED")
 MD_SPECIAL = re.compile(r"([\\`*_{}\[\]<>#|~$])")
 SIGN_KEY = {"+": "pos", "-": "neg", "0": "ns", "~": "nl"}
@@ -71,6 +72,21 @@ def mark_terms(quote: str, terms) -> str:
         pat = re.compile(re.escape(MD_SPECIAL.sub(r"\\\1", term)), re.IGNORECASE)
         text = pat.sub(lambda m: f"**{m.group(0)}**", text)
     return text
+
+
+STAT_RE = re.compile(r"(?<![\w])((?:β|beta|b|γ|r|t|z|F|χ2|χ²)\s*(?:\([\d,\s]*\))?\s*\\?[=<>≤≥]\s*[−-]?\s*\d*\.?\d+\**"
+                     r"|p\s*\\?[=<>≤≥]\s*0?\.\d+|\bn\.?s\.?(?![\w])|\bnot significant\b)", re.IGNORECASE)
+
+
+def highlight_quote(quote: str, iv=None, dv=None, mediator=None) -> str:
+    """FB-39: the review quote with IV (blue), DV (green), mediator (violet) and statistics such as
+    β = .21, p < .001, ns (orange). Built on mark_terms, so markdown in the quote stays escaped."""
+    text = mark_terms(quote, [iv, dv, mediator])
+    for term, color in ((iv, "blue"), (dv, "green"), (mediator, "violet")):
+        if term and len(term.strip()) >= 3:
+            pat = re.compile(r"\*\*(" + re.escape(MD_SPECIAL.sub(r"\\1", term.strip())) + r")\*\*", re.IGNORECASE)
+            text = pat.sub(lambda m, c=color: f":{c}[**{m.group(1)}**]", text)
+    return STAT_RE.sub(lambda m: f":orange[**{m.group(0)}**]", text)
 
 
 # ------------------------------------------------------------------ review
@@ -156,11 +172,16 @@ def view_review(rows) -> None:
 
     left, right = st.columns([0.48, 0.52])
     with left:
+        if "rv_filter_pills" not in st.session_state:
+            st.session_state["rv_filter_pills"] = ["flagged"]   # FB-11: exception-only review by default
         flt = st.pills(t("rv_filter"), FILTERS, selection_mode="multi", key="rv_filter_pills",
                        format_func=lambda f: t("rv_filter_" + f)) or []
         main_rows = [r for r in rels if not is_note(r)]
+        if "flagged" in flt:
+            st.caption(t("rv_flag_intro", auto=sum(1 for r in main_rows if not row_flags(r))))
         shown = [r for r in main_rows
-                 if ("open" not in flt or not r.get("approved"))
+                 if ("flagged" not in flt or row_flags(r))
+                 and ("open" not in flt or not r.get("approved"))
                  and ("unverified" not in flt or verify_key(r.get("verify_status")) not in TRUSTED)]
         st.caption(t("rv_count", shown=len(shown), n=len(main_rows),
                      appr=sum(1 for r in main_rows if r.get("approved"))))
@@ -177,7 +198,7 @@ def view_review(rows) -> None:
                 st.button(t("rv_notes_approve", n=len(open_ids)), key="rv_notes_approve", disabled=not open_ids,
                           on_click=_approve_notes, args=(open_ids,))
         if not shown:
-            st.info(t("rv_none_in_filter"))
+            st.info(t("rv_flag_none") if flt == ["flagged"] else t("rv_none_in_filter"))
             return
         ids = [r["id"] for r in shown]
         if st.session_state.get("rv_sel") not in ids:
@@ -212,7 +233,7 @@ def _card(r, order, rels=()) -> None:
         st.markdown(f"#### {rel_title(r)}")
         with st.container(border=True, key="rv_quote"):
             st.caption(t("ev_original_label"))
-            st.markdown(mark_terms(r.get("quote") or "", [r.get("iv"), r.get("dv"), r.get("mediator")])
+            st.markdown(highlight_quote(r.get("quote") or "", r.get("iv"), r.get("dv"), r.get("mediator"))
                         or t("ev_no_quote"))
         facts = [verify_badge(status)]
         if sign:
@@ -224,6 +245,13 @@ def _card(r, order, rels=()) -> None:
         if r.get("quote_type") == "omnibus_summary":
             facts.append(f":orange-badge[⚠️ {t('rv_omnibus')}]")
         st.markdown(" ".join(facts))
+        flags = row_flags(r)
+        if flags:
+            st.markdown(t("rv_flags_label") + " " + " ".join(f":red-badge[{t('flag_' + f)}]" for f in flags))
+        if r.get("effect_size"):
+            st.caption(f"📊 {r['effect_size']}")
+        if r.get("group_note"):
+            st.caption(f"👥 {r['group_note']}")
         if r.get("quote_type") == "omnibus_summary":
             st.caption(t("rv_omnibus_help"))
         if (r.get("table_ref") or "").strip():

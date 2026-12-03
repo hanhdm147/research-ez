@@ -1512,14 +1512,22 @@ V2_TEXT: Dict[str, Dict[str, str]] = {
 }
 
 
+# batches A / B (FB-10 to FB-31): extra keys kept in their own module
+from ui.v2.i18n_ab import AB_TEXT as _AB_TEXT  # noqa: E402
+
+for _lang, _table in _AB_TEXT.items():
+    V2_TEXT[_lang].update(_table)
+
+
 # ------------------------------------------------------------------ label budget (docs/ui_v2.md)
 # Visual width units (WU): Latin letter / digit 1.0, Vietnamese letter with marks 1.05,
 # full-width CJK 1.9, space / thin punctuation 0.5, emoji / icon 2.0 (combining marks 0).
 # Budgets per UI slot, matched by key prefix (first match wins). Checked by tests/test_app_v2.py.
 LABEL_BUDGETS = [
     (("nav_home", "nav_library", "nav_review", "nav_normalize", "nav_map", "nav_gaps",   # sidebar menu item
-      "nav_settings"), 20),
-    (("gp_view_", "lib_view_", "rv_view_", "nm_view_", "gw_view_", "set_view_"), 18),  # segmented-control option
+      "nav_settings", "nav_fix", "nav_evidence", "nav_model"), 20),
+    (("gp_view_", "lib_view_", "rv_view_", "nm_view_", "gw_view_", "set_view_", "fix_view_", "ev_view_"),
+     18),                                                                             # segmented-control option
     (("next_btn_", "rv_btn_approve_next", "nm_btn_confirm", "btn_quick_pdf", "btn_zotero_sync",
       "btn_progress_table", "lib_btn_", "gp_btn_", "ex_btn_"), 24),                   # main buttons
     (("ev_btn_view_pdf", "rv_btn_reject_next", "nm_btn_reopen", "att_btn_", "btn_coming_soon"), 16),

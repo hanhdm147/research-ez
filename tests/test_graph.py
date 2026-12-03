@@ -72,7 +72,12 @@ YEARS = {"P1_2020": 2020, "P2_2023": 2023, "P3_2024": 2024}
 
 
 def test_build():
-    tests, skipped = gr.build_tests(RELS, VMAP, YEARS)
+    # strict mode (classic APP.py map): rows with unconfirmed variables are skipped and counted
+    tests, skipped = gr.build_tests(RELS, VMAP, YEARS, include_provisional=False)
+    # FB-11 default: the same row enters as a provisional test (suggested construct or raw name)
+    prov, none_left = gr.build_tests(RELS, VMAP, YEARS)
+    check("1p. provisional: 6 tests, 0 skipped, one marked provisional on the IV",
+          len(prov) == 6 and not none_left and [t["provisional"] for t in prov if t["provisional"]] == [["iv"]])
     check("1a. 5 tests, 1 skipped (IV only suggested, not confirmed)",
           len(tests) == 5 and len(skipped) == 1 and skipped[0]["reason"] == "iv", f"{len(tests)} {skipped}")
     t1 = tests[0]
@@ -93,7 +98,7 @@ def test_build():
 
 
 def test_map():
-    tests, _ = gr.build_tests(RELS, VMAP, YEARS)
+    tests, _ = gr.build_tests(RELS, VMAP, YEARS, include_provisional=False)
     cells, rows, cols = gm.build_cells(tests)
     check("2a. Technology -> Service Efficiency is mixed (⚡)", cells[("Technology", "Service Efficiency")]["status"] == "mixed")
     check("2b. Technology -> Service Quality is ns", cells[("Technology", "Service Quality")]["status"] == "ns")

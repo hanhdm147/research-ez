@@ -25,10 +25,11 @@ NAMES = {"Transp": "Transparency", "Tr": "Trust", "Eff": "Effort"}
 
 
 def add_data(n_conflicts):
-    """Pairs X -> Y with one + and one - direct row from two papers: one type 1 gap each."""
+    """Pairs X -> Y with +, - and + direct rows from three papers: one type 1 gap each (a small
+    library needs 3 papers before a conflict is reported, core/gaps_small.conflict_allowed)."""
     pairs = [("Transp", "Tr"), ("Transp", "Eff"), ("Tr", "Eff"), ("Eff", "Tr"), ("Tr", "Transp")][:n_conflicts]
     conn = db.get_connection()
-    for i, form in enumerate(("linear_positive", "linear_negative"), start=1):
+    for i, form in enumerate(("linear_positive", "linear_negative", "linear_positive"), start=1):
         key = f"P{i}_2020"
         conn.execute("INSERT INTO papers (citekey, pdf_filename, year) VALUES (?, ?, 2020)", (key, key + ".pdf"))
         for n, (x, y) in enumerate(pairs, start=1):
@@ -63,6 +64,9 @@ def app(tmp_path, monkeypatch):
     db.init_db()
     fake = Fake()
     monkeypatch.setattr(llm, "ask_json", fake)
+    import core.agent as agent_mod           # the fake card text does not name X and Y: skip only the
+    check = agent_mod.check_draft            # pair check (tested in test_agent.py); one card per pair stays
+    monkeypatch.setattr(agent_mod, "check_draft", lambda d, c, g=None: check(d, c, None))
     monkeypatch.setenv("OPENROUTER_API_KEY", "fake-key-for-tests")
     import core.openrouter_models as orm     # the sidebar lists models and quota: no network here
     monkeypatch.setattr(orm, "list_free_models", lambda *a, **k: [])
@@ -165,44 +169,35 @@ def test_not_found_and_unsupported(app):
     assert any("Không tìm thấy gap" in i.value for i in at.info)
 
 
-def test_critic_result_is_shown_and_related_papers_can_be_saved(app, monkeypatch):
+def test_quick_openalex_check_lists_top_hits_with_ranking(app, monkeypatch):
+    """FB-19 (B4): no automatic critic; one click lists the top 5 OpenAlex works, with FB-33 badges."""
     import core.novelty as nv
-    import core.openalex as oa
-    from core.schema import NoveltyVerdict, NoveltyVerdicts
     run, fake = app
     add_data(1)
     monkeypatch.setenv("OPENALEX_API_KEY", "fake-key-for-tests")
-    monkeypatch.setattr(oa, "get_budget", lambda *a, **k: None)
 
-    class Client:
-        def __init__(self, key):
-            self.cost_usd = 0.0
-
-        def get(self, path, params=None):
-            return {"results": [{"id": f"https://openalex.org/W{i}", "doi": f"https://doi.org/10.1/{i}",
-                                 "title": f"Outside {i}", "publication_year": 2024,
-                                 "abstract_inverted_index": {"text": [0]}} for i in (1, 2, 3)], "meta": {}}
-    monkeypatch.setattr(nv, "Client", Client)
-
-    def fake_ask(prompt, schema, **kwargs):
-        if schema is NoveltyVerdicts:
-            v = [NoveltyVerdict(n=1, verdict="similar", why="other context"), NoveltyVerdict(n=2, verdict="unrelated"),
-                 NoveltyVerdict(n=3, verdict="unrelated")]
-            return NoveltyVerdicts(verdicts=v), "Fake", "fake"
-        return fake(prompt, schema)
-    monkeypatch.setattr(llm, "ask_json", fake_ask)
+    def fake_search(client, queries, known):
+        found = [{"title": f"Outside {i}", "year": 2024, "journal": "Tourism Management", "doi": f"10.1/{i}",
+                  "abstract": "text", "rank": {"abdc": "A*", "lists": ["Tourism top"], "ssci": True}}
+                 for i in range(1, 8)]
+        return {"found": found}
+    monkeypatch.setattr(nv, "search", fake_search)
     at = ask(run())
-    captions = [c.value for c in at.caption]
-    assert any("đã làm một phần" in c for c in captions) and any("tóm tắt của 3 paper" in c for c in captions)
-    next(b for b in at.button if (b.key or "").startswith("ag_related_")).click().run()
-    assert not at.exception and [c["title"] for c in db.list_candidates()] == ["Outside 1"]
+    n_llm = len(fake.calls)
+    btn = next(b for b in at.button if (b.key or "").startswith("ag_qc_"))
+    btn.click().run()
+    assert not at.exception and len(fake.calls) == n_llm          # no LLM call
+    lines = [m.value for m in at.markdown if "Outside" in m.value]
+    assert len(lines) == 5 and all("ABDC A*" in x and "SSCI" in x for x in lines)
 
 
-def test_missing_openalex_key_is_explained(app):
+def test_missing_openalex_key_is_explained(app, monkeypatch):
     run, _ = app
     add_data(1)
+    monkeypatch.delenv("OPENALEX_API_KEY", raising=False)
     at = ask(run())
-    assert any("Chưa có OpenAlex API key" in c.value for c in at.caption)
+    next(b for b in at.button if (b.key or "").startswith("ag_qc_")).click().run()
+    assert any("OpenAlex API key" in c.value for c in at.caption)
 
 
 def test_llm_down_is_reported(app):

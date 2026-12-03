@@ -12,6 +12,7 @@ from __future__ import annotations
 import streamlit as st
 
 from ui.v2.common import go, help_tip, open_tool, open_view, section_title, t
+from ui.v2.support_ui import fits_box
 from ui.v2.components import metric_card
 from ui.v2.jobs import job_monitor
 from ui.v2.progress import attention_items, collect_stats, next_action
@@ -78,6 +79,7 @@ def render() -> None:
 
     if stats["n_papers"] == 0:
         _start_cards()
+        fits_box()                       # FB-53: what Research EZ is for, before the first PDF
         return
 
     # ---- row 1: the 4 stages of the pipeline

@@ -561,7 +561,23 @@ def _tables(model: dict, lab: Dict[str, str]) -> List[tuple]:
         (lab["methods"], [lab["method"], lab["n_tests"], lab["paper"]],
          [[m["method"], m["n_tests"], ", ".join(m["papers"])] for m in model["methods"]]),
         (lab["citations"], [lab["paper"], lab["page"], lab["quote"]],
-         [[c["citekey"], c["page"], c["quote"]] for c in model["citations"]])]
+         [[c["citekey"], c["page"], c["quote"]] for c in model["citations"]])] + _studio_tables(model, lab)
+
+
+def _studio_tables(model: dict, lab: Dict[str, str]) -> List[tuple]:
+    """Extra tables of a model built in the model studio (core/model_studio.py, FB-18)."""
+    out = []
+    if model.get("controls"):
+        out.append((lab.get("controls", "Controls"), [lab.get("control", "Control"), lab.get("reason", "Reason"),
+                                                      lab["paper"]],
+                    [[c["name"], c["reason"], ", ".join(c["papers"])] for c in model["controls"]]))
+    if any(h.get("tally") for h in model["hypotheses"]):
+        out.append((lab.get("votes", "Evidence votes"), [lab["id"], lab.get("status", "Status"),
+                                                         lab.get("vote", "Support / contrast / ns")],
+                    [[h["id"], lab.get("st_" + h["tally"]["status"], h["tally"]["status"]),
+                      f"{h['tally']['support']} / {h['tally']['contrast']} / {h['tally']['ns']}"]
+                     for h in model["hypotheses"] if h.get("tally")]))
+    return out
 
 
 def to_xlsx(model: dict, lab: Dict[str, str]) -> bytes:

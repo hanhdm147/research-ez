@@ -454,7 +454,7 @@ def load_tests_readonly(main_db_path: Optional[str] = None,
         variables = {r["var_key"]: dict(r) for r in conn.execute("SELECT * FROM variables")}
     finally:
         conn.close()
-    tests, _ = build_tests(rels, variables, years, families)
+    tests, _ = build_tests(rels, variables, years, families, include_provisional=False)
     return tests, variables
 
 

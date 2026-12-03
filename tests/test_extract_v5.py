@@ -77,7 +77,7 @@ def test_parse_plan_reads_design_and_hypotheses_and_skips_bad_parts():
     bad = dict(ANSWER, paper_design={"primary_design": "SURVEY"}, hypotheses=[{"iv": "x"}, plan("H1", "A")])
     p = extract_common.parse_plan(json.dumps(bad))
     assert p["paper_design"] is None and [h.hypothesis_id for h in p["hypotheses"]] == ["H1"]
-    assert extract_common.parse_plan("not json") == {"paper_design": None, "hypotheses": []}
+    assert extract_common.parse_plan("not json") == {"paper_design": None, "hypotheses": [], "author_gaps": []}
 
 
 def _extraction(answer=ANSWER):

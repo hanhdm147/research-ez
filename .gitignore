@@ -18,3 +18,5 @@ data/deleted/
 *.bak[0-9]*
 *.bak_*
 Claude outputs/
+data/extract_cache/
+data/project_scope.json

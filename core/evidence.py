@@ -280,13 +280,17 @@ def find_chains(tests: Iterable[Dict], x: str, y: str) -> List[Dict]:
 
 
 def pairs_with_evidence(tests: Iterable[Dict], include_unverified: bool = False) -> List[Tuple[str, str]]:
-    """Every (X, Y) with at least one counted row (any role), most papers first."""
+    """Every (X, Y) with at least one counted row (any role), most papers first; on a tie, pairs
+    whose variables are all confirmed come before provisional ones (FB-17)."""
     kept, _ = split_trusted(tests, include_unverified)
     papers: Dict[Tuple[str, str], set] = defaultdict(set)
+    confirmed: Dict[Tuple[str, str], bool] = {}
     for t in kept:
         if t.get("x") != t.get("y"):
-            papers[(t["x"], t["y"])].add(t.get("citekey"))
-    return sorted(papers, key=lambda p: (-len(papers[p]), p[0].lower(), p[1].lower()))
+            key = (t["x"], t["y"])
+            papers[key].add(t.get("citekey"))
+            confirmed[key] = confirmed.get(key, False) or not t.get("provisional")
+    return sorted(papers, key=lambda p: (-len(papers[p]), not confirmed[p], p[0].lower(), p[1].lower()))
 
 
 def build_all_cards(tests: List[Dict], contexts: Optional[Dict[str, str]] = None,

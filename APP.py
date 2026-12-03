@@ -1466,8 +1466,10 @@ AGENT_TEXT = {
     },
 }
 
+from ui.v2.i18n_ab import AB_TEXT  # noqa: E402  (batches A / B: strings shared with APP_v2.py)
+
 for _extra in (UPLOAD_TEXT, REVIEW_TEXT, OPENALEX_TEXT, DOI_TEXT, EDIT_TEXT, NORM_TEXT, GRAPH_TEXT,
-               AGENT_TEXT, API_TEXT):
+               AGENT_TEXT, API_TEXT, AB_TEXT):
     for _lang, _strings in _extra.items():
         LANGUAGES[_lang].update(_strings)
 
@@ -2149,11 +2151,29 @@ def start_analysis(citekey, n_pages):
     st.session_state.pop("last_outcome", None)
 
 
+def ai_flow_view(job, box, last=None):
+    """FB-31 / FB-32: the steps of the running AI job as a small diagram, the running step
+    highlighted (core/ai_flow.py). Drawn again only when the step changes."""
+    from core.ai_flow import FLOWS, current_node, flow_dot, flow_of
+    flow = flow_of(job)
+    running, done = current_node(flow, [c for c, _ in job["log"]])
+    state = (running, tuple(done))
+    if state == last:
+        return last
+    labels = {n: text.get(f"flow_{flow}_{n}", n) for n, _ in FLOWS[flow]}
+    with box.container():
+        st.caption(text["flow_title"])
+        st.graphviz_chart(flow_dot(flow, labels, running, done))
+    return state
+
+
 def follow_analysis(job):
     """Show the progress of the running job until it ends.
     Safe after any rerun: it only reads the job's queue, it never starts a second call."""
     timer_box = st.empty()
     bar = st.progress(0, text=text["pg_prepare"])
+    flow_box = st.empty()
+    flow_state = ai_flow_view(job, flow_box)
     status_box = st.empty()
     if job["log"]:
         status_box.markdown(render_log(job["log"], running=True))
@@ -2176,6 +2196,7 @@ def follow_analysis(job):
                 else:
                     job["log"].append((code, params))
                 status_box.markdown(render_log(job["log"], running=True))
+                flow_state = ai_flow_view(job, flow_box, flow_state)
             elif msg[0] == "result":
                 extracted = msg[1]  # extraction already saved by the worker
                 outcome = {"ok": True, "n": len(extracted.tested_relationships)}
@@ -2222,6 +2243,8 @@ def follow_norm(job):
     """Progress of a normalization AI job until it ends, then unlock the page."""
     timer_box = st.empty()
     bar = st.progress(0, text=text["nm_pg_prepare"])
+    flow_box = st.empty()
+    flow_state = ai_flow_view(job, flow_box)
     status_box = st.empty()
     if job["log"]:
         status_box.markdown(render_log(job["log"], running=True))
@@ -2234,6 +2257,7 @@ def follow_norm(job):
             elif msg[0] == "event":
                 job["log"].append((msg[1], msg[2]))
                 status_box.markdown(render_log(job["log"], running=True))
+                flow_state = ai_flow_view(job, flow_box, flow_state)
             elif msg[0] == "result":
                 outcome = {"ok": True, **msg[1]}
             elif msg[0] == "error":
@@ -2270,7 +2294,6 @@ def run_agent_worker(q, op, thread_id, payload, level, openrouter_choice, gemini
     from core import agent
     from core.gaps import load_inputs
     from core.llm import ask_json
-    from core.novelty import make_critic
 
     def status(code, params):
         q.put(("event", code, params))
@@ -2294,8 +2317,9 @@ def run_agent_worker(q, op, thread_id, payload, level, openrouter_choice, gemini
         saver = agent.open_checkpointer()
         with closing(saver.conn):
             inputs = lambda: load_inputs(families=family_map() if level == "family" else None)  # noqa: E731
-            critic = make_critic(ask, openalex_key, library_dois, on_status=status)
-            graph = agent.build_agent(ask, saver, inputs=inputs, critic=critic, on_status=status)
+            # FB-19 (B4): no automatic critic rewrite loop; the reviewer runs a one-click OpenAlex check
+            # on the card (quick_openalex_check). make_critic stays available in core/novelty.py.
+            graph = agent.build_agent(ask, saver, inputs=inputs, on_status=status)
             if op == "start":
                 agent.start(graph, payload, thread_id)
             else:
@@ -2311,12 +2335,14 @@ def start_agent(op, thread_id, payload, level="construct"):
     worker = threading.Thread(target=run_agent_worker, daemon=True,
                               args=(q, op, thread_id, payload, level, openrouter_choice, gemini_choice, openalex_key))
     worker.start()
-    st.session_state.job = {"kind": "agent", "thread": worker, "queue": q, "started_at": time.time(), "log": []}
+    st.session_state.job = {"kind": "agent", "op": op, "thread": worker, "queue": q, "started_at": time.time(),
+                            "log": []}
 
 
 def follow_agent(job):
     """Progress of an agent job until it ends, then unlock the page."""
-    timer_box, status_box = st.empty(), st.empty()
+    timer_box, flow_box, status_box = st.empty(), st.empty(), st.empty()
+    flow_state = ai_flow_view(job, flow_box)
     if job["log"]:
         status_box.markdown(render_log(job["log"], running=True))
     outcome = None
@@ -2326,6 +2352,7 @@ def follow_agent(job):
             if msg[0] == "event":
                 job["log"].append((msg[1], msg[2]))
                 status_box.markdown(render_log(job["log"], running=True))
+                flow_state = ai_flow_view(job, flow_box, flow_state)
             else:
                 outcome = str(msg[1]) if msg[0] == "error" else ""
         except queue.Empty:
@@ -2380,6 +2407,53 @@ def show_novelty(card, thread_id):
                 st.success(text["ag_related_saved"].format(n=n_new))
 
 
+def show_pack(card):
+    """FB-15: what the library holds on X -> Y, direct / mediated / moderated counted apart."""
+    pack = card.get("evidence_pack") or {}
+    c = pack.get("counts") or {}
+    if not pack:
+        return
+    st.caption(text["pack_line"].format(d=c.get("direct", 0), m=c.get("mediated", 0), w=c.get("moderated", 0),
+                                        p=len(pack.get("papers") or [])))
+    rows = []
+    for key in ("direct", "mediated", "moderated"):
+        for i in pack.get(key) or []:
+            via = i.get("mediator") or ", ".join(i.get("moderators") or [])
+            rows.append({text["pack_c_role"]: text["pack_role_" + key], text["ag_c_paper"]: i.get("citekey"),
+                         text["ag_c_page"]: i.get("page"), text["pack_c_sign"]: i.get("sign"),
+                         text["pack_c_via"]: via, text["ag_c_quote"]: i.get("quote")})
+    if rows:
+        with st.expander(text["pack_title"].format(n=len(rows))):
+            st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch")
+
+
+def quick_openalex_check(card, thread_id):
+    """FB-19 / B4: one click lists the top 5 OpenAlex works for the card (no LLM); FB-33 ranking badges."""
+    from core.journal_rank import badge_codes
+    key = f"ag_qc_{thread_id}_{card['gap_id']}"
+    if st.button(text["qc_btn"], key=f"{key}_btn", disabled=BUSY, help=text["qc_help"]):
+        from core.novelty import quick_check
+        from core.openalex import Client
+        from core.scope import scope_words
+        api_key = os.getenv("OPENALEX_API_KEY")
+        client = Client(api_key) if api_key else None
+        st.session_state[key] = quick_check(card, client, library_dois(), scope_words())
+    res = st.session_state.get(key)
+    if not res:
+        return
+    if res["reason"]:
+        st.caption(text["qc_reason"].format(code=res["reason"]))
+        return
+    st.caption(text["qc_meta"].format(n=len(res["hits"]), q=res["query"], s=res["seconds"]))
+    for h in res["hits"]:
+        badges = " ".join(f"`{b}`" for b in badge_codes(h.get("rank") or {})) or text["qc_rank_unknown"]
+        doi = f" Â· [DOI](https://doi.org/{h['doi']})" if h.get("doi") else ""
+        st.markdown(f"- **{h['title']}** ({h.get('year') or '?'}) Â· *{h.get('journal') or '?'}* Â· {badges}{doi}")
+        if h.get("abstract"):
+            st.caption(h["abstract"][:400] + ("â€¦" if len(h["abstract"]) > 400 else ""))
+    st.caption(text["qc_sources"])
+
+
 def show_agent_run(run, thread_id):
     """One question: messages, the card waiting for the reviewer, and the cards already decided."""
     if run["outcome"] == "not_found":
@@ -2406,6 +2480,8 @@ def show_agent_run(run, thread_id):
                         + (f" · {card['x']}" if card["x"] else "") + (f" → {card['y']}" if card["y"] else ""))
             st.caption(ag_card_meta(card))
             show_novelty(card, thread_id)
+            show_pack(card)
+            quick_openalex_check(card, thread_id)
             edits = {}
             for name, height in (("title", None), ("description", 140), ("research_question", 80)):
                 field = st.text_input if height is None else st.text_area
@@ -3190,7 +3266,7 @@ if _show("graph"):
                 st.info(text["gm_no_families"])
                 gm_fams = None
             gm_tests_all, gm_skipped = build_tests(approved_relationships(), list_variables(), gm_years_of,
-                                                   families=gm_fams)
+                                                   families=gm_fams, include_provisional=False)
             if not gm_tests_all:
                 st.info(text["gm_no_tests"])
             else:
@@ -3340,7 +3416,15 @@ if _show("chat"):
                         text["ag_f_research_question"]: g["research_question"],
                         text["ag_c_status"]: text.get(f"ag_st_{g['status']}", g["status"]),
                         text["ag_c_date"]: g["created_at"]} for g in ag_saved]), hide_index=True, width="stretch")
-                show_model_section(ag_saved)
+                if EMBED is None:        # the new interface has a screen of its own for the model (B2)
+                    show_model_section(ag_saved)
+if EMBED == "model":
+    AG_AREA = st.container()
+    md_saved = list_approved_gaps()
+    if md_saved:
+        show_model_section(md_saved)
+    else:
+        st.info(text["md_no_gaps"])
 
 
 # ============================================================ running analysis
@@ -3348,7 +3432,16 @@ if _show("chat"):
 # In the new interface the job is followed only on the screen that owns it (the sidebar job
 # monitor shows it everywhere else), so other screens never wait here.
 _JOB_SECTION = {"analysis": "analyze", "agent": "chat"}
-if BUSY and _show(_JOB_SECTION.get(JOB.get("kind", "analysis"), "normalize")):
+
+
+def _job_section(job):
+    """The section that follows a job; a research-model job has its own screen in the new interface."""
+    if job.get("kind") == "agent" and str(job.get("op", "")).startswith("model") and EMBED is not None:
+        return "model"
+    return _JOB_SECTION.get(job.get("kind", "analysis"), "normalize")
+
+
+if BUSY and _show(_job_section(JOB)):
     if JOB.get("kind", "analysis") == "analysis":
         with progress_area:
             follow_analysis(JOB)

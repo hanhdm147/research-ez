@@ -25,6 +25,7 @@ from rapidfuzz import fuzz
 
 import core.db as db
 from core.normalize import collect_variables
+from core.roles import cross_theory_partner, split_outcome
 
 NEGATIVE_WORDS = (
     "lack", "limited", "limit", "low", "lower", "less", "least", "little", "no", "non", "not", "without",
@@ -113,6 +114,11 @@ def merge_candidates(constructs: List[Dict], kept_apart: Set[Tuple[str, str]]) -
         if x.lower() == y.lower() or key in seen or key in kept_apart:
             return
         seen.add(key)
+        # FB-12: say why a pair should usually stay apart
+        if cross_theory_partner(x, y):
+            why = "cross_theory"
+        elif split_outcome(x, "Behavioral Intention") != split_outcome(y, "Behavioral Intention"):
+            why = "outcome_kind"
         out.append({"a": by[x.lower()], "b": by[y.lower()], "why": why, "score": score})
 
     for c in constructs:

@@ -148,8 +148,8 @@ def no_tests_state() -> bool:
     return True
 
 
-def render() -> None:
-    page_header("🗺️", "nav_map", "gp_caption", step=4, help_page="map")
+def render(embedded: bool = False) -> None:
+    page_header("🗺️", "nav_map", "gp_caption", step=3, help_page="map", embedded=embedded)
     if st.session_state.get("v2_gaps_view") not in VIEWS:
         st.session_state["v2_gaps_view"] = "map"
     view = st.segmented_control(t("gp_view"), VIEWS, key="v2_gaps_view", label_visibility="collapsed",

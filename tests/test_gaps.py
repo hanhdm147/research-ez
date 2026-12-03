@@ -341,6 +341,7 @@ def test_load_inputs_and_find_in_db(temp_db):
     assert data["theories"] == {k: [] for k in [*YEARS, "Z_2025"]}   # no paper names a theory
     rep = gp.find_gaps_in_db()
     assert rep["gaps"] == gp.find_gaps(approved_tests(), CONTEXTS, PAGES, dict(YEARS, Z_2025=2025),
-                                       theories=data["theories"])
+                                       theories=data["theories"], paper_meta=data["paper_meta"],
+                                           n_library=data["n_library"])
     assert "6:atheoretical" in rep["summary"]
     assert {g["type"] for g in gp.find_gaps_in_db(types=[1, 2])["gaps"]} == {1, 2}

@@ -87,6 +87,35 @@ def search(client: Client, queries: List[str], known_dois: Set[str]) -> Dict:
     return {"found": found, "incomplete": incomplete}
 
 
+QUICK_HITS = 5
+
+
+def quick_check(card: dict, client: Optional[Client], known_dois: Set[str], scope_text: str = "",
+                limit: int = QUICK_HITS) -> Dict:
+    """FB-19 (B4): one click, no LLM. One OpenAlex search for the card (its first query, else its
+    X and Y, plus a few words of the review topic, FB-20) -> the top `limit` works not in the library,
+    with title, year, journal, ranking badges (FB-33), DOI and abstract, for the user to judge.
+    {"hits", "query", "seconds", "reason"}; reason is '' or a code (no_key, no_query, openalex_<code>)."""
+    import time
+    started = time.time()
+    if client is None:
+        return {"hits": [], "query": "", "seconds": 0.0, "reason": "no_key"}
+    queries = queries_for(card, card)
+    q = queries[0] if queries else ""
+    if scope_text:
+        extra = [w for w in clean_query(scope_text).split() if w.lower() not in q.lower()]
+        q = " ".join((q.split() + extra)[:MAX_QUERY_WORDS + 2])
+    if not q:
+        return {"hits": [], "query": "", "seconds": 0.0, "reason": "no_query"}
+    try:
+        res = search(client, [q], known_dois)
+    except OpenAlexError as e:
+        return {"hits": [], "query": q, "seconds": round(time.time() - started, 2), "reason": f"openalex_{e.code}"}
+    except (ValueError, KeyError, TypeError, AttributeError):
+        return {"hits": [], "query": q, "seconds": round(time.time() - started, 2), "reason": "openalex_answer"}
+    return {"hits": res["found"][:limit], "query": q, "seconds": round(time.time() - started, 2), "reason": ""}
+
+
 def judge_prompt(card: dict, papers: List[dict]) -> str:
     items = "\n\n".join(f"[{i}] {p['title']} ({p['year']})\n{p['abstract'][:MAX_ABSTRACT_CHARS]}"
                         for i, p in enumerate(papers, start=1))

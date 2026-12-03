@@ -30,7 +30,8 @@ import networkx as nx
 
 from core.normalize import norm_text, split_interaction, split_moderator, var_key
 
-SIGN_OF_FORM = {"linear_positive": 1, "linear_negative": -1, "not_significant": 0, "nonlinear": None}
+SIGN_OF_FORM = {"linear_positive": 1, "linear_negative": -1, "not_significant": 0, "nonlinear": None,
+                "group_difference": None}   # v5.1: categorical moderator, no direction of its own
 SIGN_LABEL = {1: "+", -1: "-", 0: "0", None: "~"}   # ~ = nonlinear
 COUNTED_ROLES = ("direct",)   # roles counted in X -> Y (FB-01: a mediation row reports the INDIRECT
                               # effect X -> M -> Y, so it no longer adds a test to the direct X -> Y edge)
@@ -61,6 +62,28 @@ def _construct(variables: Dict[str, Dict], name: Optional[str], measure: Optiona
     return None, 1
 
 
+def _provisional(variables: Dict[str, Dict], name: Optional[str], measure: Optional[str],
+                 by_name: Optional[Dict[str, set]] = None) -> Tuple[Optional[str], int, bool]:
+    """FB-11 (no silent dropping): (construct, polarity, provisional). A confirmed variable gives
+    its construct (provisional False). Otherwise the AI-suggested construct of the variable, or the
+    raw name itself, is used and the test is marked provisional, so the row still reaches the graph
+    with a badge instead of vanishing."""
+    c, pol = _construct(variables, name, measure, by_name)
+    if c:
+        return c, pol, False
+    v = variables.get(var_key(name or "", measure))
+    if v and (v.get("construct") or "").strip():
+        return v["construct"].strip(), -1 if v.get("polarity") == -1 else 1, True
+    raw = " ".join(str(name or "").split())
+    if not raw:
+        return None, 1, True
+    # same raw name used by another variable with a suggested construct
+    for other in variables.values():
+        if norm_text(other.get("raw_name")) == norm_text(raw) and (other.get("construct") or "").strip():
+            return other["construct"].strip(), -1 if other.get("polarity") == -1 else 1, True
+    return raw[:1].upper() + raw[1:], 1, True
+
+
 def _family(families: Optional[Dict[str, Dict]], construct: str) -> Tuple[str, int, bool]:
     """(node name, polarity to it, has a family)."""
     if not families:
@@ -71,10 +94,14 @@ def _family(families: Optional[Dict[str, Dict]], construct: str) -> Tuple[str, i
 
 def build_tests(relationships: List[Dict], variables: Dict[str, Dict],
                 paper_years: Optional[Dict[str, Optional[int]]] = None,
-                families: Optional[Dict[str, Dict]] = None) -> Tuple[List[Dict], List[Dict]]:
+                families: Optional[Dict[str, Dict]] = None,
+                include_provisional: bool = True) -> Tuple[List[Dict], List[Dict]]:
     """Turn approved relationships into construct-level tests (family-level when `families`
-    is given, see the module notes). Returns (tests, skipped); skipped rows carry a 'reason'
-    (iv / dv / both not confirmed)."""
+    is given, see the module notes). Returns (tests, skipped).
+    FB-11: with include_provisional (default) a row whose variables are not confirmed yet still
+    becomes a test, using the suggested construct (or the raw name) and `provisional` = the sides
+    that are not confirmed; `skipped` then lists only rows without any usable name. With
+    include_provisional=False the old strict behaviour is kept (skipped rows carry a 'reason')."""
     paper_years = paper_years or {}
     by_name = _name_index(variables)
     tests, skipped = [], []
@@ -91,6 +118,15 @@ def build_tests(relationships: List[Dict], variables: Dict[str, Dict],
         else:
             x, pol_x = _construct(variables, r.get("iv"), r.get("iv_measure"))
         y, pol_y = _construct(variables, r.get("dv"), r.get("dv_measure"))
+        provisional = []
+        if include_provisional:
+            if not x:
+                x, pol_x, _ = _provisional(variables, iv_parts[0] if len(iv_parts) > 1 else r.get("iv"),
+                                           "" if len(iv_parts) > 1 else r.get("iv_measure"), by_name)
+                provisional.append("iv")
+            if not y:
+                y, pol_y, _ = _provisional(variables, r.get("dv"), r.get("dv_measure"))
+                provisional.append("dv")
         if not x or not y:
             reason = "both" if not x and not y else ("iv" if not x else "dv")
             skipped.append({"citekey": r.get("citekey"), "row_no": r.get("row_no"), "iv": r.get("iv"),
@@ -122,7 +158,8 @@ def build_tests(relationships: List[Dict], variables: Dict[str, Dict],
             "estimator": r.get("estimator") or "", "main": r.get("is_main_or_robustness") or "main",
             "relation_type": r.get("relation_type") or "", "year": paper_years.get(r.get("citekey")),
             "page": r.get("verified_page") or r.get("page"), "quote": r.get("quote") or "",
-            "verify_status": r.get("verify_status"),
+            "verify_status": r.get("verify_status"), "provisional": provisional,
+            "hypothesis_id": r.get("hypothesis_id"), "group_note": r.get("group_note"),
         })
     return tests, skipped
 

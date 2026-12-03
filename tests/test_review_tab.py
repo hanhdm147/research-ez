@@ -63,6 +63,11 @@ def make_db() -> str:
             "paper_info": {"title": "A made-up paper", "year": 2020, "country_or_context": "x",
                            "sample_size": "x", "main_method": "OLS", "base_theories": []}}
     db.mark_extracted("Fake_2020", json.dumps(data))
+    # FB-11: mark_extracted approves unflagged rows at once; these tests start from "nothing approved"
+    conn = db.get_connection()
+    conn.execute("UPDATE relationships SET approved = 0")
+    conn.commit()
+    conn.close()
     return path
 
 

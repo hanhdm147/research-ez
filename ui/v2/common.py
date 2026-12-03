@@ -18,6 +18,14 @@ _PAGES: Dict[str, object] = {}
 
 # Where each tool of the classic APP.py lives in the unified interface: (page, view key, view).
 # The view key is the st.segmented_control of that page.
+# B2 (FB-17): four workspace screens. The earlier screens stay as hidden pages (old links keep
+# working), but go() / open_view() send the user to the screen that now holds them, on that view.
+ALIASES: Dict[str, Tuple[str, Dict[str, str]]] = {
+    "review": ("fix", {"v2_fix_view": "rows"}),
+    "normalize": ("fix", {"v2_fix_view": "variables"}),
+    "map": ("evidence", {"v2_ev_view": "map"}),
+    "gaps": ("evidence", {"v2_ev_view": "gaps"}),
+}
 TOOL_ROUTES = {
     "ingest": ("library", "v2_lib_view", "import"),
     "find": ("library", "v2_lib_view", "find"),
@@ -28,7 +36,7 @@ TOOL_ROUTES = {
     "chat": ("gaps", "v2_gapwork_view", "chat"),
 }
 PENDING_KEY = "_pending_nav"
-STEPS = 5   # Library, Review, Normalize, Map, Gaps (shown as "Step n/5")
+STEPS = 4   # Papers, Fix flags, Evidence & gaps, Research model (shown as "Step n/4")
 
 
 def lang() -> str:
@@ -46,8 +54,22 @@ def register_pages(pages: Dict[str, object]) -> None:
     _PAGES.update(pages)
 
 
+def resolve(page: str, views: Optional[Dict[str, str]] = None) -> Tuple[str, Dict[str, str]]:
+    """The screen that holds `page` now (ALIASES) and the views to open there. Only when that
+    screen is registered (a unit test may register the old pages only)."""
+    views = dict(views or {})
+    if page in ALIASES and ALIASES[page][0] in _PAGES:
+        new, extra = ALIASES[page]
+        return new, {**extra, **views}
+    return page, views
+
+
 def go(name: str) -> None:
     """Switch to a registered page (no-op when it is not registered, e.g. in a unit test)."""
+    name, views = resolve(name)
+    if views:
+        open_view(name, views)
+        return
     page = _PAGES.get(name)
     if page is not None:
         st.switch_page(page)
@@ -56,7 +78,8 @@ def go(name: str) -> None:
 def open_view(page: str, views: Optional[Dict[str, str]] = None) -> None:
     """Open a page on given segmented-control views. The views are applied by apply_pending_nav()
     at the top of the next run, before any widget exists (a drawn widget's key cannot be set)."""
-    st.session_state[PENDING_KEY] = {"page": page, "views": dict(views or {})}
+    page, views = resolve(page, views)
+    st.session_state[PENDING_KEY] = {"page": page, "views": views}
     page_obj = _PAGES.get(page)
     if page_obj is not None:
         st.switch_page(page_obj)
@@ -74,14 +97,19 @@ def apply_pending_nav() -> Optional[str]:
     req = st.session_state.pop(PENDING_KEY, None)
     if not req:
         return None
-    for key, value in (req.get("views") or {}).items():
+    page, views = resolve(req.get("page") or "", req.get("views"))
+    for key, value in views.items():
         st.session_state[key] = value
-    return req.get("page")
+    return page or None
 
 
 def page_header(icon: str, title_key: str, caption_key: str, step: Optional[int] = None,
-                help_page: Optional[str] = None) -> None:
-    """Step badge, title (with a "?" that explains the whole page: text key help_page_<help_page>), caption."""
+                help_page: Optional[str] = None, embedded: bool = False) -> None:
+    """Step badge, title (with a "?" that explains the whole page: text key help_page_<help_page>), caption.
+    embedded: the page is drawn inside one of the four screens, which has the title: caption only."""
+    if embedded:
+        st.caption(t(caption_key))
+        return
     if step is not None:
         st.caption(t("step_badge", n=step, total=STEPS))
     if help_page:
@@ -92,6 +120,19 @@ def page_header(icon: str, title_key: str, caption_key: str, step: Optional[int]
     else:
         st.title(f"{icon} {t(title_key)}")
     st.caption(t(caption_key))
+    if step is not None:
+        status_bar()
+
+
+def status_bar() -> None:
+    """FB-11 / FB-17: one line on every workspace screen with the counts that say nothing is lost:
+    papers, extracted, rows to check, rows active, provisional tests, hidden rows (should be 0)."""
+    try:
+        from core.flags import status_counts
+        c = status_counts()
+    except Exception:  # noqa: BLE001 - a status line must never break a page
+        return
+    st.caption(t("sb_line", **c) + ("  ·  " + t("sb_rejected", n=c["rejected"]) if c.get("rejected") else ""))
 
 
 def empty_state(icon: str, title_key: str, body_key: str,

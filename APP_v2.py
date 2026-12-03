@@ -2,14 +2,15 @@
 
     streamlit run APP_v2.py          (or the "Research EZ v2.bat" launcher)
 
-Screens (st.navigation, sidebar):
-  Workspace  0 Home        where the library stands + the one next step (deep links)
-             1 Library     list & progress | import PDF | find papers | AI analysis
-             2 Review      one relationship at a time next to its evidence | full table
-             3 Normalize   construct groups | full table with the AI tools
-             4 Map         gap map | knowledge graph | explore
-             5 Gaps        deterministic gap candidates | gap chat (agent)
-  System     Settings      API keys & models | preferences
+Screens (st.navigation, sidebar; four workspace steps since B2 / FB-17):
+  Workspace  0 Home              where the library stands + the one next step (deep links)
+             1 Papers            list & progress | import PDF | find papers | AI analysis
+             2 Fix flags         flagged relationship rows | variables -> constructs
+             3 Evidence & gaps   map | gap candidates + gap chat (agent) | TCCM table
+             4 Research model    approved gap -> model, evidence per hypothesis, Word / Excel
+  System     Settings            API keys & models | scope & preferences
+The earlier Review, Normalize, Map and Gaps pages stay as hidden pages (old links work);
+ui/v2/common.ALIASES sends go("review") etc. to the screen that holds them now.
 The tools of the classic APP.py (upload, find, AI jobs, tables, chat) are drawn inside these
 screens by ui/classic_embed.py (one section at a time, nothing copied). APP.py still runs on
 its own. A sidebar monitor follows a running AI job from every screen (ui/v2/jobs.py).
@@ -24,7 +25,8 @@ import streamlit as st
 
 import core.db as db
 from ui.style import apply_style
-from ui.v2 import page_gaps, page_gapwork, page_home, page_library, page_normalize, page_review, page_settings
+from ui.v2 import (page_evidence, page_fix, page_gaps, page_gapwork, page_home, page_library, page_model,
+                   page_normalize, page_review, page_settings)
 from ui.v2.common import LANG_KEY, apply_pending_nav, lang, register_pages, t
 from ui.v2.i18n import LANG_NAMES, LANG_SHORT, ZH
 from ui.v2.jobs import job_monitor
@@ -63,6 +65,15 @@ _mtime = os.path.getmtime(db.DB_PATH) if os.path.exists(db.DB_PATH) else 0.0
 n_gaps = _strong_gaps(db.DB_PATH, _mtime) if stats["n_tests"] else 0
 
 
+def _flags() -> int:
+    """Rows waiting for a check (FB-11) + variables not confirmed: the to-do count of Fix flags."""
+    try:
+        from core.flags import status_counts
+        return status_counts(with_graph=False)["flags"] + stats["n_vars_open"]
+    except Exception:  # noqa: BLE001 - a menu count must never break the app
+        return stats["n_not_approved"] + stats["n_vars_open"]
+
+
 def _title(key: str, n: int) -> str:
     return f"{t(key)} ({n})" if n else t(key)
 
@@ -72,17 +83,20 @@ pages = {
     "library": st.Page(page_library.render, title=_title("nav_library", stats["stages"]["no_text"]
                                                          + stats["stages"]["to_analyze"]),
                        icon="📚", url_path="library"),
-    "review": st.Page(page_review.render, title=_title("nav_review", stats["n_not_approved"]),
-                      icon="🔬", url_path="review"),
-    "normalize": st.Page(page_normalize.render, title=_title("nav_normalize", stats["n_vars_open"]),
-                         icon="🔀", url_path="normalize"),
-    "map": st.Page(page_gaps.render, title=t("nav_map"), icon="🗺️", url_path="map"),
-    "gaps": st.Page(page_gapwork.render, title=_title("nav_gaps", n_gaps), icon="💡", url_path="gaps"),
+    "fix": st.Page(page_fix.render, title=_title("nav_fix", _flags()), icon="🧹", url_path="fix"),
+    "evidence": st.Page(page_evidence.render, title=_title("nav_evidence", n_gaps), icon="🧭", url_path="evidence"),
+    "model": st.Page(page_model.render, title=t("nav_model"), icon="🏗️", url_path="model"),
+    # earlier screens: hidden, still reachable by their links (ALIASES route go() to the new ones)
+    "review": st.Page(page_review.render, title=t("nav_review"), icon="🔬", url_path="review", visibility="hidden"),
+    "normalize": st.Page(page_normalize.render, title=t("nav_normalize"), icon="🔀", url_path="normalize",
+                         visibility="hidden"),
+    "map": st.Page(page_gaps.render, title=t("nav_map"), icon="🗺️", url_path="map", visibility="hidden"),
+    "gaps": st.Page(page_gapwork.render, title=t("nav_gaps"), icon="💡", url_path="gaps", visibility="hidden"),
     "settings": st.Page(page_settings.render, title=t("nav_settings"), icon="⚙️", url_path="settings"),
 }
 register_pages(pages)
-nav = st.navigation({t("nav_section_workspace"): [pages[k] for k in ("home", "library", "review", "normalize",
-                                                                       "map", "gaps")],
+nav = st.navigation({t("nav_section_workspace"): [pages[k] for k in ("home", "library", "fix", "evidence", "model",
+                                                                       "review", "normalize", "map", "gaps")],
                      t("nav_section_system"): [pages["settings"]]})
 
 # A request to open a page on given views (a deep link from a callback, or the job monitor):

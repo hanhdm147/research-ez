@@ -67,3 +67,38 @@ Social-science researchers star tools that are no-code, citable, and thesis-read
 * Week 2: Record a 45-second GIF + 3-minute YouTube walkthrough; write README with RAG benchmark; tag `v0.1` + Zenodo DOI.
 * Week 3: Soft-launch in 2 VI/zh-TW PhD groups + 5 labmates; fix top install and API-key issues.
 * Week 4: Launch on `r/PhD`, SmartPLS groups, LinkedIn, and ResearchGate; reply to issues within 24h; add user feedback to README.
+
+## Appendix A: GitHub star outlook and success metrics (external AI answer, 2026-12-03)
+
+Saved as Hân received it from an external AI; the numbers are that AI's estimates, not checked here.
+
+### 1. Realistic GitHub star outlook (estimates)
+Social-science researchers rarely use GitHub, so star ceilings are far lower than for developer tools. Verified comparables (late 2026): ASReview (funded university team, Nature Machine Intelligence paper) has ~1,082 stars, bibliometrix (ubiquitous in business/tourism) has ~676, PRISMA2020 has 312, litsearchr has 129, and SEMinR (SmartPLS alternative) has 79.
+
+| Scenario (estimates) | 6 months | 1 year | 3 years |
+|---|---|---|---|
+| Pessimistic (quiet release, install friction) | 5-20 | 15-40 | 30-80 |
+| Base (PhD/SEM outreach + JOSS paper) | 40-120 | 100-300 | 250-600 |
+| Optimistic (viral Reddit/AI post + broad adoption) | 200-600 | 500-1,200 | 1,000-2,500 |
+
+### 2. Moving from tens to 1,000+ stars
+Reaching 1,000+ stars requires cross-disciplinary appeal (attracting CS/AI tinkerers beyond business PhDs), zero-friction setup, Reddit/YouTube virality, and institutional papers.
+
+You control: Windows/Mac 1-click installer, pre-loaded demo DB, 45s README GIF, honest RAG benchmark, fast issue triage, VI/EN/zh-TW tutorials, and a JOSS submission.
+
+You don't control: whether business PhDs create GitHub accounts, viral pickup, or commercial tools adding X -> Y extraction.
+
+### 3. Better success metrics (1-year base targets, estimates)
+- Installer downloads: 500-2,000 (most social-science users download without starring).
+- Citations (Zenodo + JOSS): 5-20 in year 1; 30-100+ by year 3.
+- Thesis/paper mentions: 10-30 students citing Research EZ in proposals or methods sections.
+- Community signal: 15-40 real user issues and 15-50 forks.
+
+### 4. Why similar tools fail (and how to avoid it)
+- Free-API / dependency breakage (OpenRouter/Streamlit updates) -> pin versions, isolate LLM adapters, test monthly.
+- Post-graduation abandonment -> keep scope locked to 4 screens; recruit 1-2 co-maintainers from early users.
+- Setup drop-off -> ship a standalone Windows bundle + demo DB before requiring Python or API keys.
+- AI distrust -> never compromise page-boxed quotes or honest "not enough evidence" locks.
+
+### 5. Academic career impact and publications
+GitHub stars alone rarely win Business Administration faculty jobs; hiring committees count peer-reviewed articles. Still, a cited open-source tool strongly differentiates PhD defenses, research-methods teaching, and IS/analytics applications. Convert it into three papers: (1) a software paper (JOSS), (2) a design-science/methods paper (CAIS, IJIM, BISE, or ICIS/PACIS) publishing the construct-normalization design and RAG benchmark, and (3) a substantive GenAI-tourism review/empirical paper built with Research EZ.

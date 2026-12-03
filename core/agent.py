@@ -29,6 +29,7 @@ from langgraph.types import Command, interrupt
 
 import core.db as db
 from core.gaps import MVP_TYPES, find_gaps, load_inputs
+from core.gaps_small import pair_lookup
 from core.llm import LLMUnavailable
 from core.normalize import norm_text
 from core.schema import GapCardText, RouterAnswer
@@ -37,13 +38,14 @@ CHECKPOINT_NAME = "agent_checkpoints.db"   # own file next to research_gap.db (g
 TOP_K = 3                  # Gap Cards per question (proposal: top-3)
 MAX_RETRIES = 2            # write_card is asked again at most 2 times
 MAX_SKIPPED = 3            # stop after this many gaps that could not be written (saves free calls)
-UNSUPPORTED_TYPES = (4, 7)             # Guidebook types without a finder function
+UNSUPPORTED_TYPES = (7,)               # Guidebook types without a finder function (type 4: FB-13)
 NOVELTY_NOT_CHECKED = "not_checked"    # no critic, or the critic could not decide (core/novelty.py)
 NOVELTY_DONE = "maybe_done"            # sends the card back to write_card, once per gap
 TEXT_FIELDS = ("title", "description", "research_question")
 DECISIONS = ("approve", "edit", "reject")
 STRENGTH_RANK = {"high": 0, "medium": 1, "low": 2}
 RECURSION_LIMIT = 200
+PROVENANCE_LOCK = True     # FB-14: one card per (X, Y) and the pair / "untested" checks (tests may turn it off)
 GENERIC = {"gap", "gaps", "research", "study", "studies", "paper", "papers", "effect", "effects", "what",
            "which", "the", "are", "there", "about", "and", "for", "how", "does", "any", "with", "from",
            "that", "still"}
@@ -147,6 +149,12 @@ def citations_of(gap: dict) -> List[dict]:
     failed the page check left out, duplicates removed."""
     out, seen = [], set()
     for e in gap.get("evidence") or []:
+        if e.get("role") == "paper_meta" and e.get("citekey"):   # FB-13 paper-level gap: a coded value, no page
+            key = (e["citekey"], None, (e.get("quote") or "").strip())
+            if key not in seen:
+                seen.add(key)
+                out.append({"citekey": key[0], "page": None, "quote": key[2], "kind": "paper_meta"})
+            continue
         key = (e.get("citekey"), e.get("page"), (e.get("quote") or "").strip())
         if not all(key) or key in seen or e.get("verify_status") == "UNVERIFIED":
             continue
@@ -155,12 +163,40 @@ def citations_of(gap: dict) -> List[dict]:
     return out
 
 
-def check_draft(draft: Optional[dict], citations: List[dict]) -> str:
+UNTESTED_CLAIM = re.compile(
+    r"\b(has|have) not (yet )?been (tested|examined|studied|investigated|explored)|\buntested\b|"
+    r"\bno (prior |previous |existing )?(study|studies|research) (has|have)|\bnever (been )?(tested|examined|studied)|"
+    r"\bremains? (unexplored|unexamined|untested)", re.IGNORECASE)
+
+
+def _names_pair(text: str, name: Optional[str]) -> bool:
+    """True when the text names the construct (every content word of 4+ letters, or the whole name)."""
+    if not name:
+        return True
+    t = norm_text(text)
+    n = norm_text(name)
+    if n in t:
+        return True
+    words = [w for w in re.findall(r"[a-z]{4,}", n) if w not in GENERIC]
+    return bool(words) and all(w[:5] in t for w in words)
+
+
+def check_draft(draft: Optional[dict], citations: List[dict], gap: Optional[dict] = None) -> str:
     """'' when the text is usable, else a code. A paper named in the text ("Kim_2023" or
-    "Kim et al. (2023)") must be one of the cited papers."""
+    "Kim et al. (2023)") must be one of the cited papers.
+    FB-14 provenance lock (with `gap`): the title + research question must name the card's X and Y
+    ('pair_missing'), and a claim that the pair was "not tested" is refused when the library holds
+    any direct, mediated or moderated row for it ('contradicts_library')."""
     if not draft or any(not (draft.get(f) or "").strip() for f in TEXT_FIELDS):
         return "empty_field"
     text = " ".join(draft[f] for f in TEXT_FIELDS)
+    if gap is not None and gap.get("x") and gap.get("y"):
+        head = f"{draft['title']} {draft['research_question']}"
+        if not (_names_pair(head, gap["x"]) and _names_pair(head, gap["y"])):
+            return "pair_missing"
+        counts = ((gap.get("pack") or {}).get("counts") or {})
+        if UNTESTED_CLAIM.search(text) and (counts.get("direct") or counts.get("mediated") or counts.get("moderated")):
+            return "contradicts_library"
     known = {c["citekey"].lower() for c in citations}
     named = re.findall(r"\b([A-Z][\w-]*?)_(\d{4})", text)
     named += [(n, y) for n, y in re.findall(
@@ -170,6 +206,35 @@ def check_draft(draft: Optional[dict], citations: List[dict]) -> str:
                                   for n, y in named) else ""
 
 
+def dedupe_pairs(queue: List[dict], tests: Optional[List[dict]] = None) -> List[dict]:
+    """FB-14: one card per (X, Y) per question. The first (best-ranked) gap of a pair stays; the
+    reason codes of the others go to its 'also' list and their evidence is merged. Gaps without both
+    X and Y are kept as they are. With `tests`, each pair gap carries its evidence pack (FB-15)."""
+    from core.gaps_small import evidence_pack
+    out, by = [], {}
+    for g in queue:
+        key = (g.get("x"), g.get("y"))
+        if not (key[0] and key[1]):
+            out.append(g)
+            continue
+        if key in by:
+            first = by[key]
+            first.setdefault("also", [])
+            code = f"{g['type']}:{g['reason_code']}"
+            if code not in first["also"]:
+                first["also"].append(code)
+            seen = {(e.get("citekey"), e.get("page"), e.get("quote")) for e in first["evidence"]}
+            first["evidence"] = first["evidence"] + [e for e in g["evidence"]
+                                                     if (e.get("citekey"), e.get("page"), e.get("quote")) not in seen]
+            continue
+        g = dict(g)
+        if tests is not None and not g.get("pack"):
+            g["pack"] = evidence_pack(tests, key[0], key[1])
+        by[key] = g
+        out.append(g)
+    return out
+
+
 def make_card(gap: dict, draft: dict) -> dict:
     """A Gap Card (Guidebook 8.2; same field names as the eval run files)."""
     return {"gap_id": gap["gap_id"], "gap_type": gap["type"], "type_code": gap["type_code"],
@@ -177,14 +242,15 @@ def make_card(gap: dict, draft: dict) -> dict:
             "strength": gap.get("strength"), **{f: draft[f].strip() for f in TEXT_FIELDS},
             "citations": citations_of(gap), "novelty_label": NOVELTY_NOT_CHECKED,
             "related_papers": [], "novelty": {}, "search_queries": list(draft.get("search_queries") or []),
-            "params": gap.get("params") or {}, "status": "pending"}
+            "params": gap.get("params") or {}, "status": "pending",
+            "evidence_pack": gap.get("pack"), "also": list(gap.get("also") or [])}
 
 
 # ------------------------------------------------------------------ prompts
 def router_prompt(question: str, nodes: List[str]) -> str:
     return ("You route a research-gap question to Python functions. Do not answer the question.\n"
-            "Gap types: 1 conflicting evidence, 2 knowledge void (untested relation or moderator), "
-            "3 context / population, 4 methodological, 5 measurement, 6 theoretical, "
+            "Gap types: 1 conflicting evidence, 2 knowledge void (thin evidence, missing mechanism, moderator), "
+            "3 context / population, 4 methodological (design, cross-sectional, intention only), 5 measurement, 6 theoretical, "
             "7 practice vs. research, 8 author-stated (limitations, future research).\n"
             "gap_types: only the types the question clearly asks for; empty list = any type.\n"
             "x, y: cause and effect, copied EXACTLY from the construct list, or null.\n"
@@ -198,6 +264,15 @@ def card_prompt(gap: dict, citations: List[dict], question: str, problem: str = 
     facts = [f"Gap type: {gap['type']} ({gap['type_code']}), rule: {gap['reason_code']}",
              f"X: {gap.get('x') or '-'}", f"Y: {gap.get('y') or '-'}", f"Details: {gap.get('params')}",
              f"Tests: {gap.get('n_tests')}, papers: {gap.get('n_papers')}, strength: {gap.get('strength')}"]
+    pack = gap.get("pack") or {}
+    if pack:
+        c = pack.get("counts") or {}
+        facts.append(f"Library rows on X -> Y: direct {c.get('direct', 0)}, mediated {c.get('mediated', 0)} "
+                     f"(via {', '.join(sorted({i.get('mediator') or '?' for i in pack.get('mediated') or []})) or '-'}), "
+                     f"moderated {c.get('moderated', 0)} "
+                     f"(by {', '.join(sorted({m for i in pack.get('moderated') or [] for m in i.get('moderators') or []})) or '-'})")
+    if gap.get("also"):
+        facts.append(f"Other rules that found the same pair: {', '.join(gap['also'])}")
     quotes = [f"[{c['citekey']}, p. {c['page']}] {c['quote']}" for c in citations]
     fix = (f"Your previous answer was refused ({problem}). Fill every field and name only papers "
            "listed below.\n" if problem else "")
@@ -208,6 +283,9 @@ def card_prompt(gap: dict, citations: List[dict], question: str, problem: str = 
     return ("Write up ONE research gap that a Python program computed from a set of papers. Rules:\n"
             "- Use only the facts and quotes below. Never add a relationship, result or paper.\n"
             "- The program read only this set of papers: never claim that nobody has studied it.\n"
+            "- The title and the research question must name X and Y as given (when given).\n"
+            "- If the library has direct, mediated or moderated rows on X -> Y, never write that the link "
+            "is untested.\n"
             "- English. title: at most 15 words. description: 2-4 sentences, what is known and what is "
             "missing. research_question: one sentence. search_queries: 2-3 plain literature searches of 3-6 "
             f"words each, to check whether someone already studied this gap.\n{fix}\nUser question: {question}\n\nFacts:\n"
@@ -260,8 +338,17 @@ def build_agent(ask: Callable[[str, type], object], checkpointer,
     def query(state: State) -> dict:
         d = inputs()
         gaps = find_gaps(d["tests"], d["contexts"], d["pages"], d["paper_years"], MVP_TYPES,
-                         d["approved_citekeys"], theories=d.get("theories"))
+                         d["approved_citekeys"], theories=d.get("theories"),
+                         paper_meta=d.get("paper_meta"), n_library=d.get("n_library"))
         queue = rank_gaps(gaps, state["route"])
+        rx, ry = state["route"].get("x"), state["route"].get("y")
+        if rx and ry and not any(g.get("x") == rx and g.get("y") == ry for g in queue):
+            # FB-13 / FB-15: a named pair without a gap still gets a card with its evidence pack
+            look = pair_lookup(d["tests"], rx, ry)
+            if look:
+                queue = [look] + queue
+        if PROVENANCE_LOCK:
+            queue = dedupe_pairs(queue, d["tests"])
         on_status("agent_query", {"n": len(queue)})
         return {"queue": queue, "cards": [], "skipped": [], "saved": [], "stop_fill": False,
                 "outcome": "" if queue else "not_found"}
@@ -293,7 +380,8 @@ def build_agent(ask: Callable[[str, type], object], checkpointer,
         return {"draft": draft, "problem": "", "attempts": n}
 
     def citation_check(state: State) -> dict:
-        problem = state["problem"] or check_draft(state["draft"], citations_of(state["gap"]))
+        problem = state["problem"] or check_draft(state["draft"], citations_of(state["gap"]),
+                                                     state["gap"] if PROVENANCE_LOCK else None)
         if not problem:
             return {"problem": "", "cards": state["cards"] + [make_card(state["gap"], state["draft"])]}
         final = problem in ("no_citation", "llm_unavailable")

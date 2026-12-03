@@ -125,7 +125,7 @@ def construct_tests(relationships: List[Dict], variables: Dict[str, Dict], paper
     """graph.build_tests on approved rows only (rows with approved = 0 are dropped here too)."""
     approved = [r for r in relationships if int(r.get("approved", 1) or 0) == 1]
     years = {p["citekey"]: p.get("year") for p in papers}
-    return build_tests(approved, variables, years, families)
+    return build_tests(approved, variables, years, families, include_provisional=False)  # export: confirmed only
 
 
 def _known_concepts(variables: Dict[str, Dict], families: Optional[Dict[str, Dict]]) -> set:

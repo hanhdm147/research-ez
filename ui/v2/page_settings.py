@@ -20,7 +20,40 @@ from ui.v2.i18n import EN
 VIEWS = ("api", "prefs")
 
 
+def _scope_box() -> None:
+    """FB-20 (B1): two inputs, the review topic and the focal outcome (DV), saved to data/project_scope.json."""
+    from core.scope import load_scope, save_scope
+    cur = load_scope()
+    with st.container(border=True, key="set_scope_box"):
+        st.markdown(f"**🎯 {t('scope_title')}**")
+        st.caption(t("scope_body"))
+        topic = st.text_input(t("scope_topic"), value=cur["topic"], key="set_scope_topic",
+                              placeholder=t("scope_topic_ph"))
+        dv = st.text_input(t("scope_dv"), value=cur["focal_dv"], key="set_scope_dv", placeholder=t("scope_dv_ph"))
+        if st.button(t("scope_save"), key="set_scope_save", disabled=(topic.strip(), dv.strip()) == (cur["topic"], cur["focal_dv"])):
+            save_scope(topic, dv)
+            st.success(t("scope_saved"))
+
+
+def _export_box() -> None:
+    """FB-40: the decision log (CSV / JSON); FB-42: the whole library as .bib."""
+    from core.decision_log import decision_rows, to_csv, to_json
+    from core.model_studio import to_bib
+    with st.container(border=True, key="set_export_box"):
+        st.markdown(f"**🧾 {t('dl_title')}**")
+        st.caption(t("dl_body"))
+        rows = decision_rows()
+        row = st.container(horizontal=True)
+        row.download_button(t("dl_csv"), to_csv(rows), file_name="decision_log.csv", mime="text/csv", key="dl_csv")
+        row.download_button(t("dl_json"), to_json(rows), file_name="decision_log.json", mime="application/json",
+                            key="dl_json")
+        row.download_button(t("dl_bib"), to_bib(db.list_papers()).encode("utf-8"), file_name="library.bib",
+                            mime="application/x-bibtex", key="dl_bib")
+
+
 def _view_prefs() -> None:
+    _scope_box()
+    _export_box()
     with st.container(border=True, key="set_lang_box"):
         st.markdown(f"**🌐 {t('set_lang_title')}**")
         st.caption(t("set_lang_body"))

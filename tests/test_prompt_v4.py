@@ -89,7 +89,7 @@ def test_prompt_v4_rules():
                    "study_id", "effect_size", "control variables or covariates"):
         assert needle in rules, needle
     numbers = [int(n) for n in re.findall(r"^(\d+)\.", rules, re.M)]
-    assert numbers == list(range(1, 16))  # rules 1..15 (v5 added 12-14), no gap or repeat
+    assert numbers == list(range(1, 21))  # rules 1..20 (v5 added 12-14, v5.1 16-20), no gap or repeat
     prompt = extract_common.build_prompt("Zz_2026", "text")
     assert '"study_id"' in prompt and '"effect_size"' in prompt
 

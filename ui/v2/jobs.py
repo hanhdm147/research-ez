@@ -25,6 +25,7 @@ JOB_OWNER: Dict[str, Tuple[str, Dict[str, str]]] = {
     "norm": ("normalize", {"v2_norm_view": "assign"}),
     "fam": ("normalize", {"v2_norm_view": "families"}),
     "agent": ("gaps", {"v2_gapwork_view": "chat"}),
+    "model": ("model", {}),
 }
 REFRESH_SECONDS = 3
 
@@ -37,6 +38,8 @@ def current_job() -> Optional[dict]:
 def job_state(job: dict) -> Dict:
     """{kind, citekey, elapsed (seconds), finished (thread ended, result not saved yet)}."""
     kind = job.get("kind", "analysis")
+    if kind == "agent" and str(job.get("op", "")).startswith("model"):
+        kind = "model"                     # B2: the research model has its own screen
     thread = job.get("thread")
     finished = thread is not None and not thread.is_alive()
     started = job.get("started_at") or time.time()

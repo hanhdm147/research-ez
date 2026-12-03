@@ -64,8 +64,9 @@ def temp_db(tmp_path, monkeypatch):
     return tmp_path
 
 
-def agent(monkeypatch, llm, gaps, saver=None, **kwargs):
+def agent(monkeypatch, llm, gaps, saver=None, lock=False, **kwargs):
     monkeypatch.setattr(ag, "find_gaps", lambda *a, **k: gaps)
+    monkeypatch.setattr(ag, "PROVENANCE_LOCK", lock)   # the made-up gaps share one pair; lock tested apart
     return ag.build_agent(llm, saver or ag.open_checkpointer(), inputs=lambda: DATA, **kwargs)
 
 
@@ -109,7 +110,7 @@ def test_evaluation_mode_never_asks(temp_db, monkeypatch):
     assert r["pending"]["kind"] == "approval"
 
 
-@pytest.mark.parametrize("gap_type", [4, 7])        # type 6 has a finder since batch 2
+@pytest.mark.parametrize("gap_type", [7])        # type 6 has a finder since batch 2, type 4 since FB-13
 def test_unsupported_types_are_reported(temp_db, monkeypatch, gap_type):
     llm = FakeLLM(route=RouterAnswer(gap_types=[gap_type], x=TRUST))
     r = ag.start(agent(monkeypatch, llm, [make_gap(1)]), "q", "t")
@@ -306,7 +307,7 @@ def test_critic_slot_can_be_replaced(temp_db, monkeypatch):
 
 def test_real_finders_on_a_temporary_db(temp_db):
     conn = db.get_connection()
-    for i, form in enumerate(("linear_positive", "linear_negative"), start=1):
+    for i, form in enumerate(("linear_positive", "linear_negative", "linear_positive"), start=1):   # >= 3 papers (FB-13)
         key = f"P{i}_2020"
         conn.execute("INSERT INTO papers (citekey, pdf_filename, year) VALUES (?, ?, 2020)", (key, key + ".pdf"))
         conn.execute("INSERT INTO relationships (citekey, row_no, iv, iv_measure, dv, dv_measure, functional_form, "
@@ -320,13 +321,41 @@ def test_real_finders_on_a_temporary_db(temp_db):
         {"var_key": var_key(n, m), "raw_name": n, "measure": m, "construct": c, "polarity": 1,
          "status": "confirmed", "source": "user", "ai_definition": ""}
         for n, m, c in (("Transp", "m", TRANSP), ("Tr", "n", TRUST))])
-    g = ag.build_agent(FakeLLM(route=RouterAnswer(x=TRANSP, y=TRUST)), ag.open_checkpointer())
+    text = GapCardText(title="Transparency and Trust", description="D.",
+                       research_question="Why does Transparency affect Trust?")
+    g = ag.build_agent(FakeLLM(route=RouterAnswer(x=TRANSP, y=TRUST), cards=[text]), ag.open_checkpointer())
     r = ag.start(g, "q", "t")
     card = r["pending"]["card"]
-    assert card["gap_type"] == 1 and {c["citekey"] for c in card["citations"]} == {"P1_2020", "P2_2020"}
+    assert card["gap_type"] == 1 and {c["citekey"] for c in card["citations"]} == {"P1_2020", "P2_2020", "P3_2020"}
+    assert card["evidence_pack"]["counts"]["direct"] == 3          # FB-15: the pack rides on the card
     json.dumps(r["cards"])          # plain data only
 
 
 def test_core_agent_has_no_hard_coded_model():
     text = (ROOT / "core" / "agent.py").read_text(encoding="utf-8")
     assert ":free" not in text and "gemini-" not in text
+
+
+# ------------------------------------------------------------------ FB-14 provenance lock / FB-15 pack
+def test_dedupe_pairs_merges_reasons_and_attaches_pack():
+    tests = [{"x": TRANSP, "y": TRUST, "role": "direct", "citekey": "A_2020", "page": 3, "sign": "+", "quote": "q1"},
+             {"x": TRANSP, "y": TRUST, "role": "mediation", "mediator": RELY, "citekey": "B_2021", "page": 4,
+              "sign": "+", "quote": "q2"},
+             {"x": TRANSP, "y": TRUST, "role": "moderation", "moderators": ["Age"], "citekey": "C_2022",
+              "page": 5, "sign": "+", "quote": "q3"}]
+    q = ag.dedupe_pairs([make_gap(1), make_gap(2, gtype=6), make_gap(3, x=RELY)], tests)
+    assert [g["gap_id"] for g in q] == ["1:gap1", "1:gap3"]
+    assert q[0]["also"] == ["6:reason"]
+    assert q[0]["pack"]["counts"] == {"direct": 1, "mediated": 1, "moderated": 1, "legs": 0}
+
+
+def test_check_draft_provenance_lock():
+    gap = {"x": "Perceived Enjoyment", "y": "Use Intention", "pack": {"counts": {"direct": 0, "mediated": 1}}}
+    good = {"title": "Perceived enjoyment and use intention in GenAI travel", "description": "D.",
+            "research_question": "How does enjoyment shape use intention?"}
+    assert ag.check_draft(good, [], gap) == ""
+    off = dict(good, title="Trust in chatbots", research_question="Does trust matter?")
+    assert ag.check_draft(off, [], gap) == "pair_missing"
+    claim = dict(good, description="This link has not been tested in tourism.")
+    assert ag.check_draft(claim, [], gap) == "contradicts_library"
+    assert ag.check_draft(claim, [], {"x": "Perceived Enjoyment", "y": "Use Intention", "pack": {"counts": {}}}) == ""

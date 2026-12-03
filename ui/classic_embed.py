@@ -14,7 +14,7 @@ from pathlib import Path
 import streamlit as st
 
 APP_FILE = Path(__file__).resolve().parent.parent / "APP.py"
-SECTIONS = ("ingest", "find", "analyze", "review", "normalize", "graph", "chat")
+SECTIONS = ("ingest", "find", "analyze", "review", "normalize", "graph", "chat", "model")
 
 
 def embed_classic(section: str) -> None:

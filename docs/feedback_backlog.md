@@ -117,7 +117,7 @@ Design note for FB-01 and FB-05 to FB-08 (external AI proposal, adopt / change /
   every gap approved by the user).
 - **Design details pending** (external AI proposal).
 
-### FB-09 · The research-model builder is hard to find and needs an approved gap first · open
+### FB-09 · The research-model builder is hard to find and needs an approved gap first · done (batch A/B, 2026-12-03) (screen 4 + model studio)
 - **Logged:** 2026-12-03 (Hân: "why is there no model drawing and hypothesis building yet?").
 - **What the user sees:** the builder (step 6d + batch 2) is only at the bottom of 5. Gaps › Gap chat,
   and only when at least one gap was approved in the chat. The real DB has 0 approved gaps, so the
@@ -128,7 +128,7 @@ Design note for FB-01 and FB-05 to FB-08 (external AI proposal, adopt / change /
   only after checking its docs); hypotheses drafted from the library rows of each edge, with the
   evidence / "needs citation" / OpenAlex search of batch 2; an empty state that says what is missing.
 
-### FB-10 to FB-22 · From the external review of 2026-12-03 · open
+### FB-10 to FB-22 · From the external review of 2026-12-03 · done except FB-16 (evaluation, Hân's answer key first)
 Sources: `docs/external_review_2026-12-03.md` (part 1: where the project is wrong) and
 `docs/external_review_2026-12-03_part2.md` (part 2: the standard PhD process mapped onto the app), each
 with our check against the code and the database. Priority: **P1** = needed for gap accuracy or a fair
@@ -171,7 +171,7 @@ are the ones used in the project chat.
 | B3 (FB-18) | editing the edge table updates the DOT drawing and the evidence; 0 "?" edges; valid Word / Excel export |
 | Eval (FB-16) | 10-question key committed before the run; citation accuracy ≥ 90% and 0 false gaps, better than the RAG baseline |
 
-### FB-10 · P1 · Re-extract the whole library with one prompt version (v5.1) · open
+### FB-10 · P1 · Re-extract the whole library with one prompt version (v5.1) · done (batch A/B, 2026-12-03)
 - **Why:** 4 of the 8 analyzed papers are on v4.1 / v4.2 (no design label, no hypothesis blueprint);
   12 of the 20 loaded papers are not analyzed. Mixed versions make any benchmark invalid.
 - **Prompt v5.1:** multi-group / categorical moderators (Generation, Country, Customer type) get a
@@ -185,7 +185,7 @@ are the ones used in the project chat.
 - **Done when:** 20 / 20 papers on v5.1; UNVERIFIED < 10%; 0 categorical moderators with a linear sign.
   Cost: about 20 free calls (one per paper).
 
-### FB-11 · P1 · No silent dropping of rows; exception-only review · open (decided 2026-12-03)
+### FB-11 · P1 · No silent dropping of rows; exception-only review · done (batch A/B, 2026-12-03)
 - **Why:** 33 of 117 rows (28%) vanished from the map and the gaps because 13 variables were still
   "suggested"; 100% of the rows were approved, so reviewing every row is not a real check.
 - **Change:** rows with suggested variables enter the graph with a badge, and the pages show a banner
@@ -197,7 +197,7 @@ are the ones used in the project chat.
   VERIFIED summary quotes).
 - **Done when:** 0 rows dropped without a visible count; the review queue holds only flagged rows.
 
-### FB-12 · P1 · Normalization: outcome types, construct roles, cross-theory aliases · open
+### FB-12 · P1 · Normalization: outcome types, construct roles, cross-theory aliases · done in core (batch A/B); role override UI and alias badges not built
 - **Why:** "Behavioral Intention" merges use, purchase and recommendation intention (fake replication of
   Trust → BI); "Generation" was merged into "Customer Type"; effort expectancy = perceived ease of use
   (UTAUT2 vs. TAM) was merged silently and produced the fake conflict of the approved gap PEU → BI.
@@ -210,7 +210,7 @@ are the ones used in the project chat.
 - **Done when:** 0 traits proposed as outcomes; 0 unflagged cross-theory merges; a manual audit of the
   construct list ≥ 90% clean.
 
-### FB-13 · P1 · Gap finders for a small library (10–30 papers) · open
+### FB-13 · P1 · Gap finders for a small library (10–30 papers) · done (batch A/B, 2026-12-03)
 - **Why:** on 8 papers the count rules gave 11 "common untested" pairs that are mostly implausible,
   57 unlinked author statements, and none of the gaps a supervisor would name.
 - **Change:** drop or hide 2b `common_untested` (at least: never with a trait as Y, never across
@@ -229,7 +229,7 @@ are the ones used in the project chat.
 - **Done when:** on the 20-paper library at least 4 gap kinds have real candidates; author-stated link
   rate > 70% (today 6 / 63).
 
-### FB-14 · P1 · Gap agent: provenance lock and de-duplication · open
+### FB-14 · P1 · Gap agent: provenance lock and de-duplication · done (batch A/B, 2026-12-03)
 - **Why:** the same pair came back as type 1 and type 6; the card for "Enjoyment → Consumer
   Innovativeness" got a research question about a different model, which the library already tested
   (Foroughi_2025 H5, H8e). `check_draft()` checks citations only.
@@ -239,7 +239,7 @@ are the ones used in the project chat.
   row for it; rewrite twice, then skip.
 - **Done when:** 0 duplicate pairs per question; 0 cards whose question contradicts the library.
 
-### FB-15 · P1 · Use mediation and moderation rows in the gap answers · open
+### FB-15 · P1 · Use mediation and moderation rows in the gap answers · done (batch A/B, 2026-12-03)
 - **Why:** they are stored and shown in the Map evidence card, but every pair-based gap rule counts
   direct rows only, so the answer about enjoyment → intention missed AbouShouk_2025 (via attitude) and
   Foroughi_2025 (moderated by risk aversion and personal innovativeness).
@@ -257,7 +257,7 @@ are the ones used in the project chat.
   this library (2021–2025, mostly 2024–2025) and explain why in the report.
 - Fits with: `eval/score_questions.py`, `eval/baseline_rag.py` (PR #3), `eval/run_eval.py`.
 
-### FB-17 · P2 · Fewer screens: Papers → Fix flags → Evidence & gaps → Research model · open
+### FB-17 · P2 · Fewer screens: Papers → Fix flags → Evidence & gaps → Research model · done (batch A/B, 2026-12-03); timed walkthrough not done
 - **Why:** 7 screens / 17 views and four mandatory gates before the first gap.
 - **Change:** four working screens (Settings stays): 1. Papers & extraction, 2. Fix flags (FB-11, FB-12),
   3. Evidence & gaps (map, evidence matrix, gap cards), 4. Research model (always reachable, FB-09).
@@ -265,7 +265,7 @@ are the ones used in the project chat.
   flags to check, relationships active (and hidden, which should be 0).
 - **Done when:** a new user reaches cited gaps and a draft model without being blocked; timed walkthrough.
 
-### FB-18 · P2 · Research model from a focal outcome and a theory, with vote breakdown · open
+### FB-18 · P2 · Research model from a focal outcome and a theory, with vote breakdown · done (batch A/B, 2026-12-03) (model studio; LLM mechanism text not built)
 - **Why:** the 3 saved models have direction "?" on every edge and start from one gap pair; two are
   duplicates; one is built on an implausible pair.
 - **Change:** start from a gap or from a chosen DV + theory; show `+2 / ns1` with citations instead of
@@ -285,7 +285,7 @@ are the ones used in the project chat.
   one-line justification, and the source of each construct's measurement scale (paper, page, number of
   items) in the model and in the Word / Excel export.
 
-### FB-19 · P3 · Critic as a one-click OpenAlex check; freeze unwired modules · open
+### FB-19 · P3 · Critic as a one-click OpenAlex check; freeze unwired modules · done (batch A/B, 2026-12-03) (module freeze not done)
 - **Why:** all three cards came back "partly_done" (no signal); about a dozen back-end modules are not
   wired.
 - **Change:** replace the automatic rewrite loop by a button that lists the top 5 OpenAlex hits (title,
@@ -293,13 +293,13 @@ are the ones used in the project chat.
   auditor until the evaluation is done; keep LangGraph `interrupt()` only where a human approves (gap
   card, research model). The three UI languages stay (Hân, 2026-12-03).
 
-### FB-20 · P2 · Project scope card · open
+### FB-20 · P2 · Project scope card · done (batch A/B, 2026-12-03) (two inputs in Settings)
 - **Why:** gap claims need a bounded review question; today there is none (the pilot topic moved from
   algorithm aversion to GenAI in tourism without a record).
 - **Change (cut down 2026-12-03):** two text inputs only, topic and focal DV, saved with the other
   settings and used in the OpenAlex queries (and the gap / model prompts); no new table or card.
 
-### FB-21 · P1 · TCCM / concept matrix of the library · open
+### FB-21 · P1 · TCCM / concept matrix of the library · done (batch A/B, 2026-12-03)
 - **Why:** the strongest gaps at 10–30 papers are method, outcome and context patterns ("8 / 8
   cross-sectional PLS-SEM, 0 actual behaviour"), and they need a paper-level table.
 - **Change:** a deterministic table of papers × theory, context (country, platform), characteristics
@@ -308,13 +308,13 @@ are the ones used in the project chat.
   `paper_info.country_or_context` and `core/lit_export.py` (concept matrix, not wired yet). Feeds the
   method / context gaps of FB-13.
 
-### FB-22 · P1 · Corpus readiness strip · open
+### FB-22 · P1 · Corpus readiness strip · done (batch A/B, 2026-12-03)
 - **Why:** show honestly which gap kinds the library can support.
 - **Change:** a strip on the gaps screen, e.g. "Method and author-stated gaps: ready (20 papers) ·
   Mechanism and thin evidence: ready · Conflict and untested pairs: locked (needs ≥ 3 papers per pair or
   ≥ 30 papers; now 5 pairs have ≥ 2)", computed from the thresholds of FB-13.
 
-### FB-30 · P1 · Hân's thesis Table 2.1 as a reference for A7, A4 and the evaluation · open
+### FB-30 · P1 · Hân's thesis Table 2.1 as a reference for A7, A4 and the evaluation · done for A7 (eval/compare_table_2_1.py)
 - **Source:** Table 2.1 "The review of selected studies on AI applications in tourism" of Hân's thesis
   (sent 2026-12-03 as text; the thesis itself is never committed). Hân coded the library papers by hand,
   in three themes (generative AI, AI chatbot / ChatGPT, …): study, research background, sample and
@@ -330,6 +330,107 @@ are the ones used in the project chat.
 - **Done 2026-12-03 (Hân agreed):** `eval/reference/thesis_table_2_1.csv` (19 papers, the 9 columns +
   citekey and theme; notes in `eval/reference/README.md`). Still to do in A7: a script that compares it
   with the extraction (theory, constructs by role, sample N, method).
+
+### FB-31 · P2 · Show the gap agent at work (live LangGraph view) · done (batch A/B, 2026-12-03)
+- **Logged:** 2026-12-03 (Hân: a screen that shows the process, so it feels like the AI is working and
+  the advisor can see it).
+- **Change:** on screen 3 (gap answers) and at the approval point of screen 4 (research model), draw the
+  graph nodes (question → evidence → write card → check sources → critic → wait for approval) with the
+  running node highlighted, plus a step log in words (`st.status`, fed by the graph's stream events).
+  The core sends event codes + numbers only; the UI translates them (3 languages).
+- **Plan:** batch B, after B3 and before the evaluation.
+
+### FB-32 · P2 · "AI at work" panel on every AI step · done (batch A/B, 2026-12-03)
+- **Logged:** 2026-12-03 (Hân: every step that uses AI shows its process).
+- **Change:** extends FB-31 to extraction, normalization suggestions, the gap agent and hypothesis
+  writing: one shared panel (steps with the running one highlighted + a log in words), fed by the
+  event codes the core already emits.
+
+### FB-33 · P2 · Journal ranking next to OpenAlex results · done (batch A/B, 2026-12-03) (ABDC + curated list; no SJR quartiles)
+- **Logged:** 2026-12-03 (Hân: show SSCI / Q1 so the reader can judge the journal).
+- **Facts to respect:** OpenAlex has no SSCI flag and no quartile. SJR quartiles come from the public
+  Scimago Journal Rank CSV (check its terms; match by ISSN); the SSCI / JCR lists of Clarivate are
+  licensed, so without a legal source the app shows "unknown" and lets Hân load her own list file.
+  The UI names the source and the year of every ranking.
+- **Refined by Hân (2026-12-03):** fully automatic, no manual file upload button at all: the app
+  downloads the Scimago CSV itself (cached per year, matched by ISSN from OpenAlex) and ships a curated
+  list of common journals (FT50, UTD24, AIS basket, top tourism / hospitality journals) with an SSCI
+  flag only where it can be verified; everything else shows "unknown".
+
+### FB-34 to FB-42 · Features borrowed from other tools · FB-36, 37, 38, 39, 40, 42 done (batch A/B); FB-41 in part (toggle, no alias badges); FB-34, FB-35 open
+Source: `docs/borrowed_features.md` (Hân, 2026-12-03: do them in this batch where they fit).
+- **FB-34 (Elicit):** quote + one-line AI rationale on every flagged row (prompt field `rationale`).
+- **FB-35 (NotebookLM-style chips):** `[Citekey, p.X]` chips on gap cards and hypotheses open the PDF page
+  with the quote boxed.
+- **FB-36 (Consensus):** design + N badges on paper rows; a signed vote bar (+ / ns / −) on focal pairs.
+- **FB-37 (scite):** Support / Contrast tallies on each hypothesis card (from the library rows).
+- **FB-38 (Scholarcy):** limitations and future work block = prompt v5.1 `author_gaps` (part of FB-10).
+- **FB-39 (Rayyan):** highlight IV, DV and statistics (β, p <, ns) in colour in the review quote.
+- **FB-40 (ASReview):** one-click CSV / JSON export of the decision log (approvals, edits, merges).
+- **FB-41 (metaBUS / TheoryOn):** native vs. family toggle with alias badges (part of FB-12).
+- **FB-42 (ORKG / Zotero):** duplicate DOI / hash blocked on upload; model export as .bib + CSV + Word.
+- **Avoid:** paper-level flattening, meters that hide k, silent dropping (keep showing exact k and badges).
+
+### FB-43 · Launch · Windows installer for non-technical users · open (Launch group, not this batch)
+- **Logged:** 2026-12-03 (Hân: Vietnamese business students should install it like any software).
+- **Plan:** a `Setup.exe` (Inno Setup) that ships the Python embeddable package with the libraries
+  pre-installed, Desktop / Start-menu shortcuts that open the app in the browser, a first-run screen to
+  enter the API key with an illustrated guide, and an uninstaller. Fallback: PyInstaller (Streamlit
+  apps are known to be fragile when frozen: verify first).
+- **Not chosen:** stlite (Streamlit in the browser: PyMuPDF / LangGraph may not run in Pyodide, not
+  verified); a hosted web app (against local-first, and the PDFs are copyrighted).
+
+### FB-44 to FB-51 · Operations and first-run UX · FB-44 (file cache + resume) and FB-50 (AI-at-work diagram) done; the rest open
+Source: `docs/ops_and_onboarding.md` (external AI, 2026-12-03). OpenRouter header / endpoint names
+must be checked in the official docs first.
+- **FB-44:** batch extraction cache keyed by (text hash, prompt version) with resume; background thread
+  and ETA. (This batch: file cache in `eval/reextract_library.py`.)
+- **FB-45:** 429 handling: back off on per-minute limits, pause the batch on a daily cap.
+- **FB-46:** free-model fallback + provenance (actual model, prompt version, time) on papers and rows.
+- **FB-47:** SQLite WAL + busy timeout + indexes; cached reads for 50-100 papers.
+- **FB-48:** privacy: keys only in `.env`, password inputs, no key / PDF text in logs, Settings notice
+  "PDF text is sent to your chosen LLM API".
+- **FB-49:** empty-library onboarding (demo DB without key: Launch group, FB-23).
+- **FB-50:** empty states with one action, plain-language API errors, `st.status` stages + timer (with FB-32).
+- **FB-51:** clickable stepper + "Next" button (with FB-17); short quotes in tables, full quote on click;
+  icons always paired with text.
+
+### FB-52 · Launch · Any provider's API key, models found from the key · open (discuss at packaging)
+- **Logged:** 2026-12-03 (Hân: OpenRouter is only her own choice; users should bring any AI key).
+- **Idea:** recognise the provider from the key format and call that provider's "list models" endpoint
+  to pick a suitable model (check each provider's official docs; consider a thin layer such as
+  LiteLLM). This batch only keeps the LLM calls separable from OpenRouter (`core/llm.py`,
+  `core/extract.py`); no large refactor. Hân wants to discuss it when the app is packaged.
+
+### FB-53 · P2 · Tell users where Research EZ works well · done (batch A/B, 2026-12-03) (spec v2; the page-1 design pre-check is open)
+- **Logged:** 2026-12-03 (Hân: users must understand REZ works well only in some cases).
+- **Status 2026-12-03:** briefly on hold, then reopened with the external AI spec below (replaces the first draft
+  where they differ). Do with B2 if time allows.
+- **Spec v2 (external AI, 2026-12-03; based on Microsoft HAX guidelines G1, G2, G9, G10, G11, Google PAIR, Model Cards):**
+  - Classifier errors: store `design_confidence` (high / low) plus a one-line cue (e.g. "No hypothesis table found;
+    interview coding detected"); low confidence goes to the Fix-flags screen (screen 2).
+  - One-click override of any badge (✓ / ⚠ / ✗) inline; gap counts update at once.
+  - Audit trail: log (auto_badge, user_badge, note, timestamp) in SQLite and include it in exports.
+  - ✗ papers are excluded automatically from relationship gap counts, explicitly and one-click reversibly; they stay
+    visible, and their author_gaps (limitations / future research) can still be viewed.
+  - Consider a quick design check on the first page / abstract before the full extraction, so qualitative or review
+    papers do not spend the free quota.
+  - Wording (EN, translate to VI / zh-TW): onboarding box "Works best for: Quantitative papers testing hypotheses
+    (surveys/SEM, regression, experiments). Partial support: Archival/panel and mixed-method papers, check flagged
+    rows. Not for: Qualitative, conceptual, review, or math-only papers." Badges: "✓ Supported: Quantitative
+    hypotheses found. Counted in gaps." / "⚠ Partial: Mixed or archival design. Counted; review flagged rows." /
+    "✗ Excluded: No statistical hypothesis tests found. Not counted (click to change)." Gap-screen note, only when
+    (⚠ + ✗) / N ≥ 25%: "Note: {X} of {N} papers are partial or excluded. Gap counts use {K} included studies.
+    [Review labels]"
+- **Acceptance (spec v2):** (1) a first-time user sorts 3 sample PDFs (SEM, mixed, review) correctly in < 30 s from
+  the onboarding box; (2) a low-confidence paper lands in screen 2 with a one-line cue; changing ✗ → ✓ updates gap
+  counts in < 1 s and is logged in SQLite; (3) 4 SEM + 1 review PDF: the review is tagged ✗ Excluded automatically
+  (denominator 4) with a visible override; (4) the banner appears iff (⚠ + ✗) / N ≥ 25% and clears once resolved.
+- **Change:** (1) a "Research EZ fits / does not fit" box on Home (3 languages); (2) a support badge per
+  paper from the design label: ✓ good (survey / SEM / regression, experiment), ⚠ partial (archival /
+  panel, configurational, meta-analysis), ✗ not suited (qualitative, conceptual, review) with a short
+  reason; ✗ papers stay visible but do not count for gaps; (3) the readiness strip warns when the share
+  of ⚠ / ✗ papers is high.
 
 ### FB-23 to FB-29 · Launch group (open source) · open, **after batches A, B and the evaluation**
 Source: `docs/positioning_and_launch.md` (external advice of 2026-12-03, with our check). Tagline (A):

@@ -15,6 +15,7 @@ import re
 from typing import Callable, Dict, List, Optional, Tuple
 
 from core.llm import ask_json
+from core.roles import cross_theory_partner, native_construct, split_outcome
 from core.schema import ConstructSuggestionList, FamilySuggestionList
 
 BATCH_SIZE = 40          # variables per AI call
@@ -119,7 +120,13 @@ Rules:
    Quality" is -1). Use -1 only when the direction is really reversed.
 6. A treatment or group indicator (e.g. "access to the technology (1 = treatment)") belongs to
    the construct of what is given or compared, with polarity +1.
-7. Answer for EVERY number, using var_id exactly as given.
+7. Keep the KIND of an outcome: use intention, purchase intention, recommendation / word-of-mouth
+   intention, continuance intention, revisit intention and actual use behavior are DIFFERENT
+   constructs; never put them all under "Behavioral Intention".
+8. Keep theory-specific constructs apart: Effort Expectancy (UTAUT) is not Perceived Ease of Use
+   (TAM), Performance Expectancy is not Perceived Usefulness, Social Influence is not Subjective
+   Norm. Use the name of the theory the paper uses; a family can link them later.
+9. Answer for EVERY number, using var_id exactly as given.
 
 Dictionary of existing constructs:
 {dict_lines}
@@ -153,6 +160,8 @@ def suggest_constructs(variables: List[Dict], dictionary: List[Dict],
                 continue
             v = batch[item.var_id]
             name = item.construct_name.strip()
+            name = native_construct(v["raw_name"], name)   # FB-12: no silent cross-theory merge
+            name = split_outcome(v["raw_name"], name)       # FB-12: keep the kind of intention
             name = known.get(name.lower(), name)  # same spelling as the dictionary
             rows.append({"var_key": v["var_key"], "raw_name": v["raw_name"], "measure": v["measure"],
                          "construct": name, "polarity": -1 if item.polarity < 0 else 1,
@@ -176,6 +185,9 @@ For each numbered construct give:
 - merge_into: the name of ANOTHER construct from the full list below that means exactly the same
   thing, in the same direction (e.g. "Willingness State" and "Willingness to Delegate"). Leave it
   empty when unsure. Never merge opposite directions (use the family polarity for those).
+  Never merge constructs of different theories (Effort Expectancy / Perceived Ease of Use,
+  Performance Expectancy / Perceived Usefulness): give them the same family instead. Never merge
+  different kinds of outcome (use / purchase / recommendation intention).
 - family: the broader concept (higher-order construct) it belongs to, 1-3 words, English,
   Title Case, as a researcher would name a block of a research model (e.g. "Work Efficiency",
   "Service Quality", "Worker Experience", "AI Adoption", "Task Characteristics",
@@ -246,6 +258,8 @@ def suggest_families(constructs: List[Dict], families: List[Dict],
                 known_fam[fam.lower()] = fam
                 fams.append({"name": fam, "definition": (item.family_definition or "").strip()})
             merge = by_lower.get((item.merge_into or "").strip().lower())
+            if merge and cross_theory_partner(c["name"], merge):
+                merge = None   # FB-12: a cross-theory alias is linked by the family, never merged
             rows.append({"name": c["name"], "family": fam, "family_polarity": -1 if item.family_polarity < 0 else 1,
                          "family_status": "suggested", "family_source": "ai",
                          "merge_into": merge if merge and merge.lower() != c["name"].lower() else None,

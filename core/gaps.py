@@ -58,9 +58,9 @@ from core.extract_common import drop_references
 from core.graph import COUNTED_ROLES
 from core.normalize import norm_text
 
-GAP_TYPES = {1: "conflicting_evidence", 2: "knowledge_void", 3: "context", 5: "measurement",
-             6: "theoretical", 8: "author_stated"}
-MVP_TYPES = (1, 2, 3, 5, 6, 8)
+GAP_TYPES = {1: "conflicting_evidence", 2: "knowledge_void", 3: "context", 4: "methodological",
+             5: "measurement", 6: "theoretical", 8: "author_stated"}
+MVP_TYPES = (1, 2, 3, 4, 5, 6, 8)   # type 4 (method / outcome audit) added by FB-13 (core/gaps_small.py)
 
 MIN_PAPERS = 2             # types 2, 3, 5: a pair / construct must come from at least 2 papers
 CONTEXT_SHARE = 0.75       # type 3: share of one country above which a pair is "single context"
@@ -592,31 +592,84 @@ def find_gaps(tests: List[Dict], contexts: Optional[Dict[str, str]] = None,
               paper_years: Optional[Dict[str, Optional[int]]] = None,
               types: Iterable[int] = MVP_TYPES,
               approved_citekeys: Optional[Iterable[str]] = None,
-              theories: Optional[Dict[str, List[str]]] = None) -> List[Dict]:
-    """Run the chosen gap finders. Type 8 runs only when `pages` is given, type 6 only when
-    `theories` ({citekey: [theory names]}) is given.
+              theories: Optional[Dict[str, List[str]]] = None,
+              paper_meta: Optional[Dict[str, Dict]] = None,
+              n_library: Optional[int] = None) -> List[Dict]:
+    """Run the chosen gap finders. Type 8 runs only when `pages` is given (or v5.1 author_gaps are in
+    paper_meta), type 6 only when `theories` ({citekey: [theory names]}) is given.
+    Small-library rules (FB-13, core/gaps_small.py) apply when n_library (papers in the library) is
+    given and below SMALL_LIBRARY: conflicts need >= 3 papers on the native pair, untested-pair cards
+    (2a bridge, 2b common_untested) are off, thin-evidence / missing-mechanism / method-audit /
+    corpus-country / author-theme finders are on. A trait is never the Y of a gap (FB-12).
     Sorted by type, then score (high first), then X, Y, gap_id."""
+    from core import gaps_small as gs
+    from core.roles import is_trait
     types = set(types)
+    small = n_library is not None and n_library < gs.SMALL_LIBRARY
     gaps: List[Dict] = []
     if 1 in types:
-        gaps += find_conflicting_evidence(tests, contexts)
+        conflicts = find_conflicting_evidence(tests, contexts)
+        if small:
+            direct = by_pair(t for t in tests if t.get("role") == "direct")
+            conflicts = [g for g in conflicts if gs.conflict_allowed(direct.get((g["x"], g["y"]), []))[0]]
+        gaps += conflicts
     if 2 in types:
-        gaps += find_knowledge_voids(tests)
+        if small:
+            gaps += find_moderator_coverage(tests)
+            gaps += gs.find_thin_evidence(tests)
+            gaps += gs.find_missing_mechanism(tests)
+        else:
+            gaps += find_knowledge_voids(tests)
     if 3 in types:
         gaps += find_context_gaps(tests, contexts)
+        if paper_meta:
+            gaps += gs.find_corpus_country(paper_meta)
+    if 4 in types and paper_meta:
+        gaps += gs.find_method_audit(paper_meta)
     if 5 in types:
         gaps += find_measurement_gaps(tests)
     if 6 in types:
         gaps += find_theory_gaps(tests, theories)
-    if 8 in types and pages is not None:
-        gaps += find_author_stated_gaps(pages, tests, paper_years, approved_citekeys)
+    if 8 in types:
+        structured = {ck for ck, m in (paper_meta or {}).items() if m.get("author_gaps")}
+        if structured:
+            gaps += gs.find_author_gaps_v51({ck: paper_meta[ck] for ck in structured}, tests)[0]
+        if pages is not None:
+            keep = approved_citekeys if approved_citekeys is not None else {t["citekey"] for t in tests}
+            keep = [ck for ck in keep if ck not in structured]   # regex only where v5.1 has no list
+            gaps += find_author_stated_gaps(pages, tests, paper_years, keep)
+    gaps = [g for g in gaps if not (g.get("y") and is_trait(g["y"]))]
     return sorted(gaps, key=lambda g: (g["type"], -g["score"], g["x"] or "", g["y"] or "", g["gap_id"]))
 
 
+def conflict_notes(tests: List[Dict]) -> List[Dict]:
+    """Pairs with mixed direct results that are NOT shown as conflict cards in a small library:
+    [{x, y, reason (insufficient_replications | cross_theory_alias), papers}] (FB-13)."""
+    from core import gaps_small as gs
+    direct = by_pair(t for t in tests if t.get("role") == "direct")
+    out = []
+    for g in find_conflicting_evidence(tests):
+        ok, why = gs.conflict_allowed(direct.get((g["x"], g["y"]), []))
+        if not ok:
+            out.append({"x": g["x"], "y": g["y"], "reason": why, "papers": g["params"]["papers"]})
+    return out
+
+
 def find_gaps_report(*args, **kwargs) -> Dict:
-    """{'gaps': find_gaps(...), 'not_evaluable': NOT_EVALUABLE, 'summary': summary(gaps)}."""
+    """{'gaps': find_gaps(...), 'not_evaluable': NOT_EVALUABLE, 'summary': summary(gaps)}, plus
+    'notes' (conflicts below the replication minimum) and 'readiness' (FB-22) when the library
+    size is given."""
     gaps = find_gaps(*args, **kwargs)
-    return {"gaps": gaps, "not_evaluable": [dict(n) for n in NOT_EVALUABLE], "summary": summary(gaps)}
+    out = {"gaps": gaps, "not_evaluable": [dict(n) for n in NOT_EVALUABLE], "summary": summary(gaps)}
+    tests = args[0] if args else kwargs.get("tests", [])
+    if kwargs.get("n_library") is not None:
+        from core import gaps_small as gs
+        meta = kwargs.get("paper_meta") or {}
+        out["notes"] = conflict_notes(tests)
+        out["readiness"] = gs.readiness(kwargs["n_library"], meta, tests)
+        out["author_links"] = gs.find_author_gaps_v51(
+            {ck: m for ck, m in meta.items() if m.get("author_gaps")}, tests)[1]
+    return out
 
 
 def gaps_for_pair(gaps: Iterable[Dict], x: str, y: str) -> List[Dict]:
@@ -659,10 +712,18 @@ def load_inputs(families: Optional[Dict[str, Dict]] = None, with_pages: bool = T
         if ctx:
             contexts[p["citekey"]] = ctx
     rels = db.approved_relationships()
+    try:   # FB-53: papers labelled 'not supported' stay visible but are left out of the gap counts
+        from core.support import excluded_citekeys
+        excluded = excluded_citekeys()
+    except sqlite3.Error:
+        excluded = set()
+    rels = [r for r in rels if r["citekey"] not in excluded]
     tests, skipped = build_tests(rels, db.list_variables(), paper_years, families)
+    from core.gaps_small import load_paper_meta
     return {"tests": tests, "skipped": skipped, "contexts": contexts, "paper_years": paper_years,
             "pages": pages, "approved_citekeys": sorted({r["citekey"] for r in rels}),
-            "theories": paper_theories()}
+            "theories": paper_theories(), "paper_meta": load_paper_meta(),
+            "n_library": len(papers)}
 
 
 def find_gaps_in_db(families: Optional[Dict[str, Dict]] = None, types: Iterable[int] = MVP_TYPES) -> Dict:
@@ -670,4 +731,5 @@ def find_gaps_in_db(families: Optional[Dict[str, Dict]] = None, types: Iterable[
     types = set(types)
     data = load_inputs(families, with_pages=8 in types)
     return find_gaps_report(data["tests"], data["contexts"], data["pages"], data["paper_years"], types,
-                            data["approved_citekeys"], data["theories"])
+                            data["approved_citekeys"], data["theories"],
+                            paper_meta=data["paper_meta"], n_library=data["n_library"])

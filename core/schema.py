@@ -18,6 +18,14 @@ class PaperInfo(BaseModel):
     # prompt v5: control variables are kept here, never as relationship rows
     control_variables: List[str] = Field(default_factory=list,
                                          description="Control variables / covariates, names only.")
+    # prompt v5.1: paper-level TCCM fields (FB-10 / FB-21); optional so older extractions load
+    country: Optional[str] = Field(default=None, description="Country or countries of the data, e.g. 'South Korea; USA'.")
+    sample_n: Optional[int] = Field(default=None, description="Final sample size of the main study (a number).")
+    data_collection_year: Optional[str] = Field(default=None, description="Year(s) the data were collected, e.g. '2023'.")
+    cross_sectional: Optional[bool] = Field(default=None, description="True if all data come from one point in time.")
+    outcome_classes: List[str] = Field(default_factory=list,
+                                       description="Kinds of final outcome: intention, behaviour, wom, purchase, "
+                                                   "satisfaction, attitude, other.")
 
 
 DESIGNS = ("SURVEY_SEM", "SURVEY_REGRESSION", "EXPERIMENT", "ARCHIVAL_ECONOMETRIC",
@@ -31,6 +39,16 @@ class PaperDesign(BaseModel):
                             "CONFIGURATIONAL_QCA_NCA", "META_ANALYSIS", "QUALITATIVE_PROPOSITION"]
     secondary_designs: List[str] = Field(default_factory=list, description="Other designs in the paper, if any.")
     has_numbered_hypotheses: bool = Field(description="True if the paper labels its hypotheses (H1, H2a...).")
+
+
+class AuthorGap(BaseModel):
+    """Prompt v5.1: a limitation or future-research sentence the authors wrote (FB-10, feeds FB-13)."""
+
+    kind: Literal["limitation", "future_research"]
+    quote: str = Field(description="The sentence copied word for word, at most 40 words.")
+    page: int = Field(description="PDF page number ('--- Page N ---').")
+    constructs: List[str] = Field(default_factory=list, description="Variables / constructs the sentence names.")
+    theme: Optional[str] = Field(default=None, description="method | sample_context | construct | theory | outcome | other")
 
 
 class PlannedHypothesis(BaseModel):
@@ -60,8 +78,10 @@ class TestedRelationship(BaseModel):
 
     # Three analysis axes agreed in the design
     relation_type: Literal["causal", "associational", "configurational"]
-    functional_form: Literal["linear_positive", "linear_negative", "not_significant", "nonlinear"] = Field(
-        description="What the paper FOUND. Moderation rows: sign of the interaction term (iv x moderator).")
+    functional_form: Literal["linear_positive", "linear_negative", "not_significant", "nonlinear",
+                             "group_difference"] = Field(
+        description="What the paper FOUND. Moderation rows: sign of the interaction term (iv x moderator); "
+                    "group_difference for a significant difference between groups of a categorical moderator.")
     structural_role: Literal["direct", "mediation", "moderation"]
 
     estimator: str = Field(description="Estimator used for this test, e.g. 'OLS', 'FE', 'System GMM'.")
@@ -82,6 +102,8 @@ class TestedRelationship(BaseModel):
     table_ref: Optional[str] = Field(default=None, description="Results table and row, e.g. 'Table 5: PI x Habit -> BI'.")
     quote_type: Optional[Literal["specific", "omnibus_summary"]] = Field(
         default=None, description="omnibus_summary = one sentence that summarizes several tests.")
+    # Prompt v5.1: categorical / multi-group moderator, e.g. "stronger for Gen Z than for Gen X"
+    group_note: Optional[str] = Field(default=None, description="Which group shows the stronger effect; null otherwise.")
 
     # Evidence used for quote verification against the stored page text
     page: int = Field(description="PDF page number (as marked '--- Page N ---' in the input).")
@@ -98,6 +120,8 @@ class PaperExtraction(BaseModel):
     paper_design: Optional[PaperDesign] = None
     hypotheses: List[PlannedHypothesis] = Field(default_factory=list)
     tested_relationships: List[TestedRelationship]
+    # prompt v5.1: written AFTER the rows (limitations / future research of the authors)
+    author_gaps: List[AuthorGap] = Field(default_factory=list)
 
 class RunInfo(BaseModel):
     """How one extraction was made (filled by our code, never by the AI).
