@@ -2,8 +2,8 @@
 # Docs: https://docs.streamlit.io/develop/api-reference/configuration/config.toml
 #
 # Both a light and a dark theme are defined, so the theme switch in the app menu
-# (top right, "Settings") keeps working. The main background colors stay #ffffff / #0e1117
-# because APP.py paints the sticky language bar and tab bar with exactly these colors.
+# (top right, "Settings") keeps working. Colours: "Scholarly calm" (FB-89, docs/specs/ui-redesign.md);
+# they must match ui/v2/theme_tokens.py (tests/test_ui_theme.py checks it).
 
 [browser]
 gatherUsageStats = false          # nothing is sent to Streamlit's servers
@@ -19,27 +19,27 @@ showWidgetBorder = true
 showSidebarBorder = false
 
 [theme.light]
-primaryColor = "#2563eb"
-backgroundColor = "#ffffff"
-secondaryBackgroundColor = "#f3f6fb"
-textColor = "#1f2937"
-linkColor = "#1d4ed8"
-borderColor = "#e3e8f0"
-dataframeHeaderBackgroundColor = "#eef3fb"
+primaryColor = "#2563EB"
+backgroundColor = "#F3F6FA"
+secondaryBackgroundColor = "#EAEFF6"
+textColor = "#0F172A"
+linkColor = "#1D4ED8"
+borderColor = "#D9E1EC"
+dataframeHeaderBackgroundColor = "#EEF2F8"
 
 [theme.light.sidebar]
-backgroundColor = "#f5f7fc"
-secondaryBackgroundColor = "#ffffff"
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#F3F6FA"
 
 [theme.dark]
-primaryColor = "#4f86f7"
-backgroundColor = "#0e1117"
-secondaryBackgroundColor = "#1a2030"
-textColor = "#e6e9ef"
-linkColor = "#8db4ff"
-borderColor = "#2a3142"
-dataframeHeaderBackgroundColor = "#1d2435"
+primaryColor = "#3B6FD8"
+backgroundColor = "#0F1623"
+secondaryBackgroundColor = "#1C2638"
+textColor = "#E6E9EF"
+linkColor = "#8DB4FF"
+borderColor = "#2A3447"
+dataframeHeaderBackgroundColor = "#1D2537"
 
 [theme.dark.sidebar]
-backgroundColor = "#131824"
-secondaryBackgroundColor = "#1a2030"
+backgroundColor = "#131B2A"
+secondaryBackgroundColor = "#1C2638"

@@ -88,6 +88,12 @@ links, APA 7 copy, advisor packet (see the Handoff, section 2g). Still open, all
   `pyalex` (the current OpenAlex client works and is tested; a rewrite adds risk), `marker` and `docling`
   (better PDF-to-Markdown, heavy models), GROBID (Java service), ASReview (active-learning screening),
   a `networkx` view for the Scout screens (networkx is already used by the frozen classic graph code).
+- **FB-89** `done` (visual redesign, Hân 2026-12-04, spec `docs/specs/ui-redesign.md`) – look "Scholarly
+  calm": white cards with a soft shadow on a tinted page, navy headings, a sidebar pill for the open screen, a
+  2 px keyboard focus ring, captions at 4.5:1 or more (Streamlit's 0.6 caption fade removed), Reader text at
+  most 75 characters per line, the step bar no longer hidden under the header. Palette from ui-ux-pro-max-skill
+  "Research Lab" (MIT); layout idea from the Mazer and Sneat dashboards (MIT, via ThemeWagon); no code or
+  assets copied. Tokens in `ui/v2/theme_tokens.py`; `tests/test_ui_theme.py` checks contrast in both themes.
 - Not planned (rejected in the reviews): drag-select on the PDF through a custom PDF.js component,
   freehand highlights, continuous scrolling, split view of two PDFs, AI-written Introduction /
   background prose, hosted share links, background e-mail alerts.
@@ -529,13 +535,15 @@ model." Nothing here starts before FB-16 is done; the repository stays private u
 - A double-click `.command` next to `Research EZ v2.bat`, plus `pip` / `uv` install steps; tested on a Mac
   before it is announced.
 
-### FB-25 · Launch · LICENSE and CITATION.cff · open
+### FB-25 · Launch · LICENSE and CITATION.cff · LICENSE done, CITATION.cff open
 - Hân chooses the licence (the advice names Apache-2.0 or MIT); `CITATION.cff` with title, author, version.
 - **Update 2026-12-04 (library review):** the app imports PyMuPDF, which is dual licensed: AGPL-3.0 or a
   paid Artifex commercial licence. Publishing the repository with PyMuPDF inside means the app itself must
   be released under the AGPL-3.0 (or a compatible licence that keeps the AGPL terms for the whole
   program), or a commercial licence must be bought. Apache-2.0 / MIT alone is therefore not enough while
-  PyMuPDF is used. Not decided: Hân chooses; no LICENSE file is added until then.
+  PyMuPDF is used.
+- **Decided 2026-12-04 (Hân):** a free app for students, no commercial plans: AGPL-3.0, PyMuPDF kept.
+  `LICENSE` = the official text from gnu.org; README section "License". Still open: `CITATION.cff`.
 
 ### FB-26 · Launch · Zenodo DOI for the first release · open
 - Tag `v0.1` and archive it on Zenodo (needs the GitHub repository to be public and linked to Zenodo).
