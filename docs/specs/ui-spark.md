@@ -21,7 +21,7 @@ Nothing from the template (CSS, JS, images, Bootstrap) is copied into the reposi
 | `.streamlit/config.toml` | REPLACED colours: Spark light / dark palettes, a dark forest sidebar in both themes (full sidebar colour set), badge palette (yellow = Tier 1, blue = forest Tier 2 / verified, gray = Tier 3, green = supported, red = not supported, orange = partial / warning), 12 px radius. |
 | `ui/v2/theme_tokens.py` | REPLACED values + new tokens (sidebar, forest, lime, featured card, table header, badge colours). |
 | `ui/v2/style_v2.css` | REPLACED: Spark sidebar, page header, step pills, KPI cards with a dark featured card, 20 px cards, 18 px tables, pills, Reader quote frame, toolbar strip, gap rails, language switch. |
-| `ui/v2/style_v2.py` | Font import: Plus Jakarta Sans + Noto Sans TC. |
+| `ui/v2/style_v2.py` | Font import (Hân's choice, 04/12): Oswald for headings, page titles and stat numbers; Be Vietnam Pro for text (free stand-in for the proprietary Spotify Mix UI); Noto Sans TC for Traditional Chinese. |
 | `ui/v2/common.py` | Step pills show the number in a lime dot; `kpi_row` gets a "feature" tone (dark card + badge); the Scout KPI strip becomes 4 cards (Shortlisted, With PDF, Read, featured Key papers with the next action). |
 | `ui/v2/page_scout.py` | Tier 1 badge uses the amber (`yellow`) palette. |
 | `ui/v2/page_reader.py` | Header in two rows (picker, Key toggle, step pill / read status, Cite & Links, tier pill); hypothesis result pills `✓ / ✕ / ◐ / ?` with text; verbatim quotes in a serif frame. |

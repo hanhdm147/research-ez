@@ -111,7 +111,7 @@ def test_font_import_first():                                       # v2.1 fonts
     from ui.v2.style_v2 import v2_css
 
     css = v2_css(cjk=True, theme_type="light")
-    assert css.startswith("@import url(") and "Plus+Jakarta+Sans" in css.splitlines()[0]
+    assert css.startswith("@import url(") and "Oswald" in css.splitlines()[0] and "Be+Vietnam+Pro" in css.splitlines()[0]
     assert '"Segoe UI"' in CSS and '"Microsoft JhengHei"' in CSS                             # offline fallback
 
 

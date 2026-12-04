@@ -15,7 +15,12 @@ gatherUsageStats = false          # nothing is sent to Streamlit's servers
 toolbarMode = "viewer"            # hide the developer menu (Deploy, Clear cache) so it feels like an app
 
 [theme]
-headingFontWeights = [800, 700, 700, 700, 600, 600]
+# Fonts (Han, 04/12): Oswald for headings, Be Vietnam Pro for all text (free stand-in for Spotify Mix UI).
+# Set here, not only in CSS: Streamlit puts its own font on every markdown paragraph, so a CSS stack on body
+# did not reach them. Both families have a Vietnamese subset; CJK falls back to the system font.
+font = "'Be Vietnam Pro':https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap"
+headingFont = "Oswald:https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&display=swap"
+headingFontWeights = [600, 600, 600, 500, 500, 500]
 baseRadius = "0.75rem"
 buttonRadius = "0.75rem"
 showWidgetBorder = true

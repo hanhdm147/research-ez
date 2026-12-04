@@ -16,10 +16,12 @@ from ui.style import load_css, style_block
 from ui.v2.theme_tokens import css_vars
 
 CSS_FILE = Path(__file__).resolve().parent / "style_v2.css"
-# FB-91 "Spark": web fonts (Plus Jakarta Sans has a Vietnamese subset, Noto Sans TC covers Traditional
-# Chinese). An @import must be the first rule of the style block. Without internet the request fails quietly
+# FB-91 "Spark", fonts chosen by Han: Oswald for headings and numbers, Be Vietnam Pro for text (free stand-in for
+# Spotify Mix UI, which is not openly licensed); both have a Vietnamese subset on Google Fonts. Noto Sans TC covers
+# Traditional Chinese. An @import must be the first rule of the style block. Without internet the request fails quietly
 # and the font stack in style_v2.css falls back to Segoe UI / Microsoft JhengHei.
-FONT_IMPORT = ('@import url("https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800'
+FONT_IMPORT = ('@import url("https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700'
+               '&family=Be+Vietnam+Pro:wght@400;500;600;700'
                '&family=Noto+Sans+TC:wght@400;500;700&display=swap");\n')
 CJK_CSS = """
 [data-testid="stMainBlockContainer"] p, [data-testid="stMainBlockContainer"] li,

@@ -4,7 +4,7 @@
    cards on a warm grey-green canvas, pills with icon + text + colour, a visible focus ring. Look rebuilt from
    the Spark Admin v1.0.0 template (MIT); no file of it is copied.
    Colours come from var(--rez-*), defined per theme by ui/v2/theme_tokens.py (css_vars), so this file
-   serves light and dark. The Plus Jakarta Sans / Noto Sans TC @import is added in front by
+   serves light and dark. The Oswald (headings, numbers) / Be Vietnam Pro (text) / Noto Sans TC @import is added in front by
    ui/v2/style_v2.py; offline, Segoe UI / Microsoft JhengHei take over.
    Pure CSS, no text. Selectors: Streamlit 1.67 data-testid / .st-key-{widget key} classes. No angle
    brackets and no child combinator in this file (st.html sanitizes the style block); if a later Streamlit
@@ -12,13 +12,17 @@
 
 /* ---------- 1. fonts, text, accessibility ---------- */
 html, body, [data-testid="stAppViewContainer"], [data-testid="stSidebar"], button, input, textarea, select {
-  font-family: "Plus Jakarta Sans", "Segoe UI", "Noto Sans TC", "Microsoft JhengHei", "Source Sans Pro", sans-serif;
+  font-family: "Be Vietnam Pro", "Segoe UI", "Noto Sans TC", "Microsoft JhengHei", "Source Sans Pro", sans-serif;
 }
 [data-testid="stMainBlockContainer"] p, [data-testid="stMainBlockContainer"] li { line-height: 1.6; }
 [data-testid="stMainBlockContainer"] h1, [data-testid="stMainBlockContainer"] h2,
 [data-testid="stMainBlockContainer"] h3, [data-testid="stMainBlockContainer"] h4 {
-  color: var(--rez-heading); letter-spacing: -0.025em; font-weight: 700;
-  font-family: "Plus Jakarta Sans", "Segoe UI", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+  color: var(--rez-heading); letter-spacing: 0.005em; font-weight: 600;
+  font-family: "Oswald", "Bahnschrift", "Segoe UI", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+}
+/* Oswald is condensed: headings, page titles and stat numbers only, never running text (Hân 04/12) */
+.rez-title, .rez-kpi-value, .rez-step-pill b, .st-key-stepper button strong {
+  font-family: "Oswald", "Bahnschrift", "Segoe UI", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
 }
 [data-testid="stCaptionContainer"], [data-testid="stCaptionContainer"] p { color: var(--rez-caption); }
 [data-testid="stCaptionContainer"] { opacity: 1; }   /* Streamlit fades captions to 0.6: that alone would drop them below 4.5:1 */
@@ -107,7 +111,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
   margin-bottom: 8px;
 }
 .rez-crumb { font-size: 0.78rem; font-weight: 600; color: var(--rez-caption); margin: 0 0 2px 0; }
-.rez-title { font-size: 1.6rem; font-weight: 800; color: var(--rez-heading); line-height: 1.25; letter-spacing: -0.025em;
+.rez-title { font-size: 1.95rem; font-weight: 600; color: var(--rez-heading); line-height: 1.2; letter-spacing: 0.005em;
   margin: 0; padding: 0; }
 .rez-sub { font-size: 0.9rem; color: var(--rez-caption); line-height: 1.55; margin: 4px 0 0 0; max-width: 72ch; }
 
@@ -177,7 +181,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .rez-kpi-icon.tone-amber { background-color: var(--rez-accent-soft); }
 .rez-kpi-icon.tone-green { background-color: var(--rez-ok-bg); }
 .rez-kpi-meta { display: flex; flex-direction: column-reverse; min-width: 0; }
-.rez-kpi-value { font-size: 1.75rem; font-weight: 800; color: var(--rez-heading); line-height: 1.1; letter-spacing: -0.03em;
+.rez-kpi-value { font-size: 2rem; font-weight: 600; color: var(--rez-heading); line-height: 1.1; letter-spacing: 0;
   font-variant-numeric: tabular-nums; }
 .rez-kpi-label { font-size: 0.8rem; font-weight: 600; color: var(--rez-caption); line-height: 1.3; margin-bottom: 4px;
   overflow-wrap: normal; hyphens: auto; }
