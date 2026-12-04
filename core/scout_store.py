@@ -15,7 +15,7 @@ import core.db as db
 READER_FIELDS = ("motivation", "rq", "method", "hypothesis", "limitation", "future")
 GAP_FIELDS = ("limitation", "future")
 RESULTS = ("supported", "not_supported", "partial", "unclear")
-VERIFY = ("verified", "page_fixed", "paraphrased", "edited")
+VERIFY = ("verified", "page_fixed", "repaired", "likely", "paraphrased", "edited")
 
 
 def _now() -> str:
@@ -48,6 +48,15 @@ def ensure_tables(conn=None) -> None:
     # one-line drafts made after the review opened ("Draft the next 15", UX review 04/12)
     conn.execute("CREATE TABLE IF NOT EXISTS scout_drafts (run_id TEXT, item_id TEXT, motivation TEXT, rq TEXT, "
                  "PRIMARY KEY (run_id, item_id))")
+    # cache of AI reads (04/12 stability review): one row per (pdf_sha256, prompt_version, model_id);
+    # a paper read before is loaded from here, the AI is asked again only on an explicit "Re-extract"
+    conn.execute("""CREATE TABLE IF NOT EXISTS reader_cache (
+        pdf_sha256 TEXT NOT NULL, prompt_version TEXT NOT NULL, model_id TEXT NOT NULL, fields TEXT,
+        pages_sent TEXT, created_at TEXT, PRIMARY KEY (pdf_sha256, prompt_version, model_id))""")
+    have_rf = {r[1] for r in conn.execute("PRAGMA table_info(reader_fields)")}
+    for col in ("x", "y", "model_id"):      # hypothesis X / Y (lookup), the model that wrote the field
+        if col not in have_rf:
+            conn.execute(f"ALTER TABLE reader_fields ADD COLUMN {col} TEXT")
     have = {r[1] for r in conn.execute("PRAGMA table_info(shortlist)")}
     for col, typ in (("read_status", "TEXT"), ("note", "TEXT")):   # reader: Unread / Skimmed / Read + margin note
         if col not in have:
@@ -250,7 +259,28 @@ def make_citekey(item: Dict, taken: Iterable[str]) -> str:
 
 
 # ------------------------------------------------------------------ reader fields
-def save_reader(item_id: str, fields: List[Dict]) -> int:
+def cache_get(sha: str, prompt_version: str) -> Optional[Dict]:
+    """The newest cached read of a PDF for a prompt version: {fields, pages_sent, model_id} or None."""
+    if not sha:
+        return None
+    rows = _rows("SELECT * FROM reader_cache WHERE pdf_sha256 = ? AND prompt_version = ? ORDER BY created_at DESC",
+                 (sha, prompt_version))
+    if not rows:
+        return None
+    r = rows[0]
+    return {"fields": json.loads(r["fields"] or "[]"), "pages_sent": json.loads(r["pages_sent"] or "[]"),
+            "model_id": r["model_id"], "created_at": r["created_at"]}
+
+
+def cache_put(sha: str, prompt_version: str, model_id: str, fields: List[Dict], pages_sent: List[int]) -> None:
+    if not sha:
+        return
+    _exec("INSERT OR REPLACE INTO reader_cache VALUES (?, ?, ?, ?, ?, ?)",
+          (sha, prompt_version, model_id or "?", json.dumps(fields, ensure_ascii=False), json.dumps(pages_sent),
+           _now()))
+
+
+def save_reader(item_id: str, fields: List[Dict], model_id: str = "") -> int:
     """Replace the AI-read fields of one paper (rows the user edited are kept)."""
     ensure_tables()
     conn = db.get_connection()
@@ -266,9 +296,10 @@ def save_reader(item_id: str, fields: List[Dict]) -> int:
             idx += 1
         counters[field] = idx + 1
         conn.execute("INSERT OR REPLACE INTO reader_fields (item_id, field, idx, text, label, result, page, quote, "
-                     "verify, verified_page, edited) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)",
+                     "verify, verified_page, edited, x, y, model_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?)",
                      (item_id, field, idx, f.get("text") or "", f.get("label") or "", f.get("result") or "",
-                      f.get("page"), f.get("quote") or "", f.get("verify") or "paraphrased", f.get("verified_page")))
+                      f.get("page"), f.get("quote") or "", f.get("verify") or "paraphrased", f.get("verified_page"),
+                      f.get("x") or "", f.get("y") or "", f.get("model_id") or model_id or ""))
         n += 1
     conn.commit()
     conn.close()

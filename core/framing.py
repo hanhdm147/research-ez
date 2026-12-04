@@ -133,6 +133,53 @@ def gap_leads(items: Optional[List[Dict]] = None) -> List[Dict]:
     return out
 
 
+# ------------------------------------------------------------------ hypothesis lookup (KG review 04/12, option 4)
+ANY = "*"   # "any construct" in the lookup
+
+
+def construct_key(name: str) -> str:
+    """Case, spaces and a trailing plural 's' do not make two constructs ("Trust" = "trust " = "Trusts")."""
+    k = " ".join((name or "").casefold().replace("-", " ").split())
+    return k[:-1] if len(k) > 3 and k.endswith("s") and not k.endswith("ss") else k
+
+
+def tested_hypotheses(items: Optional[List[Dict]] = None) -> List[Dict]:
+    """Hypotheses of the key papers that name both an X and a Y (reads with the sentence-id reader; older
+    reads have no X / Y and are left out). Each row: the reader field + citation, citekey, xk, yk."""
+    items = {i["item_id"]: i for i in (items if items is not None else store.list_shortlist())}
+    out = []
+    for f in store.reader_fields(fields=["hypothesis"]):
+        it = items.get(f["item_id"])
+        xk, yk = construct_key(f.get("x") or ""), construct_key(f.get("y") or "")
+        if not it or not xk or not yk:
+            continue
+        out.append(dict(f, ref=store.ref(f), citation=citation(it), citekey=it.get("citekey") or "", xk=xk, yk=yk))
+    out.sort(key=lambda f: (f["citation"], f["idx"]))
+    return out
+
+
+def construct_options(hyps: List[Dict], side: str, x_key: Optional[str] = None) -> List[Dict]:
+    """Constructs for the X (side "x") or Y (side "y") list: [{key, name, papers}], most papers first.
+    For Y with an x_key (not ANY), only the constructs tested with that X. name = the most used spelling."""
+    names: Dict[str, Dict[str, int]] = {}
+    papers: Dict[str, set] = {}
+    for h in hyps:
+        if side == "y" and x_key and x_key != ANY and h["xk"] != x_key:
+            continue
+        k, raw = (h["xk"], h.get("x")) if side == "x" else (h["yk"], h.get("y"))
+        raw = " ".join((raw or "").split())
+        names.setdefault(k, {})[raw] = names.setdefault(k, {}).get(raw, 0) + 1
+        papers.setdefault(k, set()).add(h["item_id"])
+    out = [{"key": k, "name": max(v, key=lambda n: (v[n], n != n.lower(), -len(n))), "papers": len(papers[k])} for k, v in names.items()]
+    out.sort(key=lambda o: (-o["papers"], o["name"].casefold()))
+    return out
+
+
+def lookup(hyps: List[Dict], x_key: str, y_key: str) -> List[Dict]:
+    """The tested hypotheses X -> Y (either side may be ANY). Empty = no key paper has tested it."""
+    return [h for h in hyps if (x_key == ANY or h["xk"] == x_key) and (y_key == ANY or h["yk"] == y_key)]
+
+
 def weak_gap(quotes: List[Dict]) -> bool:
     """True when a card has 2+ quotes and every one comes from the same paper."""
     return len(quotes) >= 2 and len({q.get("item_id") for q in quotes}) == 1

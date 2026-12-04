@@ -19,7 +19,7 @@ A new PowerShell window opens in `C:\WINDOWS\system32`, so always start with `cd
 cd C:\Users\hanhd\research-gap-copilot
 .\.venv\Scripts\Activate.ps1          # if blocked: Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
 pip install -r requirements.txt
-python -m pytest tests eval -q        # all tests (currently 741)
+python -m pytest tests eval -q        # all tests (currently 758)
 python smoke_test_langgraph.py        # LangGraph interrupt/resume check, no API needed
 streamlit run APP_v2.py               # run the app (APP.py alone: the classic 7-tab interface)
 python eval/run_eval.py               # extraction harness against eval/gold/
@@ -28,7 +28,7 @@ python eval/run_eval.py               # extraction harness against eval/gold/
 ## Code map
 
 - `APP_v2.py` + `ui/v2/` – the interface: `page_scout.py`, `page_reader.py`, `page_litreview.py`, `page_settings.py` (older screens are hidden pages); texts in `ui/v2/i18n.py` and `ui/v2/i18n_scout.py`.
-- Scout core: `core/scout_agent.py` (LangGraph), `core/scout_search.py` (OpenAlex search, ranking, snowball), `core/journal_tiers.py` (tiers, SJR upload, quartile estimate), `core/scout_store.py` (tables), `core/reader.py`, `core/pdf_view.py`, `core/framing.py` (gap framing, exports).
+- Scout core: `core/scout_agent.py` (LangGraph), `core/scout_search.py` (OpenAlex search, ranking, snowball), `core/journal_tiers.py` (tiers, SJR upload, quartile estimate), `core/scout_store.py` (tables), `core/reader.py`, `core/grounding.py` (sentence ids, quote repair), `core/pdf_view.py`, `core/framing.py` (gap framing, exports).
 - `APP.py` – the classic 7-tab UI and its strings; its sections are embedded in the screens by `ui/classic_embed.py` (`_show(section)`). `ui/api_settings.py` – API keys and models.
 - `core/db.py` – every SQLite table (`papers`, `pages`, `relationships`, `variables`, `constructs`, `families`, `candidates`, `approved_gaps`, `research_models`); `init_db()` adds missing tables/columns. `DB_PATH` is a module variable.
 - `core/extract*.py` – extraction: prompt v5.0 (`PROMPT_VERSION` in `extract_common.py`: design → hypothesis list → rows), OpenRouter `:free` models first, then Gemini; `core/extract_check.py` = deterministic self-check before saving.

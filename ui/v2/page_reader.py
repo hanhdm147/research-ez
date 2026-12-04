@@ -30,15 +30,21 @@ from ui.v2.common import go, help_tip, page_header, t
 from ui.v2.components import PAPERS_DIR, open_evidence, pdf_path
 from ui.v2.page_scout import _ask, tier_badge
 
-VERIFY_STATUS = {"verified": "VERIFIED", "page_fixed": "PAGE_FIXED", "paraphrased": "UNVERIFIED"}
+VERIFY_STATUS = {"verified": "VERIFIED", "page_fixed": "PAGE_FIXED", "repaired": "VERIFIED", "likely": "PAGE_FIXED",
+                 "paraphrased": "UNVERIFIED"}
+ON_PAGE = ("verified", "page_fixed", "repaired")   # the quote is the exact PDF sentence
 RESULT_ICON = {"supported": "✅", "not_supported": "❌", "partial": "◐", "unclear": "❔"}
 
 
 def verify_badge(f: Dict) -> str:
-    if f.get("edited") and f.get("verify") not in ("verified", "page_fixed"):
+    if f.get("edited") and f.get("verify") not in ON_PAGE:
         return f":gray-badge[{t('rd_edited')}]"
-    if f.get("verify") in ("verified", "page_fixed"):
+    if f.get("verify") == "repaired":
+        return f":green-badge[{t('rd_repaired', page=f.get('page') or '?')}]"
+    if f.get("verify") in ON_PAGE:
         return f":green-badge[{t('rd_verified', page=f.get('page') or '?')}]"
+    if f.get("verify") == "likely":
+        return f":orange-badge[{t('rd_likely', page=f.get('page') or '?')}]"
     return f":orange-badge[{t('rd_paraphrased')}]"
 
 
@@ -70,7 +76,14 @@ def _label(item: Dict) -> str:
     return f"{item.get('first_author') or '?'} ({item.get('year') or '?'})"
 
 
-def _start_read(items, ref: str) -> None:
+def _sha(citekey: str) -> str:
+    conn = db.get_connection()
+    row = conn.execute("SELECT sha256 FROM papers WHERE citekey = ?", (citekey,)).fetchone()
+    conn.close()
+    return (row[0] if row else "") or ""
+
+
+def _start_read(items, ref: str, force: bool = False) -> None:
     """Read one or more papers with AI in a background job (UX review 04/12, issue 1): the page stays
     usable, a card shows progress and a Cancel button (checked between two papers)."""
     sink: Dict = {}
@@ -79,29 +92,38 @@ def _start_read(items, ref: str) -> None:
         if sink.get("job") is not None:
             sink["job"].log(code, **(params or {}))
 
-    ask = _ask(on_status)
+    ask = _ask(on_status, grounded=True)
     if ask is None:
         st.session_state["rd_error"] = t("rd_no_llm")
         return
     work_list = []
     for item in items:   # the PDF text and outline are read here, in the page's thread
         path = pdf_path(item["citekey"])
-        work_list.append((item, _pages(item["citekey"]), reader.read_toc(str(path)) if path else []))
+        work_list.append((item, _pages(item["citekey"]), reader.read_toc(str(path)) if path else [],
+                          _sha(item["citekey"])))
 
     def work(job):
         sink["job"] = job
         ok = failed = 0
-        for k, (item, pages, toc) in enumerate(work_list):
+        for k, (item, pages, toc, sha) in enumerate(work_list):
             if job.cancelled():
                 break
             job.step(k, _label(item))
             try:
-                out = reader.read_paper(pages, item.get("title") or "", ask, toc, item.get("curiosity") or "")
-                store.save_reader(item["item_id"], out["fields"])
+                cached = None if force else store.cache_get(sha, reader.READER_PROMPT_VERSION)
+                if cached:   # read before with this prompt: no AI call (04/12 stability review)
+                    out = {"fields": cached["fields"], "pages_sent": cached["pages_sent"], "model": cached["model_id"]}
+                    job.log("rd_item_cached", paper=_label(item), model=cached["model_id"])
+                else:
+                    out = reader.read_paper(pages, item.get("title") or "", ask, toc, item.get("curiosity") or "")
+                    store.cache_put(sha, reader.READER_PROMPT_VERSION, out.get("model") or "", out["fields"],
+                                    out["pages_sent"])
+                store.save_reader(item["item_id"], out["fields"], out.get("model") or "")
                 store.set_item(item["item_id"], read_at=datetime.now().isoformat(timespec="seconds"),
-                               read_pages=out["pages_sent"])
+                               read_pages=out["pages_sent"], read_model=out.get("model") or "")
                 ok += 1
-                job.log("rd_item_done", paper=_label(item), n=len(out["fields"]))
+                ver = sum(1 for f in out["fields"] if f.get("verify") in ON_PAGE)
+                job.log("rd_item_done", paper=_label(item), n=len(out["fields"]), ok=ver)
             except Exception as e:  # noqa: BLE001 - one paper failing must not stop the others
                 failed += 1
                 job.log("rd_item_failed", paper=_label(item), err=str(e)[:300])
@@ -219,7 +241,7 @@ def _field(item: Dict, f: Dict, key: str) -> None:
         # browser walk 04/12); the full status is in the tooltip
         if f.get("page"):
             status = verify_badge(f).split("[", 1)[-1].rstrip("]")
-            if f.get("verify") not in ("verified", "page_fixed"):
+            if f.get("verify") not in ON_PAGE + ("likely",):
                 status += f" · p.{f['page']}"
             c2.button(f"{status} 👁", key=f"rd_pg_btn_{key}", on_click=_goto, args=(item["item_id"], f["page"]),
                       type="tertiary", help=t("rd_open_pdf"))
@@ -246,8 +268,8 @@ def _card(item: Dict, fields, busy: bool = False) -> None:
     row = st.container(horizontal=True, vertical_alignment="center")
     label = t("rd_reread") if item.get("read_at") else t("rd_read")
     if row.button(label, key=f"rd_go_{iid}", type="secondary" if item.get("read_at") else "primary", disabled=busy,
-                  help=t("rd_busy") if busy else None):
-        _start_read([item], iid)
+                  help=t("rd_busy") if busy else (t("rd_reextract_help") if item.get("read_at") else None)):
+        _start_read([item], iid, force=bool(item.get("read_at")))   # "Re-extract" asks the AI again
         st.rerun()
     todo = [i for i in store.list_shortlist() if i.get("citekey") and not i.get("read_at") and pdf_path(i["citekey"])]
     if len(todo) >= 2 and row.button(t("rd_read_all", n=len(todo)), key=f"rd_go_all_{iid}", disabled=busy,
@@ -255,7 +277,8 @@ def _card(item: Dict, fields, busy: bool = False) -> None:
         _start_read(todo, "all")
         st.rerun()
     if item.get("read_pages"):
-        row.caption(t("rd_pages_sent", pages=", ".join(str(p) for p in item["read_pages"])))
+        row.caption(t("rd_pages_sent", pages=", ".join(str(p) for p in item["read_pages"]))
+                    + (f" · {t('rd_model', model=item['read_model'])}" if item.get("read_model") else ""))
     if st.session_state.get("rd_error"):
         st.error(st.session_state["rd_error"])
     hyps = [f for f in fields if f["field"] == "hypothesis"]

@@ -128,7 +128,7 @@ def _slim(r: Dict) -> Dict:
     keep = ("openalex_id", "doi", "title", "authors", "first_author", "year", "journal", "volume", "issue", "pages",
             "cited_by_count", "work_type", "abstract", "abstract_source", "oa_pdf_url", "oa_url", "tier_tier",
             "tier_badge", "tier_signals", "badges", "score", "relevance", "cite_velocity", "recency", "origin",
-            "cited_by_picks", "cites_picks", "motivation", "rq")
+            "cited_by_picks", "cites_picks", "linked_seeds", "motivation", "rq")
     out = {k: r.get(k) for k in keep if k in r}
     out["q_est"] = (r.get("source") or {}).get("q_est")
     return out

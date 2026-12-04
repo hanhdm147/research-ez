@@ -56,6 +56,38 @@ links, APA 7 copy, advisor packet (see the Handoff, section 2g). Still open, all
     Tier 2+ papers that cite the paper (OpenAlex `cites:`), "Scout this phrase" (Screen 1 prefilled).
   - **FB-79** Open-access PDF: every OpenAlex OA location, repositories before the publisher; when all
     refuse, a calm two-step row (1. Open PDF in browser / Open via library, 2. Drop the saved PDF here).
+- **FB-80..84** `done` (stability review of 2026-12-04, Hân's external AI: "the same paper gave Verified quotes
+  once and Paraphrased the next time"; tests in `tests/test_grounding.py`):
+  - **FB-80** Sentence-ID grounding (`core/grounding.py`): the PDF pages are split into numbered sentences
+    `[P{page}-S{n}]`; the model answers with ids only and Python puts in the exact sentence and its page, so
+    a quote is the PDF text by construction. Reader prompt `r2-sentence-ids`.
+  - **FB-81** Strict JSON: `response_format` `json_schema` (strict) with `provider.require_parameters` when
+    the live model list says the model supports `structured_outputs`, else `json_object`; temperature 0;
+    reasoning switched off where the model allows it; Pydantic check + 1 retry, then the next model.
+  - **FB-82** Read cache: table `reader_cache` keyed by (PDF sha256, prompt version, model id); a paper
+    read before loads from the cache, the AI is asked again only on an explicit "Re-extract".
+  - **FB-83** Quote repair with rapidfuzz for answers that still carry a raw quote: >= 90 "Verified
+    (repaired)", 75-89 "Likely - confirm", below 75 "Check". Title dedupe of search hits (>= 95, year +-1).
+  - **FB-84** `eval/eval_models.py`: free models read live from OpenRouter (no model name in the code),
+    scored on ids / on-page / completeness / seconds; the model id is stored with every reader field.
+- **FB-85..86** `done` (knowledge-graph review of 2026-12-04; tests in `tests/test_kg_0412.py`):
+  - **FB-85** Citation map on Screen 1 after the snowball round (`st.echarts_chart`, graph series on a
+    year axis): your picks + at most 25 nodes of linked Tier 1-2 papers, only pick-to-neighbour edges;
+    clicking a linked paper opens its card.
+  - **FB-86** Tested-hypothesis lookup on Screen 3 (Hân: "pick two variables, no typing"): X and Y select
+    boxes filled only with constructs from the key papers' hypotheses, Y narrowed to constructs tested
+    with X, with paper counts; results with the result sign and a p.X button; when nothing was tested:
+    "No key paper has tested X -> Y yet" (no gap claim, no AI text). Only reads made with the sentence-id
+    reader carry X / Y; older reads are counted and the user is told to Re-extract them.
+  - Not planned (KG review): a cross-paper construct map and GraphRAG (rejected in earlier reviews); a
+    per-paper mini model only if the reader's X / Y stay clean (static graphviz, optional).
+- **FB-87** `open` (library review 2026-12-04) – pySBD for sentence splitting is in `requirements.txt`
+  and used when installed; until then `core/grounding.py` falls back to a regex splitter with an
+  abbreviation guard ("et al.", "Fig.", "p."). Install on Hân's machine: `pip install pysbd`.
+- **FB-88** `open` after Dec 15 (library review 2026-12-04) – libraries to evaluate later, not now:
+  `pyalex` (the current OpenAlex client works and is tested; a rewrite adds risk), `marker` and `docling`
+  (better PDF-to-Markdown, heavy models), GROBID (Java service), ASReview (active-learning screening),
+  a `networkx` view for the Scout screens (networkx is already used by the frozen classic graph code).
 - Not planned (rejected in the reviews): drag-select on the PDF through a custom PDF.js component,
   freehand highlights, continuous scrolling, split view of two PDFs, AI-written Introduction /
   background prose, hosted share links, background e-mail alerts.
@@ -499,6 +531,11 @@ model." Nothing here starts before FB-16 is done; the repository stays private u
 
 ### FB-25 · Launch · LICENSE and CITATION.cff · open
 - Hân chooses the licence (the advice names Apache-2.0 or MIT); `CITATION.cff` with title, author, version.
+- **Update 2026-12-04 (library review):** the app imports PyMuPDF, which is dual licensed: AGPL-3.0 or a
+  paid Artifex commercial licence. Publishing the repository with PyMuPDF inside means the app itself must
+  be released under the AGPL-3.0 (or a compatible licence that keeps the AGPL terms for the whole
+  program), or a commercial licence must be bought. Apache-2.0 / MIT alone is therefore not enough while
+  PyMuPDF is used. Not decided: Hân chooses; no LICENSE file is added until then.
 
 ### FB-26 · Launch · Zenodo DOI for the first release · open
 - Tag `v0.1` and archive it on Zenodo (needs the GitHub repository to be public and linked to Zenodo).

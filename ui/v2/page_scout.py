@@ -8,6 +8,7 @@ shortlist used by Screens 2 and 3. A pending review survives a restart (SQLite c
 
 from __future__ import annotations
 
+import functools
 import os
 from datetime import date
 from typing import Dict, List
@@ -17,6 +18,7 @@ import streamlit as st
 from core import bg_jobs
 from core import journal_tiers as jt
 from core import scout_agent as sa
+from core import scout_search as ss
 from core import scout_store as store
 from ui.v2 import bg_ui
 from ui.v2.common import go, page_header, t
@@ -33,9 +35,11 @@ def _checkpointer(db_path: str):
     return sa.open_checkpointer()
 
 
-def _ask(on_status=None):
+def _ask(on_status=None, grounded: bool = False):
     """ask(prompt, schema) with the saved models, or None when no LLM key is set.
-    on_status(code, params) receives the llm_try / llm_switch events of core.llm (live feedback)."""
+    on_status(code, params) receives the llm_try / llm_switch events of core.llm (live feedback).
+    grounded: the Key Paper Reader's strict mode (see core.llm.ask_json). After a call, ask.last holds
+    (provider, model) so the model can be logged with the fields it wrote."""
     from dotenv import load_dotenv
 
     from core.llm import ask_json
@@ -47,8 +51,13 @@ def _ask(on_status=None):
 
     def ask(prompt, schema):
         extra = {"on_status": on_status} if on_status else {}
-        return ask_json(prompt, schema, openrouter_models=api.get("openrouter_choice"),
-                        gemini_models=api.get("gemini_choice"), **extra)[0]
+        if grounded:
+            extra["grounded"] = True
+        answer, provider, model = ask_json(prompt, schema, openrouter_models=api.get("openrouter_choice"),
+                                           gemini_models=api.get("gemini_choice"), **extra)
+        ask.last = (provider, model)
+        return answer
+    ask.last = None
     return ask
 
 
@@ -229,6 +238,76 @@ def _detail(r: Dict, thread_id: str, rnd: int, sel_key: str, n: int, known: set)
 
 
 
+def _map_spec(cmap: Dict) -> Dict:
+    """ECharts option for the citation map: graph series on a year category axis (JSON only, no JS)."""
+    nodes = cmap["nodes"]
+    years = [n["year"] for n in nodes if n["year"]] or [date.today().year]
+    # only the years that occur, in order: one old classic (e.g. 1986) must not squeeze the recent papers
+    # into a corner of a linear 1985-2027 axis (browser walk 04/12)
+    cats = [str(y) for y in sorted(set(years))]
+    stack: Dict[tuple, int] = {}
+    data = []
+    for n in nodes:
+        seed = n["kind"] == "seed"
+        y = n["year"] or years[0]
+        k = stack[(seed, y)] = stack.get((seed, y), -1) + 1
+        ypos = (6.0 + 0.9 * k) if seed else (0.6 + 0.9 * k)     # picks on top, linked papers below
+        title = "".join(ch for ch in n["title"] if ch not in "{}|")[:90]
+        data.append({"name": n["id"], "value": [cats.index(str(y)), ypos], "category": 0 if seed else 1,
+                     "symbolSize": (18 if seed else 10 + 3 * min(n["links"], 4)),
+                     "label": {"show": True, "formatter": f"{n['first_author'].split(',')[0][:14]} {n['year'] or ''}",
+                               "position": "top", "fontSize": 10},   # right: overlapped the next year
+                     "tooltip": {"formatter": f"{title} ({n['year'] or '?'}) · T{n['tier'] or '—'}"}})
+    top = max([d["value"][1] for d in data] + [7])
+    return {"tooltip": {"trigger": "item"},
+            "legend": {"top": 0, "data": [t("sc_map_seeds"), t("sc_map_neigh")]},
+            "grid": {"left": 10, "right": 70, "top": 30, "bottom": 25, "containLabel": True},
+            "xAxis": {"type": "category", "data": cats, "boundaryGap": True},
+            "yAxis": {"type": "value", "show": False, "min": 0, "max": top + 1},
+            "series": [{"type": "graph", "coordinateSystem": "cartesian2d", "layout": "none",
+                        "selectedMode": "single", "data": data,
+                        "links": [{"source": e["source"], "target": e["target"]} for e in cmap["edges"]],
+                        "categories": [{"name": t("sc_map_seeds")}, {"name": t("sc_map_neigh")}],
+                        "lineStyle": {"opacity": 0.35, "width": 1, "curveness": 0.15},
+                        "emphasis": {"focus": "adjacency"},
+                        "select": {"itemStyle": {"borderWidth": 3, "borderColor": "#e8590c"}}}]}
+
+
+def _on_map_pick(chart_key: str, nodes: List[Dict], sel_key: str, more_key: str, note_key: str) -> None:
+    """Clicking a linked paper selects its card (callback: runs before the page, so the toggle may change)."""
+    state = st.session_state.get(chart_key) or {}
+    groups = ((state.get("selection") or {}).get("selected")) or []
+    idx = next((g["data_indices"][0] for g in groups if g.get("data_type") in ("node", "main") and g.get("data_indices")),
+               None)
+    st.session_state[note_key] = False
+    if idx is None or idx >= len(nodes):
+        return
+    node = nodes[idx]
+    if node["kind"] == "seed":
+        st.session_state[note_key] = True
+        return
+    st.session_state[sel_key] = node["index"]
+    if node["index"] >= TOP_N:
+        st.session_state[more_key] = True
+
+
+def _citation_map(values: Dict, shown: List[Dict], thread_id: str, sel_key: str, more_key: str) -> None:
+    cmap = ss.citation_map(values.get("kept_rows") or [], shown)
+    n_seed = sum(1 for n in cmap["nodes"] if n["kind"] == "seed")
+    n_neigh = len(cmap["nodes"]) - n_seed
+    with st.expander(t("sc_map_title", n=len(cmap["nodes"])), expanded=True, key=f"sc_map_exp_{thread_id}"):
+        if not n_neigh:
+            st.caption(t("sc_map_empty"))
+            return
+        st.caption(t("sc_map_help"))
+        chart_key, note_key = f"sc_map_{thread_id}", f"sc_map_note_{thread_id}"
+        pick = functools.partial(_on_map_pick, chart_key, cmap["nodes"], sel_key, more_key, note_key)
+        st.echarts_chart(_map_spec(cmap), key=chart_key, height=340, on_select=pick,
+                         alt=t("sc_map_alt", s=n_seed, n=n_neigh))
+        if st.session_state.get(note_key):
+            st.caption(t("sc_map_seed_clicked"))
+
+
 def _review(values: Dict, thread_id: str) -> None:
     pending = values.get("__pending__") or {}
     shown: List[Dict] = store.with_drafts(values.get("run_id") or "", values.get("shown") or [])
@@ -251,7 +330,8 @@ def _review(values: Dict, thread_id: str) -> None:
         st.info(t("sc_nothing_shown"))
     known = store.known_ids()
     kept = _kept(thread_id, rnd)
-    more = len(shown) > TOP_N and st.toggle(t("sc_show_more", n=len(shown) - TOP_N), key=f"sc_more_{thread_id}_{rnd}")
+    more_key = f"sc_more_{thread_id}_{rnd}"
+    more = len(shown) > TOP_N and st.toggle(t("sc_show_more", n=len(shown) - TOP_N), key=more_key)
     rows = shown if more else shown[:TOP_N]
     sel_key = f"sc_sel_{thread_id}_{rnd}"
     # the table's own selection: applied before the table is drawn, so the ▶ marker follows a click
@@ -289,6 +369,8 @@ def _review(values: Dict, thread_id: str) -> None:
         st.session_state[sel_key] = sel
         with right:
             _detail(rows[sel], thread_id, rnd, sel_key, len(rows), known)
+        if rnd == 2:      # full width under the table and card: the left column was too narrow for it
+            _citation_map(values, shown, thread_id, sel_key, more_key)
     keep = {iid: {"curiosity": _curs(thread_id).get(iid, "")} for iid, on in kept.items()
             if on and iid in {r["openalex_id"] for r in shown}}
     bar = st.container(horizontal=True, vertical_alignment="center", key=f"sc_savebar_{thread_id}_{rnd}")

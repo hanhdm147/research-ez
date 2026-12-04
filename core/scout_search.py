@@ -92,7 +92,31 @@ def merge(groups: Iterable[List[Dict]]) -> List[Dict]:
             for f in ("abstract", "oa_pdf_url", "oa_url"):
                 if not m.get(f) and r.get(f):
                     m[f] = r[f]
-    return list(out.values())
+    return dedupe_titles(list(out.values()))
+
+
+TITLE_SAME = 95   # rapidfuzz token_sort_ratio: the same paper under two records (preprint + journal, typo)
+
+
+def dedupe_titles(rows: List[Dict]) -> List[Dict]:
+    """Drop near-duplicate titles (same or adjacent year): the record with a DOI and more citations stays."""
+    from rapidfuzz import fuzz, utils
+    keep: List[Dict] = []
+    for r in sorted(rows, key=lambda r: (not r.get("doi"), -(r.get("cited_by_count") or 0))):
+        title = utils.default_process(r.get("title") or "")
+        twin = None
+        if len(title) >= 20:
+            for k in keep:
+                if abs((k.get("year") or 0) - (r.get("year") or 0)) <= 1 and                         fuzz.token_sort_ratio(title, utils.default_process(k.get("title") or "")) >= TITLE_SAME:
+                    twin = k
+                    break
+        if twin is None:
+            keep.append(r)
+        else:
+            twin["relevance"] = max(twin.get("relevance") or 0, r.get("relevance") or 0)
+            twin["queries"] = sorted(set(twin.get("queries") or []) | set(r.get("queries") or []))
+    order = {id(r): i for i, r in enumerate(rows)}
+    return sorted(keep, key=lambda r: order[id(r)])
 
 
 # ------------------------------------------------------------------ calls
@@ -293,20 +317,20 @@ def snowball(client: oa.Client, seed_ids: Sequence[str], exclude: Iterable[str] 
     forward: citing a seed (one list call per seed, first 100). Each row gets cited_by_picks (how many
     seeds cite it) and cites_picks (how many seeds it cites); the most linked come first."""
     seed_ids = [oa.short_id(s) or s for s in seed_ids if s]
-    refs: Dict[str, int] = {}
-    citing: Dict[str, int] = {}
+    refs: Dict[str, set] = {}      # neighbour -> seeds that cite it
+    citing: Dict[str, set] = {}    # neighbour -> seeds it cites
     for sid in seed_ids:
         work = oa.get_work(client, sid) or {}
         for w in work.get("referenced_works") or []:
             k = oa.short_id(w)
-            refs[k] = refs.get(k, 0) + 1
+            refs.setdefault(k, set()).add(sid)
         data = client.get("/works", {"filter": f"cites:{sid}", "per_page": 100, "select": "id",
                                      "sort": "cited_by_count:desc"}) or {}
         for w in data.get("results") or []:
             k = oa.short_id(w.get("id"))
-            citing[k] = citing.get(k, 0) + 1
+            citing.setdefault(k, set()).add(sid)
     skip = set(seed_ids) | {oa.short_id(x) or x for x in exclude if x}
-    ids = sorted((set(refs) | set(citing)) - skip, key=lambda k: -(refs.get(k, 0) + citing.get(k, 0)))[:limit]
+    ids = sorted((set(refs) | set(citing)) - skip, key=lambda k: -(len(refs.get(k, ())) + len(citing.get(k, ()))))[:limit]
     rows: List[Dict] = []
     for i in range(0, len(ids), oa.IDS_PER_CALL):
         part = ids[i:i + oa.IDS_PER_CALL]
@@ -315,7 +339,8 @@ def snowball(client: oa.Client, seed_ids: Sequence[str], exclude: Iterable[str] 
         rows += [to_row(w) for w in data.get("results") or []]
     for r in rows:
         k = r.get("openalex_id")
-        r["cited_by_picks"], r["cites_picks"] = refs.get(k, 0), citing.get(k, 0)
+        r["cited_by_picks"], r["cites_picks"] = len(refs.get(k, ())), len(citing.get(k, ()))
+        r["linked_seeds"] = sorted(refs.get(k, set()) | citing.get(k, set()))   # for the citation map
         r["relevance"] = min(1.0, (r["cited_by_picks"] + r["cites_picks"]) / max(1, len(seed_ids)))
         r["origin"] = "snowball"
     emit(on_status, "sc_snowball", seeds=len(seed_ids), linked=len(ids), fetched=len(rows))
@@ -334,3 +359,43 @@ def citing_papers(client: oa.Client, work_id: str, min_tier: int = 2, limit: int
     rows = filter_tier(rows, min_tier)
     rows.sort(key=lambda r: (r.get("tier_tier") or 9, -(r.get("cited_by_count") or 0)))
     return rows[:limit]
+
+
+# ------------------------------------------------------------------ citation map (KG review 04/12, option 3)
+MAP_MAX_NODES = 25
+MAP_MAX_SEEDS = 10
+MAP_MAX_TIER = 2
+
+
+def citation_map(seeds: Sequence[Dict], neighbours: Sequence[Dict], max_nodes: int = MAP_MAX_NODES,
+                 max_tier: int = MAP_MAX_TIER) -> Dict:
+    """Nodes and edges for the small citation map shown after a snowball round. Pure Python, no calls.
+
+    seeds: the kept papers (round 1). neighbours: snowball rows with linked_seeds. Only neighbours in a
+    Tier 1..max_tier journal are drawn, the most linked first, so that seeds + neighbours <= max_nodes.
+    Edges only join a seed and a neighbour (no neighbour-to-neighbour edges: the map stays readable).
+    Each node: id, title, first_author, year, tier, kind ("seed" | "neighbour"), links, index
+    (the neighbour's position in `neighbours`, -1 for a seed)."""
+    seed_rows = [r for r in seeds if r.get("openalex_id")][:MAP_MAX_SEEDS]
+    seed_ids = {oa.short_id(r["openalex_id"]) or r["openalex_id"]: r for r in seed_rows}
+    picked = []
+    for i, r in enumerate(neighbours):
+        tier = int(r.get("tier_tier") or 0)
+        links = [s for s in (r.get("linked_seeds") or []) if s in seed_ids]
+        if 1 <= tier <= max_tier and links:
+            picked.append((i, r, links))
+    picked.sort(key=lambda x: (-len(x[2]), x[1].get("tier_tier") or 9, -(x[1].get("cited_by_count") or 0)))
+    picked = picked[:max(0, max_nodes - len(seed_ids))]
+
+    def node(r, kind, index, links):
+        return {"id": oa.short_id(r["openalex_id"]) or r["openalex_id"], "title": r.get("title") or "?",
+                "first_author": r.get("first_author") or "?", "year": r.get("year") or 0,
+                "tier": int(r.get("tier_tier") or 0), "kind": kind, "links": links, "index": index}
+    nodes = [node(r, "seed", -1, 0) for r in seed_ids.values()]
+    for i, r, links in picked:
+        nodes.append(node(r, "neighbour", i, len(links)))
+    edges = [{"source": s, "target": nodes[len(seed_ids) + j]["id"]}
+             for j, (_i, _r, links) in enumerate(picked) for s in links]
+    for n in nodes[:len(seed_ids)]:
+        n["links"] = sum(1 for e in edges if e["source"] == n["id"])
+    return {"nodes": nodes, "edges": edges}

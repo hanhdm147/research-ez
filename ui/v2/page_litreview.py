@@ -61,6 +61,54 @@ def _table() -> None:
         st.caption(t("lr_abstract_only", n=n_abs))
 
 
+def _hyp_lookup() -> None:
+    """Tested-hypothesis lookup (KG review 04/12, option 4; Hân: pick two variables, no typing). Only
+    hypotheses a key paper reported; when none tested X -> Y the screen says so, with no gap claim."""
+    st.markdown(f"#### {t('lr_hyp_title')}")
+    hyps = framing.tested_hypotheses()
+    n_old = sum(1 for f in store.reader_fields(fields=["hypothesis"]) if not (f.get("x") and f.get("y")))
+    if not hyps:
+        st.caption(t("lr_hyp_empty"))
+        if n_old:
+            st.caption(t("lr_hyp_old", n=n_old))
+        return
+    st.caption(t("lr_hyp_help"))
+    any_ = framing.ANY
+    xs = framing.construct_options(hyps, "x")
+    xname = {o["key"]: t("lr_hyp_opt", name=o["name"], n=o["papers"]) for o in xs}
+    c1, c2 = st.columns(2)
+    xk = c1.selectbox(t("lr_hyp_x"), [any_] + [o["key"] for o in xs], key="lr_hyp_x",
+                      format_func=lambda k: t("lr_hyp_any") if k == any_ else xname.get(k, k))
+    ys = framing.construct_options(hyps, "y", xk)
+    yname = {o["key"]: t("lr_hyp_opt", name=o["name"], n=o["papers"]) for o in ys}
+    y_opts = [any_] + [o["key"] for o in ys]
+    if st.session_state.get("lr_hyp_y") not in y_opts:      # X changed: the old Y is not tested with it
+        st.session_state["lr_hyp_y"] = any_
+    yk = c2.selectbox(t("lr_hyp_y"), y_opts, key="lr_hyp_y",
+                      format_func=lambda k: t("lr_hyp_any") if k == any_ else yname.get(k, k))
+    if n_old:
+        st.caption(t("lr_hyp_old", n=n_old))
+    if xk == any_ and yk == any_:
+        st.caption(t("lr_hyp_pick"))
+        return
+    found = framing.lookup(hyps, xk, yk)
+    if not found:
+        plain = {o["key"]: o["name"] for o in xs + framing.construct_options(hyps, "y")}
+        st.info(t("lr_hyp_none", x=plain.get(xk, t("lr_hyp_any")), y=plain.get(yk, t("lr_hyp_any"))))
+        return
+    st.caption(t("lr_hyp_found", n=len(found)))
+    for h in found:
+        key = h["ref"].replace("|", "_")
+        with st.container(border=True, key=f"lr_hyp_row_{key}"):
+            c1, c2 = st.columns([0.8, 0.2], vertical_alignment="top")
+            sign = framing.RESULT_SIGN.get(h.get("result"), "?")
+            c1.markdown(f"**{h['citation']}** · {h.get('label') or 'H'} · {h.get('x')} → {h.get('y')} · "
+                        f"{sign} {t('rd_res_' + (h.get('result') or 'unclear'))}  \n{h.get('quote') or h.get('text')}")
+            if h.get("citekey") and c2.button(f"👁 p.{h.get('page') or '?'}", key=f"lr_hyp_pdf_{key}"):
+                open_evidence(h["citekey"], h.get("page"), h.get("quote") or "",
+                              VERIFY_STATUS.get(h.get("verify"), "UNVERIFIED"), h.get("verified_page"))
+
+
 def _leads() -> List[Dict]:
     leads = framing.gap_leads()
     st.markdown(f"#### {t('lr_leads_title')}")
@@ -244,6 +292,7 @@ def render() -> None:
         return
     _log_box()
     _table()
+    _hyp_lookup()
     leads = _leads()
     st.markdown(f"#### {t('lr_cards_title')}")
     st.caption(t("lr_cards_help"))

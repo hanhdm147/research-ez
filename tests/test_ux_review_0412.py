@@ -110,7 +110,7 @@ def test_reader_reads_in_a_job_and_reads_all(tmp_db, monkeypatch):
         return {"fields": [{"field": "rq", "text": "Why?", "page": 1, "quote": "We study algorithm aversion in W1.",
                             "verify": "verified"}], "pages_sent": [1]}
     monkeypatch.setattr(page_reader.reader, "read_paper", fake_read)
-    monkeypatch.setattr(page_reader, "_ask", lambda on_status=None: (lambda p, s: None))
+    monkeypatch.setattr(page_reader, "_ask", lambda on_status=None, grounded=False: (lambda p, s: None))
     at = _app()
     at.session_state["v2_lang"] = EN
     _goto(at, "reader")

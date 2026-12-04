@@ -439,7 +439,7 @@ add("rd_read_all_help", "AI đọc lần lượt từng bài trong nền (~3 ph�
     "AI 在背景逐篇閱讀（免費模型約每篇 3 分鐘）。您可繼續使用應用程式。")
 add("rd_busy", "Đang có một lượt AI đọc chạy nền.", "An AI read is already running in the background.",
     "已有一個 AI 閱讀在背景執行。")
-add("ev_rd_item_done", "✅ {paper}: {n} mục", "✅ {paper}: {n} fields", "✅ {paper}：{n} 個欄位")
+add("ev_rd_item_done", "✅ {paper}: {n} mục, {ok} trích dẫn khớp PDF", "✅ {paper}: {n} fields, {ok} quotes matched in the PDF", "✅ {paper}：{n} 個欄位，{ok} 則引文與 PDF 相符")
 add("ev_rd_item_failed", "❌ {paper}: {err}", "❌ {paper}: {err}", "❌ {paper}：{err}")
 # weak-gap actions (issue 5)
 add("lr_weak_next", "Một khoảng trống mạnh cần ít nhất 2 bài cùng nói điều này. Bước tiếp theo:",
@@ -477,3 +477,53 @@ add("lr_filter_empty", "Chưa có bài chính nào khác được đọc nên ch
     "No other key paper has been read yet, so there are no other limitations to compare. Read one more paper on Screen 2 (or use button 2 / 3 on the card).",
     "尚未閱讀其他關鍵論文，因此沒有可比較的限制。請在畫面 2 再讀一篇（或使用卡片上的按鈕 2／3）。")
 add("lr_filter_read", "→ Mở màn 2. Đọc bài chính", "→ Open 2. Key Paper Reader", "→ 開啟 2. 關鍵論文閱讀")
+# stable extraction (04/12 stability review)
+add("rd_repaired", "✅ Đã kiểm p.{page} (sửa nhẹ)", "✅ Verified p.{page} (repaired)", "✅ 已核對 第 {page} 頁（已修正）")
+add("rd_likely", "🟠 Có lẽ p.{page} – hãy xác nhận", "🟠 Likely p.{page} – confirm", "🟠 可能在第 {page} 頁 – 請確認")
+add("rd_reextract_help", "Hỏi lại AI (tốn lượt miễn phí; kết quả có thể khác). Bản đọc cũ vẫn được lưu.",
+    "Asks the AI again (uses free quota; results may differ). The earlier read stays saved.",
+    "再次詢問 AI（消耗免費額度；結果可能不同）。先前的閱讀結果仍會保留。")
+add("rd_model", "model: {model}", "model: {model}", "模型：{model}")
+add("ev_rd_item_cached", "♻️ {paper}: lấy từ bản đã đọc ({model}), không gọi AI",
+    "♻️ {paper}: loaded from the saved read ({model}), no AI call", "♻️ {paper}：載入已儲存的閱讀結果（{model}），未呼叫 AI")
+
+# citation map after the snowball round (KG review 04/12, option 3)
+add("sc_map_title", "🕸️ Bản đồ trích dẫn ({n} bài)", "🕸️ Citation map ({n} papers)", "🕸️ 引用地圖（{n} 篇）")
+add("sc_map_help", "Chấm đậm = bài bạn đã chọn; chấm nhạt = bài Hạng 1–2 liên kết với chúng (trích dẫn hoặc được trích dẫn). "
+    "Trục ngang là năm. Bấm một chấm nhạt để mở thẻ của bài đó.",
+    "Dark dots = your picks; light dots = Tier 1–2 papers linked to them (citing or cited). "
+    "The horizontal axis is the year. Click a light dot to open its card.",
+    "深色點＝您選的論文；淺色點＝與之相連的第 1–2 級期刊論文（引用或被引用）。橫軸為年份。點擊淺色點可開啟該論文卡片。")
+add("sc_map_seeds", "Bài bạn chọn", "Your picks", "您選的論文")
+add("sc_map_neigh", "Bài Hạng 1–2 liên kết", "Linked Tier 1–2 papers", "相連的第 1–2 級論文")
+add("sc_map_alt", "Bản đồ trích dẫn: {s} bài bạn chọn và {n} bài Hạng 1–2 liên kết, xếp theo năm",
+    "Citation map: {s} picks and {n} linked Tier 1–2 papers, laid out by year",
+    "引用地圖：{s} 篇所選論文與 {n} 篇相連的第 1–2 級論文，依年份排列")
+add("sc_map_empty", "Chưa có bài Hạng 1–2 nào liên kết với các bài bạn chọn, nên chưa có bản đồ.",
+    "No Tier 1–2 paper is linked to your picks yet, so there is no map.",
+    "目前沒有與您所選論文相連的第 1–2 級論文，因此沒有地圖。")
+add("sc_map_seed_clicked", "Đây là bài bạn đã chọn ở vòng trước.", "This is one of your picks from the first round.",
+    "這是您在第一輪選的論文。")
+
+# hypothesis lookup on Screen 3 (KG review 04/12, option 4): pick X and Y, no typing
+add("lr_hyp_title", "Tra cứu giả thuyết đã kiểm định", "Tested-hypothesis lookup", "已檢驗假設查詢")
+add("lr_hyp_help", "Chọn biến X rồi biến Y. Danh sách chỉ có các khái niệm xuất hiện trong giả thuyết của bài chính; "
+    "danh sách Y chỉ còn các khái niệm đã được kiểm định cùng X.",
+    "Pick X, then Y. The lists only hold constructs that appear in the key papers' hypotheses; "
+    "the Y list keeps only the constructs tested with the chosen X.",
+    "先選 X，再選 Y。清單只列出關鍵論文假設中出現的構念；Y 清單只保留與所選 X 一起檢驗過的構念。")
+add("lr_hyp_x", "Biến X (nguyên nhân)", "X (cause)", "X（因）")
+add("lr_hyp_y", "Biến Y (kết quả)", "Y (outcome)", "Y（果）")
+add("lr_hyp_any", "(bất kỳ)", "(any)", "（任何）")
+add("lr_hyp_opt", "{name} ({n} bài)", "{name} ({n} papers)", "{name}（{n} 篇）")
+add("lr_hyp_pick", "Chọn X, Y hoặc cả hai để xem các giả thuyết.", "Pick X, Y or both to see the hypotheses.",
+    "選擇 X、Y 或兩者以查看假設。")
+add("lr_hyp_none", "Chưa có bài chính nào kiểm định {x} → {y}.", "No key paper has tested {x} → {y} yet.",
+    "尚無關鍵論文檢驗過 {x} → {y}。")
+add("lr_hyp_found", "{n} giả thuyết đã kiểm định", "{n} tested hypotheses", "{n} 個已檢驗假設")
+add("lr_hyp_empty", "Chưa có giả thuyết nào ghi rõ X và Y. Hãy đọc bài chính bằng AI ở màn 2.",
+    "No hypothesis with an X and a Y yet. Read key papers with the AI on screen 2.",
+    "尚無標明 X 與 Y 的假設。請在第 2 個畫面用 AI 閱讀關鍵論文。")
+add("lr_hyp_old", "{n} giả thuyết được đọc trước khi app ghi X và Y: bấm Đọc lại ở màn 2 để đưa chúng vào.",
+    "{n} hypotheses were read before X and Y were recorded: Re-extract those papers on screen 2 to include them.",
+    "有 {n} 個假設是在記錄 X 與 Y 之前讀取的：請在第 2 個畫面重新擷取這些論文以納入。")
