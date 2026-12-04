@@ -1467,9 +1467,10 @@ AGENT_TEXT = {
 }
 
 from ui.v2.i18n_ab import AB_TEXT  # noqa: E402  (batches A / B: strings shared with APP_v2.py)
+from ui.v2.i18n_b3 import B3_TEXT  # noqa: E402  (redesign batch 3: strings shared with APP_v2.py)
 
 for _extra in (UPLOAD_TEXT, REVIEW_TEXT, OPENALEX_TEXT, DOI_TEXT, EDIT_TEXT, NORM_TEXT, GRAPH_TEXT,
-               AGENT_TEXT, API_TEXT, AB_TEXT):
+               AGENT_TEXT, API_TEXT, AB_TEXT, B3_TEXT):
     for _lang, _strings in _extra.items():
         LANGUAGES[_lang].update(_strings)
 
@@ -2447,11 +2448,21 @@ def quick_openalex_check(card, thread_id):
     st.caption(text["qc_meta"].format(n=len(res["hits"]), q=res["query"], s=res["seconds"]))
     for h in res["hits"]:
         badges = " ".join(f"`{b}`" for b in badge_codes(h.get("rank") or {})) or text["qc_rank_unknown"]
-        doi = f" Â· [DOI](https://doi.org/{h['doi']})" if h.get("doi") else ""
-        st.markdown(f"- **{h['title']}** ({h.get('year') or '?'}) Â· *{h.get('journal') or '?'}* Â· {badges}{doi}")
+        doi = f" · [DOI](https://doi.org/{h['doi']})" if h.get("doi") else ""
+        st.markdown(f"- **{h['title']}** ({h.get('year') or '?'}) · *{h.get('journal') or '?'}* · {badges}{doi}")
         if h.get("abstract"):
-            st.caption(h["abstract"][:400] + ("â€¦" if len(h["abstract"]) > 400 else ""))
+            st.caption(h["abstract"][:400] + ("…" if len(h["abstract"]) > 400 else ""))
     st.caption(text["qc_sources"])
+
+
+def n_papers_used() -> int:
+    """Papers whose approved rows feed the gap finders (FB-53 'not supported' papers left out)."""
+    try:
+        from core.support import excluded_citekeys
+        excluded = excluded_citekeys()
+    except Exception:  # noqa: BLE001
+        excluded = set()
+    return len({r["citekey"] for r in approved_relationships() if r["citekey"] not in excluded})
 
 
 def show_agent_run(run, thread_id):
@@ -2479,6 +2490,8 @@ def show_agent_run(run, thread_id):
             st.markdown(f"**{text['ag_card_of'].format(i=shown.index(card) + 1, n=len(shown))}**"
                         + (f" · {card['x']}" if card["x"] else "") + (f" → {card['y']}" if card["y"] else ""))
             st.caption(ag_card_meta(card))
+            # FB-60 (redesign step 8): a gap is a claim about the papers of this library only
+            st.markdown(f"**{text['gp_in_your_n'].format(n=n_papers_used())}**")
             show_novelty(card, thread_id)
             show_pack(card)
             quick_openalex_check(card, thread_id)

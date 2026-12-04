@@ -2,8 +2,9 @@
 
 API & models: the same block as the classic sidebar (ui/api_settings.py): OpenRouter free models,
 Gemini backup, OpenAlex key, each checked before it is saved to .env (values are never shown).
-Preferences: interface language (the switch at the top of the sidebar), where the data lives,
-and how to start the classic 7-tab interface on its own.
+Preferences: decision log and .bib exports, interface language (the switch at the top of the sidebar),
+where the data lives, and how to start the classic 7-tab interface on its own. The review scope
+(topic, focal DV) moved to Screen 1 in redesign step 7.
 """
 
 from __future__ import annotations
@@ -18,21 +19,6 @@ from ui.v2.common import lang, page_header, t
 from ui.v2.i18n import EN
 
 VIEWS = ("api", "prefs")
-
-
-def _scope_box() -> None:
-    """FB-20 (B1): two inputs, the review topic and the focal outcome (DV), saved to data/project_scope.json."""
-    from core.scope import load_scope, save_scope
-    cur = load_scope()
-    with st.container(border=True, key="set_scope_box"):
-        st.markdown(f"**🎯 {t('scope_title')}**")
-        st.caption(t("scope_body"))
-        topic = st.text_input(t("scope_topic"), value=cur["topic"], key="set_scope_topic",
-                              placeholder=t("scope_topic_ph"))
-        dv = st.text_input(t("scope_dv"), value=cur["focal_dv"], key="set_scope_dv", placeholder=t("scope_dv_ph"))
-        if st.button(t("scope_save"), key="set_scope_save", disabled=(topic.strip(), dv.strip()) == (cur["topic"], cur["focal_dv"])):
-            save_scope(topic, dv)
-            st.success(t("scope_saved"))
 
 
 def _export_box() -> None:
@@ -52,7 +38,7 @@ def _export_box() -> None:
 
 
 def _view_prefs() -> None:
-    _scope_box()
+    st.caption(t("set_scope_moved"))   # FB-54: the scope fields are on Screen 1 now
     _export_box()
     with st.container(border=True, key="set_lang_box"):
         st.markdown(f"**🌐 {t('set_lang_title')}**")

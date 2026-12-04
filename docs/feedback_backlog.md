@@ -479,7 +479,23 @@ model." Nothing here starts before FB-16 is done; the repository stays private u
 - Clicking an empty cell of the gap map offers "ask the gap agent about this pair", which opens
   5. Gaps with that X → Y pinned.
 
-### FB-54 to FB-62 · UI redesign "know-what vs know-why" (2026-12-04) · batch 1 done (steps 1–3), batch 2 done (steps 4–6: FB-55 study table, prompt v5.2, FB-12 roles); steps 7–9 planned
+### FB-54 to FB-62 · UI redesign "know-what vs know-why" (2026-12-04) · batch 1 done (steps 1–3), batch 2 done (steps 4–6: FB-55 study table, prompt v5.2, FB-12 roles), batch 3 done (steps 7–9)
+- **Batch 3 (2026-12-04, branch `claude/project-thread-yd1d26`):** step 7 = FB-54 four linear screens (Home
+  removed, clickable stepper, "Next step →" button, scope on Screen 1, fits box only for an empty library, Find
+  papers under "More", nothing locked); step 8 = one shared filter bar on Screen 3 (study table, TCCM counts, map),
+  map cell → Gaps focused on that X, Y, one-click `[citekey, p.X]` PDF chips on gap cards, "In your N papers"
+  on every gap card (FB-60); step 9 = FB-56 AI theme clustering (one JSON call, Python checks, preview → draft
+  tags, rename / merge / move, theme → papers expanders), page-1 design pre-check ✓ / ⚠ / ✗ with a logged
+  one-click override, FB-61 user rationale field in Model Studio, FB-62 freeze note below. Details in the
+  handoff, section 2f.
+- **FB-62 freeze note (2026-12-04):** the modules of cloud PRs #2–#18 that are not wired into the UI stay
+  unwired and unchanged until the 10-question evaluation (FB-16) has run: `core/lit_export.py` beyond the study
+  table export (#5), `core/md_export.py` (#6), `core/discovery.py` (#7), `core/screening.py` (#9),
+  `core/effect_classifier*.py` / `effect_contradictions.py` / `effect_store.py` / `effect_rules.py` (#10, #15),
+  `core/zotero_*.py` (#12), the Gap Card v2 modules `core/evidence_packer.py`, `citation_gate.py`,
+  `gap_rubric.py`, `gap_card_schema.py`, `gap_prompts.py` (#13), `core/queue_*.py` (#17) and
+  `core/table_auditor.py` (#18). Their tests keep running. Wiring any of them is a new backlog item decided
+  after the evaluation, so the evaluation measures the app as the user sees it now.
 - **Batch 1 (2026-12-04, branch `claude/project-thread-z04yw5`):** FB-57 rule + spot-check + Screen 2 declutter and inline
   edit, FB-59 `core/flags.corpus_counts()`, FB-58 `core/roles.assign_roles()` (consequences 18/26 → 23/26 on Table 2.1,
   optimistic). Details in the handoff, section 2d.

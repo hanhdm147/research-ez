@@ -60,6 +60,10 @@ PAPER_EXTRA_COLUMNS = {
     "focal_dvs": "TEXT",           # JSON list: the final dependent variable(s) of the paper's model
     # FB-55 / FB-56: the user's theme tag of the paper (editable; AI theme clustering is step 9)
     "theme": "TEXT",
+    # FB-56 (redesign step 9a): 'ai' while the theme is an AI draft tag, 'user' once the user set it
+    "theme_source": "TEXT",
+    # redesign step 9b: the user's answer to the page-1 design pre-check (good / partial / none)
+    "precheck_override": "TEXT",
 }
 
 
@@ -241,6 +245,24 @@ def init_db() -> None:
             updated_at TEXT DEFAULT (datetime('now', 'localtime'))
         )
     """)
+    # FB-56 (redesign step 9a): one line of justification per theme (AI draft or the user's text)
+    c.execute("""
+        CREATE TABLE IF NOT EXISTS themes (
+            name          TEXT PRIMARY KEY COLLATE NOCASE,
+            justification TEXT,
+            source        TEXT,
+            updated_at    TEXT DEFAULT (datetime('now', 'localtime'))
+        )
+    """)
+    # FB-61 (redesign step 9c): the USER's own rationale for a hypothesis of the model studio.
+    # key = "kind|x|y|via" (lower case). The app never writes this text itself.
+    c.execute("""
+        CREATE TABLE IF NOT EXISTS hypothesis_rationales (
+            key        TEXT PRIMARY KEY,
+            text       TEXT NOT NULL,
+            updated_at TEXT DEFAULT (datetime('now', 'localtime'))
+        )
+    """)
     conn.commit()
     conn.close()
     sync_relationships_from_extractions()
@@ -338,11 +360,86 @@ def paper_tccm(extraction: Dict) -> Dict:
 
 
 # ------------------------------------------------------------ study table / roles (redesign steps 4 and 6)
-def set_paper_theme(citekey: str, theme: Optional[str]) -> None:
-    """Save the user's theme tag of a paper ('' or None clears it)."""
+def set_paper_theme(citekey: str, theme: Optional[str], source: str = "user") -> None:
+    """Save the theme tag of a paper ('' or None clears it). source: 'user' (a human edit) or 'ai'
+    (a draft tag of the theme clustering, FB-56)."""
+    value = (theme or "").strip() or None
     conn = get_connection()
     try:
-        conn.execute("UPDATE papers SET theme = ? WHERE citekey = ?", ((theme or "").strip() or None, citekey))
+        conn.execute("UPDATE papers SET theme = ?, theme_source = ? WHERE citekey = ?",
+                     (value, source if value else None, citekey))
+        conn.commit()
+    finally:
+        conn.close()
+
+
+def theme_notes() -> Dict[str, Dict[str, str]]:
+    """{theme name: {"justification", "source"}} (FB-56)."""
+    conn = get_connection()
+    try:
+        return {n: {"justification": j or "", "source": s or ""}
+                for n, j, s in conn.execute("SELECT name, justification, source FROM themes")}
+    except sqlite3.OperationalError:
+        return {}
+    finally:
+        conn.close()
+
+
+def set_theme_note(name: str, justification: Optional[str], source: str = "user") -> None:
+    """Save (or with an empty name, ignore) the one-line justification of a theme."""
+    name = (name or "").strip()
+    if not name:
+        return
+    conn = get_connection()
+    try:
+        conn.execute("INSERT INTO themes(name, justification, source) VALUES (?, ?, ?) ON CONFLICT(name) DO UPDATE "
+                     "SET justification = excluded.justification, source = excluded.source, "
+                     "updated_at = datetime('now', 'localtime')", (name, (justification or "").strip(), source))
+        conn.commit()
+    finally:
+        conn.close()
+
+
+def delete_theme_note(name: str) -> None:
+    conn = get_connection()
+    try:
+        conn.execute("DELETE FROM themes WHERE name = ?", (name,))
+        conn.commit()
+    finally:
+        conn.close()
+
+
+def rationales() -> Dict[str, str]:
+    """{hypothesis key: the user's own rationale} (FB-61, model studio)."""
+    conn = get_connection()
+    try:
+        return {k: v for k, v in conn.execute("SELECT key, text FROM hypothesis_rationales")}
+    except sqlite3.OperationalError:
+        return {}
+    finally:
+        conn.close()
+
+
+def set_rationale(key: str, text: Optional[str]) -> None:
+    """Save the user's rationale of one hypothesis; an empty text removes it."""
+    conn = get_connection()
+    try:
+        if (text or "").strip():
+            conn.execute("INSERT INTO hypothesis_rationales(key, text) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET "
+                         "text = excluded.text, updated_at = datetime('now', 'localtime')", (key, text.strip()))
+        else:
+            conn.execute("DELETE FROM hypothesis_rationales WHERE key = ?", (key,))
+        conn.commit()
+    finally:
+        conn.close()
+
+
+def set_precheck_override(citekey: str, badge: Optional[str]) -> None:
+    """The user's answer to the page-1 design pre-check (good / partial / none, None clears it)."""
+    conn = get_connection()
+    try:
+        conn.execute("UPDATE papers SET precheck_override = ? WHERE citekey = ?",
+                     (badge if badge in ("good", "partial", "none") else None, citekey))
         conn.commit()
     finally:
         conn.close()

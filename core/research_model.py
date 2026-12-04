@@ -373,7 +373,9 @@ def model_prompt(card: dict, model: dict, problem: str = "") -> str:
     return ("Write academic hypotheses for a research model. The structure is fixed: never add, remove or "
             "change a relationship. One sentence per id, in English. Use the construct names exactly as "
             "written. Direction + = positively, - = negatively, ? = no direction (do not write positively "
-            "or negatively). theory: copy one name from the list, or leave it empty. Name no paper.\n"
+            "or negatively). theory: copy one name from the list, or leave it empty. Name no paper. "
+            "Write ONLY the hypothesis statement: no justification, no theoretical rationale, no 'because' "
+            "clause (the researcher writes the rationale).\n"
             f"{fix}\nGap: {card['title']}\n{card['description']}\n\nRelationships:\n" + "\n".join(lines)
             + "\n\nTheories:\n" + "\n".join(f"- {t['theory']}" for t in model["theories"])
             + '\n\nReturn JSON: {"items": [{"id": "H1", "text": "", "theory": ""}]}')
@@ -577,6 +579,9 @@ def _studio_tables(model: dict, lab: Dict[str, str]) -> List[tuple]:
                     [[h["id"], lab.get("st_" + h["tally"]["status"], h["tally"]["status"]),
                       f"{h['tally']['support']} / {h['tally']['contrast']} / {h['tally']['ns']}"]
                      for h in model["hypotheses"] if h.get("tally")]))
+    if any(h.get("rationale") for h in model["hypotheses"]):   # FB-61: the researcher's own text only
+        out.append((lab.get("rationale", "Your rationale"), [lab["id"], lab["text"], lab.get("rationale", "Your rationale")],
+                    [[h["id"], h["text"], h.get("rationale") or ""] for h in model["hypotheses"]]))
     return out
 
 

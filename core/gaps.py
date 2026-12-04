@@ -730,6 +730,10 @@ def find_gaps_in_db(families: Optional[Dict[str, Dict]] = None, types: Iterable[
     """find_gaps_report() on the current database (core.db.DB_PATH)."""
     types = set(types)
     data = load_inputs(families, with_pages=8 in types)
-    return find_gaps_report(data["tests"], data["contexts"], data["pages"], data["paper_years"], types,
-                            data["approved_citekeys"], data["theories"],
-                            paper_meta=data["paper_meta"], n_library=data["n_library"])
+    out = find_gaps_report(data["tests"], data["contexts"], data["pages"], data["paper_years"], types,
+                           data["approved_citekeys"], data["theories"],
+                           paper_meta=data["paper_meta"], n_library=data["n_library"])
+    # FB-60 (redesign step 8): every gap is read as "In your N papers" - N = papers whose rows feed the finders
+    out["n_library"] = data["n_library"]
+    out["n_papers_used"] = len(data["approved_citekeys"])
+    return out

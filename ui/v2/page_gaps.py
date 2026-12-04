@@ -9,6 +9,9 @@ Everything is computed in Python from APPROVED relationships and CONFIRMED varia
   by ui/classic_embed.py.
 view_gaps() (the deterministic gap candidates of core.gaps, each with its evidence chips) is
 shown by the Gaps screen (page_gapwork.py).
+Redesign step 8: the map follows the shared filter of Screen 3 (keep = citekeys); a picked empty or
+thin cell has a button that opens Gaps focused on that X, Y; every gap card starts with
+"In your N papers" (FB-60) and its [citekey, p.X] chips open the PDF dialog with the quote boxed.
 """
 
 from __future__ import annotations
@@ -16,8 +19,8 @@ from __future__ import annotations
 import streamlit as st
 
 from ui.classic_embed import embed_classic
-from ui.v2.common import empty_state, go, open_tool, page_header, section_title, t
-from ui.v2.components import chips_row, render_card
+from ui.v2.common import empty_state, go, open_tool, open_view, page_header, section_title, t
+from ui.v2.components import pdf_chips, render_card
 from ui.v2.progress import collect_stats, gap_line
 
 VIEWS = ("map", "graph", "explore")
@@ -25,6 +28,14 @@ LEVELS = ("native", "family")
 GAP_TYPE_ICON = {1: "⚡", 2: "🕳️", 3: "🌍", 5: "📏", 6: "📚", 8: "✍️"}
 STRENGTH_COLOR = {"high": "red", "medium": "orange", "low": "gray"}
 MAX_GAPS = 40
+THIN_PAPERS = 1        # a cell with at most this many papers is "thin" (FB-13 replication minimum is 2)
+FOCUS_KEY = "gp_focus_pair"
+
+
+def focus_gaps(x: str, y: str) -> None:
+    """Open Screen 3 > Gaps focused on the pair X, Y (from the map, step 8)."""
+    st.session_state[FOCUS_KEY] = (x, y)
+    open_view("evidence", {"v2_ev_view": "gaps", "v2_gapwork_view": "candidates"})
 
 
 def _theme() -> str:
@@ -61,6 +72,14 @@ def _view_map(tests) -> None:
         if not pair:
             st.info(t("gp_no_pairs"))
             return
+        cell = cells.get(tuple(pair)) or {}
+        n_pap = len(cell.get("papers") or ())
+        thin = n_pap <= THIN_PAPERS
+        st.caption(t("gp_cell_empty" if not n_pap else ("gp_cell_thin" if thin else "gp_cell_some"),
+                     x=pair[0], y=pair[1], n=n_pap))
+        if st.button(f"💡 {t('gp_btn_cell_gaps')}", key="gp_cell_gaps", type="primary" if thin else "secondary",
+                     width="stretch", help=t("gp_btn_cell_gaps_help")):
+            focus_gaps(pair[0], pair[1])
         contexts, info = load_paper_meta()
         render_card(build_card(tests, pair[0], pair[1], contexts, info), key="gp_card", max_quotes=8)
 
@@ -84,11 +103,50 @@ def _pin(gap_id: str) -> None:
     st.session_state["gp_anchor"] = gap_id
 
 
+def _clear_focus() -> None:
+    st.session_state.pop(FOCUS_KEY, None)
+
+
+def _focus_banner(focus, tests_n: int) -> None:
+    x, y = focus
+    with st.container(border=True, key="gp_focus_box"):
+        c1, c2, c3 = st.columns([0.56, 0.26, 0.18], vertical_alignment="center")
+        c1.markdown(t("gp_focus", x=x, y=y))
+        if c2.button(f"💬 {t('gp_btn_focus_agent')}", key="gp_focus_agent", width="stretch"):
+            open_view("evidence", {"v2_ev_view": "gaps", "v2_gapwork_view": "chat",
+                                   "ag_q": f"What gaps exist between {x} and {y}?"})
+        c3.button(t("gp_btn_focus_clear"), key="gp_focus_clear", on_click=_clear_focus, width="stretch")
+        if not tests_n:
+            st.caption(t("gp_focus_none"))
+
+
+def _matches(g, focus) -> int:
+    """2 = same pair, 1 = shares X or Y, 0 = unrelated."""
+    if not focus:
+        return 1
+    x, y = (v.lower() for v in focus)
+    gx, gy = (g.get("x") or "").lower(), (g.get("y") or "").lower()
+    if (gx, gy) == (x, y):
+        return 2
+    return 1 if (gx and gx in (x, y)) or (gy and gy in (x, y)) else 0
+
+
 def view_gaps() -> None:
     from core.gaps import find_gaps_in_db
 
     report = find_gaps_in_db()
     gaps = report["gaps"]
+    focus = st.session_state.get(FOCUS_KEY)
+    if focus:
+        from core.evidence import load_tests
+        from core.gaps_small import pair_lookup
+        tests, _ = load_tests()
+        look = pair_lookup(tests, focus[0], focus[1])
+        _focus_banner(focus, len(look["evidence"]) if look else 0)
+        if look and not any(_matches(g, focus) == 2 for g in gaps):
+            gaps = [look] + gaps
+        gaps = [g for g in gaps if _matches(g, focus)]
+    n_used = report.get("n_papers_used", report.get("n_library", 0))
     if not gaps:
         st.info(t("gp_no_gaps"))
         return
@@ -100,7 +158,8 @@ def view_gaps() -> None:
     strong_only = c2.toggle(t("gp_strong_only"), key="gp_strong", help=t("gp_strong_help"))
     shown = [g for g in gaps if (not chosen or g["type"] in chosen)
              and (not strong_only or g.get("strength") in ("high", "medium"))]
-    shown.sort(key=lambda g: ({"high": 0, "medium": 1, "low": 2}.get(g.get("strength"), 3), -g.get("score", 0)))
+    shown.sort(key=lambda g: (-_matches(g, focus), {"high": 0, "medium": 1, "low": 2}.get(g.get("strength"), 3),
+                              -g.get("score", 0)))
     st.caption(t("gp_gaps_note", n=len(shown)))
 
     left, right = st.columns([0.58, 0.42])
@@ -111,9 +170,10 @@ def view_gaps() -> None:
                 strength = g.get("strength") or "low"
                 st.markdown(f":{STRENGTH_COLOR.get(strength, 'gray')}-badge[{t('gstrength_' + strength)}] "
                             f"**{_gap_title(g)}**")
-                st.markdown(t("gapr_" + code, **params))
+                # FB-60: every gap is read against the library it comes from
+                st.markdown(f"**{t('gp_in_your_n', n=n_used)}** " + t("gapr_" + code, **params))
                 st.caption(t("gp_counts", tests=g.get("n_tests", 0), papers=g.get("n_papers", 0)))
-                chips_row(g.get("evidence") or [], key=f"gp_ev_{i}", limit=8)
+                pdf_chips(g.get("evidence") or [], key=f"gp_ev_{i}", limit=8)
                 st.button(f"📌 {t('gp_btn_pin')}", key=f"gp_pin_{i}", on_click=_pin, args=(g["gap_id"],),
                           help=t("tip_pin"))
         if len(shown) > MAX_GAPS:
@@ -165,7 +225,8 @@ def no_tests_state() -> bool:
     return True
 
 
-def render(embedded: bool = False) -> None:
+def render(embedded: bool = False, keep=None) -> None:
+    """keep: citekeys of the shared Screen-3 filter (None = every paper)."""
     page_header("🗺️", "nav_map", "gp_caption", step=3, help_page="map", embedded=embedded)
     if st.session_state.get("v2_gaps_view") not in VIEWS:
         st.session_state["v2_gaps_view"] = "map"
@@ -190,6 +251,8 @@ def render(embedded: bool = False) -> None:
         if not families:
             st.caption(t("gp_level_no_family"))
     tests, skipped = load_tests(families)
+    if keep is not None:                 # step 8: the same papers as the study table and TCCM
+        tests = [x for x in tests if x["citekey"] in keep]
     alias_notes(tests, families)
     if skipped:
         st.caption(t("gp_skipped", n=len(skipped)))

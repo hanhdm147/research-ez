@@ -32,9 +32,9 @@ from core.normalize import var_key  # noqa: E402
 from ui.v2 import progress  # noqa: E402
 from ui.v2.i18n import EN, LANG_NAMES, MISSING, V2_TEXT, VI, ZH, translate  # noqa: E402
 
-PAGES = ("home", "library", "fix", "evidence", "model", "review", "normalize", "map", "gaps", "settings")
+PAGES = ("library", "fix", "evidence", "model", "review", "normalize", "map", "gaps", "settings")
 # every view of every multi-view screen: (page, view key, views)
-VIEWS = (("library", "v2_lib_view", ("list", "import", "find", "analyze")),
+VIEWS = (("library", "v2_lib_view", ("list", "import", "analyze", "more")),
          ("review", "v2_review_view", ("focus", "table")),
          ("normalize", "v2_norm_view", ("assign", "merge", "families", "table")),
          ("map", "v2_gaps_view", ("map", "graph", "explore")),
@@ -160,7 +160,7 @@ DYNAMIC_PREFIX_KEYS = {   # keys built in code as prefix + code: every code must
     "next_btn_": ("add_papers", "analyze", "review", "normalize", "explore_gaps"),
     "att_": ("no_text", "unverified_open", "skipped_rows", "candidates"),
     "att_btn_": ("no_text", "unverified_open", "skipped_rows", "candidates"),
-    "lib_view_": ("list", "import", "find", "analyze"), "rv_view_": ("focus", "table"),
+    "lib_view_": ("list", "import", "analyze", "more"), "rv_view_": ("focus", "table"),
     "nm_view_": ("assign", "merge", "families", "table"),
     "nm_reason_": ("no_suggestion", "reverse", "negative_word", "new_name", "compound"),
     "nm_pair_why_": ("ai", "name"), "nm_merge_": ("same", "opposite"), "nm_pol_": ("pos", "neg"),
@@ -186,8 +186,8 @@ DYNAMIC_PREFIX_KEYS = {   # keys built in code as prefix + code: every code must
     "main_": ("main", "robustness"), "sign_": ("pos", "neg", "ns", "nl"), "vst_": ("suggested", "confirmed"),
     "role_": ("direct", "mediation", "moderation", "author_statement"),
     "gstrength_": ("high", "medium", "low"),
-    "help_page_": ("home", "library", "review", "normalize", "map", "gaps", "settings", "fix", "evidence", "model"),
-    "help_": ("home_next", "home_jobs", "home_attention", "gp_chat", "tip_hint"),   # section_title(...) help keys
+    "help_page_": ("library", "review", "normalize", "map", "gaps", "settings", "fix", "evidence", "model"),
+    "help_": ("gp_chat", "tip_hint"),   # section_title(...) help keys
     "": ("nm_a_help", "nm_b_help", "nm_merge_help", "fm_help"),
     "gm_l_": ("positive", "negative", "mixed", "ns", "nonlinear", "empty"),
 }
@@ -323,15 +323,12 @@ def test_every_page_runs_on_empty_db(empty_db, lang):
     assert not at.exception
     for page in PAGES:
         text = _run_page(at, lang, page)
-        if page == "library":
-            assert V2_TEXT[lang]["lib_empty_title"] in text
+        if page == "library":   # step 7: start buttons + the fits / does-not-fit box, only when empty
+            assert V2_TEXT[lang]["home_welcome_title"] in text and V2_TEXT[lang]["sup_fits_title"] in text
         if page in ("map", "gaps"):
             assert V2_TEXT[lang]["gp_empty_title"] in text
         if page == "evidence":   # redesign step 4: screen 3 opens on the study table
             assert V2_TEXT[lang]["stt_empty"] in text
-    # an empty library shows the 3 start cards on Home
-    _goto(at, "home")
-    assert V2_TEXT[lang]["start_pdf_title"] in _texts(at)
 
 
 @pytest.mark.parametrize("lang", LANG_NAMES)
@@ -351,7 +348,7 @@ def test_every_page_runs_on_populated_db(full_db, lang):
                 assert at.get("popover"), "evidence chips"
 
 
-EMBEDDED = (("library", "v2_lib_view", "import"), ("library", "v2_lib_view", "find"),
+EMBEDDED = (("library", "v2_lib_view", "import"), ("library", "v2_lib_view", "more"),
             ("library", "v2_lib_view", "analyze"), ("review", "v2_review_view", "table"),
             ("normalize", "v2_norm_view", "table"), ("map", "v2_gaps_view", "explore"),
             ("gaps", "v2_gapwork_view", "chat"))
@@ -463,16 +460,20 @@ def test_language_switch_keeps_the_view(full_db):
         assert at.session_state["v2_review_paper"] == "Beta_2022"
 
 
-def test_home_next_step_is_a_deep_link(full_db):
+def test_stepper_and_next_step_button(full_db):
+    """Redesign step 7 (FB-54): Papers opens first; "Next step" and the stepper move between the 4 screens."""
     at = _app().run()
     at.session_state["v2_lang"] = EN
-    _goto(at, "home")
-    assert V2_TEXT[EN]["next_normalize"].split("**")[0] in _texts(at)
-    assert V2_TEXT[EN]["home_attention_title"] in _texts(at)
-    at.button(key="home_next_btn").click().run()   # -> Normalize screen, construct groups view
+    at.run()
+    assert V2_TEXT[EN]["lib_caption"] in _texts(at)
+    assert V2_TEXT[EN]["sup_fits_title"] not in _texts(at)       # the fits box is for an empty library only
+    at.button(key="next_step_btn").click().run()                   # -> 2. Audit & Harmonize
     assert not at.exception, [e.value for e in at.exception]
-    assert at.session_state["v2_norm_view"] == "assign"
-    assert V2_TEXT[EN]["nm_caption"] in _texts(at)
+    assert V2_TEXT[EN]["fix_caption"] in _texts(at)
+    at.button(key="stepper_model").click().run()                   # jump to step 4, nothing is locked
+    assert not at.exception, [e.value for e in at.exception]
+    assert V2_TEXT[EN]["md_caption"] in _texts(at)
+    assert not [b for b in at.button if b.key == "next_step_btn"]   # the last screen has no Next button
 
 
 def test_pending_navigation_opens_page_and_view(full_db):
@@ -504,7 +505,7 @@ def test_job_monitor_follows_a_finished_job_to_its_screen(full_db):
     at.session_state["v2_lang"] = EN
     at.session_state["job"] = {"kind": "norm", "thread": done, "queue": q, "started_at": time.time() - 75,
                                "lot": 0, "lots": 1, "lot_started": time.time(), "log": []}
-    _goto(at, "home")
+    _goto(at, "library")
     assert not at.exception, [e.value for e in at.exception]
     assert V2_TEXT[EN]["job_finished"] in _texts(at)
     assert V2_TEXT[EN]["job_kind_norm"] in _texts(at)

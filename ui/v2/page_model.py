@@ -6,9 +6,14 @@ Model studio: start from a focal outcome (DV) and a theory; one row of the edge 
 hypothesis (st.data_editor); the diagram, the library votes (support / contrast / ns), the
 controls of the corpus and the measurement sources follow every edit (core/model_studio.py).
 Direction is never "?". Downloads: Excel, Word, .bib of the cited papers.
+FB-61 (redesign step 9c): the app assembles verified facts only (votes, citations with page and
+quote); it never writes a theoretical rationale. Each hypothesis has a field for the USER's own
+rationale (saved in table hypothesis_rationales, exported as its own sheet).
 """
 
 from __future__ import annotations
+
+import hashlib
 
 import pandas as pd
 import streamlit as st
@@ -25,8 +30,21 @@ def _labels() -> dict:
             "construct", "variable", "measure", "paper", "page", "quote", "method", "n_tests", "title", "question",
             "no_measure", "note", "note_label", "support", "query", "controls", "control", "reason", "votes",
             "status", "vote", "st_tested", "st_legs_only", "st_needs_citation", "st_replicated", "st_thin",
-            "st_mixed", "st_new")
+            "st_mixed", "st_new", "rationale")
     return {k: t("ms_lab_" + k) for k in keys}
+
+
+def _save_rationale(key: str, widget: str) -> None:
+    import core.db as db
+    db.set_rationale(key, st.session_state.get(widget) or "")
+
+
+def _facts(h) -> None:
+    """Verified facts of one hypothesis: votes and the quotes behind them (no AI text, FB-61)."""
+    from ui.v2.components import pdf_chips
+    cites = h["tally"].get("citations") or []
+    if cites:
+        pdf_chips([{**c, "verify_status": c.get("verify_status")} for c in cites], key=f"ms_cite_{h['id']}", limit=6)
 
 
 @st.cache_data(show_spinner=False, ttl=30)
@@ -63,6 +81,7 @@ def view_studio() -> None:
         st.info(t("ms_no_tests"))
         return
     st.caption(t("ms_intro"))
+    st.info(t("ms_no_ai_rationale"))     # FB-61: facts from the library; the argument is the user's
     scope = load_scope()
     names = lib["names"]
     focal = next((n for n in names if scope["focal_dv"] and scope["focal_dv"].lower() in n.lower()), names[0])
@@ -100,7 +119,7 @@ def view_studio() -> None:
                             help=t("ms_controls_help"))
     controls = [c for c in controls_all if c["name"] in picked]
     model = build_studio_model(title, question, edited.to_dict("records"), lib["tests"], controls=controls,
-                               measures=lib["measures"], methods=lib["methods"])
+                               measures=lib["measures"], methods=lib["methods"], rationales=db.rationales())
     for p in model["problems"]:
         st.caption("⚠ " + t("ms_problem_" + p["code"], row=p["row"] + 1))
     if not model["hypotheses"]:
@@ -119,6 +138,12 @@ def view_studio() -> None:
                 st.caption(t("ms_support_papers", papers=", ".join(tl["papers_support"])))
             if tl["papers_contrast"]:
                 st.caption(t("ms_contrast_papers", papers=", ".join(tl["papers_contrast"])))
+            _facts(h)
+            widget = "ms_rat_" + hashlib.md5(h["rationale_key"].encode("utf-8")).hexdigest()[:12]
+            if widget not in st.session_state:
+                st.session_state[widget] = h.get("rationale") or ""
+            st.text_area(t("ms_rationale"), key=widget, height=80, placeholder=t("ms_rationale_ph"),
+                         on_change=_save_rationale, args=(h["rationale_key"], widget))
     if controls:
         st.markdown(f"**{t('ms_lab_controls')}**")
         for c in controls:

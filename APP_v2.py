@@ -2,13 +2,15 @@
 
     streamlit run APP_v2.py          (or the "Research EZ v2.bat" launcher)
 
-Screens (st.navigation, sidebar; four workspace steps since B2 / FB-17):
-  Workspace  0 Home              where the library stands + the one next step (deep links)
-             1 Papers            list & progress | import PDF | find papers | AI analysis
-             2 Fix flags         flagged relationship rows | variables -> constructs
-             3 Evidence & gaps   map | gap candidates + gap chat (agent) | TCCM table
-             4 Research model    approved gap -> model, evidence per hypothesis, Word / Excel
-  System     Settings            API keys & models | scope & preferences
+Screens (st.navigation, sidebar; four linear workspace steps since redesign step 7, FB-54):
+  Workspace  1 Papers                     scope | list & progress | import PDF | AI analysis (+ pre-check);
+                                          find papers under "More"
+             2 Audit & Harmonize          flagged rows | spot-check | variables -> constructs | roles
+             3 Lit Review Table & Gaps    one filter bar | study table (themes) | map | gaps | TCCM table
+             4 Model Studio               model studio | approved gap -> model, Word / Excel
+  System     Settings                     API keys & models | preferences
+A clickable stepper on top and a "Next step ->" button at the bottom lead from one screen to the
+next; nothing is locked. Home was removed (old links open Papers).
 The earlier Review, Normalize, Map and Gaps pages stay as hidden pages (old links work);
 ui/v2/common.ALIASES sends go("review") etc. to the screen that holds them now.
 The tools of the classic APP.py (upload, find, AI jobs, tables, chat) are drawn inside these
@@ -25,9 +27,9 @@ import streamlit as st
 
 import core.db as db
 from ui.style import apply_style
-from ui.v2 import (page_evidence, page_fix, page_gaps, page_gapwork, page_home, page_library, page_model,
-                   page_normalize, page_review, page_settings)
-from ui.v2.common import LANG_KEY, apply_pending_nav, lang, register_pages, t
+from ui.v2 import (page_evidence, page_fix, page_gaps, page_gapwork, page_library, page_model, page_normalize,
+                   page_review, page_settings)
+from ui.v2.common import LANG_KEY, WORKFLOW, apply_pending_nav, lang, next_step_button, register_pages, t
 from ui.v2.i18n import LANG_NAMES, LANG_SHORT, ZH
 from ui.v2.jobs import job_monitor
 from ui.v2.progress import collect_stats, strong_gap_count
@@ -83,10 +85,9 @@ def _title(key: str, n: int) -> str:
 
 
 pages = {
-    "home": st.Page(page_home.render, title=t("nav_home"), icon="🏠", url_path="home", default=True),
     "library": st.Page(page_library.render, title=_title("nav_library", stats["stages"]["no_text"]
                                                          + stats["stages"]["to_analyze"]),
-                       icon="📚", url_path="library"),
+                       icon="📚", url_path="library", default=True),
     "fix": st.Page(page_fix.render, title=_title("nav_fix", _flags()), icon="🧹", url_path="fix"),
     "evidence": st.Page(page_evidence.render, title=_title("nav_evidence", n_gaps), icon="🧭", url_path="evidence"),
     "model": st.Page(page_model.render, title=t("nav_model"), icon="🏗️", url_path="model"),
@@ -99,7 +100,7 @@ pages = {
     "settings": st.Page(page_settings.render, title=t("nav_settings"), icon="⚙️", url_path="settings"),
 }
 register_pages(pages)
-nav = st.navigation({t("nav_section_workspace"): [pages[k] for k in ("home", "library", "fix", "evidence", "model",
+nav = st.navigation({t("nav_section_workspace"): [pages[k] for k in ("library", "fix", "evidence", "model",
                                                                        "review", "normalize", "map", "gaps")],
                      t("nav_section_system"): [pages["settings"]]})
 
@@ -116,3 +117,7 @@ with st.sidebar:
     st.caption(t("nav_counts_help"))
 
 nav.run()
+# FB-54: one "Next step ->" button at the bottom of screens 1-3 (never locked)
+_current = next((k for k, p in pages.items() if p is nav), None)
+if _current in WORKFLOW:
+    next_step_button(_current)

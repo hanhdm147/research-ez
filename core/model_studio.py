@@ -206,10 +206,18 @@ def studio_dot(edges: List[Dict], statuses: Dict[str, str]) -> str:
     return text
 
 
+def rationale_key(e: Dict) -> str:
+    """Stable key of a hypothesis for the user's own rationale (FB-61): survives re-numbering."""
+    return "|".join(str(e.get(k) or "").strip().lower() for k in ("kind", "x", "y", "via"))
+
+
 def build_studio_model(title: str, question: str, rows: Iterable[Dict], tests: Sequence[Dict],
                        theories: Optional[Dict[str, List[str]]] = None, controls: Sequence[Dict] = (),
-                       measures: Optional[List[Dict]] = None, methods: Optional[List[Dict]] = None) -> Dict:
-    """A model dict for the studio screen and for core.research_model.to_xlsx / to_docx."""
+                       measures: Optional[List[Dict]] = None, methods: Optional[List[Dict]] = None,
+                       rationales: Optional[Dict[str, str]] = None) -> Dict:
+    """A model dict for the studio screen and for core.research_model.to_xlsx / to_docx.
+    FB-61: the app assembles facts (votes, citations, quotes) only; `rationale` is the USER's own
+    text (rationales = {rationale_key: text}), never written by the app."""
     from core.research_model import edge_support, search_query
     cleaned = clean_edges(rows, tests)
     edges = cleaned["edges"]
@@ -219,7 +227,8 @@ def build_studio_model(title: str, question: str, rows: Iterable[Dict], tests: S
         statuses[e["id"]] = tl["status"]
         sup = edge_support(e, list(tests), theories or {})
         hyps.append({**e, "text": hypothesis_text(e), "theory": e.get("theory") or "", "tally": tl,
-                     "support": sup, "search_query": search_query(e)})
+                     "support": sup, "search_query": search_query(e),
+                     "rationale_key": rationale_key(e), "rationale": (rationales or {}).get(rationale_key(e), "")})
         cites += [{"citekey": c["citekey"], "page": c["page"], "quote": c["quote"]} for c in tl["citations"]]
     nodes = []
     for e in edges:

@@ -20,7 +20,9 @@ _PAGES: Dict[str, object] = {}
 # The view key is the st.segmented_control of that page.
 # B2 (FB-17): four workspace screens. The earlier screens stay as hidden pages (old links keep
 # working), but go() / open_view() send the user to the screen that now holds them, on that view.
+# Redesign step 7 (FB-54): Home is gone; old links to it open Screen 1 (Papers).
 ALIASES: Dict[str, Tuple[str, Dict[str, str]]] = {
+    "home": ("library", {}),
     "review": ("fix", {"v2_fix_view": "rows"}),
     "normalize": ("fix", {"v2_fix_view": "variables"}),
     "map": ("evidence", {"v2_ev_view": "map"}),
@@ -28,7 +30,7 @@ ALIASES: Dict[str, Tuple[str, Dict[str, str]]] = {
 }
 TOOL_ROUTES = {
     "ingest": ("library", "v2_lib_view", "import"),
-    "find": ("library", "v2_lib_view", "find"),
+    "find": ("library", "v2_lib_view", "more"),   # FB-54: Find papers lives under "More"
     "analyze": ("library", "v2_lib_view", "analyze"),
     "review": ("review", "v2_review_view", "table"),
     "normalize": ("normalize", "v2_norm_view", "table"),
@@ -36,7 +38,11 @@ TOOL_ROUTES = {
     "chat": ("gaps", "v2_gapwork_view", "chat"),
 }
 PENDING_KEY = "_pending_nav"
-STEPS = 4   # Papers, Fix flags, Evidence & gaps, Research model (shown as "Step n/4")
+STEPS = 4   # Papers, Audit & Harmonize, Lit Review Table & Gaps, Model Studio (shown as "Step n/4")
+# Redesign step 7 (FB-54): the four linear screens, in workflow order (url paths of APP_v2.py).
+WORKFLOW = ("library", "fix", "evidence", "model")
+WORKFLOW_ICONS = {"library": "📚", "fix": "🧹", "evidence": "🧭", "model": "🏗️"}
+NAV_KEYS = {"library": "nav_library", "fix": "nav_fix", "evidence": "nav_evidence", "model": "nav_model"}
 
 
 def lang() -> str:
@@ -111,7 +117,7 @@ def page_header(icon: str, title_key: str, caption_key: str, step: Optional[int]
         st.caption(t(caption_key))
         return
     if step is not None:
-        st.caption(t("step_badge", n=step, total=STEPS))
+        stepper(step)
     if help_page:
         c1, c2 = st.columns([0.93, 0.07], vertical_alignment="center")
         c1.title(f"{icon} {t(title_key)}")
@@ -122,6 +128,29 @@ def page_header(icon: str, title_key: str, caption_key: str, step: Optional[int]
     st.caption(t(caption_key))
     if step is not None:
         status_bar()
+
+
+def stepper(step: int) -> None:
+    """FB-54: a clickable stepper 1 → 2 → 3 → 4 on top of every workspace screen. Every step can be
+    opened at any time (no blocking gate); the current one is highlighted."""
+    row = st.container(horizontal=True, key="stepper", gap="small")
+    for i, page in enumerate(WORKFLOW, start=1):
+        label = f"{WORKFLOW_ICONS[page]} {t(NAV_KEYS[page])}"
+        if row.button(label, key=f"stepper_{page}", type="primary" if i == step else "tertiary",
+                      help=t("step_badge", n=i, total=STEPS)) and i != step:
+            go(page)
+
+
+def next_step_button(page: str) -> None:
+    """FB-54: one "Next step →" button at the bottom of screens 1-3 (never locked)."""
+    if page not in WORKFLOW or page == WORKFLOW[-1]:
+        return
+    nxt = WORKFLOW[WORKFLOW.index(page) + 1]
+    st.divider()
+    c1, c2 = st.columns([0.62, 0.38], vertical_alignment="center")
+    c1.caption(t("next_step_hint"))
+    if c2.button(t("next_step_btn", step=t(NAV_KEYS[nxt])), key="next_step_btn", type="primary", width="stretch"):
+        go(nxt)
 
 
 def status_bar() -> None:

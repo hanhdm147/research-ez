@@ -131,6 +131,24 @@ def chips_row(quotes, key: str, limit: int = 8) -> None:
         st.caption(t("ev_more_quotes", n=len(quotes) - limit))
 
 
+def pdf_chips(quotes, key: str, limit: int = 8) -> None:
+    """Redesign step 8 (FB-60): clickable [citekey, p.X] chips; ONE click opens the PDF dialog with the
+    quote boxed on its page (the popover chips of evidence_chip need two clicks)."""
+    quotes = [q for q in quotes if q.get("citekey")]
+    if not quotes:
+        return
+    row = st.container(horizontal=True, gap="small", key=f"pdfchips_{key}")
+    for i, q in enumerate(quotes[:limit]):
+        page = q.get("verified_page") or q.get("page")
+        ck = q["citekey"] if len(q["citekey"]) <= CHIP_MAX else q["citekey"][:CHIP_MAX - 1] + "…"
+        label = f"[{ck}, p.{page if page is not None else '?'}]"
+        if row.button(label, key=f"{key}_{i}", type="tertiary", help=(q.get("quote") or "")[:300] or t("ev_no_quote")):
+            open_evidence(q["citekey"], q.get("page"), q.get("quote") or "", q.get("verify_status"),
+                          q.get("verified_page"))
+    if len(quotes) > limit:
+        st.caption(t("ev_more_quotes", n=len(quotes) - limit))
+
+
 def render_card(card: Dict, key: str, max_quotes: int = 12) -> None:
     """Evidence card of one X -> Y pair (core.evidence.build_card), translated line by line."""
     with st.container(border=True, key=f"card_{key}"):
