@@ -66,20 +66,24 @@ def _pages(citekey: str) -> Dict[int, str]:
 
 
 def _read(item: Dict) -> None:
-    ask = _ask()
-    if ask is None:
+    if _ask() is None:
         st.session_state["rd_error"] = t("rd_no_llm")
         return
     pages = _pages(item["citekey"])
     path = pdf_path(item["citekey"])
     toc = reader.read_toc(str(path)) if path else []
     from core.llm import LLMUnavailable
-    try:
-        with st.spinner(t("rd_reading")):
-            out = reader.read_paper(pages, item.get("title") or "", ask, toc, item.get("curiosity") or "")
-    except LLMUnavailable as e:
-        st.session_state["rd_error"] = t("rd_failed", err=str(e)[:300])
-        return
+    with st.status(t("rd_reading"), expanded=True) as box:
+        def on_status(code, params=None):   # which free model is being tried (UX walk 2026-12-04)
+            if code in ("llm_try", "llm_switch"):
+                box.caption(t("ev_" + code, **(params or {})))
+        try:
+            out = reader.read_paper(pages, item.get("title") or "", _ask(on_status), toc, item.get("curiosity") or "")
+        except LLMUnavailable as e:
+            box.update(state="error")
+            st.session_state["rd_error"] = t("rd_failed", err=str(e)[:300])
+            return
+        box.update(state="complete")
     store.save_reader(item["item_id"], out["fields"])
     store.set_item(item["item_id"], read_at=datetime.now().isoformat(timespec="seconds"), read_pages=out["pages_sent"])
     st.session_state.pop("rd_error", None)
@@ -96,9 +100,9 @@ def _fetch_oa(item: Dict) -> None:
                             "first_author": item.get("first_author")}, tmp, allow_paid=False)
         if res.get("ok"):
             _save_pdf(item, Path(res["path"]).read_bytes())
-            st.session_state.pop("rd_error", None)
+            st.session_state.pop(f"rd_error_{item['item_id']}", None)
         else:
-            st.session_state["rd_error"] = t("rd_fetch_failed", error=res.get("error") or "?")
+            st.session_state[f"rd_error_{item['item_id']}"] = t("rd_fetch_failed", error=res.get("error") or "?")
 
 
 def links_row(item: Dict, key: str) -> None:
@@ -311,8 +315,10 @@ def _detail(item: Dict) -> None:
                     with st.spinner(t("rd_fetch_oa")):
                         _fetch_oa(item)
                     st.rerun()
-            if st.session_state.get("rd_error"):
-                st.error(st.session_state["rd_error"])
+            if st.session_state.get(f"rd_error_{iid}"):
+                st.error(st.session_state[f"rd_error_{iid}"])
+            if not store.get_pref("library_proxy"):
+                st.caption(t("rd_proxy_hint"))
             up = st.file_uploader(t("rd_upload"), type=["pdf"], key=f"rd_up_{iid}")
             if up is not None and st.button(t("rd_use_pdf"), key=f"rd_use_{iid}", type="primary"):
                 _save_pdf(item, up.getvalue())
@@ -336,17 +342,22 @@ def render() -> None:
         if st.button(t("rd_go_scout"), key="rd_go_scout", type="primary"):
             go("scout")
         return
-    n_pdf = sum(1 for i in items if i.get("citekey"))
-    n_read = sum(1 for i in items if i.get("read_at"))
-    st.caption(t("rd_status", n=len(items), pdf=n_pdf, read=n_read, star=sum(1 for i in items if i.get("starred"))))
+    # (the shared status line of page_header already shows these counts: UX walk 2026-12-04)
     marks = {"read": "✅ ", "skimmed": "👀 "}
     labels = {i["item_id"]: (("⭐ " if i.get("starred") else "") + marks.get(i.get("read_status") or "",
                              "📄 " if i.get("citekey") else "○ ")
                              + f"{i.get('first_author')} ({i.get('year')}) · {(i.get('title') or '')[:70]}")
               for i in items}
-    if st.session_state.get("rd_pick") not in labels:
-        st.session_state["rd_pick"] = items[0]["item_id"]
-    pick = st.selectbox(t("rd_pick"), list(labels), format_func=labels.get, key="rd_pick")
+    # The labels carry status marks (📄 ✅ ⭐) that change after a PDF upload or a read; a changed label can
+    # reset the selectbox to the first paper (seen in the browser walk 2026-12-04), so the current paper
+    # is also kept in "rd_current", updated only by the user's own choice.
+    cur = st.session_state.get("rd_current")
+    if cur not in labels:
+        cur = st.session_state.get("rd_pick") if st.session_state.get("rd_pick") in labels else items[0]["item_id"]
+        st.session_state["rd_current"] = cur
+    st.session_state["rd_pick"] = cur
+    pick = st.selectbox(t("rd_pick"), list(labels), format_func=labels.get, key="rd_pick",
+                        on_change=lambda: st.session_state.update(rd_current=st.session_state.get("rd_pick")))
     item = store.get_item(pick)
     if item:
         _detail(item)

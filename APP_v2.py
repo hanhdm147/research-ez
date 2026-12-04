@@ -124,7 +124,6 @@ with st.sidebar:
     st.segmented_control(t("ui_language"), LANG_NAMES, key="v2_lang_pick", on_change=_pick_lang,
                          format_func=lambda k: LANG_SHORT[k])
     job_monitor("sidebar")
-    st.caption(t("nav_counts_help"))
 
 nav.run()
 # FB-54: one "Next step ->" button at the bottom of screens 1-3 (never locked)

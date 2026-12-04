@@ -28,8 +28,9 @@ def _checkpointer(db_path: str):
     return sa.open_checkpointer()
 
 
-def _ask():
-    """ask(prompt, schema) with the saved models, or None when no LLM key is set."""
+def _ask(on_status=None):
+    """ask(prompt, schema) with the saved models, or None when no LLM key is set.
+    on_status(code, params) receives the llm_try / llm_switch events of core.llm (live feedback)."""
     from dotenv import load_dotenv
 
     from core.llm import ask_json
@@ -40,8 +41,9 @@ def _ask():
         return None
 
     def ask(prompt, schema):
+        extra = {"on_status": on_status} if on_status else {}
         return ask_json(prompt, schema, openrouter_models=api.get("openrouter_choice"),
-                        gemini_models=api.get("gemini_choice"))[0]
+                        gemini_models=api.get("gemini_choice"), **extra)[0]
     return ask
 
 
@@ -62,7 +64,7 @@ def tier_label(tier: int) -> str:
 
 def tier_badge(row: Dict) -> str:
     tier = row.get("tier_tier", row.get("tier", 0)) or 0
-    badge = row.get("tier_badge") or ""
+    badge = row.get("tier_badge") or ", ".join((row.get("tier_badges") or [])[:2])   # shortlist rows keep the signals
     if tier == 0:
         return f":gray-badge[{t('sc_unranked')}]"
     color = {1: "violet", 2: "blue", 3: "green"}.get(tier, "gray")
@@ -93,18 +95,41 @@ def _log_line(ev: Dict) -> str:
     return t("ev_" + ev["code"], **(ev.get("params") or {}))
 
 
-def _run(fn, *args, **kwargs):
+NEXT_NODE = {"plan_queries": "search_openalex", "search_openalex": "score_and_draft",
+             "score_and_draft": "human_review", "snowball": "score_and_draft"}
+
+
+def _run(fn, *args, first: str = "plan_queries", **kwargs):
+    """Run the graph with a live log; a "Running: <next step>" line shows what the agent is doing now."""
     with st.status(t("sc_running"), expanded=True) as box:
+        state = {"slot": None}
+
+        def running(node):
+            if state["slot"] is not None:
+                state["slot"].empty()
+            if not node or node in ("human_review", "persist_library"):
+                return
+            state["slot"] = box.empty()
+            with state["slot"].container():
+                st.caption(t("sc_next_running", step=t("sc_node_" + node)))
+                if node == "score_and_draft":
+                    st.caption(t("sc_wait_draft"))
+
         def on_node(node, update):
+            running(None)
             box.write(f"**{t('sc_node_' + node)}**")
             for ev in update.get("log") or []:
                 box.caption(_log_line(ev))
+            running(NEXT_NODE.get(node) or (first if node == "human_review" else None))
+
+        running(first)
         try:
             values = fn(*args, on_node=on_node, **kwargs)
         except Exception as e:  # noqa: BLE001 - show the problem, keep the page
             box.update(label=t("sc_failed"), state="error")
             st.error(t("sc_error", err=str(e)[:300]))
             return None
+        running(None)
         box.update(label=t("sc_paused") if values.get("__pending__") else t("sc_finished"), state="complete",
                    expanded=False)
     return values
@@ -123,6 +148,10 @@ def _review(values: Dict, thread_id: str) -> None:
                      cost=counts.get("cost_usd") or 0))
         if counts.get("from_cache"):
             st.info(t("sc_from_cache"))
+        queries = values.get("queries") or []
+        if queries:
+            with st.expander(t("sc_queries_used", n=len(queries))):
+                st.markdown("\n".join(f"- `{q}`" for q in queries))
     if rnd == 2:
         st.caption(t("sc_snow_help"))
     if not shown:
@@ -156,7 +185,7 @@ def _review(values: Dict, thread_id: str) -> None:
     if st.button(t("sc_save_picks", n=n), key=f"sc_save_{thread_id}_{rnd}", type="primary"):
         keep = {r["openalex_id"]: {"curiosity": st.session_state.get(f"sc_cur_{thread_id}_{r['openalex_id']}", "")}
                 for r in shown if st.session_state.get(f"sc_keep_{thread_id}_{r['openalex_id']}")}
-        values = _run(sa.resume, _graph(), thread_id, keep, snow)
+        values = _run(sa.resume, _graph(), thread_id, keep, snow, first="snowball" if snow else "persist_library")
         if values is not None:
             st.session_state["sc_values"] = values
             st.rerun()

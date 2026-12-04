@@ -9,7 +9,7 @@ Instructions for Claude when working in this repository. Keep this file short; t
 
 ## What this is
 
-Research EZ (earlier names: Research Gap Copilot, Research IZ) is a local Streamlit app on Windows that turns papers into **tested relationships (X → Y)**, checks every quote against the PDF page, lets the user review and normalize variables, then builds a knowledge graph and a gap map. Step 6 (gap-finding agent with LangGraph) is in progress. Course project: working and measurable beats perfect.
+Research EZ Scout (since 04/12/2026; earlier names: Research EZ, Research Gap Copilot, Research IZ) is a local Streamlit app on Windows. It opens on three screens: **Scout & Shortlist** (LangGraph scout agent over OpenAlex, journal tiers, human review), **Key Paper Reader** (one LLM call per paper, page-verified Motivation / RQ / Hypotheses / Limitations / Future research) and **Lit Review & Gaps** (table, author-stated gap leads, Gap Framing Card, exports). The older pipeline, still in the code behind hidden pages, turns papers into **tested relationships (X → Y)**, checks every quote against the PDF page, lets the user review and normalize variables, then builds a knowledge graph and a gap map. Step 6 (gap-finding agent with LangGraph) is in progress. Course project: working and measurable beats perfect.
 
 ## Commands (Windows PowerShell)
 
@@ -19,7 +19,7 @@ A new PowerShell window opens in `C:\WINDOWS\system32`, so always start with `cd
 cd C:\Users\hanhd\research-gap-copilot
 .\.venv\Scripts\Activate.ps1          # if blocked: Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
 pip install -r requirements.txt
-python -m pytest tests eval -q        # all tests (currently 686)
+python -m pytest tests eval -q        # all tests (currently 729)
 python smoke_test_langgraph.py        # LangGraph interrupt/resume check, no API needed
 streamlit run APP_v2.py               # run the app (APP.py alone: the classic 7-tab interface)
 python eval/run_eval.py               # extraction harness against eval/gold/
@@ -27,7 +27,8 @@ python eval/run_eval.py               # extraction harness against eval/gold/
 
 ## Code map
 
-- `APP_v2.py` + `ui/v2/` – the interface (Workspace: Home, Library, Review, Normalize, Map, Gaps; System: Settings); texts in `ui/v2/i18n.py`.
+- `APP_v2.py` + `ui/v2/` – the interface: `page_scout.py`, `page_reader.py`, `page_litreview.py`, `page_settings.py` (older screens are hidden pages); texts in `ui/v2/i18n.py` and `ui/v2/i18n_scout.py`.
+- Scout core: `core/scout_agent.py` (LangGraph), `core/scout_search.py` (OpenAlex search, ranking, snowball), `core/journal_tiers.py` (tiers, SJR upload, quartile estimate), `core/scout_store.py` (tables), `core/reader.py`, `core/pdf_view.py`, `core/framing.py` (gap framing, exports).
 - `APP.py` – the classic 7-tab UI and its strings; its sections are embedded in the screens by `ui/classic_embed.py` (`_show(section)`). `ui/api_settings.py` – API keys and models.
 - `core/db.py` – every SQLite table (`papers`, `pages`, `relationships`, `variables`, `constructs`, `families`, `candidates`, `approved_gaps`, `research_models`); `init_db()` adds missing tables/columns. `DB_PATH` is a module variable.
 - `core/extract*.py` – extraction: prompt v5.0 (`PROMPT_VERSION` in `extract_common.py`: design → hypothesis list → rows), OpenRouter `:free` models first, then Gemini; `core/extract_check.py` = deterministic self-check before saving.
@@ -50,6 +51,11 @@ python eval/run_eval.py               # extraction harness against eval/gold/
 - **No hard-coded model names:** models are chosen in the sidebar and saved to `.env`. Never invent model names, prices or library usage; check the official docs first.
 - **Secrets and data:** never print or copy `.env`; never commit `.env`, `*.db` or PDFs (see `.gitignore`).
 - Keep CRLF line endings in existing files.
+
+## Definition of done (Hân, 04/12/2026)
+
+- A feature is done only when it is **reachable in the UI** (3 languages) and **covered by an AppTest**. Never leave UI wiring as a "follow-up". `tests/test_feature_wiring.py` fails when a `core/*.py` module is neither imported from `APP_v2.py` / `APP.py` nor listed with a reason in the FROZEN table of `docs/feature_wiring.md`. Each batch summary has a "wired vs frozen" table.
+- After each milestone and at the end: **run the real app in a browser** on a throw-away DB and walk the flow as a first-time PhD student (topic → shortlist → read → table → gap card → export). Fix the obvious issues; for real design questions give Hân a ready-to-paste prompt for an external AI, with screenshots in `exports/` (git-ignored).
 
 ## How to work with the user
 

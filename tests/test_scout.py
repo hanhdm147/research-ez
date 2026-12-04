@@ -164,7 +164,7 @@ def test_basket_file_is_committed_and_matches():
 def test_search_rank_badges_filter(tmp_db, monkeypatch):
     monkeypatch.setattr(jt, "estimate_quartiles", lambda client, sources: 0)
     out = ss.search("k", ['"algorithm aversion"', '"algorithm appreciation"'], 2015, 2026, client=FakeClient(),
-                    abstracts=True, use_cache=True)
+                    abstracts=False, use_cache=True)   # no Crossref call in tests
     rows = out["rows"]
     assert out["counts"]["unique"] == 5 and out["counts"]["returned"] == 12   # 2 queries x 5 + basket 2
     assert rows[0]["tier_tier"] == 1 and rows[0]["score"] >= rows[-1]["score"]

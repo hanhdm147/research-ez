@@ -192,7 +192,7 @@ add("rd_apa", "Trích dẫn APA 7 (bấm biểu tượng để sao chép)", "APA
     "APA 7 引用（點圖示複製）")
 add("rd_read", "🤖 Đọc bằng AI", "🤖 Read with AI", "🤖 用 AI 閱讀")
 add("rd_reread", "🤖 Đọc lại", "🤖 Read again", "🤖 重新閱讀")
-add("rd_reading", "AI đang đọc các trang đã chọn…", "The AI is reading the selected pages…", "AI 正在閱讀所選頁面…")
+add("rd_reading", "AI đang đọc các trang đã chọn… (model miễn phí: thường 1–2 phút)", "The AI is reading the selected pages… (free models: usually 1–2 minutes)", "AI 正在閱讀所選頁面…（免費模型：通常 1–2 分鐘）")
 add("rd_no_llm", "Chưa có khóa AI: vào Cài đặt → Khóa API.", "No AI key: open Settings → API keys.",
     "尚未設定 AI 金鑰：請到「設定 → API 金鑰」。")
 add("rd_failed", "AI chưa trả lời được: {err}", "The AI could not answer: {err}", "AI 無法回答：{err}")
@@ -369,3 +369,23 @@ add("rd_status_label", "Tình trạng đọc", "Reading status", "閱讀狀態")
 add("rd_st_unread", "Chưa đọc", "Unread", "未讀")
 add("rd_st_skimmed", "Đọc lướt", "Skimmed", "略讀")
 add("rd_st_read", "Đã đọc", "Read", "已讀")
+
+# ---------------------------------------------------------------- UX walk 2026-12-04
+add("sc_next_running", "⏳ Đang chạy: {step}…", "⏳ Running: {step}…", "⏳ 執行中：{step}…")
+add("sc_wait_draft", "Các model AI miễn phí có thể mất 1–2 phút cho bước này.",
+    "Free AI models can take 1–2 minutes for this step.",
+    "免費 AI 模型在此步驟可能需要 1–2 分鐘。")
+add("sc_queries_used", "Truy vấn đã dùng ({n})", "Queries used ({n})", "使用的查詢（{n}）")
+add("next_step_empty_scout", "Chưa có bài nào trong danh sách chọn: chạy Scout và tick bài trước đã.",
+    "Your shortlist is empty: run the Scout and tick some papers first.",
+    "候選清單是空的：請先執行 Scout 並勾選論文。")
+add("next_step_empty_reader", "Chưa đọc bài nào: mở một bài, thêm PDF và bấm Đọc bằng AI trước đã.",
+    "No paper read yet: open one, add its PDF and press Read with AI first.",
+    "尚未閱讀任何論文：請先開啟一篇、加入 PDF 並按「AI 閱讀」。")
+add("rd_proxy_hint", "Mẹo: dán link proxy thư viện trường (EZproxy) trong Cài đặt để có nút \"Mở qua thư viện\" cho bài không có bản mở.",
+    "Tip: paste your university library proxy (EZproxy) prefix in Settings to get an \"Open via library\" button for papers with no open copy.",
+    "提示：在「設定」貼上學校圖書館代理（EZproxy）前綴，即可為沒有開放版本的論文取得「透過圖書館開啟」按鈕。")
+add("ev_llm_try", "Gửi cho {provider} · {model} (lần thử {attempt})", "Sending to {provider} · {model} (attempt {attempt})",
+    "傳送至 {provider} · {model}（第 {attempt} 次）")
+add("ev_llm_switch", "{provider} không dùng được, chuyển sang nhà cung cấp kế ({err})",
+    "{provider} is not available, trying the next provider ({err})", "{provider} 無法使用，改用下一個提供者（{err}）")

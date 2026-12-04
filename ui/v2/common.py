@@ -151,9 +151,26 @@ def next_step_button(page: str) -> None:
     nxt = WORKFLOW[WORKFLOW.index(page) + 1]
     st.divider()
     c1, c2 = st.columns([0.62, 0.38], vertical_alignment="center")
-    c1.caption(t("next_step_hint"))
-    if c2.button(t("next_step_btn", step=t(NAV_KEYS[nxt])), key="next_step_btn", type="primary", width="stretch"):
+    ready = _step_ready(page)
+    c1.caption(t("next_step_hint") if ready else t("next_step_empty_" + page))
+    if c2.button(t("next_step_btn", step=t(NAV_KEYS[nxt])), key="next_step_btn",
+                 type="primary" if ready else "secondary", width="stretch"):
         go(nxt)
+
+
+def _step_ready(page: str) -> bool:
+    """UX walk 2026-12-04: the Next button is primary only when this step has produced something
+    (never locked: the user may still move on)."""
+    try:
+        from core import scout_store as store
+        items = store.list_shortlist()
+    except Exception:  # noqa: BLE001
+        return True
+    if page == "scout":
+        return bool(items)
+    if page == "reader":
+        return any(i.get("read_at") for i in items)
+    return True
 
 
 def scout_status_bar() -> None:
