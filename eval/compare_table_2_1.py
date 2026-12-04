@@ -37,6 +37,8 @@ REFERENCE = ROOT / "eval" / "reference" / "thesis_table_2_1.csv"
 CACHE_DIR = ROOT / "data" / "extract_cache"
 ROLES = ("antecedents", "mediators", "moderators", "consequences")
 MATCH = 85
+WARNING = ("The [M->O] role rule (core/roles.py, FB-58) was derived from this same Table 2.1, so the "
+           "consequence / mediator recall gain measured here is optimistic.")
 METHOD_WORDS = {
     "SURVEY_SEM": ("sem", "pls", "structural equation", "cb-sem", "smartpls", "amos"),
     "SURVEY_REGRESSION": ("regression", "ols", "logit", "probit", "anova"),
@@ -80,20 +82,34 @@ def recall(expected: Iterable[str], found: Iterable[str]) -> Dict:
     return {"n": len(expected), "hit": len(hit), "missed": [e for e in expected if e not in hit]}
 
 
-def extraction_roles(ext: Dict) -> Dict[str, Set[str]]:
-    """Raw construct names by role from one extraction (tested_relationships)."""
+def extraction_roles(ext: Dict, dual_rule: bool = True) -> Dict[str, Set[str]]:
+    """Raw construct names by role from one extraction (tested_relationships).
+    dual_rule: the three-tier [M->O] rule of core/roles.py (FB-58); False = the rule before it
+    (a name that is predicted and predicts something is a mediator)."""
     rows = ext.get("tested_relationships") or []
-    ivs = {r.get("iv") for r in rows if r.get("iv")}
-    dvs = {r.get("dv") for r in rows if r.get("dv")}
-    meds = {r.get("mediator") for r in rows if r.get("mediator")}
     mods = set()
     for r in rows:
         for m in re.split(r";|,| and ", r.get("moderator") or ""):
             if m.strip() and m.strip().upper() != "NA":
                 mods.add(m.strip())
-    meds |= ivs & dvs
-    return {"antecedents": ivs - dvs - meds, "mediators": meds, "moderators": mods,
-            "consequences": dvs - ivs - meds, "any": ivs | dvs | meds | mods}
+    if not dual_rule:
+        ivs = {r.get("iv") for r in rows if r.get("iv")}
+        dvs = {r.get("dv") for r in rows if r.get("dv")}
+        meds = {r.get("mediator") for r in rows if r.get("mediator")} | (ivs & dvs)
+        return {"antecedents": ivs - dvs - meds, "mediators": meds, "moderators": mods,
+                "consequences": dvs - ivs - meds, "any": ivs | dvs | meds | mods, "dual": set()}
+    from core.roles import assign_roles
+    edges, meds = [], []
+    for r in rows:
+        iv, dv, m = r.get("iv"), r.get("dv"), r.get("mediator")
+        edges.append((iv, dv))
+        if m:
+            meds.append(m)
+            edges += [(iv, m), (m, dv)]
+    got = assign_roles(edges, meds, mods)
+    names = {n for k in ("antecedents", "mediators", "moderators", "outcomes") for n in got[k]}
+    return {"antecedents": got["antecedents"], "mediators": got["mediators"], "moderators": mods,
+            "consequences": got["outcomes"], "any": names | mods, "dual": got["dual"]}
 
 
 def thesis_n(text: str) -> Optional[int]:
@@ -140,7 +156,7 @@ def load_cache(cache: Path = CACHE_DIR) -> Dict[str, Dict]:
     return out
 
 
-def compare(reference: List[Dict], extractions: Dict[str, Dict]) -> Dict:
+def compare(reference: List[Dict], extractions: Dict[str, Dict], dual_rule: bool = True) -> Dict:
     papers, totals = [], {k: [0, 0] for k in ("theory", *ROLES, "any_role")}
     n_ok = m_ok = n_cmp = m_cmp = 0
     for ref in reference:
@@ -151,7 +167,7 @@ def compare(reference: List[Dict], extractions: Dict[str, Dict]) -> Dict:
             continue
         info = ext.get("paper_info") or {}
         theories = [t for t in (info.get("base_theories") or []) if t]
-        roles = extraction_roles(ext)
+        roles = extraction_roles(ext, dual_rule)
         row = {"citekey": ck, "status": "ok", "prompt_version": (ext.get("run_info") or {}).get("prompt_version"),
                "theory": recall(split_names(ref["theory"]), theories)}
         expected_all = []
@@ -180,6 +196,9 @@ def compare(reference: List[Dict], extractions: Dict[str, Dict]) -> Dict:
     summary["method"] = {"ok": m_ok, "n": m_cmp}
     summary["papers_compared"] = sum(1 for p in papers if p["status"] == "ok")
     summary["papers_in_reference"] = len(reference)
+    summary["dual_rule"] = dual_rule
+    if dual_rule:
+        summary["warning"] = WARNING
     return {"summary": summary, "papers": papers}
 
 
@@ -188,11 +207,12 @@ def main(argv: Optional[List[str]] = None) -> Dict:
     ap.add_argument("--db", default=str(ROOT / "research_gap.db"))
     ap.add_argument("--cache", action="store_true", help="use data/extract_cache/ instead of the database")
     ap.add_argument("--out", default="")
+    ap.add_argument("--no-dual", action="store_true", help="the role rule before FB-58 (for comparison)")
     args = ap.parse_args(argv)
     with REFERENCE.open(encoding="utf-8-sig") as f:
         reference = list(csv.DictReader(f))
     extractions = load_cache() if args.cache else load_db(Path(args.db))
-    report = compare(reference, extractions)
+    report = compare(reference, extractions, dual_rule=not args.no_dual)
     out = Path(args.out) if args.out else ROOT / "eval" / "results" / f"{time.strftime('%Y%m%d_%H%M%S')}_table21.json"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
@@ -202,6 +222,8 @@ def main(argv: Optional[List[str]] = None) -> Dict:
         print(f"  {k:<13} recall {s[k]['recall']}  ({s[k]['hit']}/{s[k]['n']})")
     print(f"  sample_n      {s['sample_n']['ok']}/{s['sample_n']['n']} equal")
     print(f"  method        {s['method']['ok']}/{s['method']['n']} agree")
+    if s.get("warning"):
+        print(f"  NOTE: {s['warning']}")
     print(f"report: {out}")
     return report
 

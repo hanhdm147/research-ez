@@ -12,6 +12,8 @@ __pycache__/
 *.db.bak*
 data/papers/
 data/deleted/
+data/backups/
+*.pdf
 
 # Backups and drafts
 *.bak

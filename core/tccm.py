@@ -35,22 +35,26 @@ def paper_rows(papers: Iterable[Dict], tests: Iterable[Dict] = (), theory_names:
     """One TCCM row per analyzed paper. papers: rows of the papers table (design, theories, ...).
     tests: construct-level tests (core.graph.build_tests) for the constructs by role.
     theory_names: {citekey: merged theory names} (core.theory.paper_theories), else the raw list."""
-    by_paper: Dict[str, Dict[str, set]] = {}
+    from core.roles import assign_roles
+    edges: Dict[str, list] = {}
+    named: Dict[str, Dict[str, set]] = {}
     for t in tests:
-        d = by_paper.setdefault(t["citekey"], {"antecedents": set(), "mediators": set(), "moderators": set(),
-                                               "outcomes": set()})
-        d["antecedents"].add(t["x"])
-        d["outcomes"].add(t["y"])
+        ck = t["citekey"]
+        e = edges.setdefault(ck, [])
+        d = named.setdefault(ck, {"mediators": set(), "moderators": set()})
+        e.append((t["x"], t["y"]))
         if t.get("mediator"):
             d["mediators"].add(t["mediator"])
+            e += [(t["x"], t["mediator"]), (t["mediator"], t["y"])]
         d["moderators"].update(t.get("moderators") or [])
+    # FB-58: roles with the three-tier [M->O] rule (a dual construct is in mediators AND outcomes)
+    by_paper = {ck: assign_roles(e, named[ck]["mediators"], named[ck]["moderators"]) for ck, e in edges.items()}
     rows = []
     for p in papers:
         if not p.get("extraction_json") and not p.get("extracted_at") and not p.get("design"):
             continue
         ck = p["citekey"]
         cons = by_paper.get(ck, {})
-        mediators = cons.get("mediators", set())
         cs = p.get("cross_sectional")
         rows.append({
             "citekey": ck, "year": p.get("year"),
@@ -61,10 +65,11 @@ def paper_rows(papers: Iterable[Dict], tests: Iterable[Dict] = (), theory_names:
             "cross_sectional": UNKNOWN if cs is None else ("yes" if cs else "no"),
             "outcome_class": _js(p.get("outcome_class")),
             "controls": _js(p.get("controls")),
-            "antecedents": sorted(cons.get("antecedents", set()) - cons.get("outcomes", set()) - mediators),
-            "mediators": sorted(mediators | (cons.get("antecedents", set()) & cons.get("outcomes", set()))),
+            "antecedents": sorted(cons.get("antecedents", set())),
+            "mediators": sorted(cons.get("mediators", set())),
             "moderators": sorted(cons.get("moderators", set())),
-            "outcomes": sorted(cons.get("outcomes", set()) - cons.get("antecedents", set()) - mediators),
+            "outcomes": sorted(cons.get("outcomes", set())),
+            "dual": sorted(cons.get("dual", set())),
         })
     return sorted(rows, key=lambda r: (r["year"] or 0, r["citekey"]))
 

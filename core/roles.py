@@ -103,6 +103,86 @@ def native_construct(raw_name: Optional[str], construct: Optional[str]) -> Optio
     return construct
 
 
+# ------------------------------------------------------------------ dual role [M->O] (FB-58, 2026-12-04)
+# A construct that is predicted AND predicts something was always read as a mediator, so outcomes
+# such as intention, satisfaction or attitude were missed (thesis Table 2.1: 18 of 26 consequences).
+# Tier 1 = conative / behavioural outcomes: always an outcome, even with outgoing edges.
+# Tier 2 = evaluative states: outcome AND mediator ([M->O]) when every outgoing edge goes to a
+#          Tier-1 outcome and the construct has an upstream mediator or >= 2 antecedents.
+# Tier 3 = everything else: the old rule (both directions -> mediator).
+# CAVEAT: these word lists were derived from Table 2.1 itself, so the recall gain measured on that
+# table is optimistic (eval/compare_table_2_1.py prints this warning with its results).
+TIER1_RE = re.compile(
+    r"\b(intentions?|intend\w*|continuance|continu\w+ (use|usage|intention)|willingness|willing|"
+    r"(use|usage|purchase|adoption|actual|travel|booking)? ?behaviou?rs?|word[- ]of[- ]mouth|e?wom|"
+    r"recommend(s|ing)? (to )?others|loyalty|brand love|actual use|actual usage|use behaviou?r)\b", re.IGNORECASE)
+TIER1_NOT_RE = re.compile(r"\b(behaviou?ral control|perceived behaviou?ral|behaviou?ral beliefs?|"
+                          r"organizational citizenship)\b", re.IGNORECASE)
+TIER2_RE = re.compile(r"\b(attitudes?|satisfaction|satisfied|perceived value|customer value|expected value)\b",
+                      re.IGNORECASE)
+MO_TAG = "[M→O]"
+
+
+def tier_of(name: Optional[str]) -> int:
+    """1 conative / behavioural outcome, 2 evaluative state (attitude, satisfaction, perceived value),
+    3 anything else."""
+    text = str(name or "")
+    if TIER1_RE.search(text) and not TIER1_NOT_RE.search(text):
+        return 1
+    if TIER2_RE.search(text):
+        return 2
+    return 3
+
+
+def assign_roles(edges: Iterable, mediators: Iterable[str] = (), moderators: Iterable[str] = (),
+                 overrides: Optional[Dict[str, str]] = None) -> Dict[str, set]:
+    """Roles of the constructs of ONE paper (or one library) from its X -> Y edges.
+
+    edges: (x, y) pairs (direct tests, and the legs of mediation rows); mediators: names given as
+    mediator of a row; moderators: moderator names; overrides: {name (any case): role} chosen by the
+    user (antecedent / mediator / moderator / outcome / mediator_outcome).
+    Returns {"antecedents", "mediators", "moderators", "outcomes", "dual"} (sets of names); a dual
+    ([M->O]) construct is in outcomes AND mediators, and listed in "dual"."""
+    edges = [(x, y) for x, y in edges if x and y]
+    xs, ys = {x for x, _ in edges}, {y for _, y in edges}
+    med_named = {m for m in mediators if m}
+    mods = {m for m in moderators if m}
+    base_med = med_named | (xs & ys)
+    out_of: Dict[str, set] = {}
+    into: Dict[str, set] = {}
+    for x, y in edges:
+        out_of.setdefault(x, set()).add(y)
+        into.setdefault(y, set()).add(x)
+    ante, med, outc, dual = set(), set(), set(), set()
+    for name in xs | ys | med_named:
+        tier = tier_of(name)
+        if name in base_med and tier == 1:
+            outc.add(name)                                   # Tier 1: always an outcome
+        elif name in base_med and tier == 2 and out_of.get(name) \
+                and all(tier_of(y) == 1 for y in out_of[name]) \
+                and (any(u in base_med for u in into.get(name, ())) or len(into.get(name, ())) >= 2):
+            outc.add(name)
+            med.add(name)
+            dual.add(name)
+        elif name in base_med:
+            med.add(name)
+        elif name in ys:
+            outc.add(name)
+        else:
+            ante.add(name)
+    for name, role in {k.lower(): v for k, v in (overrides or {}).items() if v}.items():
+        hits = [n for n in ante | med | outc | mods if n.lower() == name]
+        for n in hits:
+            for group in (ante, med, outc, dual, mods):
+                group.discard(n)
+            {"antecedent": ante, "mediator": med, "moderator": mods, "outcome": outc}.get(role, set()).add(n)
+            if role == "mediator_outcome":
+                med.add(n)
+                outc.add(n)
+                dual.add(n)
+    return {"antecedents": ante, "mediators": med, "moderators": mods, "outcomes": outc, "dual": dual}
+
+
 def role_counts(tests: Iterable[Dict]) -> Dict[str, Counter]:
     """{construct: Counter(x=, y=, mediator=, moderator=)} from construct-level tests."""
     out: Dict[str, Counter] = {}
@@ -125,6 +205,8 @@ def role_of(name: str, counts: Optional[Counter] = None, override: Optional[str]
     if is_trait(name):
         return "trait"
     c = counts or Counter()
+    if c["y"] and tier_of(name) == 1:                # FB-58: a conative outcome stays an outcome
+        return "outcome"
     if c["mediator"] or (c["x"] and c["y"]):
         return "mediator"
     if c["y"]:

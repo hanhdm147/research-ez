@@ -40,7 +40,7 @@ VIEWS = (("library", "v2_lib_view", ("list", "import", "find", "analyze")),
          ("map", "v2_gaps_view", ("map", "graph", "explore")),
          ("gaps", "v2_gapwork_view", ("candidates", "chat")),
          ("settings", "v2_settings_view", ("api", "prefs")),
-         ("fix", "v2_fix_view", ("rows", "variables")),
+         ("fix", "v2_fix_view", ("check", "spot", "all", "table", "variables")),
          ("evidence", "v2_ev_view", ("map", "gaps", "tccm")),
          ("model", "v2_model_view", ("gap", "studio")))
 MARK = MISSING.split("{")[0]   # "⟦"
@@ -166,7 +166,7 @@ DYNAMIC_PREFIX_KEYS = {   # keys built in code as prefix + code: every code must
     "nm_pair_why_": ("ai", "name"), "nm_merge_": ("same", "opposite"), "nm_pol_": ("pos", "neg"),
     "nm_pol_btn_": ("pos", "neg"), "gp_view_": ("map", "graph", "explore"),
     "gw_view_": ("candidates", "chat"), "set_view_": ("api", "prefs"),
-    "fix_view_": ("rows", "variables"), "ev_view_": ("map", "gaps", "tccm"), "md_view_": ("gap", "studio"),
+    "fix_view_": ("spot", "all", "table", "variables"), "ev_view_": ("map", "gaps", "tccm"), "md_view_": ("gap", "studio"),
     "ms_st_": ("replicated", "thin", "mixed", "new"),
     "ms_problem_": ("incomplete", "self_loop", "missing_via", "duplicate"),
     "sup_": ("good", "partial", "none", "unknown"), "sup_why_": ("good", "partial", "none"),
@@ -369,7 +369,6 @@ def _review(at, paper):
     at.session_state["v2_lang"] = EN
     at.session_state["v2_review_view"] = "focus"
     at.session_state["v2_review_paper"] = paper
-    at.session_state["rv_filter_pills"] = []            # every row, not only the flagged ones (FB-11)
     _goto(at, "review")
     assert not at.exception, [e.value for e in at.exception]
     return at
@@ -381,9 +380,8 @@ def _beta():
 
 def test_review_decisions_are_saved_and_move_on(full_db):
     at = _review(_app().run(), "Beta_2022")
-    # approve-all: only the VERIFIED row of Beta_2022 is approved, the UNVERIFIED one is not
-    at.button(key="rv_approve_all").click().run()
-    assert _beta()[1]["approved"] == 1 and _beta()[2]["approved"] == 0
+    # FB-57: the VERIFIED row of Beta_2022 was approved by the rule at start, the UNVERIFIED one was not
+    assert _beta()[1]["approved"] == 1 and _beta()[1]["review_source"] == "auto" and _beta()[2]["approved"] == 0
     # the card shows the next row that is not approved: row 2
     assert at.session_state["rv_sel"] == _beta()[2]["id"]
     at.button(key="rv_yes").click().run()
@@ -401,21 +399,23 @@ def test_moderation_and_mediation_rows_are_notes_of_the_direct_row(full_db):
     conn = db.get_connection()
     cols = list(_rel("x", 1, "a", "b", "linear_positive", 2, "q"))
     for r in (dict(_rel("Beta_2022", 3, "Training", "Sales", "not_significant", 2, "Moderated quote.",
-                        role="moderation", approved=0), moderator="Store size"),
+                        role="moderation", approved=0, status="UNVERIFIED"), moderator="Store size"),
               dict(_rel("Beta_2022", 4, "Bonus", "Loyalty", "linear_positive", 3, "Mediated quote.",
-                        role="mediation", approved=0), mediator="Pride")):
+                        role="mediation", approved=0, status="UNVERIFIED"), mediator="Pride")):
         conn.execute(f"INSERT INTO relationships ({', '.join(cols)}) VALUES ({', '.join('?' * len(cols))})",
                      [r[c] for c in cols])
     conn.commit()
     conn.close()
     at = _review(_app().run(), "Beta_2022")
     picks = {b.key for b in at.button if (b.key or "").startswith("rv_pick_")}
-    assert picks == {f"rv_pick_{_beta()[n]['id']}" for n in (1, 2)}          # notes are not in the list
+    # attached notes are not in the list; a loose note (no direct row) is a row of its own (FB-57)
+    assert picks == {f"rv_pick_{_beta()[n]['id']}" for n in (1, 2, 4)}
     at.button(key=f"rv_pick_{_beta()[1]['id']}").click().run()
     assert any("Notes of this row (1)" in (c.value or "") for c in at.caption)
     at.button(key="rv_yes").click().run()
     assert _beta()[1]["approved"] == 1 and _beta()[3]["approved"] == 1 and _beta()[4]["approved"] == 0
-    at.button(key="rv_notes_approve").click().run()
+    at.button(key=f"rv_pick_{_beta()[4]['id']}").click().run()
+    at.button(key="rv_yes").click().run()
     assert _beta()[4]["approved"] == 1 and not at.exception
 
 

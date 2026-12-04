@@ -337,3 +337,52 @@ add("help_page_model",
     "**4. Mô hình nghiên cứu**\n\n- **Xưởng mô hình**: chọn DV và lý thuyết, sửa bảng (mỗi dòng một giả thuyết); sơ đồ tô màu theo bằng chứng, phiếu ✔ ủng hộ / ✘ ngược / ns, biến kiểm soát, nguồn thang đo; tải Excel, Word, .bib.\n- **Từ gap đã duyệt**: AI viết câu giả thuyết cho một gap bạn đã duyệt, bạn duyệt lại trước khi lưu.",
     "**4. Research model**\n\n- **Model studio**: pick the DV and a theory, edit the table (one row = one hypothesis); the diagram is coloured by evidence, with ✔ support / ✘ contrast / ns votes, controls and measurement sources; download Excel, Word, .bib.\n- **From an approved gap**: the AI writes the hypotheses for a gap you approved, and you review them before saving.",
     "**4. 研究模型**\n\n- **模型工作室**：選擇 DV 與理論並編輯表格（每列一個假設）；圖依證據上色，附 ✔ 支持 / ✘ 相反 / ns 票數、控制變數與量表來源；可下載 Excel、Word、.bib。\n- **從已核准缺口**：AI 為您核准的缺口撰寫假設，儲存前由您審核。")
+
+# ---------------------------------------------------------------- redesign batch 1 (FB-57, FB-58, FB-59; 2026-12-04)
+add("fix_view_check", "⚑ Cần xem ({n})", "⚑ To check ({n})", "⚑ 待查（{n}）")
+add("fix_view_spot", "🎲 Kiểm ngẫu nhiên", "🎲 Spot-check", "🎲 隨機抽查")
+add("fix_view_all", "Mọi dòng", "All rows", "全部資料列")
+add("fix_view_table", "Bảng đầy đủ", "Full table", "完整表格")
+add("rv_paper_line", "{ck} · ⚑ {check} · ✅ {appr}/{n}", "{ck} · ⚑ {check} · ✅ {appr}/{n}",
+    "{ck} · ⚑ {check} · ✅ {appr}/{n}")
+add("rv_model_expander", "🧭 Research model của bài (bấm để mở)", "🧭 The paper's research model (click to open)",
+    "🧭 本篇論文的研究模型（點擊展開）")
+add("rv_flag_intro2",
+    "{n} dòng cần bạn quyết định. Các dòng khác đã được tính tự động (🤖): câu trích tìm thấy trong PDF, hoặc câu tóm tắt có số liệu từ bảng.",
+    "{n} rows need your decision. The other rows already count (🤖): their quote was found in the PDF, or a summary sentence has its table value.",
+    "{n} 列需要您決定。其他資料列已自動計入（🤖）：引文已在 PDF 中找到，或摘要句附有表格數值。")
+add("rv_check_none", "✅ Không còn dòng nào cần kiểm tra. Bạn có thể xem 🎲 Kiểm ngẫu nhiên để tự tin hơn.",
+    "✅ Nothing left to check. Open 🎲 Spot-check if you want to look at a few auto-approved rows.",
+    "✅ 沒有需要檢查的資料列。如想更安心，可開啟 🎲 隨機抽查。")
+add("rv_spot_intro", "{n} dòng ngẫu nhiên trong {auto} dòng được duyệt tự động. Nếu dòng nào sai, bấm ✖ để loại.",
+    "{n} random rows out of {auto} auto-approved rows. If one is wrong, press ✖ to reject it.",
+    "從 {auto} 列自動核准的資料列中隨機抽出 {n} 列。若有錯誤，按 ✖ 排除。")
+add("rv_spot_new", "Lấy mẫu khác", "New sample", "重新抽樣")
+add("rv_spot_none", "Chưa có dòng nào được duyệt tự động.", "No row was approved automatically yet.",
+    "尚無自動核准的資料列。")
+add("rv_auto_badge", "duyệt tự động", "auto-approved", "自動核准")
+add("rv_state_auto", "Dòng này được duyệt tự động (câu trích có trong PDF). Bấm ✖ nếu thấy sai.",
+    "This row was approved automatically (its quote is in the PDF). Press ✖ if it is wrong.",
+    "此列已自動核准（引文在 PDF 中）。若有錯誤請按 ✖。")
+add("rv_state_rejected", "Bạn đã loại dòng này (không tính).", "You rejected this row (not counted).",
+    "您已排除此列（不計入）。")
+add("rv_edit_inline", "Sửa dòng này", "Edit this row", "編輯此列")
+add("rv_e_x", "X (biến độc lập)", "X (independent variable)", "X（自變數）")
+add("rv_e_y", "Y (biến phụ thuộc)", "Y (dependent variable)", "Y（依變數）")
+add("rv_e_sign", "Kết quả", "Result", "結果")
+add("rv_e_role", "Vai trò", "Role", "角色")
+add("rv_e_page", "Trang PDF", "PDF page", "PDF 頁碼")
+add("rv_e_med", "Trung gian (M)", "Mediator (M)", "中介（M）")
+add("rv_e_mod", "Điều tiết (W)", "Moderator (W)", "調節（W）")
+add("rv_e_save", "Lưu", "Save", "儲存")
+add("rv_edit_saved", "Đã lưu {n} thay đổi · kiểm tra lại {m} câu trích.", "Saved {n} changes · {m} quotes checked again.",
+    "已儲存 {n} 項變更 · 重新檢查 {m} 句引文。")
+add("rv_edit_nothing", "Không có gì thay đổi.", "Nothing changed.", "沒有變更。")
+add("sb_line",
+    "📄 {papers} bài · 🧪 {extracted} đã phân tích · ⚑ {flags} dòng cần xem · ✅ {active} dòng đang dùng (🤖 {auto} tự động) · 🕓 {provisional} dùng biến chưa xác nhận · 🙈 {hidden} bị ẩn",
+    "📄 {papers} papers · 🧪 {extracted} extracted · ⚑ {flags} rows to check · ✅ {active} rows active (🤖 {auto} auto) · 🕓 {provisional} with unconfirmed variables · 🙈 {hidden} hidden",
+    "📄 {papers} 篇論文 · 🧪 {extracted} 已分析 · ⚑ {flags} 列待查 · ✅ {active} 列使用中（🤖 {auto} 自動）· 🕓 {provisional} 使用未確認變數 · 🙈 {hidden} 隱藏")
+add("help_page_fix",
+    "**2. Cần kiểm tra** chỉ hiện những gì cần bạn quyết định.\n\n- **⚑ Cần xem**: dòng có câu trích chưa tìm thấy trong PDF, trang bị sửa với độ khớp thấp, hoặc câu tóm tắt thiếu số liệu từ bảng. Các dòng khác được duyệt tự động (🤖).\n- **🎲 Kiểm ngẫu nhiên**: 5 dòng được duyệt tự động, để bạn tự kiểm.\n- **Mọi dòng** / **Bảng đầy đủ**: xem và sửa mọi dòng của một bài.\n- **Gom biến**: xác nhận biến thuộc khái niệm (construct) nào. Biến chưa xác nhận vẫn được tính tạm (🕓).\n- Sửa X, Y, kết quả, vai trò ngay trên thẻ (✏️ Sửa dòng này).",
+    "**2. Fix flags** shows only what needs your decision.\n\n- **⚑ To check**: rows whose quote was not found in the PDF, whose page was corrected with a low match, or summary sentences without a table value. Every other row is approved automatically (🤖).\n- **🎲 Spot-check**: 5 auto-approved rows for your own check.\n- **All rows** / **Full table**: see and edit every row of a paper.\n- **Group variables**: confirm which construct each variable belongs to. Unconfirmed variables still count provisionally (🕓).\n- Edit X, Y, result and role right on the card (✏️ Edit this row).",
+    "**2. 修正待查** 只列出需要您決定的項目。\n\n- **⚑ 待查**：引文未在 PDF 中找到、頁碼被更正且吻合度低，或缺少表格數值的摘要句。其他資料列自動核准（🤖）。\n- **🎲 隨機抽查**：抽出 5 列自動核准的資料列供您自行檢查。\n- **全部資料列** / **完整表格**：查看並編輯一篇論文的所有資料列。\n- **歸併變數**：確認每個變數屬於哪個構念。未確認的變數仍暫時計入（🕓）。\n- 直接在卡片上編輯 X、Y、結果與角色（✏️ 編輯此列）。")

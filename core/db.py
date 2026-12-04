@@ -4,7 +4,7 @@
 import json
 import sqlite3
 from pathlib import Path
-from typing import Dict, List, Optional, Set
+from typing import Dict, Iterable, List, Optional, Set
 
 DB_PATH = "research_gap.db"
 
@@ -23,6 +23,7 @@ REL_EXTRA_COLUMNS = {
     "table_ref": "TEXT",          # results table and row, e.g. "Table 5: PI x Habit -> BI"
     "quote_type": "TEXT",         # specific / omnibus_summary
     "group_note": "TEXT",         # prompt v5.1: which group shows the stronger effect (categorical moderator)
+    "review_source": "TEXT",      # FB-57: who set 'approved': 'auto' (core/flags.py rule) / 'user' / NULL (nobody yet)
 }
 
 # Columns added after the first version. init_db() adds them to old databases.
@@ -525,11 +526,12 @@ def update_relationships(changes: Dict[int, Dict]) -> Dict[str, int]:
                 continue
             if "approved" in cols:
                 cols["approved"] = 1 if cols["approved"] else 0
+                cols["review_source"] = "user"     # FB-57: a human decision, never overwritten by the rule
             if "page" in cols:
                 cols["page"] = int(cols["page"]) if cols["page"] not in (None, "") else None
             sets = [f"{c} = ?" for c in cols]
             values = list(cols.values())
-            if set(cols) - {"approved"}:
+            if set(cols) - {"approved", "review_source"}:
                 sets.append("source = 'edited'")
             if set(cols) & RECHECK_FIELDS:
                 sets.append("verify_status = NULL")
@@ -553,11 +555,29 @@ def approve_verified(citekey: str) -> int:
     conn = get_connection()
     try:
         cur = conn.execute(
-            """UPDATE relationships SET approved = 1
+            """UPDATE relationships SET approved = 1, review_source = 'user'
                WHERE citekey = ? AND approved = 0
                  AND verify_status IN ('VERIFIED', 'PAGE_FIXED')""", (citekey,))
         conn.commit()
         return cur.rowcount
+    finally:
+        conn.close()
+
+
+def set_auto_approved(ids: Iterable[int]) -> int:
+    """FB-57: approve rows by the deterministic rule of core/flags.py (review_source = 'auto').
+    Rows a human already decided on (review_source = 'user') are never touched."""
+    ids = [int(i) for i in ids]
+    if not ids:
+        return 0
+    conn = get_connection()
+    try:
+        n = 0
+        for i in ids:
+            n += conn.execute("UPDATE relationships SET approved = 1, review_source = 'auto' "
+                              "WHERE id = ? AND COALESCE(review_source, '') <> 'user'", (i,)).rowcount
+        conn.commit()
+        return n
     finally:
         conn.close()
 

@@ -17,15 +17,19 @@ from ui.v2.page_extract import view_review
 from ui.v2.progress import paper_rows
 
 VIEWS = ("focus", "table")
+MODES = ("check", "spot", "all", "table")
 
 
-def render(embedded: bool = False) -> None:
+def render(embedded: bool = False, mode: str = "") -> None:
+    """embedded (Screen 2): the view bar of page_fix gives the mode; alone: its own focus | table bar."""
     page_header("🔬", "nav_review", "rv_caption", step=2, help_page="review", embedded=embedded)
-    if st.session_state.get("v2_review_view") not in VIEWS:
-        st.session_state["v2_review_view"] = "focus"
-    view = st.segmented_control(t("rv_view"), VIEWS, key="v2_review_view", label_visibility="collapsed",
-                                format_func=lambda v: t("rv_view_" + v)) or "focus"
-    if view == "table":
+    if mode not in MODES:
+        if st.session_state.get("v2_review_view") not in VIEWS:
+            st.session_state["v2_review_view"] = "focus"
+        view = st.segmented_control(t("rv_view"), VIEWS, key="v2_review_view", label_visibility="collapsed",
+                                    format_func=lambda v: t("rv_view_" + v)) or "focus"
+        mode = "table" if view == "table" else "all"     # the old page: every row of a paper
+    if mode == "table":
         embed_classic("review")
         return
     rows = paper_rows(db.list_papers(), db.list_relationships())
@@ -33,4 +37,4 @@ def render(embedded: bool = False) -> None:
         empty_state("🧪", "ex_no_rels_title", "ex_no_rels_body",
                     [("ex_btn_go_library", lambda: go("library"), "ex_empty_lib")])
         return
-    view_review(rows)
+    view_review(rows, mode)

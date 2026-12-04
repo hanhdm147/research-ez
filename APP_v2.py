@@ -35,6 +35,13 @@ from ui.v2.style_v2 import apply_v2_style
 
 st.set_page_config(page_title="Research EZ", page_icon="🚀", layout="wide")
 db.init_db()   # creates missing tables / columns, like APP.py does
+if not st.session_state.get("_auto_rule_done"):   # FB-57: rows saved before the rule changed
+    try:
+        from core.flags import auto_approve
+        auto_approve()
+    except Exception:  # noqa: BLE001 - the rule must never stop the app from starting
+        pass
+    st.session_state["_auto_rule_done"] = True
 
 # ---- interface language: [VI | EN | 繁體] (a segmented control can be clicked off: keep the last choice)
 if st.session_state.get(LANG_KEY) not in LANG_NAMES:
@@ -66,12 +73,9 @@ n_gaps = _strong_gaps(db.DB_PATH, _mtime) if stats["n_tests"] else 0
 
 
 def _flags() -> int:
-    """Rows waiting for a check (FB-11) + variables not confirmed: the to-do count of Fix flags."""
-    try:
-        from core.flags import status_counts
-        return status_counts(with_graph=False)["flags"] + stats["n_vars_open"]
-    except Exception:  # noqa: BLE001 - a menu count must never break the app
-        return stats["n_not_approved"] + stats["n_vars_open"]
+    """Rows waiting for a check: the SAME number as the status bar and the Screen 2 view bar (FB-59;
+    the menu used to add the open variables, which showed 269 next to a status bar of 256)."""
+    return stats["counts"]["flags"]
 
 
 def _title(key: str, n: int) -> str:

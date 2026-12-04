@@ -479,6 +479,55 @@ model." Nothing here starts before FB-16 is done; the repository stays private u
 - Clicking an empty cell of the gap map offers "ask the gap agent about this pair", which opens
   5. Gaps with that X → Y pinned.
 
+### FB-54 to FB-62 · UI redesign "know-what vs know-why" (2026-12-04) · batch 1 done (FB-57, FB-58, FB-59: steps 1–3); steps 4–9 planned
+- **Batch 1 (2026-12-04, branch `claude/project-thread-z04yw5`):** FB-57 rule + spot-check + Screen 2 declutter and inline
+  edit, FB-59 `core/flags.corpus_counts()`, FB-58 `core/roles.assign_roles()` (consequences 18/26 → 23/26 on Table 2.1,
+  optimistic). Details in the handoff, section 2d. Open from these items: the role-override UI (step 6).
+- **Logged:** 2026-12-04 (Hân found the flow messy; redesign agreed with an external AI). Design note:
+  `docs/design_ui_redesign_2026-12-04.md`. Principle: the app automates the researcher's *know-what*
+  (finding, extracting, counting, summarising, formatting); the researcher keeps the *know-why*
+  (judging quality, choosing gaps, theoretical argument, construct alias decisions).
+- **FB-54 · four linear screens:** Papers → Audit & Harmonize → Lit Review Table & Gaps → Model Studio;
+  stepper + "Next" button; Home removed (the fits / does-not-fit box moves to an empty Screen 1); scope
+  fields (topic, focal DV) move to Screen 1. Supersedes the layout part of FB-17 / FB-51.
+- **FB-55 · 15-column study table** (one row per paper): study_id, citation_and_journal, theories_used,
+  research_focus (≤ 35 words), antecedents, mediators, moderators ([Interaction] / [MGA]), outcomes,
+  results_summary, research_design, analytic_method, sample_n_and_profile, context_geo_and_setting,
+  author_gaps (with [p.X]), theme. Columns 5–9 are derived deterministically from the relationships
+  (child table, one row per path); users edit child rows only. Excel: Sheet 1 study table, Sheet 2
+  paths, plus `.bib`. Phase 2 (not now): theory_role, measurement_specs, controls, critical_appraisal,
+  R² / fsQCA.
+- **FB-56 · themes:** a `theme` column + optional "group by theme" view (one `st.expander` per theme;
+  the default stays a flat sortable table). One LLM JSON call after Screen 2 proposes 3–5
+  concept-centric themes (≥ 2–3 papers each, singletons → Other) with a one-line justification;
+  labels that only repeat the project scope (e.g. ChatGPT, Tourism) are banned. Themes are editable
+  draft tags (rename / merge / move).
+- **FB-57 · exception-only review, tighter:** auto-approve PAGE_FIXED rows whose quote was found with a
+  high score and omnibus rows that have a `table_ref` and an effect size; "auto-approved" badge and a
+  5-row random spot-check; target ≈ 10–20 % of rows to review. Inline edit on the card; one view bar
+  + one filter row; diagram collapsed by default; compact moderator as a badge. Absorbs FB-02.
+- **FB-58 · three-tier [M→O] dual-role rule:** Tier 1 conative / behavioural outcomes (intention*,
+  continuance*, willingness*, behaviour, WOM, recommendation, loyalty, brand love) are always outcomes,
+  even with outgoing edges; Tier 2 (attitude, satisfaction, perceived value) are outcomes + [M→O] when
+  all their outgoing edges go to Tier-1 outcomes and they have an upstream mediator or ≥ 2 antecedents;
+  Tier 3 the rest (current rule). User override. No double counting in the graph or the gaps. Reports
+  must warn that the rule was derived from thesis Table 2.1, so its gain on that table is optimistic.
+- **FB-59 · one shared count:** every counter, badge and export reads one shared query (fixes the
+  contradicting 269 / 256 / 0 of 20 numbers on different screens).
+- **FB-60 · citations everywhere:** every claim carries a clickable [citekey, p.X]; every gap starts
+  with "In your N papers" and has the OpenAlex check.
+- **FB-61 · what the AI must not write:** no critical appraisal, no theoretical rationale for
+  hypotheses, no theoretical framing of gaps, no automatic merge of cross-theory aliases. Allowed:
+  assembling verified facts / quotes, APA citations, descriptive corpus tallies, Crossref metadata
+  backfill, trivial spelling merges.
+- **FB-62 · freeze:** the unwired modules of PRs #2–#18 stay unwired until the 10-question evaluation.
+- **Order (external AI plan; every number to be checked in the code first):** 1 flags + unified
+  counters (S) · 2 declutter Screen 2 + inline edit (M) · 3 [M→O] rule + re-run
+  `eval/compare_table_2_1.py` (S) · 4 15-column table + roll-up + Excel (M) · 5 prompt v5.2 for theory,
+  sample N, research_focus, focal_dvs (M) · 6 roles + alias badges, FB-12 (M) · 7 fold Home + stepper +
+  scope on Screen 1 (S) · 8 shared filter + map → gap + PDF chips (M) · 9 theme clustering + page-1
+  pre-check + freeze note (M). Batch 1 = steps 1–3.
+
 ## Done
 
 Batch 1 (2026-12-03, prompt v5.0):

@@ -10,6 +10,7 @@ from collections import Counter
 from typing import Dict, List, Optional, Tuple
 
 import core.db as db
+from core.flags import corpus_counts, paper_stage, review_items
 
 VERIFY_KEYS = ("VERIFIED", "PAGE_FIXED", "UNVERIFIED", "NONE")
 STEPS = ("library", "extract", "gaps")              # the 3 workspaces, in workflow order
@@ -32,20 +33,14 @@ def paper_rows(papers: List[Dict], rels: List[Dict]) -> List[Dict]:
         rs = by_paper.get(p["citekey"], [])
         n_approved = sum(1 for r in rs if r.get("approved"))
         status = Counter(verify_key(r.get("verify_status")) for r in rs)
-        if not p.get("pages"):
-            stage = "no_text"
-        elif not p.get("extracted") and not rs:
-            stage = "to_analyze"
-        elif rs and n_approved == 0:
-            stage = "to_review"
-        else:
-            stage = "reviewed"
+        stage = paper_stage(p, rs)      # FB-59: the same rule as the status bar (core/flags.py)
+        n_check = len(review_items(rs))
         out.append({"citekey": p["citekey"], "year": p.get("year"), "title": p.get("title") or "",
                     "authors": p.get("authors") or p.get("first_author") or "", "journal": p.get("journal") or "",
                     "doi": p.get("doi") or "", "pages": p.get("pages") or 0, "extracted": bool(p.get("extracted")),
                     "n_rels": len(rs), "n_approved": n_approved,
                     "n_trusted": status["VERIFIED"] + status["PAGE_FIXED"],
-                    "n_unverified": status["UNVERIFIED"] + status["NONE"], "stage": stage,
+                    "n_unverified": status["UNVERIFIED"] + status["NONE"], "stage": stage, "n_check": n_check,
                     "design": p.get("design") or "", "sample_n": p.get("sample_n")})
     return out
 
@@ -72,10 +67,13 @@ def collect_stats(with_graph: bool = True) -> Dict:
         "n_vars_open": sum(n for s, n in var_status.items() if s != "confirmed"),
         "n_candidates": len(db.list_candidates()),
         "n_tests": 0, "n_pairs": 0, "n_skipped": 0, "n_papers_in_graph": 0, "n_constructs": 0,
-        "n_unverified_open": sum(1 for r in rels if not r.get("approved")
+        "n_unverified_open": sum(1 for r in rels if not r.get("approved") and r.get("review_source") != "user"
                                  and verify_key(r.get("verify_status")) in ("UNVERIFIED", "NONE")),
     }
-    stats["n_not_approved"] = stats["n_rels"] - stats["n_approved"]
+    # FB-59: "not approved" on every screen = the review items of core/flags.py, not rows - approved
+    counts = corpus_counts(with_graph=False, papers=papers, rels=rels)
+    stats["counts"] = counts
+    stats["n_not_approved"] = counts["flags"]
     if with_graph and stats["n_approved"]:
         from core.evidence import load_tests, pairs_with_evidence
         tests, skipped = load_tests()

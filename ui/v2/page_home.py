@@ -129,7 +129,6 @@ def render() -> None:
                     elif target == "find":
                         open_tool("find")
                     elif target == "review":
-                        st.session_state["rv_filter_pills"] = ["unverified"]
-                        open_view("review", {"v2_review_view": "focus"})
+                        open_view("fix", {"v2_fix_view": "check"})      # FB-57: what needs a check
                     else:
                         open_view("normalize", {"v2_norm_view": "assign"})
