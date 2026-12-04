@@ -53,6 +53,13 @@ PAPER_EXTRA_COLUMNS = {
     "prompt_version": "TEXT",      # prompt version of the saved extraction
     # FB-53: the user's support label (good / partial / none) when it differs from the automatic one
     "support_override": "TEXT",
+    # prompt v5.2 (FB-55, redesign step 5): study-table fields written by the extraction
+    "research_focus": "TEXT",      # what the paper studies, at most 35 words (descriptive, no appraisal)
+    "sample_profile": "TEXT",      # who the respondents are and how they were recruited
+    "setting": "TEXT",             # industry / platform / service setting of the data
+    "focal_dvs": "TEXT",           # JSON list: the final dependent variable(s) of the paper's model
+    # FB-55 / FB-56: the user's theme tag of the paper (editable; AI theme clustering is step 9)
+    "theme": "TEXT",
 }
 
 
@@ -225,6 +232,15 @@ def init_db() -> None:
             created_at TEXT DEFAULT (datetime('now', 'localtime'))
         )
     """)
+    # FB-12 / FB-58 (redesign step 6): the role the USER chose for a construct; it wins over the
+    # automatic role rule of core/roles.py everywhere (study table, TCCM, roles view).
+    c.execute("""
+        CREATE TABLE IF NOT EXISTS construct_roles (
+            name       TEXT PRIMARY KEY COLLATE NOCASE,
+            role       TEXT NOT NULL,
+            updated_at TEXT DEFAULT (datetime('now', 'localtime'))
+        )
+    """)
     conn.commit()
     conn.close()
     sync_relationships_from_extractions()
@@ -312,7 +328,52 @@ def paper_tccm(extraction: Dict) -> Dict:
         "outcome_class": json.dumps(oc, ensure_ascii=False) if oc else None,
         "author_gaps": json.dumps(gaps, ensure_ascii=False) if gaps else None,
         "prompt_version": (extraction.get("run_info") or {}).get("prompt_version"),
+        # prompt v5.2 (older extractions have none of these: NULL)
+        "research_focus": (str(info.get("research_focus") or "").strip() or None),
+        "sample_profile": (str(info.get("sample_profile") or "").strip() or None),
+        "setting": (str(info.get("setting") or "").strip() or None),
+        "focal_dvs": json.dumps(fd, ensure_ascii=False) if (fd := [str(d).strip() for d in
+                                                                  info.get("focal_dvs") or [] if str(d).strip()]) else None,
     }
+
+
+# ------------------------------------------------------------ study table / roles (redesign steps 4 and 6)
+def set_paper_theme(citekey: str, theme: Optional[str]) -> None:
+    """Save the user's theme tag of a paper ('' or None clears it)."""
+    conn = get_connection()
+    try:
+        conn.execute("UPDATE papers SET theme = ? WHERE citekey = ?", ((theme or "").strip() or None, citekey))
+        conn.commit()
+    finally:
+        conn.close()
+
+
+ROLE_CHOICES = ("antecedent", "mediator", "moderator", "outcome", "mediator_outcome", "trait")
+
+
+def role_overrides() -> Dict[str, str]:
+    """{construct name: role} chosen by the user (core/roles.py ROLE_CHOICES)."""
+    conn = get_connection()
+    try:
+        return {n: r for n, r in conn.execute("SELECT name, role FROM construct_roles")}
+    except sqlite3.OperationalError:     # database older than init_db of this version
+        return {}
+    finally:
+        conn.close()
+
+
+def set_role_override(name: str, role: Optional[str]) -> None:
+    """Save the user's role of a construct; None / '' / 'auto' removes it (back to the rule)."""
+    conn = get_connection()
+    try:
+        if role in ROLE_CHOICES:
+            conn.execute("INSERT INTO construct_roles(name, role) VALUES (?, ?) ON CONFLICT(name) DO UPDATE SET "
+                         "role = excluded.role, updated_at = datetime('now', 'localtime')", (name, role))
+        else:
+            conn.execute("DELETE FROM construct_roles WHERE name = ?", (name,))
+        conn.commit()
+    finally:
+        conn.close()
 
 
 def backfill_paper_meta() -> int:

@@ -10,12 +10,12 @@ from __future__ import annotations
 
 import streamlit as st
 
-from ui.v2 import page_normalize, page_review
+from ui.v2 import page_normalize, page_review, page_roles
 from core.flags import corpus_counts
 from ui.v2.common import page_header, t
 from ui.v2.support_ui import low_confidence
 
-VIEWS = ("check", "spot", "all", "table", "variables")   # FB-57: ONE view bar for the whole screen
+VIEWS = ("check", "spot", "all", "table", "variables", "roles")   # + roles & aliases (FB-12, step 6)   # FB-57: ONE view bar for the whole screen
 
 
 def _label(v: str, n_check: int) -> str:
@@ -33,7 +33,9 @@ def render() -> None:
     view = st.segmented_control(t("fix_view"), VIEWS, key="v2_fix_view", label_visibility="collapsed",
                                 format_func=lambda v: _label(v, n_check)) or "check"
     low_confidence()                     # FB-53: papers whose support label is unsure
-    if view == "variables":
+    if view == "roles":
+        page_roles.render()
+    elif view == "variables":
         page_normalize.render(embedded=True)
     else:
         page_review.render(embedded=True, mode=view)

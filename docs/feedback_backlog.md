@@ -197,7 +197,7 @@ are the ones used in the project chat.
   VERIFIED summary quotes).
 - **Done when:** 0 rows dropped without a visible count; the review queue holds only flagged rows.
 
-### FB-12 · P1 · Normalization: outcome types, construct roles, cross-theory aliases · done in core (batch A/B); role override UI and alias badges not built
+### FB-12 · P1 · Normalization: outcome types, construct roles, cross-theory aliases · done (core in batch A/B; role override UI, alias badges and native / family toggle in redesign batch 2, 2026-12-04)
 - **Why:** "Behavioral Intention" merges use, purchase and recommendation intention (fake replication of
   Trust → BI); "Generation" was merged into "Customer Type"; effort expectancy = perceived ease of use
   (UTAUT2 vs. TAM) was merged silently and produced the fake conflict of the approved gap PEU → BI.
@@ -479,10 +479,16 @@ model." Nothing here starts before FB-16 is done; the repository stays private u
 - Clicking an empty cell of the gap map offers "ask the gap agent about this pair", which opens
   5. Gaps with that X → Y pinned.
 
-### FB-54 to FB-62 · UI redesign "know-what vs know-why" (2026-12-04) · batch 1 done (FB-57, FB-58, FB-59: steps 1–3); steps 4–9 planned
+### FB-54 to FB-62 · UI redesign "know-what vs know-why" (2026-12-04) · batch 1 done (steps 1–3), batch 2 done (steps 4–6: FB-55 study table, prompt v5.2, FB-12 roles); steps 7–9 planned
 - **Batch 1 (2026-12-04, branch `claude/project-thread-z04yw5`):** FB-57 rule + spot-check + Screen 2 declutter and inline
   edit, FB-59 `core/flags.corpus_counts()`, FB-58 `core/roles.assign_roles()` (consequences 18/26 → 23/26 on Table 2.1,
-  optimistic). Details in the handoff, section 2d. Open from these items: the role-override UI (step 6).
+  optimistic). Details in the handoff, section 2d.
+- **Batch 2 (2026-12-04, branch `claude/project-thread-dk5w0v`):** step 4 = FB-55 study table (`core/study_table.py`,
+  Screen 3 tab 1, row selection → paths + View PDF, Excel 2 sheets + `.bib`, theme column editable, simple
+  group-by-theme view); step 5 = prompt v5.2 (theories from intro / background, final sample N, sample profile,
+  setting, research_focus, focal_dvs); step 6 = FB-12 role override + alias badges (Screen 2 › Roles & aliases)
+  and native / family toggle on the map. Details in the handoff, section 2e. Open: AI theme clustering (FB-56,
+  step 9), Phase-2 study-table fields.
 - **Logged:** 2026-12-04 (Hân found the flow messy; redesign agreed with an external AI). Design note:
   `docs/design_ui_redesign_2026-12-04.md`. Principle: the app automates the researcher's *know-what*
   (finding, extracting, counting, summarising, formatting); the researcher keeps the *know-why*

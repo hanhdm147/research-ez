@@ -172,6 +172,13 @@ def assign_roles(edges: Iterable, mediators: Iterable[str] = (), moderators: Ite
             ante.add(name)
     for name, role in {k.lower(): v for k, v in (overrides or {}).items() if v}.items():
         hits = [n for n in ante | med | outc | mods if n.lower() == name]
+        if role == "trait":                  # a trait is never an outcome: it stays a cause / moderator
+            for n in hits:                   # never an outcome or a mediator state
+                for group in (outc, med, dual):
+                    group.discard(n)
+                if n not in mods:
+                    ante.add(n)
+            continue
         for n in hits:
             for group in (ante, med, outc, dual, mods):
                 group.discard(n)
@@ -223,3 +230,76 @@ def construct_roles(tests: List[Dict], overrides: Optional[Dict[str, str]] = Non
     overrides = {k.lower(): v for k, v in (overrides or {}).items() if v}
     counts = role_counts(tests)
     return {name: role_of(name, c, overrides.get(name.lower())) for name, c in counts.items()}
+
+
+# ------------------------------------------------------------------ redesign step 6 (FB-12): role table
+def library_roles(tests: List[Dict], overrides: Optional[Dict[str, str]] = None) -> List[Dict]:
+    """One row per construct of the library for the role editor: name, automatic role (the
+    three-tier [M->O] rule over the whole library, a trait word wins), the user's role if any, the
+    role in use, the number of papers, and the cross-theory alias partner when one is known.
+    Never merges anything: an alias is only reported."""
+    overrides = {k.lower(): v for k, v in (overrides or {}).items() if v}
+    edges, meds, mods, papers, canon = [], set(), set(), {}, {}
+
+    def c(name):                     # case variants ('Perceived usefulness' / 'Perceived Usefulness') = one row
+        return canon.setdefault(" ".join(str(name).split()).lower(), " ".join(str(name).split())) if name else name
+
+    for t in tests:
+        x, y, m = c(t["x"]), c(t["y"]), c(t.get("mediator"))
+        edges.append((x, y))
+        if m:
+            meds.add(m)
+            edges += [(x, m), (m, y)]
+        mods.update(c(w) for w in t.get("moderators") or [])
+        for n in [x, y, m, *(c(w) for w in t.get("moderators") or [])]:
+            if n:
+                papers.setdefault(n, set()).add(t.get("citekey"))
+    auto = assign_roles(edges, meds, mods)
+    names = sorted(papers, key=lambda n: (-len(papers[n]), n.lower()))
+    present = {_n(n): n for n in names}
+    rows = []
+    for n in names:
+        if is_trait(n):
+            a = "trait"
+        elif n in auto["dual"]:
+            a = "mediator_outcome"
+        elif n in auto["mediators"]:
+            a = "mediator"
+        elif n in auto["outcomes"]:
+            a = "outcome"
+        elif n in auto["moderators"] and n not in auto["antecedents"]:
+            a = "moderator"
+        else:
+            a = "antecedent"
+        partner = alias_of(n)
+        rows.append({"name": n, "auto": a, "user": overrides.get(n.lower()),
+                     "role": overrides.get(n.lower()) or a, "n_papers": len(papers[n]),
+                     "alias": partner, "alias_in_library": bool(partner and _n(partner) in present),
+                     "alias_partner_name": present.get(_n(partner)) if partner else None})
+    return rows
+
+
+def alias_links(names: Iterable[str]) -> List[tuple]:
+    """Cross-theory pairs (a, b) that are BOTH in `names` (e.g. Effort Expectancy and Perceived
+    Ease of Use). Shown as badges; never merged."""
+    names = list(dict.fromkeys(n for n in names if n))
+    out = []
+    for i, a in enumerate(names):
+        for b in names[i + 1:]:
+            if _n(a) != _n(b) and alias_of(a) and _n(alias_of(a)) == _n(b):
+                out.append((a, b))
+    return out
+
+
+def family_alias_notes(families: Optional[Dict[str, Dict]]) -> Dict[str, List[tuple]]:
+    """{family: [(construct a, construct b)]} for families that group a cross-theory pair: a
+    family-level count of such a family rests on an alias link, so the map shows a badge."""
+    members: Dict[str, List[str]] = {}
+    for construct, f in (families or {}).items():
+        members.setdefault(f["family"], []).append(construct)
+    out = {}
+    for fam, names in members.items():
+        links = alias_links([n.title() for n in names])
+        if links:
+            out[fam] = links
+    return out

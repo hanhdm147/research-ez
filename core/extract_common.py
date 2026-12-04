@@ -25,7 +25,9 @@ JSON_TEMPLATE = """{
                  "sample_size": "...", "main_method": "...", "base_theories": ["..."],
                  "control_variables": ["..."], "country": "South Korea; USA", "sample_n": 628,
                  "data_collection_year": "2023", "cross_sectional": true,
-                 "outcome_classes": ["intention"]},
+                 "outcome_classes": ["intention"],
+                 "research_focus": "...", "sample_profile": "...", "setting": "...",
+                 "focal_dvs": ["..."]},
   "paper_design": {"primary_design": "SURVEY_SEM | SURVEY_REGRESSION | EXPERIMENT | ARCHIVAL_ECONOMETRIC | CONFIGURATIONAL_QCA_NCA | META_ANALYSIS | QUALITATIVE_PROPOSITION",
                    "secondary_designs": [], "has_numbered_hypotheses": true},
   "hypotheses": [
@@ -52,7 +54,7 @@ JSON_TEMPLATE = """{
 }"""
 
 
-PROMPT_VERSION = "v5.1"  # change when EXTRACTION_RULES change (used by the eval harness)
+PROMPT_VERSION = "v5.2"  # change when EXTRACTION_RULES change (used by the eval harness)
 
 EXTRACTION_RULES = """WORK IN THREE STEPS, IN THIS ORDER (write the JSON keys in this order too):
 A. paper_design: decide the research design from the method section.
@@ -112,7 +114,7 @@ RULES
    - quote: at most 40 words, copied word for word as ONE continuous piece of the sentence
      (you may stop before the end of a long sentence, but never paraphrase or skip words).
    - study_id, conditions, sample, effect_size: at most 20 words each.
-   - paper_info: each text field at most 20 words.
+   - paper_info: each text field at most 20 words (research_focus: at most 35 words).
    - hypotheses: names only (no measures), at most 8 words each; table_ref: at most 15 words.
    - Write each relationship once; no text outside the JSON object.
 10. Every row: study_id = the paper's own label of the study ("Study 1", "Study 2a",
@@ -191,6 +193,23 @@ RULES
    if all variables come from one survey wave; outcome_classes = the kinds of final dependent
    variable, from: intention, behaviour (actual use / behaviour), wom (recommendation /
    word of mouth), purchase, satisfaction, attitude, other.
+21. THEORIES (prompt v5.2): base_theories = the named theories, models or frameworks the authors use
+   to build their research model. Look in the introduction, the literature review / theoretical
+   background and the hypothesis development, not only in the method section. Write the full name
+   with its acronym, e.g. "Technology Acceptance Model (TAM)", "Theory of Planned Behavior (TPB)".
+   Do NOT list single constructs, measurement scales, statistical methods or theories the paper only
+   mentions in passing (e.g. one citation in the discussion). [] if the paper names no theory.
+22. STUDY-TABLE FIELDS (prompt v5.2), in paper_info:
+   - sample_n = the FINAL usable sample of the main study after data cleaning (not the number of
+     questionnaires sent); for several studies, the main (largest hypothesis-testing) study.
+   - sample_profile = who the respondents or units are and how they were recruited, at most 20 words
+     (e.g. "Gen Z travellers who used ChatGPT, online panel (Prolific)").
+   - setting = the industry, service or platform of the data, at most 12 words (e.g. "hotel booking
+     with generative AI chatbots").
+   - research_focus = what the paper studies, at most 35 words: the phenomenon, the main predictors
+     and outcomes, in neutral words. Describe; do not evaluate or praise the paper.
+   - focal_dvs = the final dependent variable(s) of the research model (the constructs nothing else
+     in the model points away from), names as in the paper.
 """
 
 
@@ -307,6 +326,8 @@ def parse_chunk(text: str) -> Tuple[Optional[PaperInfo], List[TestedRelationship
         if isinstance(raw_info.get("sample_n"), str):
             m = re.search(r"\d[\d,]*", raw_info["sample_n"])
             raw_info["sample_n"] = int(m.group().replace(",", "")) if m else None
+        if isinstance(raw_info.get("focal_dvs"), str):
+            raw_info["focal_dvs"] = [d.strip() for d in re.split(r"[;,]", raw_info["focal_dvs"]) if d.strip()]
         info = PaperInfo(**raw_info)
     except (ValidationError, TypeError):
         pass

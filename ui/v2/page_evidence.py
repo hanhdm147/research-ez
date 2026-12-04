@@ -1,4 +1,4 @@
-"""Screen 3 - Evidence & gaps (B2, FB-17): map | gaps (candidates + chat) | TCCM table.
+"""Screen 3 - Evidence & gaps (B2, FB-17): study table (FB-55) | map | gaps (candidates + chat) | TCCM table.
 
 A readiness strip on top says which gap kinds the library supports now (FB-13,
 core/gaps_small.readiness). The TCCM view (FB-21, A4) is the Theory-Context-Characteristics-
@@ -12,11 +12,11 @@ import json
 import pandas as pd
 import streamlit as st
 
-from ui.v2 import page_gaps, page_gapwork
+from ui.v2 import page_gaps, page_gapwork, page_studies
 from ui.v2.common import page_header, t
 from ui.v2.support_ui import gap_note
 
-VIEWS = ("map", "gaps", "tccm")
+VIEWS = ("table", "map", "gaps", "tccm")   # redesign step 4: the study table is tab 1
 READY_KINDS = ("method", "author", "thin", "mechanism", "conflict", "context", "untested")
 
 
@@ -69,10 +69,12 @@ def render() -> None:
     readiness_strip()
     gap_note()                           # FB-53: only when (partial + excluded) / N >= 25 %
     if st.session_state.get("v2_ev_view") not in VIEWS:
-        st.session_state["v2_ev_view"] = "map"
+        st.session_state["v2_ev_view"] = "table"
     view = st.segmented_control(t("ev_view"), VIEWS, key="v2_ev_view", label_visibility="collapsed",
-                                format_func=lambda v: t("ev_view_" + v)) or "map"
-    if view == "tccm":
+                                format_func=lambda v: t("ev_view_" + v)) or "table"
+    if view == "table":
+        page_studies.render()
+    elif view == "tccm":
         view_tccm()
     elif view == "gaps":
         page_gapwork.render(embedded=True)

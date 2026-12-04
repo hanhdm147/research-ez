@@ -31,7 +31,8 @@ def _js(value) -> List[str]:
         return [str(value)]
 
 
-def paper_rows(papers: Iterable[Dict], tests: Iterable[Dict] = (), theory_names: Optional[Dict[str, List[str]]] = None) -> List[Dict]:
+def paper_rows(papers: Iterable[Dict], tests: Iterable[Dict] = (), theory_names: Optional[Dict[str, List[str]]] = None,
+               overrides: Optional[Dict[str, str]] = None) -> List[Dict]:
     """One TCCM row per analyzed paper. papers: rows of the papers table (design, theories, ...).
     tests: construct-level tests (core.graph.build_tests) for the constructs by role.
     theory_names: {citekey: merged theory names} (core.theory.paper_theories), else the raw list."""
@@ -48,7 +49,7 @@ def paper_rows(papers: Iterable[Dict], tests: Iterable[Dict] = (), theory_names:
             e += [(t["x"], t["mediator"]), (t["mediator"], t["y"])]
         d["moderators"].update(t.get("moderators") or [])
     # FB-58: roles with the three-tier [M->O] rule (a dual construct is in mediators AND outcomes)
-    by_paper = {ck: assign_roles(e, named[ck]["mediators"], named[ck]["moderators"]) for ck, e in edges.items()}
+    by_paper = {ck: assign_roles(e, named[ck]["mediators"], named[ck]["moderators"], overrides) for ck, e in edges.items()}
     rows = []
     for p in papers:
         if not p.get("extraction_json") and not p.get("extracted_at") and not p.get("design"):
@@ -134,6 +135,6 @@ def load_tccm() -> Dict:
     finally:
         conn.close()
     tests, _ = load_tests()
-    rows = paper_rows(papers, tests, paper_theories())
+    rows = paper_rows(papers, tests, paper_theories(), db.role_overrides())
     return {"rows": rows, "counts": counts(rows), "coverage": coverage(rows), "n": len(rows),
             "matrix": construct_matrix(rows)}

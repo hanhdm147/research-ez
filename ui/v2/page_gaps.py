@@ -21,6 +21,7 @@ from ui.v2.components import chips_row, render_card
 from ui.v2.progress import collect_stats, gap_line
 
 VIEWS = ("map", "graph", "explore")
+LEVELS = ("native", "family")
 GAP_TYPE_ICON = {1: "⚡", 2: "🕳️", 3: "🌍", 5: "📏", 6: "📚", 8: "✍️"}
 STRENGTH_COLOR = {"high": "red", "medium": "orange", "low": "gray"}
 MAX_GAPS = 40
@@ -132,6 +133,22 @@ def view_gaps() -> None:
             open_tool("chat")
 
 
+def alias_notes(tests, families) -> None:
+    """≈ badges (FB-12): cross-theory aliases are kept apart at the native level, and a family that
+    groups such a pair makes its family-level counts rest on that alias link."""
+    from core.roles import alias_links, family_alias_notes
+    if families:
+        shown = {t_["x"] for t_ in tests} | {t_["y"] for t_ in tests}
+        for fam, links in family_alias_notes(families).items():
+            if fam in shown:
+                st.caption(t("gp_alias_family", fam=fam, pairs="; ".join(f"{a} ≈ {b}" for a, b in links)))
+        return
+    names = sorted({t_["x"] for t_ in tests} | {t_["y"] for t_ in tests})
+    links = alias_links(names)
+    if links:
+        st.caption(t("gp_alias_native", pairs="; ".join(f"{a} ≈ {b}" for a, b in links)))
+
+
 def no_tests_state() -> bool:
     """Guided empty state when no approved relationship with confirmed variables exists yet.
     Returns True when it was drawn (the caller then stops)."""
@@ -161,7 +178,19 @@ def render(embedded: bool = False) -> None:
         return
     from core.evidence import load_tests
 
-    tests, skipped = load_tests()
+    # FB-12 (step 6): native constructs or cross-theory families; families never merge silently
+    if st.session_state.get("gp_level") not in LEVELS:
+        st.session_state["gp_level"] = "native"
+    level = st.segmented_control(t("gp_level"), LEVELS, key="gp_level", help=t("gp_level_help"),
+                                 format_func=lambda v: t("gp_level_" + v)) or "native"
+    families = None
+    if level == "family":
+        import core.db as db
+        families = db.family_map() or None
+        if not families:
+            st.caption(t("gp_level_no_family"))
+    tests, skipped = load_tests(families)
+    alias_notes(tests, families)
     if skipped:
         st.caption(t("gp_skipped", n=len(skipped)))
     if view == "map":

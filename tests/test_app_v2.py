@@ -40,8 +40,8 @@ VIEWS = (("library", "v2_lib_view", ("list", "import", "find", "analyze")),
          ("map", "v2_gaps_view", ("map", "graph", "explore")),
          ("gaps", "v2_gapwork_view", ("candidates", "chat")),
          ("settings", "v2_settings_view", ("api", "prefs")),
-         ("fix", "v2_fix_view", ("check", "spot", "all", "table", "variables")),
-         ("evidence", "v2_ev_view", ("map", "gaps", "tccm")),
+         ("fix", "v2_fix_view", ("check", "spot", "all", "table", "variables", "roles")),
+         ("evidence", "v2_ev_view", ("table", "map", "gaps", "tccm")),
          ("model", "v2_model_view", ("gap", "studio")))
 MARK = MISSING.split("{")[0]   # "⟦"
 
@@ -325,8 +325,10 @@ def test_every_page_runs_on_empty_db(empty_db, lang):
         text = _run_page(at, lang, page)
         if page == "library":
             assert V2_TEXT[lang]["lib_empty_title"] in text
-        if page in ("map", "gaps", "evidence"):
+        if page in ("map", "gaps"):
             assert V2_TEXT[lang]["gp_empty_title"] in text
+        if page == "evidence":   # redesign step 4: screen 3 opens on the study table
+            assert V2_TEXT[lang]["stt_empty"] in text
     # an empty library shows the 3 start cards on Home
     _goto(at, "home")
     assert V2_TEXT[lang]["start_pdf_title"] in _texts(at)

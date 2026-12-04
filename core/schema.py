@@ -26,6 +26,17 @@ class PaperInfo(BaseModel):
     outcome_classes: List[str] = Field(default_factory=list,
                                        description="Kinds of final outcome: intention, behaviour, wom, purchase, "
                                                    "satisfaction, attitude, other.")
+    # prompt v5.2: study-table fields (FB-55, redesign step 5); optional so older extractions load
+    research_focus: Optional[str] = Field(default=None, description="What the paper studies, at most 35 words: "
+                                                                    "the phenomenon, the main predictors and outcomes; "
+                                                                    "descriptive, no evaluation.")
+    sample_profile: Optional[str] = Field(default=None, description="Who the respondents / units are and how "
+                                                                    "they were recruited, e.g. 'Gen Z travellers, "
+                                                                    "online panel (Prolific)'.")
+    setting: Optional[str] = Field(default=None, description="Industry, service or platform setting, e.g. "
+                                                             "'hotel booking with ChatGPT'.")
+    focal_dvs: List[str] = Field(default_factory=list, description="The final dependent variable(s) of the "
+                                                                   "paper's research model, names as in the paper.")
 
 
 DESIGNS = ("SURVEY_SEM", "SURVEY_REGRESSION", "EXPERIMENT", "ARCHIVAL_ECONOMETRIC",

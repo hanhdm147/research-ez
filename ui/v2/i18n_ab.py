@@ -386,3 +386,152 @@ add("help_page_fix",
     "**2. Cần kiểm tra** chỉ hiện những gì cần bạn quyết định.\n\n- **⚑ Cần xem**: dòng có câu trích chưa tìm thấy trong PDF, trang bị sửa với độ khớp thấp, hoặc câu tóm tắt thiếu số liệu từ bảng. Các dòng khác được duyệt tự động (🤖).\n- **🎲 Kiểm ngẫu nhiên**: 5 dòng được duyệt tự động, để bạn tự kiểm.\n- **Mọi dòng** / **Bảng đầy đủ**: xem và sửa mọi dòng của một bài.\n- **Gom biến**: xác nhận biến thuộc khái niệm (construct) nào. Biến chưa xác nhận vẫn được tính tạm (🕓).\n- Sửa X, Y, kết quả, vai trò ngay trên thẻ (✏️ Sửa dòng này).",
     "**2. Fix flags** shows only what needs your decision.\n\n- **⚑ To check**: rows whose quote was not found in the PDF, whose page was corrected with a low match, or summary sentences without a table value. Every other row is approved automatically (🤖).\n- **🎲 Spot-check**: 5 auto-approved rows for your own check.\n- **All rows** / **Full table**: see and edit every row of a paper.\n- **Group variables**: confirm which construct each variable belongs to. Unconfirmed variables still count provisionally (🕓).\n- Edit X, Y, result and role right on the card (✏️ Edit this row).",
     "**2. 修正待查** 只列出需要您決定的項目。\n\n- **⚑ 待查**：引文未在 PDF 中找到、頁碼被更正且吻合度低，或缺少表格數值的摘要句。其他資料列自動核准（🤖）。\n- **🎲 隨機抽查**：抽出 5 列自動核准的資料列供您自行檢查。\n- **全部資料列** / **完整表格**：查看並編輯一篇論文的所有資料列。\n- **歸併變數**：確認每個變數屬於哪個構念。未確認的變數仍暫時計入（🕓）。\n- 直接在卡片上編輯 X、Y、結果與角色（✏️ 編輯此列）。")
+# ---------------------------------------------------------------- redesign batch 2 (steps 4-6: FB-55, FB-12)
+add("ev_view_table", "Bảng nghiên cứu", "Study table", "研究總表")
+add("stt_intro",
+    "{n} bài đã phân tích, mỗi bài một dòng. Cột Tiền tố → Tóm tắt kết quả được Python tính lại từ các đường dẫn của bài; muốn sửa, sửa dòng ở màn 2. [M→O] = khái niệm vừa là trung gian vừa là kết quả.",
+    "{n} analyzed papers, one row each. The columns Antecedents → Results summary are rebuilt by Python from the paper's paths; to change them, edit the rows on screen 2. [M→O] = a construct that is both mediator and outcome.",
+    "已分析 {n} 篇論文，每篇一列。「前因」到「結果摘要」各欄由 Python 依論文的路徑重新計算；如需修改，請在第 2 畫面編輯資料列。[M→O] = 同時為中介與結果的構念。")
+add("stt_old_prompt",
+    "{n} bài được phân tích bằng prompt cũ: Trọng tâm nghiên cứu và Hồ sơ mẫu còn trống cho đến khi phân tích lại (prompt v5.2).",
+    "{n} papers were analyzed with an older prompt: research focus and sample profile stay empty until they are analyzed again (prompt v5.2).",
+    "{n} 篇論文以舊版 prompt 分析：研究焦點與樣本描述在重新分析（prompt v5.2）前保持空白。")
+add("stt_empty", "Chưa có bài nào được phân tích. Phân tích bài ở màn 1 để bảng tự điền.",
+    "No paper is analyzed yet. Analyze papers on screen 1 and the table fills itself.",
+    "尚未分析任何論文。請在第 1 畫面分析論文，表格會自動填入。")
+add("stt_select_hint", "Chọn một dòng (ô ở mép trái) để xem các đường dẫn của bài đó và mở PDF.",
+    "Select a row (box at the left edge) to see that paper's paths and open the PDF.",
+    "選取一列（左側方框）即可查看該論文的路徑並開啟 PDF。")
+add("stt_group_theme", "Nhóm theo chủ đề", "Group by theme", "依主題分組")
+add("stt_group_theme_help", "Mỗi chủ đề một khung. Chủ đề do bạn gắn cho từng bài (chọn một dòng ở chế độ bảng phẳng).",
+    "One box per theme. You tag each paper's theme (select a row in the flat table).",
+    "每個主題一個區塊。主題由您為每篇論文標記（在平面表格中選取一列）。")
+add("stt_group_hint", "Tắt “Nhóm theo chủ đề” để chọn một bài và sửa chủ đề của nó.",
+    "Turn off “Group by theme” to select a paper and edit its theme.",
+    "關閉「依主題分組」即可選取論文並編輯其主題。")
+add("stt_theme_none", "Chưa gắn chủ đề", "No theme yet", "尚未標記主題")
+add("stt_xlsx", "Excel (2 sheet)", "Excel (2 sheets)", "Excel（2 個工作表）")
+add("stt_bib", "Tệp .bib", ".bib file", ".bib 檔")
+add("stt_paths_title", "Đường dẫn của {ck} ({n})", "Paths of {ck} ({n})", "{ck} 的路徑（{n}）")
+add("stt_no_paths", "Bài này chưa có đường dẫn nào được dùng.", "This paper has no path in use yet.",
+    "這篇論文尚無使用中的路徑。")
+add("stt_theme_label", "Chủ đề của bài", "Theme of this paper", "本篇論文的主題")
+add("stt_theme_help", "Nhãn tự do do bạn đặt (ví dụ: Niềm tin vào AI). Gom chủ đề bằng AI là bước 9.",
+    "A free label you choose (e.g. Trust in AI). AI theme clustering comes in step 9.",
+    "由您自訂的標籤（例如：對 AI 的信任）。以 AI 歸納主題是第 9 步。")
+add("stt_theme_save", "Lưu chủ đề", "Save theme", "儲存主題")
+add("stt_theme_saved", "Đã lưu chủ đề.", "Theme saved.", "已儲存主題。")
+add("stt_result", "Kết quả", "Result", "結果")
+add("stt_page", "Trang PDF", "PDF page", "PDF 頁碼")
+add("stt_pg", "trang", "page", "頁")
+for _k, _vi, _en, _zh in (
+        ("study_id", "Mã bài", "Study ID", "研究代碼"),
+        ("citation_and_journal", "Trích dẫn & tạp chí", "Citation & journal", "引用與期刊"),
+        ("theories_used", "Lý thuyết", "Theories", "理論"),
+        ("research_focus", "Trọng tâm nghiên cứu", "Research focus", "研究焦點"),
+        ("antecedents", "Tiền tố", "Antecedents", "前因"),
+        ("mediators", "Trung gian", "Mediators", "中介"),
+        ("moderators", "Điều tiết", "Moderators", "調節"),
+        ("outcomes", "Kết quả (biến phụ thuộc)", "Outcomes", "結果變數"),
+        ("results_summary", "Tóm tắt kết quả", "Results summary", "結果摘要"),
+        ("research_design", "Thiết kế nghiên cứu", "Research design", "研究設計"),
+        ("analytic_method", "Phương pháp phân tích", "Analytic method", "分析方法"),
+        ("sample_n_and_profile", "Mẫu (N, hồ sơ)", "Sample (N, profile)", "樣本（N、描述）"),
+        ("context_geo_and_setting", "Bối cảnh (quốc gia, lĩnh vực)", "Context (country, setting)", "情境（國家、場域）"),
+        ("author_gaps", "Khoảng trống tác giả nêu", "Author-stated gaps", "作者陳述的缺口"),
+        ("theme", "Chủ đề", "Theme", "主題"),
+        ("hypothesis", "Giả thuyết", "Hypothesis", "假設"),
+        ("role", "Vai trò", "Role", "角色"),
+        ("x", "X", "X", "X"),
+        ("mediator", "Trung gian (M)", "Mediator (M)", "中介（M）"),
+        ("moderator", "Điều tiết (W)", "Moderator (W)", "調節（W）"),
+        ("y", "Y", "Y", "Y"),
+        ("effect_size", "Hệ số / thống kê", "Effect size", "效果量"),
+        ("raw_iv", "IV (như trong bài)", "IV (as in paper)", "IV（論文原文）"),
+        ("raw_dv", "DV (như trong bài)", "DV (as in paper)", "DV（論文原文）"),
+        ("quote", "Câu trích", "Quote", "引文"),
+        ("quote_check", "Kiểm tra trích dẫn", "Quote check", "引文檢查"),
+        ("review", "Duyệt", "Review", "審核"),
+        ("sheet_studies", "Bảng nghiên cứu", "Study table", "研究總表"),
+        ("sheet_paths", "Đường dẫn", "Paths", "路徑"),
+        ("res_direct", "Trực tiếp: {sig}/{n} có ý nghĩa (+{pos} / −{neg})", "Direct: {sig}/{n} significant (+{pos} / −{neg})",
+         "直接：{sig}/{n} 顯著（+{pos} / −{neg}）"),
+        ("res_ns", "không ý nghĩa: {paths}", "n.s.: {paths}", "不顯著：{paths}"),
+        ("res_mediation", "Trung gian: {sig}/{n} có ý nghĩa", "Mediation: {sig}/{n} significant", "中介：{sig}/{n} 顯著"),
+        ("res_moderation", "Điều tiết: {sig}/{n} có ý nghĩa", "Moderation: {sig}/{n} significant", "調節：{sig}/{n} 顯著"),
+        ("res_none", "Không có đường dẫn được kiểm định", "No tested path", "無檢定路徑"),
+        ("sign_pos", "+", "+", "+"), ("sign_neg", "−", "−", "−"), ("sign_0", "không ý nghĩa", "n.s.", "不顯著"),
+        ("sign_nl", "phi tuyến / khác biệt nhóm", "nonlinear / group difference", "非線性／組間差異"),
+        ("role_direct", "trực tiếp", "direct", "直接"), ("role_mediation", "trung gian", "mediation", "中介"),
+        ("role_moderation", "điều tiết", "moderation", "調節"),
+        ("review_auto", "duyệt tự động", "auto-approved", "自動核准"), ("review_user", "đã duyệt", "approved", "已核准"),
+        ("review_pending", "cần xem", "to check", "待查"),
+        ("et_al", "và cs.", "et al.", "等"), ("nd", "k.n.", "n.d.", "無日期"),
+        ("design_SURVEY_SEM", "Khảo sát, SEM", "Survey, SEM", "問卷調查，SEM"),
+        ("design_SURVEY_REGRESSION", "Khảo sát, hồi quy", "Survey, regression", "問卷調查，迴歸"),
+        ("design_EXPERIMENT", "Thực nghiệm", "Experiment", "實驗"),
+        ("design_ARCHIVAL_ECONOMETRIC", "Dữ liệu thứ cấp / kinh tế lượng", "Archival / econometric", "次級資料／計量"),
+        ("design_CONFIGURATIONAL_QCA_NCA", "Cấu hình (QCA / NCA)", "Configurational (QCA / NCA)", "組態（QCA / NCA）"),
+        ("design_META_ANALYSIS", "Phân tích tổng hợp", "Meta-analysis", "後設分析"),
+        ("design_QUALITATIVE_PROPOSITION", "Định tính / khái niệm", "Qualitative / conceptual", "質性／概念性")):
+    add("stt_" + _k, _vi, _en, _zh)
+
+# step 6 (FB-12): roles & aliases view of screen 2, native / family level of the map
+add("fix_view_roles", "Vai trò & bí danh", "Roles & aliases", "角色與別名")
+add("rl_intro",
+    "Mỗi khái niệm có một vai trò do quy tắc 3 tầng tính ra; bạn có thể đổi ở cột “Vai trò dùng”. Lựa chọn của bạn được dùng trong bảng nghiên cứu và bảng TCCM. ≈ = bí danh khác lý thuyết (ví dụ Effort Expectancy ≈ Perceived Ease of Use): app không bao giờ tự gộp, bạn quyết định.",
+    "Each construct gets a role from the three-tier rule; you can change it in the “Role used” column. Your choice is used in the study table and the TCCM table. ≈ = a cross-theory alias (e.g. Effort Expectancy ≈ Perceived Ease of Use): the app never merges them, you decide.",
+    "每個構念依三層規則取得一個角色；您可在「使用的角色」欄修改。您的選擇會用於研究總表與 TCCM 表。≈ = 跨理論別名（例如 Effort Expectancy ≈ Perceived Ease of Use）：應用程式從不自動合併，由您決定。")
+add("rl_none", "Chưa có khái niệm nào: phân tích bài trước.", "No construct yet: analyze papers first.",
+    "尚無構念：請先分析論文。")
+add("rl_alias_warning",
+    "Thư viện có cả hai phía của bí danh khác lý thuyết: {pairs}. Chúng được giữ riêng; nếu muốn so sánh chung, hãy gom chúng vào một nhóm khái niệm (Gom biến › Nhóm).",
+    "Your library holds both sides of cross-theory aliases: {pairs}. They are kept apart; to compare them together, put them in one construct family (Group variables › Families).",
+    "您的文獻庫同時包含跨理論別名的兩端：{pairs}。它們保持分開；若要一起比較，請將它們放入同一構念家族（歸併變數 › 家族）。")
+add("rl_alias_badge", "≈ {partner}", "≈ {partner}", "≈ {partner}")
+add("rl_alias_in_lib", "cũng có trong thư viện", "also in your library", "也在文獻庫中")
+add("rl_col_name", "Khái niệm", "Construct", "構念")
+add("rl_col_auto", "Vai trò theo quy tắc", "Rule role", "規則角色")
+add("rl_col_auto_help", "Vai trò do quy tắc 3 tầng [M→O] tính từ mọi đường dẫn của thư viện.",
+    "The role the three-tier [M→O] rule gives from every path of the library.",
+    "由三層 [M→O] 規則依文獻庫所有路徑計算的角色。")
+add("rl_col_role", "Vai trò dùng", "Role used", "使用的角色")
+add("rl_col_role_help", "“Theo quy tắc” = dùng vai trò tự động. Chọn vai trò khác để ghi đè.",
+    "“By rule” = use the automatic role. Pick another role to override it.",
+    "「依規則」= 使用自動角色。選擇其他角色即可覆寫。")
+add("rl_col_papers", "Số bài", "Papers", "論文數")
+add("rl_col_alias", "Bí danh khác lý thuyết", "Cross-theory alias", "跨理論別名")
+add("rl_col_alias_help", "Cùng ý tưởng nhưng tên trong lý thuyết khác. Chỉ là nhắc nhở, không bao giờ tự gộp.",
+    "The same idea named by another theory. A reminder only, never merged automatically.",
+    "同一概念在另一理論中的名稱。僅為提醒，從不自動合併。")
+for _k, _vi, _en, _zh in (("auto", "Theo quy tắc", "By rule", "依規則"), ("antecedent", "Tiền tố", "Antecedent", "前因"),
+                          ("mediator", "Trung gian", "Mediator", "中介"), ("moderator", "Điều tiết", "Moderator", "調節"),
+                          ("outcome", "Kết quả", "Outcome", "結果"),
+                          ("mediator_outcome", "Trung gian + kết quả [M→O]", "Mediator + outcome [M→O]", "中介＋結果 [M→O]"),
+                          ("trait", "Đặc điểm cá nhân", "Trait", "個人特質")):
+    add("rl_r_" + _k, _vi, _en, _zh)
+add("rl_save", "Lưu {n} thay đổi", "Save {n} changes", "儲存 {n} 項變更")
+add("rl_saved", "Đã lưu {n} vai trò.", "Saved {n} roles.", "已儲存 {n} 個角色。")
+add("rl_mo_caveat",
+    "Lưu ý: danh sách từ của quy tắc [M→O] được rút ra từ bảng 2.1 của luận án, nên mức cải thiện đo trên chính bảng đó là lạc quan.",
+    "Note: the word lists of the [M→O] rule were derived from thesis Table 2.1, so the gain measured on that same table is optimistic.",
+    "注意：[M→O] 規則的詞表取自論文表 2.1，因此在同一張表上量得的改善偏樂觀。")
+add("gp_level", "Cấp khái niệm", "Construct level", "構念層級")
+add("gp_level_native", "Khái niệm gốc", "Native", "原始構念")
+add("gp_level_family", "Nhóm khái niệm", "Family", "構念家族")
+add("gp_level_help",
+    "Khái niệm gốc: mỗi khái niệm giữ tên riêng (bí danh khác lý thuyết không gộp). Nhóm: các khái niệm thuộc cùng một nhóm đã xác nhận được đếm chung.",
+    "Native: every construct keeps its own name (cross-theory aliases stay apart). Family: constructs of the same confirmed family are counted together.",
+    "原始構念：每個構念保留自己的名稱（跨理論別名不合併）。家族：同一已確認家族的構念合併計算。")
+add("gp_level_no_family", "Chưa có nhóm khái niệm nào được xác nhận, nên bản đồ vẫn dùng khái niệm gốc.",
+    "No construct family is confirmed yet, so the map still shows native constructs.",
+    "尚未確認任何構念家族，因此地圖仍顯示原始構念。")
+add("gp_alias_native", "≈ Bí danh khác lý thuyết được giữ riêng trên bản đồ: {pairs}.",
+    "≈ Cross-theory aliases kept apart on the map: {pairs}.", "≈ 地圖上保持分開的跨理論別名：{pairs}。")
+add("gp_alias_family", "≈ Nhóm “{fam}” gộp bí danh khác lý thuyết ({pairs}): số đếm của nhóm này dựa trên liên kết bí danh đó.",
+    "≈ Family “{fam}” groups cross-theory aliases ({pairs}): its counts rest on that alias link.",
+    "≈ 家族「{fam}」包含跨理論別名（{pairs}）：其計數依賴該別名連結。")
+add("help_page_evidence",
+    "**3. Bảng nghiên cứu & gap**: Python lập bảng và tìm khoảng trống (không dùng AI).\n\n- **Bảng nghiên cứu**: 15 cột, mỗi bài một dòng; chọn một dòng để xem đường dẫn và mở PDF; tải Excel (bảng + đường dẫn) và .bib.\n- **Bản đồ** (khái niệm gốc hoặc nhóm), **Khoảng trống** (ứng viên + chat với agent, bạn duyệt từng thẻ), **Bảng TCCM**.\n- Dòng “Thư viện hiện đủ cho” cho biết loại gap nào đáng tin với số bài hiện có.",
+    "**3. Study table & gaps**: Python builds the table and finds gaps (no AI).\n\n- **Study table**: 15 columns, one row per paper; select a row to see its paths and open the PDF; download Excel (table + paths) and .bib.\n- **Map** (native constructs or families), **Gaps** (candidates + the agent chat, you approve each card), **TCCM table**.\n- The “Your library supports now” line says which gap kinds are trustworthy with the papers you have.",
+    "**3. 研究總表與缺口**：由 Python 建表並找出缺口（不用 AI）。\n\n- **研究總表**：15 欄，每篇論文一列；選取一列可查看路徑並開啟 PDF；可下載 Excel（總表＋路徑）與 .bib。\n- **地圖**（原始構念或家族）、**缺口**（候選＋代理對話，由您逐一核准）、**TCCM 表**。\n- 「文獻庫目前足以支援」一行說明以現有論文數，哪些缺口類型可信。")
