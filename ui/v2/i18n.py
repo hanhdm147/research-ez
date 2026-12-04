@@ -1524,6 +1524,12 @@ from ui.v2.i18n_b3 import B3_TEXT as _B3_TEXT  # noqa: E402
 for _lang, _table in _B3_TEXT.items():
     V2_TEXT[_lang].update(_table)
 
+# Research EZ Scout (12/2026): screens 1-3, agent event codes, SJR file, library proxy
+from ui.v2.i18n_scout import SCOUT_TEXT as _SCOUT_TEXT  # noqa: E402
+
+for _lang, _table in _SCOUT_TEXT.items():
+    V2_TEXT[_lang].update(_table)
+
 
 # ------------------------------------------------------------------ label budget (docs/ui_v2.md)
 # Visual width units (WU): Latin letter / digit 1.0, Vietnamese letter with marks 1.05,
@@ -1531,7 +1537,7 @@ for _lang, _table in _B3_TEXT.items():
 # Budgets per UI slot, matched by key prefix (first match wins). Checked by tests/test_app_v2.py.
 LABEL_BUDGETS = [
     (("nav_home", "nav_library", "nav_review", "nav_normalize", "nav_map", "nav_gaps",   # sidebar menu item
-      "nav_settings", "nav_fix", "nav_evidence", "nav_model"), 24),   # step 7: the agreed screen names
+      "nav_settings", "nav_fix", "nav_evidence", "nav_model", "nav_scout", "nav_reader", "nav_litreview"), 24),   # step 7: the agreed screen names
     (("gp_view_", "lib_view_", "rv_view_", "nm_view_", "gw_view_", "set_view_", "fix_view_", "ev_view_"),
      18),                                                                             # segmented-control option
     (("next_btn_", "rv_btn_approve_next", "nm_btn_confirm", "btn_quick_pdf", "btn_zotero_sync",

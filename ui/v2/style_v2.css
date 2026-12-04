@@ -1,15 +1,23 @@
-/* Research EZ - extra styling for the new 4-screen interface (APP_v2.py), loaded after ui/style.css.
-   Pure CSS, no text. Kept under 120 lines (wireframe rule). Selectors: Streamlit 1.67
-   data-testid / .st-key-{widget key} classes (no angle brackets here: st.html
-   sanitizes the style block and drops it); if a later Streamlit renames them, the rule just
-   stops applying. */
+/* Research EZ - styling of the APP_v2.py screens, loaded after ui/style.css.
+   Look "Scholarly calm" (FB-89, docs/specs/ui-redesign.md): white cards on a tinted page, a navy
+   heading colour, a sidebar pill, a visible keyboard focus ring. Colours come from var(--rez-*),
+   defined per theme by ui/v2/theme_tokens.py (css_vars), so this file serves light and dark.
+   Pure CSS, no text. Selectors: Streamlit 1.67 data-testid / .st-key-{widget key} classes (no angle
+   brackets here: st.html sanitizes the style block and drops it); if a later Streamlit renames them,
+   the rule just stops applying. */
 
 /* ---------- fonts: Segoe UI for Vietnamese marks, Microsoft JhengHei for Traditional Chinese
    (both ship with Windows 11), Noto Sans TC as a fallback, never the old serif PMingLiU ---------- */
 html, body, [data-testid="stAppViewContainer"], [data-testid="stSidebar"], button, input, textarea {
   font-family: "Segoe UI", "Microsoft JhengHei", "Noto Sans TC", "Source Sans Pro", sans-serif;
 }
-[data-testid="stMainBlockContainer"] p, [data-testid="stMainBlockContainer"] li { line-height: 1.5; }
+[data-testid="stMainBlockContainer"] p, [data-testid="stMainBlockContainer"] li { line-height: 1.55; }
+
+/* headings in the scholarly navy; captions dark enough for 4.5:1 */
+[data-testid="stMainBlockContainer"] h1, [data-testid="stMainBlockContainer"] h2,
+[data-testid="stMainBlockContainer"] h3, [data-testid="stMainBlockContainer"] h4 { color: var(--rez-heading); }
+[data-testid="stCaptionContainer"], [data-testid="stCaptionContainer"] p { color: var(--rez-caption); }
+[data-testid="stCaptionContainer"] { opacity: 1; }   /* Streamlit fades captions to 0.6: that alone would drop them below 4.5:1 */
 
 /* no ALL CAPS anywhere (it piles up Vietnamese marks and does nothing for CJK) */
 button, [data-testid="stMetricLabel"], [data-testid="stCaptionContainer"] { text-transform: none; }
@@ -18,16 +26,45 @@ button, [data-testid="stMetricLabel"], [data-testid="stCaptionContainer"] { text
 @media (min-width: 900px) {
   [data-testid="stSidebar"] { min-width: 260px; max-width: 260px; }
 }
-[data-testid="stMainBlockContainer"] { overflow-x: hidden; }
+[data-testid="stMainBlockContainer"] { overflow-x: hidden; padding-top: 4rem; }   /* the step bar stays below the 60 px header */
+
+/* ---------- sidebar: a light pill marks the open screen ---------- */
+[data-testid="stSidebar"] { border-right: 1px solid var(--rez-border); }
+[data-testid="stSidebarNavLink"] { border-radius: 0.5rem; }
+[data-testid="stSidebarNavLink"][aria-current="page"] { background-color: var(--rez-pill-bg); }
+[data-testid="stSidebarNavLink"][aria-current="page"] span { color: var(--rez-pill-text); font-weight: 600; }
+
+/* ---------- cards: every bordered container (key prefixes below) is a white card ---------- */
+.stVerticalBlock:is([class*="st-key-sc_detail_"], .st-key-sc_form, .st-key-sc_pending_box,
+  [class*="st-key-rd_pdf_box_"], .st-key-lr_log_box, [class*="st-key-lr_hyp_row_"], [class*="st-key-lr_lead_"],
+  [class*="st-key-lr_card_"], [class*="st-key-lr_weak_"], [class*="st-key-bg_card_"], [class*="st-key-empty_"],
+  [class*="st-key-set_"], [class*="st-key-rd_left_"], [class*="st-key-rd_right_"], .st-key-rv_card),
+[data-testid="stExpander"] details {
+  background-color: var(--rez-card);
+  box-shadow: var(--rez-card-shadow);
+  border-radius: 10px;
+}
+/* the reader panes keep their fixed height (PANE_H) and 42/58 split; only the surface changes */
+
+/* ---------- keyboard focus: a clear 2 px ring (K / N shortcuts, tab order) ---------- */
+button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible,
+[role="tab"]:focus-visible, [role="option"]:focus-visible {
+  outline: 2px solid var(--rez-focus) !important;
+  outline-offset: 2px;
+}
+
+/* ---------- reading width: long text stays at most 75 characters per line ---------- */
+[class*="st-key-rd_left_"] [data-testid="stMarkdownContainer"] p,
+[class*="st-key-lr_card_"] [data-testid="stMarkdownContainer"] p,
+[class*="st-key-lr_lead_"] [data-testid="stMarkdownContainer"] p { max-width: 75ch; }
 
 /* ---------- Home ---------- */
 .st-key-home_next {                       /* next best action: the eye goes here first */
-  border-left: 4px solid rgba(37, 99, 235, 0.75) !important;
-  background: rgba(37, 99, 235, 0.05);
+  border-left: 4px solid var(--rez-primary) !important;
 }
 [class*="st-key-mc_"] [data-testid="stMarkdownContainer"] h3 { margin: 0; padding: 0.1rem 0; }
 [class*="st-key-mc_"] { min-height: 100%; }
-.st-key-home_attention { border-left: 4px solid rgba(217, 119, 6, 0.75) !important; }
+.st-key-home_attention { border-left: 4px solid var(--rez-accent) !important; }
 
 /* ---------- guided empty states ---------- */
 [class*="st-key-empty_"], [class*="st-key-start_"] {
@@ -46,13 +83,16 @@ button, [data-testid="stMetricLabel"], [data-testid="stCaptionContainer"] { text
   justify-content: flex-start; text-align: left; width: 100%;
 }
 [class*="st-key-rvl_"] button p { white-space: normal; line-height: 1.35; }
-.st-key-rv_card { border-left: 4px solid rgba(37, 99, 235, 0.55) !important; }
+.st-key-rv_card { border-left: 4px solid var(--rez-primary) !important; }
 
-/* original quotes: separate frame + font so they never look like app text */
+/* original quotes: separate frame + serif font so they never look like app text */
 .st-key-rv_quote, .st-key-ev_quote_box {
-  background: rgba(128, 140, 160, 0.08);
+  background: var(--rez-quote-bg);
   font-family: Georgia, "Times New Roman", "Microsoft JhengHei", serif;
 }
+
+/* ---------- gap leads and candidates: the gold accent ---------- */
+.stVerticalBlock:is([class*="st-key-lr_lead_"], [class*="st-key-gapc_"]) { border-left: 4px solid var(--rez-accent) !important; }
 
 /* ---------- evidence chips (popovers) ---------- */
 [data-testid="stPopover"] button {
@@ -61,9 +101,6 @@ button, [data-testid="stMetricLabel"], [data-testid="stCaptionContainer"] { text
   font-size: 0.85rem;
   border-radius: 999px;
 }
-
-/* ---------- gap candidates ---------- */
-[class*="st-key-gapc_"] { border-left: 4px solid rgba(124, 58, 237, 0.55) !important; }
 
 /* "?" help popovers (help_tip in ui/v2/common.py): a small round badge, no chevron */
 [class*="st-key-help_"] [data-testid="stPopoverButton"] {

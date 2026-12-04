@@ -461,19 +461,21 @@ def test_language_switch_keeps_the_view(full_db):
 
 
 def test_stepper_and_next_step_button(full_db):
-    """Redesign step 7 (FB-54): Papers opens first; "Next step" and the stepper move between the 4 screens."""
+    """Research EZ Scout: Scout opens first; "Next step" and the stepper move between the 3 screens;
+    the four screens of redesign step 7 are hidden pages that still open by their links."""
     at = _app().run()
     at.session_state["v2_lang"] = EN
     at.run()
+    assert V2_TEXT[EN]["sc_caption"] in _texts(at)
+    at.button(key="next_step_btn").click().run()                   # -> 2. Key Paper Reader
+    assert not at.exception, [e.value for e in at.exception]
+    assert V2_TEXT[EN]["rd_caption"] in _texts(at)
+    at.button(key="stepper_litreview").click().run()               # jump to step 3, nothing is locked
+    assert not at.exception, [e.value for e in at.exception]
+    assert V2_TEXT[EN]["lr_caption"] in _texts(at)
+    _goto(at, "library")                                           # hidden page, still reachable
+    assert not at.exception, [e.value for e in at.exception]
     assert V2_TEXT[EN]["lib_caption"] in _texts(at)
-    assert V2_TEXT[EN]["sup_fits_title"] not in _texts(at)       # the fits box is for an empty library only
-    at.button(key="next_step_btn").click().run()                   # -> 2. Audit & Harmonize
-    assert not at.exception, [e.value for e in at.exception]
-    assert V2_TEXT[EN]["fix_caption"] in _texts(at)
-    at.button(key="stepper_model").click().run()                   # jump to step 4, nothing is locked
-    assert not at.exception, [e.value for e in at.exception]
-    assert V2_TEXT[EN]["md_caption"] in _texts(at)
-    assert not [b for b in at.button if b.key == "next_step_btn"]   # the last screen has no Next button
 
 
 def test_pending_navigation_opens_page_and_view(full_db):

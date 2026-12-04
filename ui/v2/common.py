@@ -21,8 +21,9 @@ _PAGES: Dict[str, object] = {}
 # B2 (FB-17): four workspace screens. The earlier screens stay as hidden pages (old links keep
 # working), but go() / open_view() send the user to the screen that now holds them, on that view.
 # Redesign step 7 (FB-54): Home is gone; old links to it open Screen 1 (Papers).
+# Research EZ Scout (12/2026): the workspace is Scout -> Reader -> Lit Review; Home opens Scout.
 ALIASES: Dict[str, Tuple[str, Dict[str, str]]] = {
-    "home": ("library", {}),
+    "home": ("scout", {}),
     "review": ("fix", {"v2_fix_view": "rows"}),
     "normalize": ("fix", {"v2_fix_view": "variables"}),
     "map": ("evidence", {"v2_ev_view": "map"}),
@@ -38,11 +39,13 @@ TOOL_ROUTES = {
     "chat": ("gaps", "v2_gapwork_view", "chat"),
 }
 PENDING_KEY = "_pending_nav"
-STEPS = 4   # Papers, Audit & Harmonize, Lit Review Table & Gaps, Model Studio (shown as "Step n/4")
-# Redesign step 7 (FB-54): the four linear screens, in workflow order (url paths of APP_v2.py).
-WORKFLOW = ("library", "fix", "evidence", "model")
-WORKFLOW_ICONS = {"library": "📚", "fix": "🧹", "evidence": "🧭", "model": "🏗️"}
-NAV_KEYS = {"library": "nav_library", "fix": "nav_fix", "evidence": "nav_evidence", "model": "nav_model"}
+STEPS = 3   # Research EZ Scout: Scout & Shortlist, Key Paper Reader, Lit Review & Gap Leads ("Step n/3")
+# The three linear screens, in workflow order (url paths of APP_v2.py). The four screens of redesign
+# step 7 (library, fix, evidence, model) stay as hidden pages: their code is kept, not shown.
+WORKFLOW = ("scout", "reader", "litreview")
+WORKFLOW_ICONS = {"scout": "🔭", "reader": "📖", "litreview": "🧭"}
+NAV_KEYS = {"scout": "nav_scout", "reader": "nav_reader", "litreview": "nav_litreview"}
+SCOUT_TITLES = set(NAV_KEYS.values())
 
 
 def lang() -> str:
@@ -127,7 +130,7 @@ def page_header(icon: str, title_key: str, caption_key: str, step: Optional[int]
         st.title(f"{icon} {t(title_key)}")
     st.caption(t(caption_key))
     if step is not None:
-        status_bar()
+        scout_status_bar() if title_key in SCOUT_TITLES else status_bar()
 
 
 def stepper(step: int) -> None:
@@ -148,9 +151,39 @@ def next_step_button(page: str) -> None:
     nxt = WORKFLOW[WORKFLOW.index(page) + 1]
     st.divider()
     c1, c2 = st.columns([0.62, 0.38], vertical_alignment="center")
-    c1.caption(t("next_step_hint"))
-    if c2.button(t("next_step_btn", step=t(NAV_KEYS[nxt])), key="next_step_btn", type="primary", width="stretch"):
+    ready = _step_ready(page)
+    c1.caption(t("next_step_hint") if ready else t("next_step_empty_" + page))
+    if c2.button(t("next_step_btn", step=t(NAV_KEYS[nxt])), key="next_step_btn",
+                 type="primary" if ready else "secondary", width="stretch"):
         go(nxt)
+
+
+def _step_ready(page: str) -> bool:
+    """UX walk 2026-12-04: the Next button is primary only when this step has produced something
+    (never locked: the user may still move on)."""
+    try:
+        from core import scout_store as store
+        items = store.list_shortlist()
+    except Exception:  # noqa: BLE001
+        return True
+    if page == "scout":
+        return bool(items)
+    if page == "reader":
+        return any(i.get("read_at") for i in items)
+    return True
+
+
+def scout_status_bar() -> None:
+    """One line on the three Scout screens: shortlist, PDFs, read, key papers, framing cards."""
+    try:
+        from core import scout_store as store
+        items = store.list_shortlist()
+        cards = len(store.list_cards())
+    except Exception:  # noqa: BLE001 - a status line must never break a page
+        return
+    st.caption(t("sb_scout", n=len(items), pdf=sum(1 for i in items if i.get("citekey")),
+                 read=sum(1 for i in items if i.get("read_at")), star=sum(1 for i in items if i.get("starred")),
+                 cards=cards))
 
 
 def status_bar() -> None:

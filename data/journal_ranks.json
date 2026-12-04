@@ -1,0 +1,797 @@
+{
+ "built_at": "2026-12-04",
+ "source": "OpenAlex /sources (CC0); lists from core/journal_rank.py (FT50 2026, UTD24, AIS basket)",
+ "journals": [
+  {
+   "name": "Academy of Management Annals",
+   "lists": [
+    "FT50"
+   ],
+   "source_id": "S27614628",
+   "display_name": "Academy of Management Annals",
+   "issn": [
+    "1941-6520",
+    "1941-6067"
+   ],
+   "issn_l": "1941-6520"
+  },
+  {
+   "name": "Academy of Management Journal",
+   "lists": [
+    "FT50",
+    "UTD24"
+   ],
+   "source_id": "S117778295",
+   "display_name": "Academy of Management Journal",
+   "issn": [
+    "0001-4273",
+    "1948-0989"
+   ],
+   "issn_l": "0001-4273"
+  },
+  {
+   "name": "Academy of Management Review",
+   "lists": [
+    "FT50",
+    "UTD24"
+   ],
+   "source_id": "S46763546",
+   "display_name": "Academy of Management Review",
+   "issn": [
+    "0363-7425",
+    "1930-3807"
+   ],
+   "issn_l": "0363-7425"
+  },
+  {
+   "name": "Accounting, Organizations and Society",
+   "lists": [
+    "FT50"
+   ],
+   "source_id": "S198892436",
+   "display_name": "Accounting Organizations and Society",
+   "issn": [
+    "0361-3682",
+    "1873-6289"
+   ],
+   "issn_l": "0361-3682"
+  },
+  {
+   "name": "The Accounting Review",
+   "lists": [
+    "FT50",
+    "UTD24"
+   ],
+   "source_id": "S160506855",
+   "display_name": "The Accounting Review",
+   "issn": [
+    "0001-4826",
+    "1558-7967"
+   ],
+   "issn_l": "0001-4826"
+  },
+  {
+   "name": "Administrative Science Quarterly",
+   "lists": [
+    "FT50",
+    "UTD24"
+   ],
+   "source_id": "S143668711",
+   "display_name": "Administrative Science Quarterly",
+   "issn": [
+    "0001-8392",
+    "1930-3815"
+   ],
+   "issn_l": "0001-8392"
+  },
+  {
+   "name": "American Economic Review",
+   "lists": [
+    "FT50"
+   ],
+   "source_id": "S23254222",
+   "display_name": "American Economic Review",
+   "issn": [
+    "0002-8282",
+    "1944-7981"
+   ],
+   "issn_l": "0002-8282"
+  },
+  {
+   "name": "American Sociological Review",
+   "lists": [
+    "FT50"
+   ],
+   "source_id": "S157620343",
+   "display_name": "American Sociological Review",
+   "issn": [
+    "0003-1224",
+    "1939-8271"
+   ],
+   "issn_l": "0003-1224"
+  },
+  {
+   "name": "Contemporary Accounting Research",
+   "lists": [
+    "FT50"
+   ],
+   "source_id": "S65924262",
+   "display_name": "Contemporary Accounting Research",
+   "issn": [
+    "0823-9150",
+    "1911-3846"
+   ],
+   "issn_l": "0823-9150"
+  },
+  {
+   "name": "Decision Support Systems",
+   "lists": [
+    "AIS-11"
+   ],
+   "source_id": "S11479521",
+   "display_name": "Decision Support Systems",
+   "issn": [
+    "0167-9236",
+    "1873-5797"
+   ],
+   "issn_l": "0167-9236"
+  },
+  {
+   "name": "Econometrica",
+   "lists": [
+    "FT50"
+   ],
+   "source_id": "S95464858",
+   "display_name": "Econometrica",
+   "issn": [
+    "0012-9682",
+    "1468-0262"
+   ],
+   "issn_l": "0012-9682"
+  },
+  {
+   "name": "Entrepreneurship Theory and Practice",
+   "lists": [
+    "FT50"
+   ],
+   "source_id": "S187626162",
+   "display_name": "Entrepreneurship Theory and Practice",
+   "issn": [
+    "1042-2587",
+    "1540-6520",
+    "1540-8520"
+   ],
+   "issn_l": "1042-2587"
+  },
+  {
+   "name": "European Journal of Information Systems",
+   "lists": [
+    "AIS-11"
+   ],
+   "source_id": "S116712389",
+   "display_name": "European Journal of Information Systems",
+   "issn": [
+    "0960-085X",
+    "1476-9344"
+   ],
+   "issn_l": "0960-085X"
+  },
+  {
+   "name": "Harvard Business Review",
+   "lists": [
+    "FT50"
+   ],
+   "source_id": "S41416626",
+   "display_name": "Harvard business review",
+   "issn": [
+    "0017-8012"
+   ],
+   "issn_l": "0017-8012"
+  },
+  {
+   "name": "Human Resource Management",
+   "lists": [
+    "FT50"
+   ],
+   "source_id": "S134094273",
+   "display_name": "Human Resource Management",
+   "issn": [
+    "0090-4848",
+    "1099-050X"
+   ],
+   "issn_l": "0090-4848"
+  },
+  {
+   "name": "Information and Management",
+   "lists": [
+    "AIS-11"
+   ],
+   "source_id": "S38883057",
+   "display_name": "Information & Management",
+   "issn": [
+    "0378-7206",
+    "1872-7530"
+   ],
+   "issn_l": "0378-7206"
+  },
+  {
+   "name": "Information and Organization",
+   "lists": [
+    "AIS-11"
+   ],
+   "source_id": "S35363033",
+   "display_name": "Information and Organization",
+   "issn": [
+    "1471-7727",
+    "1873-7919"
+   ],
+   "issn_l": "1471-7727"
+  },
+  {
+   "name": "Information Systems Journal",
+   "lists": [
+    "AIS-11"
+   ],
+   "source_id": "S92260147",
+   "display_name": "Information Systems Journal",
+   "issn": [
+    "1350-1917",
+    "1365-2575"
+   ],
+   "issn_l": "1350-1917"
+  },
+  {
+   "name": "Information Systems Research",
+   "lists": [
+    "FT50",
+    "UTD24",
+    "AIS-11"
+   ],
+   "source_id": "S202812398",
+   "display_name": "Information Systems Research",
+   "issn": [
+    "1047-7047",
+    "1526-5536"
+   ],
+   "issn_l": "1047-7047"
+  },
+  {
+   "name": "INFORMS Journal on Computing",
+   "lists": [
+    "UTD24"
+   ],
+   "source_id": "S165318533",
+   "display_name": "INFORMS journal on computing",
+   "issn": [
+    "0899-1499",
+    "1091-9856",
+    "1526-5528",
+    "2326-3245"
+   ],
+   "issn_l": "0899-1499"
+  },
+  {
+   "name": "Journal of Accounting and Economics",
+   "lists": [
+    "FT50",
+    "UTD24"
+   ],
+   "source_id": "S62142384",
+   "display_name": "Journal of Accounting and Economics",
+   "issn": [
+    "0165-4101",
+    "1879-1980"
+   ],
+   "issn_l": "0165-4101"
+  },
+  {
+   "name": "Journal of Accounting Research",
+   "lists": [
+    "FT50",
+    "UTD24"
+   ],
+   "source_id": "S111116695",
+   "display_name": "Journal of Accounting Research",
+   "issn": [
+    "0021-8456",
+    "1475-679X"
+   ],
+   "issn_l": "0021-8456"
+  },
+  {
+   "name": "Journal of Applied Psychology",
+   "lists": [
+    "FT50"
+   ],
+   "source_id": "S166002381",
+   "display_name": "Journal of Applied Psychology",
+   "issn": [
+    "0021-9010",
+    "1939-1854"
+   ],
+   "issn_l": "0021-9010"
+  },
+  {
+   "name": "Journal of Business Venturing",
+   "lists": [
+    "FT50"
+   ],
+   "source_id": "S66201313",
+   "display_name": "Journal of Business Venturing",
+   "issn": [
+    "0883-9026",
+    "1873-2003"
+   ],
+   "issn_l": "0883-9026"
+  },
+  {
+   "name": "Journal of Consumer Psychology",
+   "lists": [
+    "FT50"
+   ],
+   "source_id": "S163545350",
+   "display_name": "Journal of Consumer Psychology",
+   "issn": [
+    "1057-7408",
+    "1532-7663"
+   ],
+   "issn_l": "1057-7408"
+  },
+  {
+   "name": "Journal of Consumer Research",
+   "lists": [
+    "FT50",
+    "UTD24"
+   ],
+   "source_id": "S145429826",
+   "display_name": "Journal of Consumer Research",
+   "issn": [
+    "0093-5301",
+    "1537-5277"
+   ],
+   "issn_l": "0093-5301"
+  },
+  {
+   "name": "Journal of Finance",
+   "lists": [
+    "FT50",
+    "UTD24"
+   ],
+   "source_id": "S5353659",
+   "display_name": "The Journal of Finance",
+   "issn": [
+    "0022-1082",
+    "1540-6261"
+   ],
+   "issn_l": "0022-1082"
+  },
+  {
+   "name": "Journal of Financial and Quantitative Analysis",
+   "lists": [
+    "FT50"
+   ],
+   "source_id": "S193228710",
+   "display_name": "Journal of Financial and Quantitative Analysis",
+   "issn": [
+    "0022-1090",
+    "1756-6916"
+   ],
+   "issn_l": "0022-1090"
+  },
+  {
+   "name": "Journal of Financial Economics",
+   "lists": [
+    "FT50",
+    "UTD24"
+   ],
+   "source_id": "S149240962",
+   "display_name": "Journal of Financial Economics",
+   "issn": [
+    "0304-405X",
+    "1879-2774"
+   ],
+   "issn_l": "0304-405X"
+  },
+  {
+   "name": "Journal of Information Technology",
+   "lists": [
+    "AIS-11"
+   ],
+   "source_id": "S135086714",
+   "display_name": "Journal of Information Technology",
+   "issn": [
+    "0268-3962",
+    "1466-4437"
+   ],
+   "issn_l": "0268-3962"
+  },
+  {
+   "name": "Journal of International Business Studies",
+   "lists": [
+    "FT50",
+    "UTD24"
+   ],
+   "source_id": "S38024979",
+   "display_name": "Journal of International Business Studies",
+   "issn": [
+    "0047-2506",
+    "1478-6990"
+   ],
+   "issn_l": "0047-2506"
+  },
+  {
+   "name": "Journal of Management",
+   "lists": [
+    "FT50"
+   ],
+   "source_id": "S122767448",
+   "display_name": "Journal of Management",
+   "issn": [
+    "0149-2063",
+    "1557-1211"
+   ],
+   "issn_l": "0149-2063"
+  },
+  {
+   "name": "Journal of Management Information Systems",
+   "lists": [
+    "FT50",
+    "AIS-11"
+   ],
+   "source_id": "S9954729",
+   "display_name": "Journal of Management Information Systems",
+   "issn": [
+    "0742-1222",
+    "1557-928X"
+   ],
+   "issn_l": "0742-1222"
+  },
+  {
+   "name": "Journal of Management Studies",
+   "lists": [
+    "FT50"
+   ],
+   "source_id": "S151705444",
+   "display_name": "Journal of Management Studies",
+   "issn": [
+    "0022-2380",
+    "1467-6486"
+   ],
+   "issn_l": "0022-2380"
+  },
+  {
+   "name": "Journal of Marketing",
+   "lists": [
+    "FT50",
+    "UTD24"
+   ],
+   "source_id": "S142990027",
+   "display_name": "Journal of Marketing",
+   "issn": [
+    "0022-2429",
+    "1547-7185"
+   ],
+   "issn_l": "0022-2429"
+  },
+  {
+   "name": "Journal of Marketing Research",
+   "lists": [
+    "FT50",
+    "UTD24"
+   ],
+   "source_id": "S119950638",
+   "display_name": "Journal of Marketing Research",
+   "issn": [
+    "0022-2437",
+    "1547-7193"
+   ],
+   "issn_l": "0022-2437"
+  },
+  {
+   "name": "Journal of Operations Management",
+   "lists": [
+    "FT50",
+    "UTD24"
+   ],
+   "source_id": "S142306484",
+   "display_name": "Journal of Operations Management",
+   "issn": [
+    "0272-6963",
+    "1873-1317"
+   ],
+   "issn_l": "0272-6963"
+  },
+  {
+   "name": "Journal of Political Economy",
+   "lists": [
+    "FT50"
+   ],
+   "source_id": "S95323914",
+   "display_name": "Journal of Political Economy",
+   "issn": [
+    "0022-3808",
+    "1537-534X"
+   ],
+   "issn_l": "0022-3808"
+  },
+  {
+   "name": "Journal of Strategic Information Systems",
+   "lists": [
+    "AIS-11"
+   ],
+   "source_id": "S6144335",
+   "display_name": "The Journal of Strategic Information Systems",
+   "issn": [
+    "0963-8687",
+    "1873-1198"
+   ],
+   "issn_l": "0963-8687"
+  },
+  {
+   "name": "Journal of the Academy of Marketing Science",
+   "lists": [
+    "FT50"
+   ],
+   "source_id": "S92522684",
+   "display_name": "Journal of the Academy of Marketing Science",
+   "issn": [
+    "0092-0703",
+    "1552-7824"
+   ],
+   "issn_l": "0092-0703"
+  },
+  {
+   "name": "Journal of the Association for Information Systems",
+   "lists": [
+    "AIS-11"
+   ],
+   "source_id": "S30879505",
+   "display_name": "Journal of the Association for Information Systems",
+   "issn": [
+    "1536-9323"
+   ],
+   "issn_l": "1536-9323"
+  },
+  {
+   "name": "Management Science",
+   "lists": [
+    "FT50",
+    "UTD24"
+   ],
+   "source_id": "S33323087",
+   "display_name": "Management Science",
+   "issn": [
+    "0025-1909",
+    "1526-5501"
+   ],
+   "issn_l": "0025-1909"
+  },
+  {
+   "name": "Manufacturing and Service Operations Management",
+   "lists": [
+    "FT50",
+    "UTD24"
+   ],
+   "source_id": "S81410195",
+   "display_name": "Manufacturing & Service Operations Management",
+   "issn": [
+    "1523-4614",
+    "1526-5489",
+    "1526-5498"
+   ],
+   "issn_l": "1523-4614"
+  },
+  {
+   "name": "Marketing Science",
+   "lists": [
+    "FT50",
+    "UTD24"
+   ],
+   "source_id": "S163534328",
+   "display_name": "Marketing Science",
+   "issn": [
+    "0732-2399",
+    "1526-548X"
+   ],
+   "issn_l": "0732-2399"
+  },
+  {
+   "name": "MIS Quarterly",
+   "lists": [
+    "FT50",
+    "UTD24",
+    "AIS-11"
+   ],
+   "source_id": "S57293258",
+   "display_name": "MIS Quarterly",
+   "issn": [
+    "0276-7783",
+    "2162-9730"
+   ],
+   "issn_l": "0276-7783"
+  },
+  {
+   "name": "MIT Sloan Management Review",
+   "lists": [
+    "FT50"
+   ],
+   "source_id": "S196034224",
+   "display_name": "MIT Sloan Management Review",
+   "issn": [
+    "1532-8937",
+    "1532-9194"
+   ],
+   "issn_l": "1532-8937"
+  },
+  {
+   "name": "Operations Research",
+   "lists": [
+    "FT50",
+    "UTD24"
+   ],
+   "source_id": "S125775545",
+   "display_name": "Operations Research",
+   "issn": [
+    "0030-364X",
+    "1526-5463"
+   ],
+   "issn_l": "0030-364X"
+  },
+  {
+   "name": "Organization Science",
+   "lists": [
+    "FT50",
+    "UTD24"
+   ],
+   "source_id": "S206124708",
+   "display_name": "Organization Science",
+   "issn": [
+    "1047-7039",
+    "1526-5455"
+   ],
+   "issn_l": "1047-7039"
+  },
+  {
+   "name": "Organizational Behavior and Human Decision Processes",
+   "lists": [
+    "FT50"
+   ],
+   "source_id": "S64744539",
+   "display_name": "Organizational Behavior and Human Decision Processes",
+   "issn": [
+    "0749-5978",
+    "1095-9920"
+   ],
+   "issn_l": "0749-5978"
+  },
+  {
+   "name": "Production and Operations Management",
+   "lists": [
+    "FT50",
+    "UTD24"
+   ],
+   "source_id": "S149070780",
+   "display_name": "Production and Operations Management",
+   "issn": [
+    "1059-1478",
+    "1937-5956"
+   ],
+   "issn_l": "1059-1478"
+  },
+  {
+   "name": "Psychological Science",
+   "lists": [
+    "FT50"
+   ],
+   "source_id": "S58854535",
+   "display_name": "Psychological Science",
+   "issn": [
+    "0956-7976",
+    "1467-9280"
+   ],
+   "issn_l": "0956-7976"
+  },
+  {
+   "name": "Quarterly Journal of Economics",
+   "lists": [
+    "FT50"
+   ],
+   "source_id": "S203860005",
+   "display_name": "The Quarterly Journal of Economics",
+   "issn": [
+    "0033-5533",
+    "1531-4650"
+   ],
+   "issn_l": "0033-5533"
+  },
+  {
+   "name": "Research Policy",
+   "lists": [
+    "FT50"
+   ],
+   "source_id": "S9731383",
+   "display_name": "Research Policy",
+   "issn": [
+    "0048-7333",
+    "1873-7625"
+   ],
+   "issn_l": "0048-7333"
+  },
+  {
+   "name": "Review of Accounting Studies",
+   "lists": [
+    "FT50"
+   ],
+   "source_id": "S11853582",
+   "display_name": "Review of Accounting Studies",
+   "issn": [
+    "1380-6653",
+    "1573-7136"
+   ],
+   "issn_l": "1380-6653"
+  },
+  {
+   "name": "Review of Economic Studies",
+   "lists": [
+    "FT50"
+   ],
+   "source_id": "S88935262",
+   "display_name": "The Review of Economic Studies",
+   "issn": [
+    "0034-6527",
+    "1467-937X"
+   ],
+   "issn_l": "0034-6527"
+  },
+  {
+   "name": "Review of Financial Studies",
+   "lists": [
+    "FT50",
+    "UTD24"
+   ],
+   "source_id": "S170137484",
+   "display_name": "Review of Financial Studies",
+   "issn": [
+    "0893-9454",
+    "1465-7368"
+   ],
+   "issn_l": "0893-9454"
+  },
+  {
+   "name": "Strategic Entrepreneurship Journal",
+   "lists": [
+    "FT50"
+   ],
+   "source_id": "S31690342",
+   "display_name": "Strategic Entrepreneurship Journal",
+   "issn": [
+    "1932-4391",
+    "1932-443X"
+   ],
+   "issn_l": "1932-4391"
+  },
+  {
+   "name": "Strategic Management Journal",
+   "lists": [
+    "FT50",
+    "UTD24"
+   ],
+   "source_id": "S102949365",
+   "display_name": "Strategic Management Journal",
+   "issn": [
+    "0143-2095",
+    "1097-0266"
+   ],
+   "issn_l": "0143-2095"
+  }
+ ],
+ "unmatched": [
+  {
+   "name": "Review of Finance",
+   "lists": [
+    "FT50"
+   ],
+   "best_score": 77.3
+  }
+ ]
+}

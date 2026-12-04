@@ -1,0 +1,304 @@
+"""Screen 3 of Research EZ Scout: Lit Review & Gap Leads.
+
+Compact Search & Screening Log (PRISMA-style counts) | lit review table (~7 columns) | author-stated gap
+leads (verbatim, page-clickable) | Gap Framing cards (What is known: AI may draft 2 sentences from the
+selected quotes only; Observed gap: the quotes; RQ & scope and Contribution: written by the user) |
+exports: .xlsx, .bib and a one-page advisor meeting packet (HTML, print to PDF).
+"""
+
+from __future__ import annotations
+
+from typing import Dict, List
+
+import streamlit as st
+
+from core import framing
+from core import scout_store as store
+from ui.v2.common import go, page_header, t
+from ui.v2.components import open_evidence
+from ui.v2.page_reader import VERIFY_STATUS, verify_badge
+from ui.v2.page_scout import _ask
+
+SEL_PREFIX = "gl_sel_"
+FILTER_KEY = "lr_lead_filter"   # {"card": card id, "item": paper to leave out}: "other papers" view of the leads
+
+
+def _labels() -> Dict[str, str]:
+    return {k: t("lr_col_" + k) for k in framing.DEFAULT_LABELS}
+
+
+def _log_labels() -> Dict[str, str]:
+    return {k: t("lr_log_" + k) for k in framing.LOG_KEYS}
+
+
+def _log_box() -> None:
+    log = store.screening_log()
+    with st.container(border=True, key="lr_log_box"):
+        st.markdown(f"**{t('lr_log_title')}**")
+        # one PRISMA-style flow line (six st.metric boxes were cut off at normal widths: browser walk 04/12)
+        st.markdown(" → ".join(f"{t('lr_log_' + k)} **{log.get(k, 0)}**"
+                               for k in ("n_unique", "n_after_tier", "n_shown", "n_kept", "n_snow_kept", "n_read")))
+        if log["runs"]:
+            with st.expander(t("lr_log_runs", n=len(log["runs"]))):
+                for r in log["runs"]:
+                    st.caption(t("lr_run_line", topic=r["topic"], queries=" | ".join(r.get("queries") or []),
+                                 years=f"{r.get('year_from') or ''}–{r.get('year_to') or ''}",
+                                 tier=t(f"sc_tier_{r.get('min_tier') or 0}"), returned=r.get("n_returned") or 0,
+                                 kept=(r.get("n_kept") or 0) + (r.get("n_snow_kept") or 0),
+                                 date=(r.get("created_at") or "")[:10]))
+
+
+def _table() -> None:
+    rows = framing.table_rows()
+    st.markdown(f"#### {t('lr_table_title')}")
+    data = [{t("lr_col_key"): "⭐" if r["starred"] else "", t("lr_col_citation"): r["citation"],
+             t("lr_col_journal"): r["journal"], t("lr_col_motivation"): r["motivation"], t("lr_col_rq"): r["rq"],
+             t("lr_col_hypotheses"): r["hypotheses"], t("lr_col_method"): r["method"],
+             t("lr_col_limitations"): r["limitations"]} for r in rows]
+    st.dataframe(data, hide_index=True, width="stretch", key="lr_table")
+    n_abs = sum(1 for r in rows if r["rq_from"] == "abstract")
+    if n_abs:
+        st.caption(t("lr_abstract_only", n=n_abs))
+
+
+def _hyp_lookup() -> None:
+    """Tested-hypothesis lookup (KG review 04/12, option 4; Hân: pick two variables, no typing). Only
+    hypotheses a key paper reported; when none tested X -> Y the screen says so, with no gap claim."""
+    st.markdown(f"#### {t('lr_hyp_title')}")
+    hyps = framing.tested_hypotheses()
+    n_old = sum(1 for f in store.reader_fields(fields=["hypothesis"]) if not (f.get("x") and f.get("y")))
+    if not hyps:
+        st.caption(t("lr_hyp_empty"))
+        if n_old:
+            st.caption(t("lr_hyp_old", n=n_old))
+        return
+    st.caption(t("lr_hyp_help"))
+    any_ = framing.ANY
+    xs = framing.construct_options(hyps, "x")
+    xname = {o["key"]: t("lr_hyp_opt", name=o["name"], n=o["papers"]) for o in xs}
+    c1, c2 = st.columns(2)
+    xk = c1.selectbox(t("lr_hyp_x"), [any_] + [o["key"] for o in xs], key="lr_hyp_x",
+                      format_func=lambda k: t("lr_hyp_any") if k == any_ else xname.get(k, k))
+    ys = framing.construct_options(hyps, "y", xk)
+    yname = {o["key"]: t("lr_hyp_opt", name=o["name"], n=o["papers"]) for o in ys}
+    y_opts = [any_] + [o["key"] for o in ys]
+    if st.session_state.get("lr_hyp_y") not in y_opts:      # X changed: the old Y is not tested with it
+        st.session_state["lr_hyp_y"] = any_
+    yk = c2.selectbox(t("lr_hyp_y"), y_opts, key="lr_hyp_y",
+                      format_func=lambda k: t("lr_hyp_any") if k == any_ else yname.get(k, k))
+    if n_old:
+        st.caption(t("lr_hyp_old", n=n_old))
+    if xk == any_ and yk == any_:
+        st.caption(t("lr_hyp_pick"))
+        return
+    found = framing.lookup(hyps, xk, yk)
+    if not found:
+        plain = {o["key"]: o["name"] for o in xs + framing.construct_options(hyps, "y")}
+        st.info(t("lr_hyp_none", x=plain.get(xk, t("lr_hyp_any")), y=plain.get(yk, t("lr_hyp_any"))))
+        return
+    st.caption(t("lr_hyp_found", n=len(found)))
+    for h in found:
+        key = h["ref"].replace("|", "_")
+        with st.container(border=True, key=f"lr_hyp_row_{key}"):
+            c1, c2 = st.columns([0.8, 0.2], vertical_alignment="top")
+            sign = framing.RESULT_SIGN.get(h.get("result"), "?")
+            c1.markdown(f"**{h['citation']}** · {h.get('label') or 'H'} · {h.get('x')} → {h.get('y')} · "
+                        f"{sign} {t('rd_res_' + (h.get('result') or 'unclear'))}  \n{h.get('quote') or h.get('text')}")
+            if h.get("citekey") and c2.button(f"👁 p.{h.get('page') or '?'}", key=f"lr_hyp_pdf_{key}"):
+                open_evidence(h["citekey"], h.get("page"), h.get("quote") or "",
+                              VERIFY_STATUS.get(h.get("verify"), "UNVERIFIED"), h.get("verified_page"))
+
+
+def _leads() -> List[Dict]:
+    leads = framing.gap_leads()
+    st.markdown(f"#### {t('lr_leads_title')}")
+    st.caption(t("lr_leads_help"))
+    flt = st.session_state.get(FILTER_KEY)
+    if flt:   # weak-gap action 1: only the other papers' limitations / future research
+        leads = [g for g in leads if g["item_id"] != flt.get("item")]
+        row = st.container(horizontal=True, vertical_alignment="center", key="lr_filter_bar")
+        row.info(t("lr_filter_on", card=flt.get("card")))
+        if row.button(t("lr_filter_off"), key="lr_filter_off", width="content"):
+            st.session_state.pop(FILTER_KEY, None)
+            st.rerun()
+        if not leads:   # browser walk 04/12: say what to do, not the generic "nothing yet"
+            st.info(t("lr_filter_empty"))
+            if st.button(t("lr_filter_read"), key="lr_filter_read", type="primary"):
+                go("reader")
+            return leads
+    if not leads:
+        st.info(t("lr_no_leads"))
+        return leads
+    for g in leads:
+        key = g["ref"].replace("|", "_")
+        with st.container(border=True, key=f"lr_lead_{key}"):
+            c1, c2, c3 = st.columns([0.06, 0.74, 0.20], vertical_alignment="top")
+            c1.checkbox(t("lr_pick"), key=SEL_PREFIX + key, label_visibility="collapsed")
+            kind = t("rd_f_" + g["field"])
+            c2.markdown(f"**{g['citation']}** · {kind}  \n“{g['quote'] or g['text']}”")
+            c3.markdown(verify_badge(g))
+            if g.get("citekey") and c3.button(f"👁 p.{g.get('page') or '?'}", key=f"lr_pdf_{key}"):
+                open_evidence(g["citekey"], g.get("page"), g.get("quote") or "",
+                              VERIFY_STATUS.get(g.get("verify"), "UNVERIFIED"), g.get("verified_page"))
+    return leads
+
+
+def _new_card(leads: List[Dict]) -> None:
+    picked = [g["ref"] for g in leads if st.session_state.get(SEL_PREFIX + g["ref"].replace("|", "_"))]
+    st.caption(t("lr_picked", n=len(picked)))
+    flt = st.session_state.get(FILTER_KEY)
+    card = next((c for c in store.list_cards() if flt and c["card_id"] == flt.get("card")), None)
+    if card and st.button(t("lr_add_to_card", card=card["card_id"], n=len(picked)), key="lr_add_to_card",
+                          type="primary", disabled=not picked):
+        store.save_card(dict(card, quotes=list(dict.fromkeys(list(card["quotes"]) + picked))))
+        for g in leads:
+            st.session_state.pop(SEL_PREFIX + g["ref"].replace("|", "_"), None)
+        st.session_state.pop(FILTER_KEY, None)
+        st.rerun()
+    if st.button(t("lr_new_card"), key="lr_new_card", type="primary", disabled=not (1 <= len(picked) <= 5)):
+        store.save_card({"title": "", "quotes": picked})
+        for g in leads:
+            st.session_state.pop(SEL_PREFIX + g["ref"].replace("|", "_"), None)
+        st.rerun()
+
+
+def _card(c: Dict) -> None:
+    cid = c["card_id"]
+    qs = framing.resolve_quotes(c["quotes"])
+    with st.container(border=True, key=f"lr_card_{cid}"):
+        st.text_input(t("lr_card_title"), value=c.get("title") or "", key=f"lr_ct_{cid}",
+                      placeholder=t("lr_card_title_ph"))
+        if framing.weak_gap(qs):
+            _weak_actions(cid, qs)
+        st.markdown(f"**1. {t('lr_col_known')}**")
+        known_key = f"lr_known_{cid}"
+        if known_key not in st.session_state:
+            st.session_state[known_key] = c.get("known") or ""
+        st.text_area(t("lr_col_known"), key=known_key, label_visibility="collapsed", height=80)
+        if st.button(t("lr_draft_known"), key=f"lr_dk_{cid}", disabled=not qs, help=t("lr_draft_known_help")):
+            ask = _ask()
+            if ask is None:
+                st.warning(t("rd_no_llm"))
+            else:
+                try:
+                    st.session_state[f"lr_known_draft_{cid}"] = framing.draft_known(qs, ask)
+                    st.rerun()
+                except Exception as e:  # noqa: BLE001
+                    st.error(t("rd_failed", err=str(e)[:200]))
+        draft = st.session_state.get(f"lr_known_draft_{cid}")
+        if draft:
+            st.info(t("lr_known_draft", text=draft))
+            def use_draft(cid=cid, known_key=known_key, draft=draft):
+                # in a callback: the text area exists already, so its value may only change before the
+                # next run (setting it inline raised an error, found in the browser walk 04/12)
+                st.session_state[known_key] = draft
+                st.session_state.pop(f"lr_known_draft_{cid}", None)
+                st.session_state[f"lr_ks_{cid}"] = "ai"
+            st.button(t("lr_use_draft"), key=f"lr_ud_{cid}", on_click=use_draft)
+        st.markdown(f"**2. {t('lr_col_observed')}**")
+        for i, q in enumerate(qs):
+            a, b = st.columns([0.82, 0.18], vertical_alignment="top")
+            a.markdown(f"“{q.get('quote') or q.get('text')}” ({q['citation']}) {verify_badge(q)}")
+            if q.get("citekey") and b.button(f"👁 p.{q.get('page') or '?'}", key=f"lr_cq_{cid}_{i}"):
+                open_evidence(q["citekey"], q.get("page"), q.get("quote") or "",
+                              VERIFY_STATUS.get(q.get("verify"), "UNVERIFIED"), q.get("verified_page"))
+        st.markdown(f"**3. {t('lr_col_rq_scope')}**")
+        st.text_area(t("lr_col_rq_scope"), value=c.get("rq_scope") or "", key=f"lr_rq_{cid}",
+                     label_visibility="collapsed", placeholder=t("lr_rq_ph"), height=70)
+        st.markdown(f"**4. {t('lr_col_contribution')}**")
+        st.text_input(t("lr_col_contribution"), value=c.get("contribution") or "", key=f"lr_co_{cid}",
+                      label_visibility="collapsed", placeholder=t("lr_contribution_ph"))
+        st.caption(t("lr_user_only"))
+        row = st.container(horizontal=True)
+        if row.button(t("lr_save_card"), key=f"lr_sv_{cid}", type="primary"):
+            store.save_card({"card_id": cid, "title": st.session_state.get(f"lr_ct_{cid}", ""), "quotes": c["quotes"],
+                             "known": st.session_state.get(known_key, ""),
+                             "known_source": st.session_state.get(f"lr_ks_{cid}") or c.get("known_source") or "user",
+                             "rq_scope": st.session_state.get(f"lr_rq_{cid}", ""),
+                             "contribution": st.session_state.get(f"lr_co_{cid}", "")})
+            st.toast(t("lr_saved"))
+        if row.button(t("lr_delete_card"), key=f"lr_del_{cid}"):
+            store.delete_card(cid)
+            st.rerun()
+
+
+def _weak_actions(cid: int, qs: List[Dict]) -> None:
+    """UX review 04/12 (issue 5): the weak-gap warning says what to do next, with three buttons that
+    need no AI: (1) the other key papers' limitations, (2) Tier 2+ papers that cite this one (OpenAlex),
+    (3) a new Scout search on the words of the quote."""
+    item_id = qs[0].get("item_id")
+    with st.container(border=True, key=f"lr_weak_{cid}"):
+        st.warning(t("lr_weak_gap"))
+        st.caption(t("lr_weak_next"))
+        row = st.container(horizontal=True, key=f"lr_weak_row_{cid}")
+        if row.button(t("lr_weak_other"), key=f"lr_wo_{cid}", help=t("lr_weak_other_help")):
+            st.session_state[FILTER_KEY] = {"card": cid, "item": item_id}
+            st.toast(t("lr_weak_other_toast"))
+            st.rerun()
+        if row.button(t("lr_weak_citing"), key=f"lr_wc_{cid}", help=t("lr_weak_citing_help")):
+            _citing(cid, item_id)
+        topic = framing.phrase_keywords(qs[0].get("quote") or qs[0].get("text") or "")
+        if row.button(t("lr_weak_scout"), key=f"lr_ws_{cid}", help=t("lr_weak_scout_help", topic=topic),
+                      disabled=not topic):
+            from ui.v2.page_scout import DRAFT_JOB_KEY, THREAD_KEY
+            for k in (THREAD_KEY, "sc_values", DRAFT_JOB_KEY):   # open the empty search form, not a pending review
+                st.session_state.pop(k, None)
+            st.session_state["sc_topic"] = topic
+            go("scout")
+        found = st.session_state.get(f"lr_citing_{cid}")
+        if found is not None:
+            if not found:
+                st.caption(t("lr_citing_none"))
+            for r in found:
+                doi = f" · [doi]({'https://doi.org/' + r['doi']})" if r.get("doi") else ""
+                st.markdown(f"T{r.get('tier_tier')} · **{r.get('title')}** · {r.get('first_author')} ({r.get('year')}), "
+                            f"_{r.get('journal')}_ · {t('sc_cites', n=r.get('cited_by_count') or 0)}{doi}")
+
+
+def _citing(cid: int, item_id: str) -> None:
+    from core import openalex as oa
+    from core import scout_search as ss
+    from ui.v2.page_scout import _openalex_key
+    key = _openalex_key()
+    if not key:
+        st.warning(t("sc_no_openalex"))
+        return
+    try:
+        st.session_state[f"lr_citing_{cid}"] = ss.citing_papers(oa.Client(key), item_id)
+    except Exception as e:  # noqa: BLE001 - show the problem, keep the page
+        st.error(t("sc_error", err=str(e)[:200]))
+
+
+def _exports() -> None:
+    st.markdown(f"#### {t('lr_export_title')}")
+    row = st.container(horizontal=True)
+    row.download_button(t("lr_dl_xlsx"), framing.to_xlsx(_labels(), _log_labels()), file_name="lit_review.xlsx",
+                        mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", key="lr_dl_xlsx")
+    row.download_button(t("lr_dl_bib"), framing.to_bib().encode("utf-8"), file_name="shortlist.bib",
+                        mime="application/x-bibtex", key="lr_dl_bib")
+    runs = store.list_runs()
+    topic = runs[0]["topic"] if runs else ""
+    row.download_button(t("lr_dl_packet"), framing.advisor_packet(_labels(), _log_labels(), topic).encode("utf-8"),
+                        file_name="advisor_packet.html", mime="text/html", key="lr_dl_packet",
+                        help=t("lr_dl_packet_help"))
+
+
+def render() -> None:
+    page_header("🧭", "nav_litreview", "lr_caption", step=3, help_page="litreview")
+    if not store.list_shortlist():
+        st.info(t("rd_empty"))
+        if st.button(t("rd_go_scout"), key="lr_go_scout", type="primary"):
+            go("scout")
+        return
+    _log_box()
+    _table()
+    _hyp_lookup()
+    leads = _leads()
+    st.markdown(f"#### {t('lr_cards_title')}")
+    st.caption(t("lr_cards_help"))
+    if leads:
+        _new_card(leads)
+    for c in store.list_cards():
+        _card(c)
+    st.divider()
+    _exports()

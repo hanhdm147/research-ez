@@ -281,16 +281,30 @@ def _keep(r: dict, year_from: Optional[int], year_to: Optional[int], oa_only: bo
 
 
 # ============================================================ PDF download
+def oa_locations(work: dict) -> List[Tuple[str, str]]:
+    """Every open-access PDF link of an OpenAlex work: repositories first (arXiv, SSRN, university
+    repositories rarely block scripts), then the publisher (UX review 04/12: MIS Quarterly answered 403)."""
+    repo, other = [], []
+    for loc in (work or {}).get("locations") or []:
+        url = loc.get("pdf_url") if loc.get("is_oa") else ""
+        if not url:
+            continue
+        kind = "repository" if ((loc.get("source") or {}).get("type") == "repository") else "publisher"
+        (repo if kind == "repository" else other).append((kind, url))
+    return repo + other
+
+
 def pdf_sources(row: dict, api_key: str = "", allow_paid: bool = False) -> List[Tuple[str, str]]:
     """Where to try to get the PDF, in order: [(kind, url)].
+    0. row["pdf_locations"]: every OA location (oa_locations: repositories before the publisher)
     1. 'oa_pdf'  : best_oa_location.pdf_url (direct link at the publisher / repository, free)
     2. 'oa_url'  : open_access.oa_url when it looks like a PDF (free)
     3. 'openalex': OpenAlex cached copy (has_content.pdf), $0.01 per file, only with allow_paid."""
-    out: List[Tuple[str, str]] = []
-    if row.get("oa_pdf_url"):
+    out: List[Tuple[str, str]] = list(row.get("pdf_locations") or [])
+    if row.get("oa_pdf_url") and row["oa_pdf_url"] not in {u for _, u in out}:
         out.append(("oa_pdf", row["oa_pdf_url"]))
     url = row.get("oa_url") or ""
-    if url and url != row.get("oa_pdf_url") and re.search(r"\.pdf($|\?)|/pdf(/|$)", url, flags=re.I):
+    if url and url not in {u for _, u in out} and re.search(r"\.pdf($|\?)|/pdf(/|$)", url, flags=re.I):
         out.append(("oa_url", url))
     if allow_paid and api_key and row.get("has_pdf_content") and row.get("openalex_id"):
         out.append(("openalex", f"{CONTENT_BASE}/{row['openalex_id']}.pdf?api_key={api_key}"))

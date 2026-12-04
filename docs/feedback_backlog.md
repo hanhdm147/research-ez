@@ -8,6 +8,96 @@ Status: `open` (logged, not planned) · `planned` (in the next batch) · `done`.
 
 ## Open
 
+### Research EZ Scout (2026-12-04): ideas from Hân's external reviews, after Dec 15
+
+Logged on 2026-12-04 while the Scout pivot was built (Hân approved the pivot the same day). Done in the
+Scout batch: tiers, Key Paper Scout, reader, gap framing, OA PDF fetch, library proxy / DOI / Scholar
+links, APA 7 copy, advisor packet (see the Handoff, section 2g). Still open, all free and local:
+
+- **FB-63** `open` – keyboard shortcuts on the review cards (`K` keep, `N` next). Checked 2026-12-04:
+  `st.button` in Streamlit 1.67 has a `shortcut` parameter; reserved keys still to check in the docs.
+- **FB-64** `open` – reading streak in the sidebar ("4/8 read · 3-day streak") from `shortlist.read_status`
+  and a new read-date column.
+- **FB-65** `open` – Obsidian / Notion Markdown export: a .zip of one .md note per paper (YAML front
+  matter, `[[wikilinks]]`, page-cited quotes).
+- **FB-66** `open` – on-demand "new papers" check: re-run a saved topic with
+  `from_publication_date:<last run>` (OpenAlex filter to verify in the docs), list only newer hits.
+- **FB-67** `open` – advisor meeting `.ics` file (RFC 5545) with the shortlist and the draft RQ as agenda.
+- **FB-68** `open` – Zotero push of kept papers + curiosity notes (Web API v3 write; needs the user's
+  Zotero key; rate limits not verified). The local Zotero API is read-only.
+- **FB-69** `open` – optional `streamlit-pdf-viewer` single-page mode (native text selection) as a toggle
+  next to the PyMuPDF page images; its API (annotations, pages_to_render) must be checked first.
+- **FB-70** `open` – optional Elsevier Serial Title API (free key, 20,000 calls a week) for SJR / CiteScore:
+  checked 2026-12-04, the docs show SJR, SNIP and CiteScore fields but no quartile or percentile field,
+  a new key has no data access until an entitlement is verified, and the "Academic Research" use case
+  forbids showing Scopus data outside a published work. Parked.
+- **FB-71** `open` – reuse `core/screening.py` (PRISMA 2020 diagram, frozen) to draw the flow in the
+  advisor packet from the Search & Screening Log.
+- **FB-72** `open` – wire the frozen read-only Zotero import (`core/zotero_*.py`) into Screen 1:
+  "Import a Zotero collection into the shortlist". Found by the 2026-12-04 wiring check.
+- **FB-73** `rule` (Hân, 2026-12-04) – a feature is done only when it is reachable in the UI in 3
+  languages and covered by an AppTest; `tests/test_feature_wiring.py` + `docs/feature_wiring.md`.
+- **FB-74** `rule` (Hân, 2026-12-04) – after each milestone, run the real app in a browser and walk the
+  flow as a first-time PhD student (topic -> shortlist -> read -> table -> gap card -> export); fix the
+  obvious issues and hand the rest to Hân with a ready-to-paste prompt for an external AI.
+- **FB-75..79** `done` (external UX review of the 2026-12-04 browser walk, implemented the same day in its
+  demo-impact order; tests in `tests/test_ux_review_0412.py`):
+  - **FB-75** Reader above the fold: no stepper on Screen 2, one header row (paper picker | Key toggle |
+    Unread / Skimmed / Read | "Cite / Links" popover | ?), the curiosity note on top of the left pane,
+    PDF search in the viewer bar and the colour legend under the page, panes of 680 px.
+  - **FB-76** Background AI jobs (`core/bg_jobs.py`, `ui/v2/bg_ui.py`): the Scout search, "Draft the next
+    15" and the Reader ("Read with AI", "Read all unread PDFs") run in a thread; progress in the SQLite
+    table `scout_jobs`; a card polls it every 1.5 s (progress, elapsed time, model being tried, Cancel);
+    a sidebar line follows a running job from every screen. Only the top 10 get AI drafts before the review.
+  - **FB-77** Compact master-detail review on Screen 1: a table (✓ | Tier | Year | Title | Journal | Score)
+    with row selection, one detail card (Motivation / RQ draft, abstract, curiosity box), Keep (K) and
+    Next (N) shortcuts, top 10 first + "Show the next 15", Save next to the snowball switch.
+  - **FB-78** Weak-gap actions (no AI): browse the other key papers' limitations and add them to the card,
+    Tier 2+ papers that cite the paper (OpenAlex `cites:`), "Scout this phrase" (Screen 1 prefilled).
+  - **FB-79** Open-access PDF: every OpenAlex OA location, repositories before the publisher; when all
+    refuse, a calm two-step row (1. Open PDF in browser / Open via library, 2. Drop the saved PDF here).
+- **FB-80..84** `done` (stability review of 2026-12-04, Hân's external AI: "the same paper gave Verified quotes
+  once and Paraphrased the next time"; tests in `tests/test_grounding.py`):
+  - **FB-80** Sentence-ID grounding (`core/grounding.py`): the PDF pages are split into numbered sentences
+    `[P{page}-S{n}]`; the model answers with ids only and Python puts in the exact sentence and its page, so
+    a quote is the PDF text by construction. Reader prompt `r2-sentence-ids`.
+  - **FB-81** Strict JSON: `response_format` `json_schema` (strict) with `provider.require_parameters` when
+    the live model list says the model supports `structured_outputs`, else `json_object`; temperature 0;
+    reasoning switched off where the model allows it; Pydantic check + 1 retry, then the next model.
+  - **FB-82** Read cache: table `reader_cache` keyed by (PDF sha256, prompt version, model id); a paper
+    read before loads from the cache, the AI is asked again only on an explicit "Re-extract".
+  - **FB-83** Quote repair with rapidfuzz for answers that still carry a raw quote: >= 90 "Verified
+    (repaired)", 75-89 "Likely - confirm", below 75 "Check". Title dedupe of search hits (>= 95, year +-1).
+  - **FB-84** `eval/eval_models.py`: free models read live from OpenRouter (no model name in the code),
+    scored on ids / on-page / completeness / seconds; the model id is stored with every reader field.
+- **FB-85..86** `done` (knowledge-graph review of 2026-12-04; tests in `tests/test_kg_0412.py`):
+  - **FB-85** Citation map on Screen 1 after the snowball round (`st.echarts_chart`, graph series on a
+    year axis): your picks + at most 25 nodes of linked Tier 1-2 papers, only pick-to-neighbour edges;
+    clicking a linked paper opens its card.
+  - **FB-86** Tested-hypothesis lookup on Screen 3 (Hân: "pick two variables, no typing"): X and Y select
+    boxes filled only with constructs from the key papers' hypotheses, Y narrowed to constructs tested
+    with X, with paper counts; results with the result sign and a p.X button; when nothing was tested:
+    "No key paper has tested X -> Y yet" (no gap claim, no AI text). Only reads made with the sentence-id
+    reader carry X / Y; older reads are counted and the user is told to Re-extract them.
+  - Not planned (KG review): a cross-paper construct map and GraphRAG (rejected in earlier reviews); a
+    per-paper mini model only if the reader's X / Y stay clean (static graphviz, optional).
+- **FB-87** `open` (library review 2026-12-04) – pySBD for sentence splitting is in `requirements.txt`
+  and used when installed; until then `core/grounding.py` falls back to a regex splitter with an
+  abbreviation guard ("et al.", "Fig.", "p."). Install on Hân's machine: `pip install pysbd`.
+- **FB-88** `open` after Dec 15 (library review 2026-12-04) – libraries to evaluate later, not now:
+  `pyalex` (the current OpenAlex client works and is tested; a rewrite adds risk), `marker` and `docling`
+  (better PDF-to-Markdown, heavy models), GROBID (Java service), ASReview (active-learning screening),
+  a `networkx` view for the Scout screens (networkx is already used by the frozen classic graph code).
+- **FB-89** `done` (visual redesign, Hân 2026-12-04, spec `docs/specs/ui-redesign.md`) – look "Scholarly
+  calm": white cards with a soft shadow on a tinted page, navy headings, a sidebar pill for the open screen, a
+  2 px keyboard focus ring, captions at 4.5:1 or more (Streamlit's 0.6 caption fade removed), Reader text at
+  most 75 characters per line, the step bar no longer hidden under the header. Palette from ui-ux-pro-max-skill
+  "Research Lab" (MIT); layout idea from the Mazer and Sneat dashboards (MIT, via ThemeWagon); no code or
+  assets copied. Tokens in `ui/v2/theme_tokens.py`; `tests/test_ui_theme.py` checks contrast in both themes.
+- Not planned (rejected in the reviews): drag-select on the PDF through a custom PDF.js component,
+  freehand highlights, continuous scrolling, split view of two PDFs, AI-written Introduction /
+  background prose, hosted share links, background e-mail alerts.
+
 Design note for FB-01 and FB-05 to FB-08 (external AI proposal, adopt / change / to check):
 `docs/design_extraction_v5_and_model_builder.md`.
 
@@ -445,8 +535,15 @@ model." Nothing here starts before FB-16 is done; the repository stays private u
 - A double-click `.command` next to `Research EZ v2.bat`, plus `pip` / `uv` install steps; tested on a Mac
   before it is announced.
 
-### FB-25 · Launch · LICENSE and CITATION.cff · open
+### FB-25 · Launch · LICENSE and CITATION.cff · LICENSE done, CITATION.cff open
 - Hân chooses the licence (the advice names Apache-2.0 or MIT); `CITATION.cff` with title, author, version.
+- **Update 2026-12-04 (library review):** the app imports PyMuPDF, which is dual licensed: AGPL-3.0 or a
+  paid Artifex commercial licence. Publishing the repository with PyMuPDF inside means the app itself must
+  be released under the AGPL-3.0 (or a compatible licence that keeps the AGPL terms for the whole
+  program), or a commercial licence must be bought. Apache-2.0 / MIT alone is therefore not enough while
+  PyMuPDF is used.
+- **Decided 2026-12-04 (Hân):** a free app for students, no commercial plans: AGPL-3.0, PyMuPDF kept.
+  `LICENSE` = the official text from gnu.org; README section "License". Still open: `CITATION.cff`.
 
 ### FB-26 · Launch · Zenodo DOI for the first release · open
 - Tag `v0.1` and archive it on Zenodo (needs the GitHub repository to be public and linked to Zenodo).

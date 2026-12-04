@@ -20,25 +20,31 @@ from __future__ import annotations
 import re
 from typing import Dict, List, Optional
 
-CURATED_SOURCE = "Research EZ curated list (FT50 2016, UTD24, AIS basket 2021, tourism journals), 2026"
+CURATED_SOURCE = "Research EZ curated list (FT50 2026, UTD24, AIS basket, tourism journals), 2026"
 OPENALEX_SOURCE = "OpenAlex listed_in (live)"
 
-FT50 = """Academy of Management Journal; Academy of Management Review; Accounting, Organizations and Society;
-Administrative Science Quarterly; American Economic Review; Contemporary Accounting Research; Econometrica;
-Entrepreneurship Theory and Practice; Harvard Business Review; Human Relations; Human Resource Management;
+# FT50 as revised by the Financial Times effective 29 April 2026: Human Relations, Journal of Business
+# Ethics and Organization Studies removed; Academy of Management Annals, American Sociological Review and
+# Psychological Science added. Source checked 2026-12-04: University of Alberta "Top Journals in Business and
+# Management List" (updated 30 April 2026); ft.com could not be read automatically. OpenAlex also tags
+# sources with "ft50" in listed_in (its own copy, version unknown); both are used (core/journal_tiers.py).
+FT50 = """Academy of Management Annals; Academy of Management Journal; Academy of Management Review;
+Accounting, Organizations and Society; Administrative Science Quarterly; American Economic Review;
+American Sociological Review; Contemporary Accounting Research; Econometrica;
+Entrepreneurship Theory and Practice; Harvard Business Review; Human Resource Management;
 Information Systems Research; Journal of Accounting and Economics; Journal of Accounting Research;
-Journal of Applied Psychology; Journal of Business Ethics; Journal of Business Venturing;
+Journal of Applied Psychology; Journal of Business Venturing;
 Journal of Consumer Psychology; Journal of Consumer Research; Journal of Finance;
 Journal of Financial and Quantitative Analysis; Journal of Financial Economics;
 Journal of International Business Studies; Journal of Management; Journal of Management Information Systems;
 Journal of Management Studies; Journal of Marketing; Journal of Marketing Research;
 Journal of Operations Management; Journal of Political Economy; Journal of the Academy of Marketing Science;
 Management Science; Manufacturing and Service Operations Management; Marketing Science; MIS Quarterly;
-Operations Research; Organization Science; Organization Studies;
+Operations Research; Organization Science;
 Organizational Behavior and Human Decision Processes; Production and Operations Management;
-Quarterly Journal of Economics; Research Policy; Review of Accounting Studies; Review of Economic Studies;
-Review of Finance; Review of Financial Studies; MIT Sloan Management Review; Strategic Entrepreneurship Journal;
-Strategic Management Journal; The Accounting Review"""
+Psychological Science; Quarterly Journal of Economics; Research Policy; Review of Accounting Studies;
+Review of Economic Studies; Review of Finance; Review of Financial Studies; MIT Sloan Management Review;
+Strategic Entrepreneurship Journal; Strategic Management Journal; The Accounting Review"""
 
 UTD24 = """The Accounting Review; Journal of Accounting and Economics; Journal of Accounting Research;
 Journal of Finance; Journal of Financial Economics; Review of Financial Studies; Information Systems Research;

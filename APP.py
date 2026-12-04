@@ -1484,7 +1484,8 @@ st.set_page_config(page_title="Research EZ", layout="wide")
 # 3.75rem = height of Streamlit's own top header; LANG_BAR_PX = height of the language bar.
 # If a Streamlit upgrade changes the page structure, the bars simply scroll away again.
 LANG_BAR_PX = 68
-_BG = "#0e1117" if st.context.theme.type == "dark" else "#ffffff"
+from ui.v2.theme_tokens import page_background  # same page colour as .streamlit/config.toml (FB-89)
+_BG = page_background(st.context.theme.type)
 st.html(f"""<style>
 [data-testid="stLayoutWrapper"]:has(> .st-key-lang_bar) {{
   position: sticky; top: 3.75rem; z-index: 990; background-color: {_BG};

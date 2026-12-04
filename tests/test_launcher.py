@@ -169,9 +169,11 @@ def test_config_toml_has_only_known_streamlit_options():
     assert keys
     unknown = [k for k in keys if k not in config._config_options_template]
     assert unknown == []
-    # APP.py paints the sticky bars with these exact colors (see LANG_BAR_PX block in APP.py)
-    assert data["theme"]["light"]["backgroundColor"] == "#ffffff"
-    assert data["theme"]["dark"]["backgroundColor"] == "#0e1117"
+    # APP.py paints the sticky bars with page_background() of ui/v2/theme_tokens.py (FB-89):
+    # it must be the page colour of config.toml in both themes
+    from ui.v2.theme_tokens import page_background
+    assert data["theme"]["light"]["backgroundColor"] == page_background("light")
+    assert data["theme"]["dark"]["backgroundColor"] == page_background("dark")
 
 
 def test_style_helpers():

@@ -6,6 +6,7 @@ pymupdf
 bibtexparser
 rispy
 rapidfuzz
+pysbd
 pydantic
 pandas
 openpyxl

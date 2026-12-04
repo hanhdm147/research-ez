@@ -66,6 +66,15 @@ tests/          automated tests (pytest + Streamlit AppTest)
 
 - `.env` (API keys), the SQLite database (`*.db`) and the PDFs in `data/papers/` are kept local only (see `.gitignore`). The database stores page text from copyrighted papers.
 
+## License
+
+Research EZ Scout is free software for students and researchers, released under the
+**GNU Affero General Public License v3.0** (AGPL-3.0); the full text is in [`LICENSE`](LICENSE).
+The app uses PyMuPDF, which is licensed under the AGPL-3.0 (or a paid Artifex licence), so the app
+keeps the same licence: you may use, change and share it for free, and anyone who shares a changed
+version, or runs one as a web service for others, must publish its source code under the AGPL-3.0 too.
+There are no commercial plans.
+
 ## Author
 
 Huynh Dang Minh Han, PhD student in Business Administration, National Central University (Taiwan).

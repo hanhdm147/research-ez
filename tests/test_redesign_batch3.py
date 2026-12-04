@@ -261,12 +261,14 @@ def test_library_precheck_and_more(full_db):
     at.session_state["v2_lang"] = EN
     at.session_state["v2_lib_view"] = "analyze"
     at.run()
+    _goto(at, "library")                                        # Scout opens first since 2026-12-04
     _clean(at)
     assert [e for e in at.expander if "Design pre-check: 1 papers waiting" in e.label], [e.label for e in at.expander]
     at = _app()                                                 # (set before the first run: AppTest keeps a drawn widget's value)
     at.session_state["v2_lang"] = EN
     at.session_state["v2_lib_view"] = "find"                    # an old link: lands on "More"
     at.run()
+    _goto(at, "library")
     _clean(at)
     assert at.session_state["v2_lib_view"] == "more"
     assert [e for e in at.expander if e.label.startswith("🎯")]   # scope fields on Screen 1
