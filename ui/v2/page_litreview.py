@@ -1,0 +1,183 @@
+"""Screen 3 of Research EZ Scout: Lit Review & Gap Leads.
+
+Compact Search & Screening Log (PRISMA-style counts) | lit review table (~7 columns) | author-stated gap
+leads (verbatim, page-clickable) | Gap Framing cards (What is known: AI may draft 2 sentences from the
+selected quotes only; Observed gap: the quotes; RQ & scope and Contribution: written by the user) |
+exports: .xlsx, .bib and a one-page advisor meeting packet (HTML, print to PDF).
+"""
+
+from __future__ import annotations
+
+from typing import Dict, List
+
+import streamlit as st
+
+from core import framing
+from core import scout_store as store
+from ui.v2.common import go, page_header, t
+from ui.v2.components import open_evidence
+from ui.v2.page_reader import VERIFY_STATUS, verify_badge
+from ui.v2.page_scout import _ask
+
+SEL_PREFIX = "gl_sel_"
+
+
+def _labels() -> Dict[str, str]:
+    return {k: t("lr_col_" + k) for k in framing.DEFAULT_LABELS}
+
+
+def _log_labels() -> Dict[str, str]:
+    return {k: t("lr_log_" + k) for k in framing.LOG_KEYS}
+
+
+def _log_box() -> None:
+    log = store.screening_log()
+    with st.container(border=True, key="lr_log_box"):
+        st.markdown(f"**{t('lr_log_title')}**")
+        cols = st.columns(6)
+        for c, k in zip(cols, ("n_unique", "n_after_tier", "n_shown", "n_kept", "n_snow_kept", "n_read")):
+            c.metric(t("lr_log_" + k), log.get(k, 0))
+        if log["runs"]:
+            with st.expander(t("lr_log_runs", n=len(log["runs"]))):
+                for r in log["runs"]:
+                    st.caption(t("lr_run_line", topic=r["topic"], queries=" | ".join(r.get("queries") or []),
+                                 years=f"{r.get('year_from') or ''}–{r.get('year_to') or ''}",
+                                 tier=t(f"sc_tier_{r.get('min_tier') or 0}"), returned=r.get("n_returned") or 0,
+                                 kept=(r.get("n_kept") or 0) + (r.get("n_snow_kept") or 0),
+                                 date=(r.get("created_at") or "")[:10]))
+
+
+def _table() -> None:
+    rows = framing.table_rows()
+    st.markdown(f"#### {t('lr_table_title')}")
+    data = [{t("lr_col_key"): "⭐" if r["starred"] else "", t("lr_col_citation"): r["citation"],
+             t("lr_col_journal"): r["journal"], t("lr_col_motivation"): r["motivation"], t("lr_col_rq"): r["rq"],
+             t("lr_col_hypotheses"): r["hypotheses"], t("lr_col_method"): r["method"],
+             t("lr_col_limitations"): r["limitations"]} for r in rows]
+    st.dataframe(data, hide_index=True, width="stretch", key="lr_table")
+    n_abs = sum(1 for r in rows if r["rq_from"] == "abstract")
+    if n_abs:
+        st.caption(t("lr_abstract_only", n=n_abs))
+
+
+def _leads() -> List[Dict]:
+    leads = framing.gap_leads()
+    st.markdown(f"#### {t('lr_leads_title')}")
+    st.caption(t("lr_leads_help"))
+    if not leads:
+        st.info(t("lr_no_leads"))
+        return leads
+    for g in leads:
+        key = g["ref"].replace("|", "_")
+        with st.container(border=True, key=f"lr_lead_{key}"):
+            c1, c2, c3 = st.columns([0.06, 0.74, 0.20], vertical_alignment="top")
+            c1.checkbox(t("lr_pick"), key=SEL_PREFIX + key, label_visibility="collapsed")
+            kind = t("rd_f_" + g["field"])
+            c2.markdown(f"**{g['citation']}** · {kind}  \n“{g['quote'] or g['text']}”")
+            c3.markdown(verify_badge(g))
+            if g.get("citekey") and c3.button(f"👁 p.{g.get('page') or '?'}", key=f"lr_pdf_{key}"):
+                open_evidence(g["citekey"], g.get("page"), g.get("quote") or "",
+                              VERIFY_STATUS.get(g.get("verify"), "UNVERIFIED"), g.get("verified_page"))
+    return leads
+
+
+def _new_card(leads: List[Dict]) -> None:
+    picked = [g["ref"] for g in leads if st.session_state.get(SEL_PREFIX + g["ref"].replace("|", "_"))]
+    st.caption(t("lr_picked", n=len(picked)))
+    if st.button(t("lr_new_card"), key="lr_new_card", type="primary", disabled=not (1 <= len(picked) <= 5)):
+        store.save_card({"title": "", "quotes": picked})
+        for g in leads:
+            st.session_state.pop(SEL_PREFIX + g["ref"].replace("|", "_"), None)
+        st.rerun()
+
+
+def _card(c: Dict) -> None:
+    cid = c["card_id"]
+    qs = framing.resolve_quotes(c["quotes"])
+    with st.container(border=True, key=f"lr_card_{cid}"):
+        st.text_input(t("lr_card_title"), value=c.get("title") or "", key=f"lr_ct_{cid}",
+                      placeholder=t("lr_card_title_ph"))
+        if framing.weak_gap(qs):
+            st.warning(t("lr_weak_gap"))
+        st.markdown(f"**1. {t('lr_col_known')}**")
+        known_key = f"lr_known_{cid}"
+        if known_key not in st.session_state:
+            st.session_state[known_key] = c.get("known") or ""
+        st.text_area(t("lr_col_known"), key=known_key, label_visibility="collapsed", height=80)
+        if st.button(t("lr_draft_known"), key=f"lr_dk_{cid}", disabled=not qs, help=t("lr_draft_known_help")):
+            ask = _ask()
+            if ask is None:
+                st.warning(t("rd_no_llm"))
+            else:
+                try:
+                    st.session_state[f"lr_known_draft_{cid}"] = framing.draft_known(qs, ask)
+                    st.rerun()
+                except Exception as e:  # noqa: BLE001
+                    st.error(t("rd_failed", err=str(e)[:200]))
+        draft = st.session_state.get(f"lr_known_draft_{cid}")
+        if draft:
+            st.info(t("lr_known_draft", text=draft))
+            if st.button(t("lr_use_draft"), key=f"lr_ud_{cid}"):
+                st.session_state[known_key] = draft
+                st.session_state.pop(f"lr_known_draft_{cid}", None)
+                st.session_state[f"lr_ks_{cid}"] = "ai"
+                st.rerun()
+        st.markdown(f"**2. {t('lr_col_observed')}**")
+        for i, q in enumerate(qs):
+            a, b = st.columns([0.82, 0.18], vertical_alignment="top")
+            a.markdown(f"“{q.get('quote') or q.get('text')}” ({q['citation']}) {verify_badge(q)}")
+            if q.get("citekey") and b.button(f"👁 p.{q.get('page') or '?'}", key=f"lr_cq_{cid}_{i}"):
+                open_evidence(q["citekey"], q.get("page"), q.get("quote") or "",
+                              VERIFY_STATUS.get(q.get("verify"), "UNVERIFIED"), q.get("verified_page"))
+        st.markdown(f"**3. {t('lr_col_rq_scope')}**")
+        st.text_area(t("lr_col_rq_scope"), value=c.get("rq_scope") or "", key=f"lr_rq_{cid}",
+                     label_visibility="collapsed", placeholder=t("lr_rq_ph"), height=70)
+        st.markdown(f"**4. {t('lr_col_contribution')}**")
+        st.text_input(t("lr_col_contribution"), value=c.get("contribution") or "", key=f"lr_co_{cid}",
+                      label_visibility="collapsed", placeholder=t("lr_contribution_ph"))
+        st.caption(t("lr_user_only"))
+        row = st.container(horizontal=True)
+        if row.button(t("lr_save_card"), key=f"lr_sv_{cid}", type="primary"):
+            store.save_card({"card_id": cid, "title": st.session_state.get(f"lr_ct_{cid}", ""), "quotes": c["quotes"],
+                             "known": st.session_state.get(known_key, ""),
+                             "known_source": st.session_state.get(f"lr_ks_{cid}") or c.get("known_source") or "user",
+                             "rq_scope": st.session_state.get(f"lr_rq_{cid}", ""),
+                             "contribution": st.session_state.get(f"lr_co_{cid}", "")})
+            st.toast(t("lr_saved"))
+        if row.button(t("lr_delete_card"), key=f"lr_del_{cid}"):
+            store.delete_card(cid)
+            st.rerun()
+
+
+def _exports() -> None:
+    st.markdown(f"#### {t('lr_export_title')}")
+    row = st.container(horizontal=True)
+    row.download_button(t("lr_dl_xlsx"), framing.to_xlsx(_labels(), _log_labels()), file_name="lit_review.xlsx",
+                        mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", key="lr_dl_xlsx")
+    row.download_button(t("lr_dl_bib"), framing.to_bib().encode("utf-8"), file_name="shortlist.bib",
+                        mime="application/x-bibtex", key="lr_dl_bib")
+    runs = store.list_runs()
+    topic = runs[0]["topic"] if runs else ""
+    row.download_button(t("lr_dl_packet"), framing.advisor_packet(_labels(), _log_labels(), topic).encode("utf-8"),
+                        file_name="advisor_packet.html", mime="text/html", key="lr_dl_packet",
+                        help=t("lr_dl_packet_help"))
+
+
+def render() -> None:
+    page_header("🧭", "nav_litreview", "lr_caption", step=3, help_page="litreview")
+    if not store.list_shortlist():
+        st.info(t("rd_empty"))
+        if st.button(t("rd_go_scout"), key="lr_go_scout", type="primary"):
+            go("scout")
+        return
+    _log_box()
+    _table()
+    leads = _leads()
+    st.markdown(f"#### {t('lr_cards_title')}")
+    st.caption(t("lr_cards_help"))
+    if leads:
+        _new_card(leads)
+    for c in store.list_cards():
+        _card(c)
+    st.divider()
+    _exports()

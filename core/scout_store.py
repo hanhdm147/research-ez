@@ -44,6 +44,11 @@ def ensure_tables(conn=None) -> None:
     conn.execute("""CREATE TABLE IF NOT EXISTS framing_cards (
         card_id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT, quotes TEXT, known TEXT, known_source TEXT,
         rq_scope TEXT, contribution TEXT, created_at TEXT, updated_at TEXT)""")
+    conn.execute("CREATE TABLE IF NOT EXISTS scout_prefs (key TEXT PRIMARY KEY, value TEXT)")
+    have = {r[1] for r in conn.execute("PRAGMA table_info(shortlist)")}
+    for col, typ in (("read_status", "TEXT"), ("note", "TEXT")):   # reader: Unread / Skimmed / Read + margin note
+        if col not in have:
+            conn.execute(f"ALTER TABLE shortlist ADD COLUMN {col} {typ}")
     conn.commit()
     if own:
         conn.close()
@@ -116,6 +121,16 @@ def screening_log() -> Dict:
     return tot
 
 
+# ------------------------------------------------------------------ preferences (local DB, git-ignored)
+def get_pref(key: str, default: str = "") -> str:
+    rows = _rows("SELECT value FROM scout_prefs WHERE key = ?", (key,))
+    return rows[0]["value"] if rows else default
+
+
+def set_pref(key: str, value: str) -> None:
+    _exec("INSERT OR REPLACE INTO scout_prefs VALUES (?, ?)", (key, value or ""))
+
+
 # ------------------------------------------------------------------ shortlist
 SHORT_COLS = ("item_id", "run_id", "origin", "doi", "title", "authors", "first_author", "year", "journal", "volume",
               "issue", "pages", "tier", "tier_badges", "badges", "cited_by_count", "score", "abstract",
@@ -177,7 +192,8 @@ def get_item(item_id: str) -> Optional[Dict]:
 
 
 def set_item(item_id: str, **fields) -> None:
-    allowed = {"curiosity", "why_keep", "starred", "removed", "citekey", "read_at", "read_model", "read_pages"}
+    allowed = {"curiosity", "why_keep", "starred", "removed", "citekey", "read_at", "read_model", "read_pages",
+               "read_status", "note"}
     fields = {k: (json.dumps(v) if k == "read_pages" and not isinstance(v, str) else v)
               for k, v in fields.items() if k in allowed}
     if fields:
@@ -248,6 +264,21 @@ def edit_field(item_id: str, field: str, idx: int, text: str, result: Optional[s
         params.append(result)
     _exec(f"UPDATE reader_fields SET {sets} WHERE item_id = ? AND field = ? AND idx = ?",
           params + [item_id, field, idx])
+
+
+def add_user_field(item_id: str, field: str, text: str, page: Optional[int], quote: str = "") -> None:
+    """A sentence the user picked or pasted on a page: kept as edited (survives a new AI read),
+    verify = "verified" when it comes from the page text, else "paraphrased"."""
+    ensure_tables()
+    conn = db.get_connection()
+    idx = conn.execute("SELECT COALESCE(MAX(idx), -1) + 1 FROM reader_fields WHERE item_id = ? AND field = ?",
+                       (item_id, field)).fetchone()[0]
+    conn.execute("INSERT INTO reader_fields (item_id, field, idx, text, label, result, page, quote, verify, "
+                 "verified_page, edited) VALUES (?, ?, ?, ?, '', ?, ?, ?, ?, ?, 1)",
+                 (item_id, field, idx, text, "unclear" if field == "hypothesis" else "", page, quote,
+                  "verified" if quote else "paraphrased", page if quote else None))
+    conn.commit()
+    conn.close()
 
 
 def ref(f: Dict) -> str:

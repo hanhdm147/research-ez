@@ -1,4 +1,8 @@
-"""Research EZ - one interface for the whole workflow (Workspace + System menu groups).
+"""Research EZ Scout - one interface for the whole workflow (Workspace + System menu groups).
+
+Since 12/2026 (Research EZ Scout) the workspace has three screens: 1 Scout & Shortlist (LangGraph Key
+Paper Scout with human review), 2 Key Paper Reader, 3 Lit Review & Gap Leads. The screens described
+below are kept as hidden pages (their links still work) but are no longer in the menu.
 
     streamlit run APP_v2.py          (or the "Research EZ v2.bat" launcher)
 
@@ -27,15 +31,15 @@ import streamlit as st
 
 import core.db as db
 from ui.style import apply_style
-from ui.v2 import (page_evidence, page_fix, page_gaps, page_gapwork, page_library, page_model, page_normalize,
-                   page_review, page_settings)
+from ui.v2 import (page_evidence, page_fix, page_gaps, page_gapwork, page_library, page_litreview, page_model,
+                   page_normalize, page_reader, page_review, page_scout, page_settings)
 from ui.v2.common import LANG_KEY, WORKFLOW, apply_pending_nav, lang, next_step_button, register_pages, t
 from ui.v2.i18n import LANG_NAMES, LANG_SHORT, ZH
 from ui.v2.jobs import job_monitor
 from ui.v2.progress import collect_stats, strong_gap_count
 from ui.v2.style_v2 import apply_v2_style
 
-st.set_page_config(page_title="Research EZ", page_icon="🚀", layout="wide")
+st.set_page_config(page_title="Research EZ Scout", page_icon="🔭", layout="wide")
 db.init_db()   # creates missing tables / columns, like APP.py does
 if not st.session_state.get("_auto_rule_done"):   # FB-57: rows saved before the rule changed
     try:
@@ -85,13 +89,18 @@ def _title(key: str, n: int) -> str:
 
 
 pages = {
+    # Research EZ Scout (12/2026): three linear screens
+    "scout": st.Page(page_scout.render, title=t("nav_scout"), icon="🔭", url_path="scout", default=True),
+    "reader": st.Page(page_reader.render, title=t("nav_reader"), icon="📖", url_path="reader"),
+    "litreview": st.Page(page_litreview.render, title=t("nav_litreview"), icon="🧭", url_path="litreview"),
+    # the screens of redesign batches 1-3: hidden, still reachable by their links (code kept)
     "library": st.Page(page_library.render, title=_title("nav_library", stats["stages"]["no_text"]
                                                          + stats["stages"]["to_analyze"]),
-                       icon="📚", url_path="library", default=True),
-    "fix": st.Page(page_fix.render, title=_title("nav_fix", _flags()), icon="🧹", url_path="fix"),
-    "evidence": st.Page(page_evidence.render, title=_title("nav_evidence", n_gaps), icon="🧭", url_path="evidence"),
-    "model": st.Page(page_model.render, title=t("nav_model"), icon="🏗️", url_path="model"),
-    # earlier screens: hidden, still reachable by their links (ALIASES route go() to the new ones)
+                       icon="📚", url_path="library", visibility="hidden"),
+    "fix": st.Page(page_fix.render, title=_title("nav_fix", _flags()), icon="🧹", url_path="fix", visibility="hidden"),
+    "evidence": st.Page(page_evidence.render, title=_title("nav_evidence", n_gaps), icon="🧭", url_path="evidence",
+                        visibility="hidden"),
+    "model": st.Page(page_model.render, title=t("nav_model"), icon="🏗️", url_path="model", visibility="hidden"),
     "review": st.Page(page_review.render, title=t("nav_review"), icon="🔬", url_path="review", visibility="hidden"),
     "normalize": st.Page(page_normalize.render, title=t("nav_normalize"), icon="🔀", url_path="normalize",
                          visibility="hidden"),
@@ -100,8 +109,9 @@ pages = {
     "settings": st.Page(page_settings.render, title=t("nav_settings"), icon="⚙️", url_path="settings"),
 }
 register_pages(pages)
-nav = st.navigation({t("nav_section_workspace"): [pages[k] for k in ("library", "fix", "evidence", "model",
-                                                                       "review", "normalize", "map", "gaps")],
+nav = st.navigation({t("nav_section_workspace"): [pages[k] for k in ("scout", "reader", "litreview", "library", "fix",
+                                                                       "evidence", "model", "review", "normalize",
+                                                                       "map", "gaps")],
                      t("nav_section_system"): [pages["settings"]]})
 
 # A request to open a page on given views (a deep link from a callback, or the job monitor):

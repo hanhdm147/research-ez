@@ -8,6 +8,42 @@ Status: `open` (logged, not planned) · `planned` (in the next batch) · `done`.
 
 ## Open
 
+### Research EZ Scout (2026-12-04): ideas from Hân's external reviews, after Dec 15
+
+Logged on 2026-12-04 while the Scout pivot was built (Hân approved the pivot the same day). Done in the
+Scout batch: tiers, Key Paper Scout, reader, gap framing, OA PDF fetch, library proxy / DOI / Scholar
+links, APA 7 copy, advisor packet (see the Handoff, section 2g). Still open, all free and local:
+
+- **FB-63** `open` – keyboard shortcuts on the review cards (`K` keep, `N` next). Checked 2026-12-04:
+  `st.button` in Streamlit 1.67 has a `shortcut` parameter; reserved keys still to check in the docs.
+- **FB-64** `open` – reading streak in the sidebar ("4/8 read · 3-day streak") from `shortlist.read_status`
+  and a new read-date column.
+- **FB-65** `open` – Obsidian / Notion Markdown export: a .zip of one .md note per paper (YAML front
+  matter, `[[wikilinks]]`, page-cited quotes).
+- **FB-66** `open` – on-demand "new papers" check: re-run a saved topic with
+  `from_publication_date:<last run>` (OpenAlex filter to verify in the docs), list only newer hits.
+- **FB-67** `open` – advisor meeting `.ics` file (RFC 5545) with the shortlist and the draft RQ as agenda.
+- **FB-68** `open` – Zotero push of kept papers + curiosity notes (Web API v3 write; needs the user's
+  Zotero key; rate limits not verified). The local Zotero API is read-only.
+- **FB-69** `open` – optional `streamlit-pdf-viewer` single-page mode (native text selection) as a toggle
+  next to the PyMuPDF page images; its API (annotations, pages_to_render) must be checked first.
+- **FB-70** `open` – optional Elsevier Serial Title API (free key, 20,000 calls a week) for SJR / CiteScore:
+  checked 2026-12-04, the docs show SJR, SNIP and CiteScore fields but no quartile or percentile field,
+  a new key has no data access until an entitlement is verified, and the "Academic Research" use case
+  forbids showing Scopus data outside a published work. Parked.
+- **FB-71** `open` – reuse `core/screening.py` (PRISMA 2020 diagram, frozen) to draw the flow in the
+  advisor packet from the Search & Screening Log.
+- **FB-72** `open` – wire the frozen read-only Zotero import (`core/zotero_*.py`) into Screen 1:
+  "Import a Zotero collection into the shortlist". Found by the 2026-12-04 wiring check.
+- **FB-73** `rule` (Hân, 2026-12-04) – a feature is done only when it is reachable in the UI in 3
+  languages and covered by an AppTest; `tests/test_feature_wiring.py` + `docs/feature_wiring.md`.
+- **FB-74** `rule` (Hân, 2026-12-04) – after each milestone, run the real app in a browser and walk the
+  flow as a first-time PhD student (topic -> shortlist -> read -> table -> gap card -> export); fix the
+  obvious issues and hand the rest to Hân with a ready-to-paste prompt for an external AI.
+- Not planned (rejected in the reviews): drag-select on the PDF through a custom PDF.js component,
+  freehand highlights, continuous scrolling, split view of two PDFs, AI-written Introduction /
+  background prose, hosted share links, background e-mail alerts.
+
 Design note for FB-01 and FB-05 to FB-08 (external AI proposal, adopt / change / to check):
 `docs/design_extraction_v5_and_model_builder.md`.
 

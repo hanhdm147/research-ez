@@ -49,6 +49,42 @@ def citation(item: Dict) -> str:
     return f"{who} ({item.get('year') or 'n.d.'})"
 
 
+def _apa_name(full: str) -> str:
+    """'Berkeley J. Dietvorst' -> 'Dietvorst, B. J.'"""
+    parts = [p for p in full.replace(",", " ").split() if p]
+    if not parts:
+        return ""
+    if len(parts) == 1:
+        return parts[0]
+    initials = " ".join(p[0].upper() + "." for p in parts[:-1] if p[0].isalpha())
+    return f"{parts[-1]}, {initials}".strip(", ")
+
+
+def apa7(item: Dict) -> str:
+    """APA 7 reference from the shortlist metadata: authors (up to 20), year, title, journal, volume(issue),
+    pages, DOI URL. Plain text (no italics), ready to paste."""
+    names = [_apa_name(a.strip()) for a in (item.get("authors") or "").replace(" et al.", "").split(";") if a.strip()]
+    names = [n for n in names if n]
+    if not names:
+        who = item.get("first_author") or ""
+    elif len(names) == 1:
+        who = names[0]
+    elif len(names) <= 20:
+        who = ", ".join(names[:-1]) + ", & " + names[-1]
+    else:
+        who = ", ".join(names[:19]) + ", . . . " + names[-1]
+    title = (item.get("title") or "").strip().rstrip(".")
+    out = f"{who} ({item.get('year') or 'n.d.'}). {title}. {item.get('journal') or ''}".strip()
+    if item.get("volume"):
+        out += f", {item['volume']}" + (f"({item['issue']})" if item.get("issue") else "")
+    if item.get("pages"):
+        out += f", {item['pages']}"
+    out += "."
+    if item.get("doi"):
+        out += f" https://doi.org/{item['doi']}"
+    return out
+
+
 def _first(fields: List[Dict], name: str) -> Dict:
     return next((f for f in fields if f["field"] == name), {})
 

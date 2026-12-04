@@ -37,6 +37,49 @@ def _export_box() -> None:
                             mime="application/x-bibtex", key="dl_bib")
 
 
+def _sjr_box() -> None:
+    """Optional official SCImago file (local only, git-ignored): status with its data year, uploader, remove."""
+    from core import journal_tiers as jt
+    with st.container(border=True, key="set_sjr_box"):
+        st.markdown(f"**{t('sjr_title')}**")
+        st.markdown(t("sjr_body", page=jt.SJR_PAGE, download=jt.SJR_DOWNLOAD))
+        info = jt.sjr_status()
+        if info:
+            year = info.get("year")
+            st.success(t("sjr_loaded", year=year or t("sjr_year_unknown"), n=info.get("n") or 0, name=info["name"]))
+            if jt.is_outdated(year):
+                st.warning(t("sjr_outdated", year=year))
+            if st.button(t("sjr_remove"), key="sjr_remove"):
+                jt.remove_sjr_file()
+                st.rerun()
+        else:
+            st.caption(t("sjr_none"))
+        up = st.file_uploader(t("sjr_upload"), type=["csv"], key="sjr_upload")
+        if up is not None and st.button(t("sjr_save"), key="sjr_save", type="primary"):
+            res = jt.save_sjr_file(up.name, up.getvalue())
+            if not res.get("ok"):
+                st.error(t("sjr_bad"))
+            else:
+                st.rerun()
+
+
+def _proxy_box() -> None:
+    from core import scout_store as store
+    with st.container(border=True, key="set_proxy_box"):
+        st.markdown(f"**{t('px_title')}**")
+        st.caption(t("px_body"))
+        if "px_value" not in st.session_state:
+            st.session_state["px_value"] = store.get_pref("library_proxy")
+        st.text_input(t("px_label"), key="px_value", placeholder="https://ezproxy.university.edu/login?url=")
+        if st.button(t("px_save"), key="px_save"):
+            val = (st.session_state.get("px_value") or "").strip()
+            if val and not val.lower().startswith(("https://", "http://")):
+                st.error(t("px_bad"))
+            else:
+                store.set_pref("library_proxy", val)
+                st.toast(t("px_saved"))
+
+
 def _view_prefs() -> None:
     st.caption(t("set_scope_moved"))   # FB-54: the scope fields are on Screen 1 now
     _export_box()
@@ -69,3 +112,5 @@ def render() -> None:
         st.info(t("set_busy"))
     with st.container(border=True, key="set_api_box"):
         render_api_settings(API_TEXT.get(lang()) or API_TEXT[EN], busy)
+    _sjr_box()      # Research EZ Scout: optional official SJR file, next to the API keys
+    _proxy_box()    # Research EZ Scout: library proxy prefix for "Open via library"
