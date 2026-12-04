@@ -1,0 +1,287 @@
+"""Research EZ Scout tables: search runs (the Search & Screening Log), the shortlist (kept papers with
+the user's curiosity note), reader fields (Motivation / RQ / hypotheses / limitations / future research,
+each with a PDF page and a quote check) and Gap Framing cards. No UI text.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+from datetime import datetime
+from typing import Dict, Iterable, List, Optional
+
+import core.db as db
+
+READER_FIELDS = ("motivation", "rq", "method", "hypothesis", "limitation", "future")
+GAP_FIELDS = ("limitation", "future")
+RESULTS = ("supported", "not_supported", "partial", "unclear")
+VERIFY = ("verified", "page_fixed", "paraphrased", "edited")
+
+
+def _now() -> str:
+    return datetime.now().isoformat(timespec="seconds")
+
+
+def ensure_tables(conn=None) -> None:
+    own = conn is None
+    conn = conn or db.get_connection()
+    conn.execute("""CREATE TABLE IF NOT EXISTS scout_runs (
+        run_id TEXT PRIMARY KEY, thread_id TEXT, topic TEXT, queries TEXT, year_from INTEGER, year_to INTEGER,
+        min_tier INTEGER, n_returned INTEGER, n_unique INTEGER, n_after_tier INTEGER, n_shown INTEGER,
+        n_kept INTEGER, n_snow_found INTEGER, n_snow_shown INTEGER, n_snow_kept INTEGER, calls INTEGER,
+        cost_usd REAL, llm_used TEXT, log TEXT, status TEXT, created_at TEXT, finished_at TEXT)""")
+    conn.execute("""CREATE TABLE IF NOT EXISTS shortlist (
+        item_id TEXT PRIMARY KEY, run_id TEXT, origin TEXT, doi TEXT, title TEXT, authors TEXT,
+        first_author TEXT, year INTEGER, journal TEXT, volume TEXT, issue TEXT, pages TEXT,
+        tier INTEGER, tier_badges TEXT, badges TEXT, cited_by_count INTEGER, score REAL, abstract TEXT,
+        abstract_source TEXT, motivation_draft TEXT, rq_draft TEXT, why_keep TEXT, curiosity TEXT,
+        oa_pdf_url TEXT, citekey TEXT, starred INTEGER DEFAULT 0, removed INTEGER DEFAULT 0,
+        read_at TEXT, read_model TEXT, read_pages TEXT, added_at TEXT)""")
+    conn.execute("""CREATE TABLE IF NOT EXISTS reader_fields (
+        item_id TEXT NOT NULL, field TEXT NOT NULL, idx INTEGER NOT NULL, text TEXT, label TEXT, result TEXT,
+        page INTEGER, quote TEXT, verify TEXT, verified_page INTEGER, edited INTEGER DEFAULT 0,
+        PRIMARY KEY (item_id, field, idx))""")
+    conn.execute("""CREATE TABLE IF NOT EXISTS framing_cards (
+        card_id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT, quotes TEXT, known TEXT, known_source TEXT,
+        rq_scope TEXT, contribution TEXT, created_at TEXT, updated_at TEXT)""")
+    conn.commit()
+    if own:
+        conn.close()
+
+
+def _rows(sql: str, params: Iterable = ()) -> List[Dict]:
+    ensure_tables()
+    conn = db.get_connection()
+    conn.row_factory = lambda c, r: {d[0]: v for d, v in zip(c.description, r)}
+    out = conn.execute(sql, tuple(params)).fetchall()
+    conn.close()
+    return out
+
+
+def _exec(sql: str, params: Iterable = ()) -> None:
+    ensure_tables()
+    conn = db.get_connection()
+    conn.execute(sql, tuple(params))
+    conn.commit()
+    conn.close()
+
+
+# ------------------------------------------------------------------ runs (Search & Screening Log)
+def start_run(run_id: str, thread_id: str, topic: str, year_from, year_to, min_tier: int) -> None:
+    _exec("INSERT OR REPLACE INTO scout_runs (run_id, thread_id, topic, year_from, year_to, min_tier, status, "
+          "created_at, log) VALUES (?, ?, ?, ?, ?, ?, 'running', ?, '[]')",
+          (run_id, thread_id, topic, year_from, year_to, min_tier, _now()))
+
+
+def update_run(run_id: str, **fields) -> None:
+    if not fields:
+        return
+    for k in ("queries", "log"):
+        if k in fields and not isinstance(fields[k], str):
+            fields[k] = json.dumps(fields[k], ensure_ascii=False)
+    sets = ", ".join(f"{k} = ?" for k in fields)
+    _exec(f"UPDATE scout_runs SET {sets} WHERE run_id = ?", list(fields.values()) + [run_id])
+
+
+def get_run(run_id: str) -> Optional[Dict]:
+    rows = _rows("SELECT * FROM scout_runs WHERE run_id = ?", (run_id,))
+    return _decode_run(rows[0]) if rows else None
+
+
+def list_runs() -> List[Dict]:
+    return [_decode_run(r) for r in _rows("SELECT * FROM scout_runs ORDER BY created_at DESC")]
+
+
+def _decode_run(r: Dict) -> Dict:
+    for k in ("queries", "log"):
+        try:
+            r[k] = json.loads(r.get(k) or "[]")
+        except ValueError:
+            r[k] = []
+    return r
+
+
+def screening_log() -> Dict:
+    """Totals over every finished run, for the compact PRISMA-style summary."""
+    runs = [r for r in list_runs() if r.get("status") == "done"]
+    keys = ("n_returned", "n_unique", "n_after_tier", "n_shown", "n_kept", "n_snow_found", "n_snow_shown",
+            "n_snow_kept")
+    tot = {k: sum(int(r.get(k) or 0) for r in runs) for k in keys}
+    items = list_shortlist()
+    tot["n_shortlist"] = len(items)
+    tot["n_with_pdf"] = sum(1 for i in items if i.get("citekey"))
+    tot["n_read"] = sum(1 for i in items if i.get("read_at"))
+    tot["n_key"] = sum(1 for i in items if i.get("starred"))
+    tot["runs"] = runs
+    return tot
+
+
+# ------------------------------------------------------------------ shortlist
+SHORT_COLS = ("item_id", "run_id", "origin", "doi", "title", "authors", "first_author", "year", "journal", "volume",
+              "issue", "pages", "tier", "tier_badges", "badges", "cited_by_count", "score", "abstract",
+              "abstract_source", "motivation_draft", "rq_draft", "why_keep", "curiosity", "oa_pdf_url", "added_at")
+
+
+def save_kept(run_id: str, rows: List[Dict], decisions: Dict[str, Dict]) -> int:
+    """Insert or update the kept rows (decisions: {item_id: {curiosity, why_keep}}); a paper kept
+    again later keeps the user's earlier note unless a new one is given."""
+    ensure_tables()
+    conn = db.get_connection()
+    n = 0
+    for r in rows:
+        iid = r.get("openalex_id")
+        if iid not in decisions:
+            continue
+        d = decisions[iid] or {}
+        vals = {"item_id": iid, "run_id": run_id, "origin": r.get("origin") or "search", "doi": r.get("doi") or "",
+                "title": r.get("title") or "", "authors": r.get("authors") or "",
+                "first_author": r.get("first_author") or "", "year": r.get("year"), "journal": r.get("journal") or "",
+                "volume": r.get("volume") or "", "issue": r.get("issue") or "", "pages": r.get("pages") or "",
+                "tier": r.get("tier_tier", 0), "tier_badges": json.dumps(r.get("tier_signals") or []),
+                "badges": json.dumps(r.get("badges") or []), "cited_by_count": r.get("cited_by_count") or 0,
+                "score": r.get("score"), "abstract": r.get("abstract") or "",
+                "abstract_source": r.get("abstract_source") or "", "motivation_draft": r.get("motivation") or "",
+                "rq_draft": r.get("rq") or "", "why_keep": (d.get("why_keep") or "").strip(),
+                "curiosity": (d.get("curiosity") or "").strip(), "oa_pdf_url": r.get("oa_pdf_url") or "",
+                "added_at": _now()}
+        old = conn.execute("SELECT curiosity, why_keep FROM shortlist WHERE item_id = ?", (iid,)).fetchone()
+        if old:
+            vals["curiosity"] = vals["curiosity"] or old[0] or ""
+            vals["why_keep"] = vals["why_keep"] or old[1] or ""
+            sets = ", ".join(f"{k} = ?" for k in SHORT_COLS if k not in ("item_id", "added_at"))
+            conn.execute(f"UPDATE shortlist SET {sets}, removed = 0 WHERE item_id = ?",
+                         [vals[k] for k in SHORT_COLS if k not in ("item_id", "added_at")] + [iid])
+        else:
+            conn.execute(f"INSERT INTO shortlist ({', '.join(SHORT_COLS)}) VALUES ({', '.join('?' * len(SHORT_COLS))})",
+                         [vals[k] for k in SHORT_COLS])
+        n += 1
+    conn.commit()
+    conn.close()
+    return n
+
+
+def list_shortlist(include_removed: bool = False) -> List[Dict]:
+    sql = "SELECT * FROM shortlist" + ("" if include_removed else " WHERE removed = 0")
+    out = _rows(sql + " ORDER BY starred DESC, tier = 0, tier, score DESC")
+    for r in out:
+        for k in ("tier_badges", "badges", "read_pages"):
+            try:
+                r[k] = json.loads(r.get(k) or "[]")
+            except ValueError:
+                r[k] = []
+    return out
+
+
+def get_item(item_id: str) -> Optional[Dict]:
+    return next((r for r in list_shortlist(True) if r["item_id"] == item_id), None)
+
+
+def set_item(item_id: str, **fields) -> None:
+    allowed = {"curiosity", "why_keep", "starred", "removed", "citekey", "read_at", "read_model", "read_pages"}
+    fields = {k: (json.dumps(v) if k == "read_pages" and not isinstance(v, str) else v)
+              for k, v in fields.items() if k in allowed}
+    if fields:
+        _exec(f"UPDATE shortlist SET {', '.join(f'{k} = ?' for k in fields)} WHERE item_id = ?",
+              list(fields.values()) + [item_id])
+
+
+def known_ids() -> set:
+    return {r["item_id"] for r in _rows("SELECT item_id FROM shortlist")}
+
+
+def make_citekey(item: Dict, taken: Iterable[str]) -> str:
+    base = re.sub(r"[^A-Za-z]", "", (item.get("first_author") or "Paper").split()[-1]) or "Paper"
+    base = f"{base[:1].upper()}{base[1:]}_{item.get('year') or 'nd'}"
+    taken = set(taken)
+    key, n = base, 1
+    while key in taken:
+        key = f"{base}{chr(ord('a') + n)}"
+        n += 1
+    return key
+
+
+# ------------------------------------------------------------------ reader fields
+def save_reader(item_id: str, fields: List[Dict]) -> int:
+    """Replace the AI-read fields of one paper (rows the user edited are kept)."""
+    ensure_tables()
+    conn = db.get_connection()
+    edited = {(r[0], r[1]) for r in conn.execute("SELECT field, idx FROM reader_fields WHERE item_id = ? AND edited = 1",
+                                                 (item_id,))}
+    conn.execute("DELETE FROM reader_fields WHERE item_id = ? AND edited = 0", (item_id,))
+    counters: Dict[str, int] = {}
+    n = 0
+    for f in fields:
+        field = f["field"]
+        idx = counters.get(field, 0)
+        while (field, idx) in edited:
+            idx += 1
+        counters[field] = idx + 1
+        conn.execute("INSERT OR REPLACE INTO reader_fields (item_id, field, idx, text, label, result, page, quote, "
+                     "verify, verified_page, edited) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)",
+                     (item_id, field, idx, f.get("text") or "", f.get("label") or "", f.get("result") or "",
+                      f.get("page"), f.get("quote") or "", f.get("verify") or "paraphrased", f.get("verified_page")))
+        n += 1
+    conn.commit()
+    conn.close()
+    return n
+
+
+def reader_fields(item_id: Optional[str] = None, fields: Optional[Iterable[str]] = None) -> List[Dict]:
+    sql, params = "SELECT * FROM reader_fields", []
+    where = []
+    if item_id:
+        where.append("item_id = ?")
+        params.append(item_id)
+    if fields:
+        fields = list(fields)
+        where.append(f"field IN ({','.join('?' * len(fields))})")
+        params += fields
+    if where:
+        sql += " WHERE " + " AND ".join(where)
+    return _rows(sql + " ORDER BY item_id, field, idx", params)
+
+
+def edit_field(item_id: str, field: str, idx: int, text: str, result: Optional[str] = None) -> None:
+    sets, params = "text = ?, edited = 1", [text]
+    if result is not None:
+        sets += ", result = ?"
+        params.append(result)
+    _exec(f"UPDATE reader_fields SET {sets} WHERE item_id = ? AND field = ? AND idx = ?",
+          params + [item_id, field, idx])
+
+
+def ref(f: Dict) -> str:
+    return f"{f['item_id']}|{f['field']}|{f['idx']}"
+
+
+# ------------------------------------------------------------------ gap framing cards
+def save_card(card: Dict) -> int:
+    ensure_tables()
+    conn = db.get_connection()
+    vals = (card.get("title") or "", json.dumps(card.get("quotes") or []), card.get("known") or "",
+            card.get("known_source") or "", card.get("rq_scope") or "", card.get("contribution") or "")
+    if card.get("card_id"):
+        conn.execute("UPDATE framing_cards SET title = ?, quotes = ?, known = ?, known_source = ?, rq_scope = ?, "
+                     "contribution = ?, updated_at = ? WHERE card_id = ?", vals + (_now(), card["card_id"]))
+        cid = card["card_id"]
+    else:
+        cur = conn.execute("INSERT INTO framing_cards (title, quotes, known, known_source, rq_scope, contribution, "
+                           "created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)", vals + (_now(), _now()))
+        cid = cur.lastrowid
+    conn.commit()
+    conn.close()
+    return cid
+
+
+def list_cards() -> List[Dict]:
+    out = _rows("SELECT * FROM framing_cards ORDER BY card_id")
+    for c in out:
+        try:
+            c["quotes"] = json.loads(c.get("quotes") or "[]")
+        except ValueError:
+            c["quotes"] = []
+    return out
+
+
+def delete_card(card_id: int) -> None:
+    _exec("DELETE FROM framing_cards WHERE card_id = ?", (card_id,))

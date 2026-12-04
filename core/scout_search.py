@@ -1,0 +1,322 @@
+"""Research EZ Scout: broad OpenAlex search, journal tiers, ranking, badges, cache. No AI, no UI text.
+
+API facts (checked 2026-12-04, help.openalex.org pricing / authentication pages and a live call):
+  - free key: $1 per day; search $1 per 1,000 calls ($0.001 each, meta.cost_usd says so);
+    list + filter $0.10 per 1,000; one work by id / DOI free; 30 requests per second with a free key
+  - per_page max 100; OR filter up to 100 values; ?search= looks in title, abstract and full text
+  - a work's primary_location.source carries listed_in (ft50, utd24, abdc-*, norway-*, cwts-core),
+    is_core, is_in_doaj and issn; /sources adds summary_stats.2yr_mean_citedness
+
+Per topic: one search call per query (at most 5) over all journals + one call restricted to the
+Tier-1 basket (data/journal_ranks.json), run in parallel; then at most 2 /sources list calls for the
+citedness of the journals. About $0.004-0.007 per topic.
+
+Score (0-100), shown with its parts so it can be explained:
+    0.55 * relevance + 0.25 * tier weight + 0.20 * (0.5 * cite velocity + 0.5 * recency)
+relevance = OpenAlex relevance_score / best score of the same query; cite velocity =
+log(1 + cites / years since publication), min-max over the result; recency = linear in the year range.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import math
+import re
+import time
+from concurrent.futures import ThreadPoolExecutor
+from datetime import date
+from pathlib import Path
+from typing import Callable, Dict, Iterable, List, Optional, Sequence, Tuple
+
+import requests
+
+from core import journal_tiers as jt
+from core import openalex as oa
+
+StatusFn = Optional[Callable[[str, dict], None]]
+SELECT = ("id,doi,title,display_name,publication_year,cited_by_count,type,primary_location,best_oa_location,"
+          "open_access,abstract_inverted_index,authorships,biblio,relevance_score")
+WEIGHTS = (0.55, 0.25, 0.20)
+MAX_QUERIES = 5
+PER_QUERY = 100
+SEMINAL_CITES = 300
+RECENT_YEARS = 2            # "Recent" = published in the last 2 calendar years (2025+ in 2026)
+REVIEW_RE = re.compile(r"\b(review|meta-analy|synthesis|research agenda)", re.I)
+CACHE_DIR = Path("data/scout_cache")
+CROSSREF = "https://api.crossref.org/works/"
+CROSSREF_MAX = 25           # at most this many abstract look-ups per search (free API, polite)
+USER_AGENT = "ResearchEZScout/1.0 (local literature review tool)"
+
+
+def emit(on_status: StatusFn, code: str, **params) -> None:
+    if on_status:
+        on_status(code, params)
+
+
+# ------------------------------------------------------------------ rows
+def _authors(work: Dict) -> Tuple[str, str]:
+    names = [((a.get("author") or {}).get("display_name") or "").strip() for a in work.get("authorships") or []]
+    names = [n for n in names if n]
+    first = names[0].split()[-1] if names else ""
+    return first, "; ".join(names[:12]) + (" et al." if len(names) > 12 else "")
+
+
+def to_row(work: Dict, query_index: Optional[int] = None) -> Dict:
+    row = oa.to_candidate(work, "search")
+    row.pop("rank", None)
+    first, authors = _authors(work)
+    biblio = work.get("biblio") or {}
+    row.update(first_author=first, authors=authors, source=jt.source_of(work),
+               relevance_raw=work.get("relevance_score"), queries=[] if query_index is None else [query_index],
+               volume=biblio.get("volume") or "", issue=biblio.get("issue") or "",
+               pages="-".join(p for p in (biblio.get("first_page"), biblio.get("last_page")) if p),
+               abstract_source="openalex" if row.get("abstract") else "")
+    return row
+
+
+def merge(groups: Iterable[List[Dict]]) -> List[Dict]:
+    """Dedupe by DOI, else by OpenAlex id; keep the best normalised relevance and every query hit."""
+    out: Dict[str, Dict] = {}
+    for group in groups:
+        for r in group:
+            key = r.get("doi") or r.get("openalex_id")
+            if not key:
+                continue
+            if key not in out:
+                out[key] = r
+                continue
+            m = out[key]
+            m["relevance"] = max(m.get("relevance") or 0, r.get("relevance") or 0)
+            m["queries"] = sorted(set(m.get("queries") or []) | set(r.get("queries") or []))
+            for f in ("abstract", "oa_pdf_url", "oa_url"):
+                if not m.get(f) and r.get(f):
+                    m[f] = r[f]
+    return list(out.values())
+
+
+# ------------------------------------------------------------------ calls
+def build_filter(year_from: Optional[int], year_to: Optional[int], source_ids: Sequence[str] = ()) -> str:
+    parts = ["type:article|review", "primary_location.source.type:journal"]
+    if year_from:
+        parts.append(f"publication_year:>{int(year_from) - 1}")
+    if year_to:
+        parts.append(f"publication_year:<{int(year_to) + 1}")
+    if source_ids:
+        parts.append("primary_location.source.id:" + "|".join(list(source_ids)[:100]))
+    return ",".join(parts)
+
+
+def _search(client: oa.Client, query: str, flt: str, per_page: int, qi: int) -> List[Dict]:
+    data = client.get("/works", {"search": query, "filter": flt, "per_page": per_page, "select": SELECT}) or {}
+    rows = [to_row(w, qi) for w in data.get("results") or []]
+    best = max([r["relevance_raw"] or 0 for r in rows] or [0])
+    for r in rows:
+        r["relevance"] = round((r["relevance_raw"] or 0) / best, 3) if best else 0.0
+    return rows
+
+
+def run_queries(client: oa.Client, queries: Sequence[str], year_from: Optional[int] = None,
+                year_to: Optional[int] = None, per_query: int = PER_QUERY, basket: bool = True,
+                on_status: StatusFn = None) -> Tuple[List[Dict], Dict]:
+    """All searches in parallel. Returns (unique rows, counts {returned, unique, calls})."""
+    queries = [q.strip() for q in queries if q and q.strip()][:MAX_QUERIES]
+    if not queries:
+        raise oa.OpenAlexError("empty_query")
+    jobs = [(q, build_filter(year_from, year_to), per_query, i) for i, q in enumerate(queries)]
+    ids = list(jt.basket_ids())
+    if basket and ids:
+        jobs.append((queries[0], build_filter(year_from, year_to, ids), 50, 0))
+    with ThreadPoolExecutor(max_workers=min(6, len(jobs))) as pool:
+        groups = list(pool.map(lambda j: _search(client, *j), jobs))
+    returned = sum(len(g) for g in groups)
+    rows = merge(groups)
+    emit(on_status, "sc_searched", queries=len(queries), returned=returned, unique=len(rows))
+    return rows, {"returned": returned, "unique": len(rows)}
+
+
+# ------------------------------------------------------------------ abstracts (Crossref fallback)
+def _strip_jats(text: str) -> str:
+    text = re.sub(r"<[^>]+>", " ", text or "")
+    text = re.sub(r"^\s*abstract\s*", "", text, flags=re.I)
+    return " ".join(text.split())
+
+
+def crossref_abstract(doi: str, session: Optional[requests.Session] = None, timeout: int = 5) -> str:
+    """The abstract Crossref holds for a DOI ('' when none). Free API, no key, no e-mail sent."""
+    if not doi:
+        return ""
+    try:
+        r = (session or requests).get(CROSSREF + doi, timeout=timeout, headers={"User-Agent": USER_AGENT})
+        if r.status_code != 200:
+            return ""
+        return _strip_jats((r.json().get("message") or {}).get("abstract") or "")
+    except (requests.RequestException, ValueError):
+        return ""
+
+
+def fill_abstracts(rows: List[Dict], limit: int = CROSSREF_MAX, fetch: Callable[[str], str] = crossref_abstract,
+                   on_status: StatusFn = None) -> int:
+    """Crossref for the first `limit` rows without an abstract; a row still without one keeps
+    abstract_source = '' (shown as 'No abstract', never dropped). Returns the number found."""
+    todo = [r for r in rows if not r.get("abstract") and r.get("doi")][:limit]
+    if not todo:
+        return 0
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        found = list(pool.map(lambda r: fetch(r["doi"]), todo))
+    n = 0
+    for r, text in zip(todo, found):
+        if text and len(text) > 80:
+            r["abstract"], r["abstract_source"] = text, "crossref"
+            n += 1
+    emit(on_status, "sc_abstracts", found=n, tried=len(todo))
+    return n
+
+
+# ------------------------------------------------------------------ tiers, score, badges
+def apply_tiers(rows: List[Dict], client: Optional[oa.Client] = None, estimate_top: int = 80) -> None:
+    """Tier of every row. The quartile estimate (two count calls per journal the first time, then
+    cached) is only asked for journals that no list puts in Tier 1 or 2, among the `estimate_top`
+    most relevant rows: it can only lift those."""
+    jt.load_local_sjr()
+    issns = [i for r in rows for i in ((r.get("source") or {}).get("issn") or [])]
+    user = jt.user_lists_for(issns)
+    baskets = jt.basket_ids()
+
+    def tiers():
+        for r in rows:
+            r.update({"tier_" + k: v for k, v in jt.tier_of(r.get("source") or {}, user, baskets).items()})
+    tiers()
+    if client is not None:
+        top = sorted(rows, key=lambda r: -(r.get("relevance") or 0))[:estimate_top]
+        want = {(r.get("source") or {}).get("id") for r in top if r.get("tier_tier") in (0, 3)}
+        try:
+            jt.enrich_sources(client, [r["source"] for r in rows if r.get("source")], want - {None, ""})
+        except oa.OpenAlexError:
+            pass   # the estimate is a bonus signal: without it the other signals still work
+        tiers()
+
+
+def is_review(row: Dict) -> bool:
+    return row.get("work_type") == "review" or bool(REVIEW_RE.search(row.get("title") or ""))
+
+
+def score(rows: List[Dict], year_from: Optional[int] = None, year_to: Optional[int] = None,
+          today: Optional[date] = None) -> List[Dict]:
+    """Blended score in place, best first."""
+    this_year = (today or date.today()).year
+    vel = {id(r): math.log1p((r.get("cited_by_count") or 0) / max(1, this_year - (r.get("year") or this_year) + 1))
+           for r in rows}
+    v_min, v_max = (min(vel.values()), max(vel.values())) if vel else (0, 0)
+    years = [r["year"] for r in rows if isinstance(r.get("year"), int)]
+    y0 = year_from or (min(years) if years else this_year)
+    y1 = year_to or (max(years) if years else this_year)
+    w_rel, w_tier, w_imp = WEIGHTS
+    for r in rows:
+        v = (vel[id(r)] - v_min) / (v_max - v_min) if v_max > v_min else 0.0
+        rec = 1.0 if y1 <= y0 else min(1.0, max(0.0, ((r.get("year") or y0) - y0) / (y1 - y0)))
+        tw = jt.TIER_WEIGHT.get(r.get("tier_tier", 0), 0.0)
+        rel = r.get("relevance") or 0.0
+        r.update(cite_velocity=round(v, 3), recency=round(rec, 3),
+                 score=round(100 * (w_rel * rel + w_tier * tw + w_imp * (0.5 * v + 0.5 * rec)), 1))
+        badges = []
+        if is_review(r):
+            badges.append("review")
+        if (r.get("cited_by_count") or 0) > SEMINAL_CITES:
+            badges.append("seminal")
+        if isinstance(r.get("year"), int) and r["year"] >= this_year - RECENT_YEARS + 1:
+            badges.append("recent")
+        if not r.get("abstract"):
+            badges.append("no_abstract")
+        r["badges"] = badges
+    rows.sort(key=lambda r: (-r["score"], -(r.get("cited_by_count") or 0)))
+    return rows
+
+
+def filter_tier(rows: List[Dict], min_tier: int) -> List[Dict]:
+    return [r for r in rows if jt.passes(r.get("tier_tier", 0), min_tier)]
+
+
+# ------------------------------------------------------------------ cache (offline demo)
+def cache_key(queries: Sequence[str], year_from, year_to) -> str:
+    raw = json.dumps([sorted(q.strip().lower() for q in queries), year_from, year_to])
+    return hashlib.sha1(raw.encode("utf-8")).hexdigest()[:16]
+
+
+def save_cache(key: str, payload: Dict) -> None:
+    CACHE_DIR.mkdir(parents=True, exist_ok=True)
+    (CACHE_DIR / f"{key}.json").write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
+
+
+def load_cache(key: str) -> Optional[Dict]:
+    try:
+        return json.loads((CACHE_DIR / f"{key}.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+
+
+# ------------------------------------------------------------------ one call for the whole search
+def search(api_key: str, queries: Sequence[str], year_from: Optional[int] = None, year_to: Optional[int] = None,
+           client: Optional[oa.Client] = None, abstracts: bool = True, use_cache: bool = True,
+           on_status: StatusFn = None) -> Dict:
+    """{rows (all, ranked), counts, calls, cost_usd, seconds, from_cache}. Rows are not tier-filtered:
+    filter_tier() is applied by the caller so the user can change the minimum tier without a new call.
+    When OpenAlex cannot be reached, the last cached result of the same queries is returned."""
+    t0 = time.time()
+    key = cache_key(queries, year_from, year_to)
+    try:
+        client = client or oa.Client(api_key)
+        rows, counts = run_queries(client, queries, year_from, year_to, on_status=on_status)
+        apply_tiers(rows, client)
+        score(rows, year_from, year_to)
+        if abstracts:   # off in the Scout graph: it looks up only the rows it shows (score_and_draft)
+            fill_abstracts(rows, on_status=on_status)
+            score(rows, year_from, year_to)   # the no_abstract badge changes
+        out = {"rows": rows, "counts": counts, "calls": client.calls, "cost_usd": round(client.cost_usd, 4),
+               "seconds": round(time.time() - t0, 2), "from_cache": False}
+        if use_cache:
+            save_cache(key, dict(out, queries=list(queries), saved=date.today().isoformat()))
+        return out
+    except oa.OpenAlexError as e:
+        cached = load_cache(key) if use_cache else None
+        if cached is None or e.code not in ("network", "http", "budget"):
+            raise
+        emit(on_status, "sc_from_cache", saved=cached.get("saved", "?"))
+        cached.update(from_cache=True, seconds=round(time.time() - t0, 2))
+        return cached
+
+
+# ------------------------------------------------------------------ snowball overlap
+def snowball(client: oa.Client, seed_ids: Sequence[str], exclude: Iterable[str] = (), limit: int = 200,
+             on_status: StatusFn = None) -> List[Dict]:
+    """Works linked to the kept seeds. backward: referenced by a seed (singleton calls, free);
+    forward: citing a seed (one list call per seed, first 100). Each row gets cited_by_picks (how many
+    seeds cite it) and cites_picks (how many seeds it cites); the most linked come first."""
+    seed_ids = [oa.short_id(s) or s for s in seed_ids if s]
+    refs: Dict[str, int] = {}
+    citing: Dict[str, int] = {}
+    for sid in seed_ids:
+        work = oa.get_work(client, sid) or {}
+        for w in work.get("referenced_works") or []:
+            k = oa.short_id(w)
+            refs[k] = refs.get(k, 0) + 1
+        data = client.get("/works", {"filter": f"cites:{sid}", "per_page": 100, "select": "id",
+                                     "sort": "cited_by_count:desc"}) or {}
+        for w in data.get("results") or []:
+            k = oa.short_id(w.get("id"))
+            citing[k] = citing.get(k, 0) + 1
+    skip = set(seed_ids) | {oa.short_id(x) or x for x in exclude if x}
+    ids = sorted((set(refs) | set(citing)) - skip, key=lambda k: -(refs.get(k, 0) + citing.get(k, 0)))[:limit]
+    rows: List[Dict] = []
+    for i in range(0, len(ids), oa.IDS_PER_CALL):
+        part = ids[i:i + oa.IDS_PER_CALL]
+        data = client.get("/works", {"filter": "ids.openalex:" + "|".join(part), "per_page": 100,
+                                     "select": SELECT.replace(",relevance_score", "")}) or {}
+        rows += [to_row(w) for w in data.get("results") or []]
+    for r in rows:
+        k = r.get("openalex_id")
+        r["cited_by_picks"], r["cites_picks"] = refs.get(k, 0), citing.get(k, 0)
+        r["relevance"] = min(1.0, (r["cited_by_picks"] + r["cites_picks"]) / max(1, len(seed_ids)))
+        r["origin"] = "snowball"
+    emit(on_status, "sc_snowball", seeds=len(seed_ids), linked=len(ids), fetched=len(rows))
+    return rows
