@@ -94,6 +94,12 @@ links, APA 7 copy, advisor packet (see the Handoff, section 2g). Still open, all
   most 75 characters per line, the step bar no longer hidden under the header. Palette from ui-ux-pro-max-skill
   "Research Lab" (MIT); layout idea from the Mazer and Sneat dashboards (MIT, via ThemeWagon); no code or
   assets copied. Tokens in `ui/v2/theme_tokens.py`; `tests/test_ui_theme.py` checks contrast in both themes.
+- **FB-90** `done` (Hân 2026-12-04 evening: "the interface is ugly"; design by an external AI, applied after
+  checking it against Streamlit 1.67, spec `docs/specs/ui-redesign.md` v2) – "Research Lab" dashboard look: header
+  card with breadcrumb and step pills (no emoji H1), KPI tiles on Screens 1 and 3, tier badges with icons, Reader
+  toolbar strip and pill hypothesis jumps, sidebar brand mark (`st.logo`), Nunito / Noto Sans TC web fonts with an
+  offline fallback. Dropped from the proposal: dark primary #3B82F6 (contrast), st.markdown injection, moving
+  the export buttons (layout change).
 - Not planned (rejected in the reviews): drag-select on the PDF through a custom PDF.js component,
   freehand highlights, continuous scrolling, split view of two PDFs, AI-written Introduction /
   background prose, hosted share links, background e-mail alerts.

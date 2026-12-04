@@ -56,3 +56,38 @@ All pages of `APP_v2.py`: Scout & Shortlist, Key Paper Reader, Lit Review & Gaps
 - Web fonts. Segoe UI and Microsoft JhengHei stay: they work offline and cover Vietnamese and Traditional Chinese.
 - New components, icons, or a layout change.
 - The classic 7-tab interface beyond the shared theme.
+
+---
+
+# Spec v2: "Research Lab" dashboard look (FB-90)
+
+*04/12/2026, evening. Hân found v1 still plain and asked an external AI for a design. Its answer is the direction for v2: a Mazer-style sidebar with a brand mark, Sneat-style white cards on a slate canvas, a compact page header with a breadcrumb and a step indicator, KPI strips, and pills that use an icon, text and colour. Hân approved applying it, with no logic changes. v1 criteria AC1-AC9 still hold, with the new hex values.*
+
+## v2.1 What we took, and what we dropped after checking
+
+| External AI proposal | Decision | Reason (checked 04/12 against Streamlit 1.67 in `.venv`) |
+|---|---|---|
+| Palette: canvas `#F8FAFC`, secondary `#F1F5F9`, border `#CBD5E1`, muted `#475569`, navy `#1E3A5F`, amber `#A16207`; dark canvas `#0F172A`, surface `#1E293B`, sidebar `#111827` | Taken | Contrast checked by `test_text_contrast`. |
+| Dark primary `#3B82F6` | **Dropped**, `#2563EB` kept | White button text on `#3B82F6` is 3.7:1, below 4.5:1. |
+| Inject the CSS with `st.markdown(unsafe_allow_html=True)` instead of `st.html` | **Not taken** | `st.html` has injected our style block since FB-56 (AppTest `test_css_injected_in_app`). We keep CSS free of the `>` combinator, as before. |
+| `body.rl-dark` class switched by string replace | Replaced | `css_vars(st.context.theme.type)` already emits the right `:root` values per theme (`st.context.theme` exists in 1.67, used since FB-56). |
+| Google Fonts `@import` (Nunito, Noto Sans TC) | Taken, first line of the style block | It needs internet. The offline fallback is Segoe UI / Microsoft JhengHei, which is the v1 look. |
+| Brand header with `st.sidebar.html` | Replaced by `st.logo` (an SVG mark in `assets/`) | `st.navigation` draws the menu first, so `st.sidebar` content would land below the menu. `st.logo` sits above it. |
+| HTML stepper (not clickable) | Replaced | The existing clickable step buttons (`stepper_*`, AppTest `test_stepper_and_next_step_button`) are restyled as a compact pill bar inside the header. |
+| `stHeader` height 2.75rem, page padding 1.5rem | Not taken | The 60 px Streamlit header holds the app menu. A smaller padding hid the step bar in v1. |
+| Export button row moved next to the table | Out of scope | It is a layout change. |
+
+## v2.2 Acceptance criteria
+
+1. **AC10 Header.** Screens 1, 3 and Settings show one header card instead of the large emoji H1. The card holds a breadcrumb ("Research EZ · Step n/3"), the screen title without its number, the caption, and on the right the step pills plus "?". The step pills keep the keys `stepper_scout|reader|litreview`. Their labels are short and new in 3 languages: `step_short_*`.
+2. **AC11 KPI strip.** The one-line status caption on the Scout screens becomes 5 KPI tiles: shortlisted, with PDF, read, key papers and gap cards. The labels `kpi_*` are new, in 3 languages. On Screen 3, the screening flow line in `lr_log_box` becomes 6 tiles with the existing `lr_log_*` labels.
+3. **AC12 Pills.** Tier badges carry an icon as well as colour: T1 ★ orange, T2 ◆ blue, T3 ● gray (native `:color-badge[]`). The hypothesis jump buttons and evidence chips are rounded pills.
+4. **AC13 Reader toolbar.** The page / zoom / search bar of the PDF pane (`rd_bar_*`) is a tinted strip. The Reader's header row (`rd_head`) is a white header card. The 42/58 split and `PANE_H` are unchanged.
+5. **AC14 Brand.** The sidebar shows the Research EZ mark (`assets/research_ez_logo.svg`, via `st.logo`) above the menu.
+6. **AC15 Tokens in sync.** `theme_tokens.py`, `config.toml` and the CSS use the v2 hex values. Every text pair, including the KPI value and label on a card, reaches 4.5:1 in both themes.
+
+## v2.3 Test list
+
+- `tests/test_ui_theme.py` (updated): config equals tokens; contrast for both themes (new pairs for KPI values, KPI labels and the pill text); CSS has the header, KPI, stepper, toolbar and pill rules; the font `@import` is the first rule of the style block; the CSS has no `>`; the logo file is a valid SVG and `APP_v2.py` calls `st.logo`.
+- New: an AppTest of Scout and Lit Review in 3 languages shows the header card, a KPI grid with 5 tiles, and no `st.title`. It also checks that no text key is missing.
+- Existing: `test_stepper_and_next_step_button` (step pills still navigate), `test_ux_review_0412` (Reader has no stepper), `test_every_used_key_is_translated`, and the label-budget test.

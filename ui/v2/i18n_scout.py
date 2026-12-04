@@ -21,6 +21,16 @@ add("sb_scout", "Danh sách chọn: {n} bài · có PDF {pdf} · đã đọc {re
     "Shortlist: {n} papers · PDF {pdf} · read {read} · key ⭐ {star} · gap cards {cards}",
     "候選清單：{n} 篇 · 有 PDF {pdf} · 已讀 {read} · 關鍵 ⭐ {star} · 缺口卡 {cards}")
 
+# FB-90 ("Research Lab" look): short step pills in the header card and the KPI tiles
+add("step_short_scout", "Tìm & chọn", "Scout", "搜尋篩選")
+add("step_short_reader", "Đọc", "Read", "閱讀")
+add("step_short_litreview", "Tổng quan & gap", "Review & gaps", "回顧與缺口")
+add("kpi_shortlist", "Bài đã chọn", "Shortlisted", "候選論文")
+add("kpi_pdf", "Có PDF", "With PDF", "有 PDF")
+add("kpi_read", "Đã đọc bằng AI", "Read by AI", "已由 AI 閱讀")
+add("kpi_star", "Bài chính", "Key papers", "關鍵論文")
+add("kpi_cards", "Thẻ gap", "Gap cards", "缺口卡")
+
 # ---------------------------------------------------------------- Screen 1: Scout & Shortlist
 add("sc_caption",
     "Nhập một chủ đề rộng: agent LangGraph lập truy vấn, tìm trên OpenAlex, xếp hạng theo độ liên quan và hạng tạp chí, rồi dừng để bạn chọn bài.",

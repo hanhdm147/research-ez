@@ -2,7 +2,7 @@
 # Docs: https://docs.streamlit.io/develop/api-reference/configuration/config.toml
 #
 # Both a light and a dark theme are defined, so the theme switch in the app menu
-# (top right, "Settings") keeps working. Colours: "Scholarly calm" (FB-89, docs/specs/ui-redesign.md);
+# (top right, "Settings") keeps working. Colours: "Research Lab" v2 (FB-89 / FB-90, docs/specs/ui-redesign.md);
 # they must match ui/v2/theme_tokens.py (tests/test_ui_theme.py checks it).
 
 [browser]
@@ -12,34 +12,34 @@ gatherUsageStats = false          # nothing is sent to Streamlit's servers
 toolbarMode = "viewer"            # hide the developer menu (Deploy, Clear cache) so it feels like an app
 
 [theme]
-headingFontWeights = [700, 650, 600, 600, 600, 600]
-baseRadius = "0.6rem"
+headingFontWeights = [700, 700, 600, 600, 600, 600]
+baseRadius = "0.75rem"
 buttonRadius = "0.5rem"
 showWidgetBorder = true
 showSidebarBorder = false
 
 [theme.light]
 primaryColor = "#2563EB"
-backgroundColor = "#F3F6FA"
-secondaryBackgroundColor = "#EAEFF6"
+backgroundColor = "#F8FAFC"
+secondaryBackgroundColor = "#F1F5F9"
 textColor = "#0F172A"
 linkColor = "#1D4ED8"
-borderColor = "#D9E1EC"
-dataframeHeaderBackgroundColor = "#EEF2F8"
+borderColor = "#CBD5E1"
+dataframeHeaderBackgroundColor = "#EFF4FA"
 
 [theme.light.sidebar]
 backgroundColor = "#FFFFFF"
-secondaryBackgroundColor = "#F3F6FA"
+secondaryBackgroundColor = "#F1F5F9"
 
 [theme.dark]
-primaryColor = "#3B6FD8"
-backgroundColor = "#0F1623"
-secondaryBackgroundColor = "#1C2638"
-textColor = "#E6E9EF"
-linkColor = "#8DB4FF"
-borderColor = "#2A3447"
-dataframeHeaderBackgroundColor = "#1D2537"
+primaryColor = "#2563EB"
+backgroundColor = "#0F172A"
+secondaryBackgroundColor = "#1E293B"
+textColor = "#F1F5F9"
+linkColor = "#93C5FD"
+borderColor = "#334155"
+dataframeHeaderBackgroundColor = "#1E293B"
 
 [theme.dark.sidebar]
-backgroundColor = "#131B2A"
-secondaryBackgroundColor = "#1C2638"
+backgroundColor = "#111827"
+secondaryBackgroundColor = "#1E293B"

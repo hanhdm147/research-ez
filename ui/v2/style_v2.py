@@ -2,7 +2,7 @@
 
 The CSS uses var(--rez-*) colours; css_vars() of ui/v2/theme_tokens.py defines them for the
 theme that is active in the browser (st.context.theme.type: "light" or "dark"), so one CSS file
-serves both themes ("Scholarly calm", FB-89, docs/specs/ui-redesign.md).
+serves both themes ("Scholarly calm" FB-89, "Research Lab" v2 FB-90, docs/specs/ui-redesign.md).
 
 cjk=True (Traditional Chinese interface) adds a taller line height, so the thick strokes of
 CJK characters do not touch button borders (label-budget rules, docs/ui_v2.md).
@@ -16,6 +16,11 @@ from ui.style import load_css, style_block
 from ui.v2.theme_tokens import css_vars
 
 CSS_FILE = Path(__file__).resolve().parent / "style_v2.css"
+# FB-90: web fonts of the "Research Lab" look (Nunito covers Vietnamese marks, Noto Sans TC covers
+# Traditional Chinese). An @import must be the first rule of the style block. Without internet the
+# request fails quietly and the font stack in style_v2.css falls back to Segoe UI / Microsoft JhengHei.
+FONT_IMPORT = ('@import url("https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800'
+               '&family=Noto+Sans+TC:wght@400;500;700&display=swap");\n')
 CJK_CSS = """
 [data-testid="stMainBlockContainer"] p, [data-testid="stMainBlockContainer"] li,
 [data-testid="stSidebar"] p, button p, [data-testid="stDataFrame"] { line-height: 1.65; }
@@ -23,7 +28,7 @@ CJK_CSS = """
 
 
 def v2_css(cjk: bool = False, theme_type: str | None = None) -> str:
-    return css_vars(theme_type) + load_css(str(CSS_FILE)) + (CJK_CSS if cjk else "")
+    return FONT_IMPORT + css_vars(theme_type) + load_css(str(CSS_FILE)) + (CJK_CSS if cjk else "")
 
 
 def active_theme() -> str | None:

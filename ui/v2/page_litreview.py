@@ -14,7 +14,7 @@ import streamlit as st
 
 from core import framing
 from core import scout_store as store
-from ui.v2.common import go, page_header, t
+from ui.v2.common import go, kpi_row, page_header, t
 from ui.v2.components import open_evidence
 from ui.v2.page_reader import VERIFY_STATUS, verify_badge
 from ui.v2.page_scout import _ask
@@ -35,9 +35,11 @@ def _log_box() -> None:
     log = store.screening_log()
     with st.container(border=True, key="lr_log_box"):
         st.markdown(f"**{t('lr_log_title')}**")
-        # one PRISMA-style flow line (six st.metric boxes were cut off at normal widths: browser walk 04/12)
-        st.markdown(" → ".join(f"{t('lr_log_' + k)} **{log.get(k, 0)}**"
-                               for k in ("n_unique", "n_after_tier", "n_shown", "n_kept", "n_snow_kept", "n_read")))
+        # PRISMA-style flow as six KPI tiles (FB-90; the tiles wrap, so nothing is cut off at 1366 px)
+        icons = {"n_unique": "🔎", "n_after_tier": "🏅", "n_shown": "👀", "n_kept": "📌", "n_snow_kept": "❄️",
+                 "n_read": "✅"}
+        kpi_row([(icons[k], t("lr_log_" + k), log.get(k, 0), "green" if k == "n_read" else "")
+                 for k in ("n_unique", "n_after_tier", "n_shown", "n_kept", "n_snow_kept", "n_read")], key="kpi_log")
         if log["runs"]:
             with st.expander(t("lr_log_runs", n=len(log["runs"]))):
                 for r in log["runs"]:

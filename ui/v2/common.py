@@ -7,6 +7,8 @@ screen and view that holds a tool of the classic APP.py (TOOL_ROUTES).
 
 from __future__ import annotations
 
+import re
+from html import escape
 from typing import Callable, Dict, List, Optional, Sequence, Tuple
 
 import streamlit as st
@@ -114,34 +116,55 @@ def apply_pending_nav() -> Optional[str]:
 
 def page_header(icon: str, title_key: str, caption_key: str, step: Optional[int] = None,
                 help_page: Optional[str] = None, embedded: bool = False) -> None:
-    """Step badge, title (with a "?" that explains the whole page: text key help_page_<help_page>), caption.
-    embedded: the page is drawn inside one of the four screens, which has the title: caption only."""
+    """Header card (FB-90, "Research Lab" look): breadcrumb, title, caption on the left; the step pills
+    and the "?" that explains the whole page (text key help_page_<help_page>) on the right; then the KPI
+    tiles of the Scout screens (or the classic status line). The large emoji H1 is gone; `icon` is kept
+    for the hidden older pages' callers. embedded: drawn inside another screen, which has the title: caption only."""
     if embedded:
         st.caption(t(caption_key))
         return
-    if step is not None:
-        stepper(step)
-    if help_page:
-        c1, c2 = st.columns([0.93, 0.07], vertical_alignment="center")
-        c1.title(f"{icon} {t(title_key)}")
-        with c2:
-            help_tip("help_page_" + help_page, "page_" + help_page)
-    else:
-        st.title(f"{icon} {t(title_key)}")
-    st.caption(t(caption_key))
+    title = re.sub(r"^\d+\.\s*", "", t(title_key))   # "1. Scout & Shortlist" -> the step pills carry the number
+    crumb = "Research EZ" + (f" · {t('step_badge', n=step, total=STEPS)}" if step is not None else "")
+    with st.container(key="page_head"):
+        left, right = st.columns([0.56, 0.44], vertical_alignment="center")
+        left.html(f'<p class="rez-crumb">{escape(crumb)}</p><h1 class="rez-title">{escape(title)}</h1>'
+                  f'<p class="rez-sub">{escape(t(caption_key))}</p>')
+        with right:
+            row = st.container(horizontal=True, horizontal_alignment="right", vertical_alignment="center",
+                               gap="small", key="page_head_tools")
+            with row:
+                if step is not None:
+                    stepper(step)
+                if help_page:
+                    help_tip("help_page_" + help_page, "page_" + help_page)
     if step is not None:
         scout_status_bar() if title_key in SCOUT_TITLES else status_bar()
 
 
 def stepper(step: int) -> None:
-    """FB-54: a clickable stepper 1 → 2 → 3 → 4 on top of every workspace screen. Every step can be
-    opened at any time (no blocking gate); the current one is highlighted."""
-    row = st.container(horizontal=True, key="stepper", gap="small")
+    """FB-54: a clickable stepper 1 -> 2 -> 3 on top of every workspace screen. Every step can be
+    opened at any time (no blocking gate); the current one is highlighted. FB-90: short labels, drawn as
+    one rounded pill bar (style_v2.css .st-key-stepper)."""
+    row = st.container(horizontal=True, key="stepper", gap=None, width="content")
     for i, page in enumerate(WORKFLOW, start=1):
-        label = f"{WORKFLOW_ICONS[page]} {t(NAV_KEYS[page])}"
+        label = f"{i} · {t('step_short_' + page)}"
         if row.button(label, key=f"stepper_{page}", type="primary" if i == step else "tertiary",
                       help=t("step_badge", n=i, total=STEPS)) and i != step:
             go(page)
+
+
+def kpi_row(tiles: Sequence[Tuple[str, str, object]], key: str) -> None:
+    """FB-90: a strip of KPI tiles (Sneat style). tiles = (icon, label, value[, tone]); tone: "", "amber",
+    "green". Labels come from t(); everything is escaped."""
+    cells = []
+    for tile in tiles:
+        icon, label, value = tile[:3]
+        tone = f" tone-{tile[3]}" if len(tile) > 3 and tile[3] else ""
+        cells.append(f'<div class="rez-kpi"><div class="rez-kpi-icon{tone}" aria-hidden="true">{escape(str(icon))}</div>'
+                     f'<div class="rez-kpi-meta"><span class="rez-kpi-value">{escape(str(value))}</span>'
+                     f'<span class="rez-kpi-label" title="{escape(str(label))}">{escape(str(label))}</span></div></div>')
+    with st.container(key=key):
+        st.html(f'<div class="rez-kpi-grid">{"".join(cells)}</div>')
 
 
 def next_step_button(page: str) -> None:
@@ -174,16 +197,19 @@ def _step_ready(page: str) -> bool:
 
 
 def scout_status_bar() -> None:
-    """One line on the three Scout screens: shortlist, PDFs, read, key papers, framing cards."""
+    """The KPI tiles on the three Scout screens (FB-90; was one caption line): shortlist, PDFs, read,
+    key papers, framing cards."""
     try:
         from core import scout_store as store
         items = store.list_shortlist()
         cards = len(store.list_cards())
-    except Exception:  # noqa: BLE001 - a status line must never break a page
+    except Exception:  # noqa: BLE001 - a status strip must never break a page
         return
-    st.caption(t("sb_scout", n=len(items), pdf=sum(1 for i in items if i.get("citekey")),
-                 read=sum(1 for i in items if i.get("read_at")), star=sum(1 for i in items if i.get("starred")),
-                 cards=cards))
+    kpi_row([("📚", t("kpi_shortlist"), len(items)),
+             ("📄", t("kpi_pdf"), sum(1 for i in items if i.get("citekey"))),
+             ("✅", t("kpi_read"), sum(1 for i in items if i.get("read_at")), "green"),
+             ("⭐", t("kpi_star"), sum(1 for i in items if i.get("starred")), "amber"),
+             ("🧭", t("kpi_cards"), cards, "amber")], key="kpi_scout")
 
 
 def status_bar() -> None:

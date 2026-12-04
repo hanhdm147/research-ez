@@ -1,4 +1,4 @@
-"""Visual redesign "Scholarly calm" (FB-89, docs/specs/ui-redesign.md, AC1-AC8)."""
+"""Visual redesign "Scholarly calm" (FB-89) and "Research Lab" v2 (FB-90), docs/specs/ui-redesign.md AC1-AC15."""
 
 from __future__ import annotations
 
@@ -57,7 +57,7 @@ def test_css_has_rules():                                           # AC3-AC6
     assert "st-key-sc_form" in CSS and "var(--rez-card)" in CSS            # AC3 cards
     assert 'aria-current="page"' in CSS and "var(--rez-pill-bg)" in CSS     # AC4 sidebar pill
     assert ":focus-visible" in CSS and "var(--rez-focus)" in CSS            # AC5 focus ring
-    assert "75ch" in CSS and "st-key-rd_left_" in CSS                      # AC6 reading width
+    assert "72ch" in CSS and "st-key-rd_left_" in CSS                      # AC6 reading width (v2: 72ch)
     assert "opacity: 1" in CSS                                            # AC2 captions not faded
     assert "<style" not in CSS and "</" not in CSS                         # st.html drops angle-bracket tags
 
@@ -95,3 +95,56 @@ def test_css_injected_in_app():                                     # AC8
     at = AppTest.from_file(str(ROOT / "APP_v2.py"), default_timeout=60).run()
     assert not at.exception
     assert any("--rez-card" in (getattr(h, "proto", None) and h.proto.body or "") for h in at.get("html"))
+
+
+def test_v2_rules():                                                # AC10-AC13
+    assert ".st-key-page_head" in CSS and ".rez-title" in CSS and ".st-key-stepper" in CSS    # AC10 header card
+    assert ".rez-kpi-grid" in CSS and ".rez-kpi-value" in CSS                                 # AC11 KPI tiles
+    assert 'st-key-rd_pills_' in CSS and "999px" in CSS                                      # AC12 pills
+    assert 'st-key-rd_bar_' in CSS and ".st-key-rd_head" in CSS                               # AC13 toolbar strip
+    assert ">" not in CSS                                     # no child combinator: st.html keeps the block
+
+
+def test_font_import_first():                                       # v2.1 fonts
+    from ui.v2.style_v2 import v2_css
+
+    css = v2_css(cjk=True, theme_type="light")
+    assert css.startswith("@import url(") and "Nunito" in css.splitlines()[0]
+    assert '"Segoe UI"' in CSS and '"Microsoft JhengHei"' in CSS                             # offline fallback
+
+
+def test_logo_files():                                              # AC14
+    import xml.etree.ElementTree as ET
+
+    for name in ("research_ez_logo.svg", "research_ez_logo_dark.svg"):
+        root = ET.parse(ROOT / "assets" / name).getroot()
+        assert root.tag.endswith("svg")
+    assert "st.logo(" in (ROOT / "APP_v2.py").read_text(encoding="utf-8")
+
+
+def test_tier_badge_has_icon():                                     # AC12: never colour alone
+    from ui.v2.page_scout import tier_badge
+
+    assert tier_badge({"tier": 1, "tier_badge": "FT50"}).startswith(":orange-badge[★ T1")
+    assert tier_badge({"tier": 2, "tier_badge": "ABDC A"}).startswith(":blue-badge[◆ T2")
+    assert tier_badge({"tier": 3, "tier_badge": "NSD 1"}).startswith(":gray-badge[● T3")
+
+
+@pytest.mark.parametrize("lang_name", ["🇻🇳 Tiếng Việt", "🇬🇧 English", "🇹🇼 繁體中文"])
+def test_header_and_kpis_in_app(lang_name, tmp_path, monkeypatch):   # AC10, AC11 in 3 languages
+    from streamlit.testing.v1 import AppTest
+
+    import core.db as db
+
+    monkeypatch.setattr(db, "DB_PATH", str(tmp_path / "t.db"))
+    at = AppTest.from_file(str(ROOT / "APP_v2.py"), default_timeout=60)
+    at.session_state["v2_lang"] = lang_name
+    at.run()
+    assert not at.exception
+    bodies = [h.proto.body for h in at.get("html")]
+    assert any('class="rez-title"' in b for b in bodies)                                      # header card
+    kpis = [b for b in bodies if "rez-kpi-grid" in b]
+    assert kpis and kpis[0].count('class="rez-kpi"') == 5                                    # 5 KPI tiles
+    assert not at.title                                                                     # no emoji H1
+    assert {b.key for b in at.button if b.key and b.key.startswith("stepper_")} == {
+        "stepper_scout", "stepper_reader", "stepper_litreview"}

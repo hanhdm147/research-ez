@@ -26,6 +26,7 @@ APP.py. Design and limits: docs/ui_v2.md, docs/ui_unified_plan.md.
 """
 
 import os
+from pathlib import Path
 
 import streamlit as st
 
@@ -67,6 +68,12 @@ def _pick_lang():
 st.session_state["v2_lang_pick"] = st.session_state[LANG_KEY]
 apply_style()
 apply_v2_style(cjk=lang() == ZH)
+# FB-90: brand mark above the menu (st.navigation draws the menu first, so st.sidebar content would sit
+# below it; st.logo sits on top). One SVG per theme so the name stays readable on the dark sidebar.
+_LOGO = Path(__file__).resolve().parent / "assets" / (
+    "research_ez_logo_dark.svg" if getattr(st.context.theme, "type", None) == "dark" else "research_ez_logo.svg")
+if _LOGO.is_file():
+    st.logo(str(_LOGO), size="large")
 
 
 @st.cache_data(show_spinner=False, max_entries=8)

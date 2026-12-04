@@ -81,8 +81,9 @@ def tier_badge(row: Dict) -> str:
     badge = row.get("tier_badge") or ", ".join((row.get("tier_badges") or [])[:2])   # shortlist rows keep the signals
     if tier == 0:
         return f":gray-badge[{t('sc_unranked')}]"
-    color = {1: "violet", 2: "blue", 3: "green"}.get(tier, "gray")
-    return f":{color}-badge[T{tier} · {badge}]"
+    # FB-90: icon + text + colour (never colour alone): T1 star amber, T2 diamond blue, T3 dot gray
+    color, icon = {1: ("orange", "★"), 2: ("blue", "◆"), 3: ("gray", "●")}.get(tier, ("gray", "●"))
+    return f":{color}-badge[{icon} T{tier} · {badge}]"
 
 
 def badge_line(row: Dict) -> str:

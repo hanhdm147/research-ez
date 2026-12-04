@@ -6,7 +6,9 @@ One place for every colour of the light and dark themes:
   that ui/v2/style_v2.css uses, for the theme that is active in the browser;
 - APP.py paints its sticky bars with page_background().
 
-Palette: ui-ux-pro-max-skill "Research Lab" (MIT); layout idea: Mazer / Sneat (MIT). No text here.
+Palette: ui-ux-pro-max-skill "Research Lab" (MIT); layout idea: Mazer / Sneat (MIT).
+v2 (FB-90, docs/specs/ui-redesign.md): hex values of the external AI's "Research Lab" proposal, except
+the dark primary (see DARK). No text here.
 """
 
 from __future__ import annotations
@@ -14,45 +16,57 @@ from __future__ import annotations
 LIGHT = {
     # Streamlit theme keys (config.toml [theme.light])
     "primaryColor": "#2563EB",
-    "backgroundColor": "#F3F6FA",
-    "secondaryBackgroundColor": "#EAEFF6",
+    "backgroundColor": "#F8FAFC",
+    "secondaryBackgroundColor": "#F1F5F9",
     "textColor": "#0F172A",
     "linkColor": "#1D4ED8",
-    "borderColor": "#D9E1EC",
-    "dataframeHeaderBackgroundColor": "#EEF2F8",
+    "borderColor": "#CBD5E1",
+    "dataframeHeaderBackgroundColor": "#EFF4FA",
     "sidebarBackgroundColor": "#FFFFFF",
-    "sidebarSecondaryBackgroundColor": "#F3F6FA",
+    "sidebarSecondaryBackgroundColor": "#F1F5F9",
     # extra tokens (CSS variables)
     "card": "#FFFFFF",
-    "cardShadow": "0 1px 2px rgba(15, 23, 42, 0.05), 0 2px 8px rgba(15, 23, 42, 0.05)",
+    "cardShadow": "0 2px 6px rgba(15, 23, 42, 0.06)",
+    "cardShadowHover": "0 4px 12px rgba(15, 23, 42, 0.08)",
+    "borderSoft": "#E2E8F0",
+    "surfaceSubtle": "#F1F5F9",
     "heading": "#1E3A5F",
     "caption": "#475569",
     "accent": "#A16207",
-    "pillBackground": "#E6EEFC",
+    "accentSoft": "#FFF8E6",
+    "pillBackground": "#EFF6FF",
     "pillText": "#1D4ED8",
-    "quoteBackground": "#F7F4EC",
+    "okBackground": "#DCFCE7",
+    "okText": "#166534",
+    "quoteBackground": "#F8FAFC",
     "focus": "#2563EB",
 }
 
 DARK = {
-    "primaryColor": "#3B6FD8",
-    "backgroundColor": "#0F1623",
-    "secondaryBackgroundColor": "#1C2638",
-    "textColor": "#E6E9EF",
-    "linkColor": "#8DB4FF",
-    "borderColor": "#2A3447",
-    "dataframeHeaderBackgroundColor": "#1D2537",
-    "sidebarBackgroundColor": "#131B2A",
-    "sidebarSecondaryBackgroundColor": "#1C2638",
-    "card": "#172031",
-    "cardShadow": "0 1px 2px rgba(0, 0, 0, 0.35)",
-    "heading": "#C9D8F5",
-    "caption": "#A7B2C5",
-    "accent": "#E0B34F",
-    "pillBackground": "#1E2D4A",
-    "pillText": "#A9C5FF",
-    "quoteBackground": "#1B2333",
-    "focus": "#8DB4FF",
+    "primaryColor": "#2563EB",   # the external AI's #3B82F6 fails 4.5:1 under white button text (3.7:1)
+    "backgroundColor": "#0F172A",
+    "secondaryBackgroundColor": "#1E293B",
+    "textColor": "#F1F5F9",
+    "linkColor": "#93C5FD",
+    "borderColor": "#334155",
+    "dataframeHeaderBackgroundColor": "#1E293B",
+    "sidebarBackgroundColor": "#111827",
+    "sidebarSecondaryBackgroundColor": "#1E293B",
+    "card": "#1E293B",
+    "cardShadow": "0 2px 8px rgba(0, 0, 0, 0.28)",
+    "cardShadowHover": "0 6px 16px rgba(0, 0, 0, 0.36)",
+    "borderSoft": "#263244",
+    "surfaceSubtle": "#0F172A",
+    "heading": "#E2E8F0",
+    "caption": "#94A3B8",
+    "accent": "#FBBF24",
+    "accentSoft": "#3A2F12",
+    "pillBackground": "#1E2F4F",
+    "pillText": "#BFDBFE",
+    "okBackground": "#14332A",
+    "okText": "#86EFAC",
+    "quoteBackground": "#162033",
+    "focus": "#93C5FD",
 }
 
 THEMES = {"light": LIGHT, "dark": DARK}
@@ -73,6 +87,12 @@ TEXT_PAIRS = [
     ("accent", "card"),
     ("pillText", "pillBackground"),
     ("textColor", "quoteBackground"),
+    ("textColor", "surfaceSubtle"),
+    ("caption", "surfaceSubtle"),
+    ("caption", "sidebarBackgroundColor"),
+    ("heading", "sidebarBackgroundColor"),
+    ("accent", "accentSoft"),
+    ("okText", "okBackground"),
     ("#FFFFFF", "primaryColor"),
 ]
 
@@ -89,6 +109,13 @@ CSS_VARS = {
     "--rez-focus": "focus",
     "--rez-border": "borderColor",
     "--rez-primary": "primaryColor",
+    "--rez-card-shadow-hover": "cardShadowHover",
+    "--rez-border-soft": "borderSoft",
+    "--rez-surface-subtle": "surfaceSubtle",
+    "--rez-accent-soft": "accentSoft",
+    "--rez-ok-bg": "okBackground",
+    "--rez-ok-text": "okText",
+    "--rez-text": "textColor",
 }
 
 

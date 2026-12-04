@@ -1,85 +1,216 @@
 /* Research EZ - styling of the APP_v2.py screens, loaded after ui/style.css.
-   Look "Scholarly calm" (FB-89, docs/specs/ui-redesign.md): white cards on a tinted page, a navy
-   heading colour, a sidebar pill, a visible keyboard focus ring. Colours come from var(--rez-*),
-   defined per theme by ui/v2/theme_tokens.py (css_vars), so this file serves light and dark.
-   Pure CSS, no text. Selectors: Streamlit 1.67 data-testid / .st-key-{widget key} classes (no angle
-   brackets here: st.html sanitizes the style block and drops it); if a later Streamlit renames them,
-   the rule just stops applying. */
+   Look "Research Lab" v2 (FB-89 / FB-90, docs/specs/ui-redesign.md): a white Mazer-style sidebar with a
+   brand mark and an active pill, Sneat-style white cards on a slate canvas, a compact header card with a
+   step pill bar, KPI tiles, tinted toolbars, pills with icon + text + colour, a visible focus ring.
+   Colours come from var(--rez-*), defined per theme by ui/v2/theme_tokens.py (css_vars), so this file
+   serves light and dark. The Nunito / Noto Sans TC @import is added in front by ui/v2/style_v2.py; offline,
+   Segoe UI / Microsoft JhengHei take over.
+   Pure CSS, no text. Selectors: Streamlit 1.67 data-testid / .st-key-{widget key} classes. No angle
+   brackets in this file (st.html sanitizes the style block); if a later Streamlit renames a selector, that
+   rule just stops applying. */
 
-/* ---------- fonts: Segoe UI for Vietnamese marks, Microsoft JhengHei for Traditional Chinese
-   (both ship with Windows 11), Noto Sans TC as a fallback, never the old serif PMingLiU ---------- */
-html, body, [data-testid="stAppViewContainer"], [data-testid="stSidebar"], button, input, textarea {
-  font-family: "Segoe UI", "Microsoft JhengHei", "Noto Sans TC", "Source Sans Pro", sans-serif;
+/* ---------- 1. fonts, text, accessibility ---------- */
+html, body, [data-testid="stAppViewContainer"], [data-testid="stSidebar"], button, input, textarea, select {
+  font-family: "Nunito", "Segoe UI", "Noto Sans TC", "Microsoft JhengHei", "Source Sans Pro", sans-serif;
 }
-[data-testid="stMainBlockContainer"] p, [data-testid="stMainBlockContainer"] li { line-height: 1.55; }
-
-/* headings in the scholarly navy; captions dark enough for 4.5:1 */
+[data-testid="stMainBlockContainer"] p, [data-testid="stMainBlockContainer"] li { line-height: 1.6; }
 [data-testid="stMainBlockContainer"] h1, [data-testid="stMainBlockContainer"] h2,
-[data-testid="stMainBlockContainer"] h3, [data-testid="stMainBlockContainer"] h4 { color: var(--rez-heading); }
+[data-testid="stMainBlockContainer"] h3, [data-testid="stMainBlockContainer"] h4 {
+  color: var(--rez-heading); letter-spacing: -0.01em;
+  font-family: "Nunito", "Segoe UI", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+}
 [data-testid="stCaptionContainer"], [data-testid="stCaptionContainer"] p { color: var(--rez-caption); }
 [data-testid="stCaptionContainer"] { opacity: 1; }   /* Streamlit fades captions to 0.6: that alone would drop them below 4.5:1 */
 
 /* no ALL CAPS anywhere (it piles up Vietnamese marks and does nothing for CJK) */
-button, [data-testid="stMetricLabel"], [data-testid="stCaptionContainer"] { text-transform: none; }
+button, [data-testid="stMetricLabel"], [data-testid="stCaptionContainer"], th { text-transform: none; }
 
-/* ---------- 1366 x 768 laptops: narrower sidebar, no horizontal page scroll ---------- */
-@media (min-width: 900px) {
-  [data-testid="stSidebar"] { min-width: 260px; max-width: 260px; }
+/* keyboard focus: a clear 2 px ring (K / N shortcuts, tab order) */
+button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible,
+[role="tab"]:focus-visible, [role="option"]:focus-visible {
+  outline: 2px solid var(--rez-focus) !important;
+  outline-offset: 2px;
 }
-[data-testid="stMainBlockContainer"] { overflow-x: hidden; padding-top: 4rem; }   /* the step bar stays below the 60 px header */
 
-/* ---------- sidebar: a light pill marks the open screen ---------- */
-[data-testid="stSidebar"] { border-right: 1px solid var(--rez-border); }
-[data-testid="stSidebarNavLink"] { border-radius: 0.5rem; }
-[data-testid="stSidebarNavLink"][aria-current="page"] { background-color: var(--rez-pill-bg); }
-[data-testid="stSidebarNavLink"][aria-current="page"] span { color: var(--rez-pill-text); font-weight: 600; }
+/* reading width: long text stays at most 72 characters per line */
+[class*="st-key-rd_left_"] [data-testid="stMarkdownContainer"] p,
+[class*="st-key-lr_card_"] [data-testid="stMarkdownContainer"] p,
+[class*="st-key-lr_lead_"] [data-testid="stMarkdownContainer"] p,
+[class*="st-key-sc_detail_"] [data-testid="stMarkdownContainer"] p { max-width: 72ch; }
 
-/* ---------- cards: every bordered container (key prefixes below) is a white card ---------- */
+/* ---------- 2. page frame: 1366 x 768 laptops, step bar below the 60 px header ---------- */
+@media (min-width: 900px) {
+  [data-testid="stSidebar"] { min-width: 256px; max-width: 256px; }
+}
+[data-testid="stMainBlockContainer"] { overflow-x: hidden; padding-top: 3.75rem; max-width: 1440px; }
+
+/* ---------- 3. sidebar: white, brand mark on top (st.logo), active pill ---------- */
+[data-testid="stSidebar"] { border-right: 1px solid var(--rez-border-soft); }
+[data-testid="stSidebarHeader"] { padding-top: 1rem; padding-bottom: 0.5rem; }
+[data-testid="stSidebarHeader"] img { height: 2.25rem; max-height: 2.25rem; }
+[data-testid="stSidebarNavLink"] { border-radius: 8px; padding: 6px 12px; margin: 2px 0; }
+[data-testid="stSidebarNavLink"]:hover { background-color: var(--rez-surface-subtle); }
+[data-testid="stSidebarNavLink"][aria-current="page"] {
+  background-color: var(--rez-pill-bg);
+  border-left: 3px solid var(--rez-primary);
+}
+[data-testid="stSidebarNavLink"][aria-current="page"] span { color: var(--rez-pill-text); font-weight: 700; }
+
+/* ---------- 4. header card: breadcrumb, title, caption | step pills + "?" ---------- */
+.st-key-page_head {
+  background-color: var(--rez-card);
+  border: 1px solid var(--rez-border-soft);
+  border-radius: 12px;
+  box-shadow: var(--rez-card-shadow);
+  padding: 16px 24px;
+  margin-bottom: 8px;
+}
+.rez-crumb { font-size: 0.78rem; font-weight: 600; color: var(--rez-caption); margin: 0 0 2px 0; }
+.rez-title { font-size: 1.45rem; font-weight: 800; color: var(--rez-heading); line-height: 1.3; margin: 0; padding: 0; }
+.rez-sub { font-size: 0.9rem; color: var(--rez-caption); line-height: 1.5; margin: 4px 0 0 0; max-width: 72ch; }
+
+/* step pills: the clickable stepper_* buttons drawn as one rounded bar */
+.st-key-stepper {
+  background-color: var(--rez-surface-subtle);
+  border: 1px solid var(--rez-border-soft);
+  border-radius: 999px;
+  padding: 4px;
+  width: fit-content;
+  margin-left: auto;
+}
+.st-key-stepper button {
+  border-radius: 999px !important;
+  min-height: 2rem;
+  padding: 0.2rem 0.85rem;
+  font-weight: 600;
+}
+.st-key-stepper [data-testid="stBaseButton-tertiary"] p { color: var(--rez-caption); }
+
+/* ---------- 5. KPI tiles (ui/v2/common.py kpi_row) ---------- */
+.rez-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 12px;
+  margin: 4px 0 8px 0;
+}
+.rez-kpi {
+  background-color: var(--rez-card);
+  border: 1px solid var(--rez-border-soft);
+  border-radius: 12px;
+  box-shadow: var(--rez-card-shadow);
+  padding: 12px 14px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  transition: box-shadow 0.15s ease;
+}
+.rez-kpi:hover { box-shadow: var(--rez-card-shadow-hover); }
+.rez-kpi-icon {
+  width: 38px; height: 38px; border-radius: 10px; flex-shrink: 0;
+  display: inline-flex; align-items: center; justify-content: center; font-size: 1.05rem;
+  background-color: var(--rez-pill-bg);
+}
+.rez-kpi-icon.tone-amber { background-color: var(--rez-accent-soft); }
+.rez-kpi-icon.tone-green { background-color: var(--rez-ok-bg); }
+.rez-kpi-meta { display: flex; flex-direction: column; min-width: 0; }
+.rez-kpi-value { font-size: 1.3rem; font-weight: 800; color: var(--rez-heading); line-height: 1.2; font-variant-numeric: tabular-nums; }
+.rez-kpi-label { font-size: 0.78rem; font-weight: 600; color: var(--rez-caption); line-height: 1.25; overflow-wrap: break-word; }   /* wraps: six flow tiles at 1366 px */
+
+/* ---------- 6. cards: every bordered container (key prefixes below) is a white card ---------- */
 .stVerticalBlock:is([class*="st-key-sc_detail_"], .st-key-sc_form, .st-key-sc_pending_box,
   [class*="st-key-rd_pdf_box_"], .st-key-lr_log_box, [class*="st-key-lr_hyp_row_"], [class*="st-key-lr_lead_"],
   [class*="st-key-lr_card_"], [class*="st-key-lr_weak_"], [class*="st-key-bg_card_"], [class*="st-key-empty_"],
   [class*="st-key-set_"], [class*="st-key-rd_left_"], [class*="st-key-rd_right_"], .st-key-rv_card),
 [data-testid="stExpander"] details {
   background-color: var(--rez-card);
+  border-color: var(--rez-border-soft) !important;
   box-shadow: var(--rez-card-shadow);
-  border-radius: 10px;
+  border-radius: 12px;
 }
 /* the reader panes keep their fixed height (PANE_H) and 42/58 split; only the surface changes */
 
-/* ---------- keyboard focus: a clear 2 px ring (K / N shortcuts, tab order) ---------- */
-button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible,
-[role="tab"]:focus-visible, [role="option"]:focus-visible {
-  outline: 2px solid var(--rez-focus) !important;
-  outline-offset: 2px;
-}
+/* gap leads and candidates: the amber rail */
+.stVerticalBlock:is([class*="st-key-lr_lead_"], [class*="st-key-gapc_"]) { border-left: 4px solid var(--rez-accent) !important; }
 
-/* ---------- reading width: long text stays at most 75 characters per line ---------- */
-[class*="st-key-rd_left_"] [data-testid="stMarkdownContainer"] p,
-[class*="st-key-lr_card_"] [data-testid="stMarkdownContainer"] p,
-[class*="st-key-lr_lead_"] [data-testid="stMarkdownContainer"] p { max-width: 75ch; }
-
-/* ---------- Home ---------- */
-.st-key-home_next {                       /* next best action: the eye goes here first */
-  border-left: 4px solid var(--rez-primary) !important;
-}
-[class*="st-key-mc_"] [data-testid="stMarkdownContainer"] h3 { margin: 0; padding: 0.1rem 0; }
-[class*="st-key-mc_"] { min-height: 100%; }
-.st-key-home_attention { border-left: 4px solid var(--rez-accent) !important; }
-
-/* ---------- guided empty states ---------- */
+/* guided empty states */
 [class*="st-key-empty_"], [class*="st-key-start_"] {
   border-style: dashed !important;
+  box-shadow: none;
   padding: 1.1rem 1.3rem;
 }
 
-/* ---------- verify screen: relationship list ---------- */
+/* tables: the canvas grid gets a rounded card frame */
+[data-testid="stDataFrame"] {
+  background-color: var(--rez-card);
+  border: 1px solid var(--rez-border-soft);
+  border-radius: 12px;
+  box-shadow: var(--rez-card-shadow);
+  overflow: hidden;
+}
+
+/* expanders: navy summary on the card */
+[data-testid="stExpander"] summary { font-weight: 600; color: var(--rez-heading); }
+[data-testid="stExpander"] summary:hover { background-color: var(--rez-surface-subtle); }
+
+/* ---------- 7. buttons and inputs ---------- */
+[data-testid="stBaseButton-primary"] { font-weight: 700; }
+[data-testid="stBaseButton-secondary"] { background-color: var(--rez-card); font-weight: 600; }
+[data-testid="stBaseButton-secondary"]:hover { border-color: var(--rez-primary); color: var(--rez-primary); }
+[data-testid="stTextInput"] [data-baseweb="input"], [data-testid="stNumberInput"] [data-baseweb="input"],
+[data-testid="stTextArea"] [data-baseweb="textarea"] { background-color: var(--rez-card); }
+
+/* ---------- 8. Reader: header card and the PDF toolbar strip ---------- */
+.st-key-rd_head {
+  background-color: var(--rez-card);
+  border: 1px solid var(--rez-border-soft);
+  border-radius: 12px;
+  box-shadow: var(--rez-card-shadow);
+  padding: 8px 16px;
+}
+[class*="st-key-rd_bar_"] {
+  background-color: var(--rez-surface-subtle);
+  border: 1px solid var(--rez-border-soft);
+  border-radius: 10px;
+  padding: 6px 10px;
+}
+
+/* ---------- 9. pills: hypothesis jumps, evidence chips, "?" badges ---------- */
+[class*="st-key-rd_pills_"] button {
+  border-radius: 999px !important;
+  border: 1px solid var(--rez-border) !important;
+  background-color: var(--rez-surface-subtle) !important;
+  padding: 0.1rem 0.7rem;
+  min-height: 1.9rem;
+  font-weight: 700;
+}
+[class*="st-key-rd_pills_"] button:hover { border-color: var(--rez-primary) !important; }
+[data-testid="stPopover"] button {
+  padding: 0.1rem 0.6rem;
+  min-height: 1.9rem;
+  font-size: 0.85rem;
+  border-radius: 999px;
+}
+[class*="st-key-help_"] [data-testid="stPopoverButton"] {
+    width: 1.65rem; height: 1.65rem; min-height: 1.65rem; padding: 0;
+    border-radius: 50%; border: 1.5px solid var(--rez-border);
+    background: var(--rez-card); font-weight: 700;
+}
+[class*="st-key-help_"] [data-testid="stPopoverButton"] p { font-size: 0.85rem; line-height: 1; color: var(--rez-caption); }
+[class*="st-key-help_"] [data-testid="stPopoverButton"]:hover { border-color: var(--rez-primary); }
+[class*="st-key-help_"] [data-testid="stPopoverButton"] [data-testid="stIconMaterial"] { display: none; }
+
+/* ---------- 10. older hidden pages (kept working, same tokens) ---------- */
+.st-key-home_next { border-left: 4px solid var(--rez-primary) !important; }
+[class*="st-key-mc_"] [data-testid="stMarkdownContainer"] h3 { margin: 0; padding: 0.1rem 0; }
+[class*="st-key-mc_"] { min-height: 100%; }
+.st-key-home_attention { border-left: 4px solid var(--rez-accent) !important; }
 [class*="st-key-rvl_"] button {
   justify-content: flex-start;
   text-align: left;
   padding: 0.35rem 0.6rem;
   min-height: 2.2rem;
 }
-[class*="st-key-rvl_"] button > div, [class*="st-key-rvl_"] button [data-testid="stMarkdownContainer"] {
+[class*="st-key-rvl_"] button div, [class*="st-key-rvl_"] button [data-testid="stMarkdownContainer"] {
   justify-content: flex-start; text-align: left; width: 100%;
 }
 [class*="st-key-rvl_"] button p { white-space: normal; line-height: 1.35; }
@@ -88,26 +219,6 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 /* original quotes: separate frame + serif font so they never look like app text */
 .st-key-rv_quote, .st-key-ev_quote_box {
   background: var(--rez-quote-bg);
+  border-left: 3px solid var(--rez-heading);
   font-family: Georgia, "Times New Roman", "Microsoft JhengHei", serif;
 }
-
-/* ---------- gap leads and candidates: the gold accent ---------- */
-.stVerticalBlock:is([class*="st-key-lr_lead_"], [class*="st-key-gapc_"]) { border-left: 4px solid var(--rez-accent) !important; }
-
-/* ---------- evidence chips (popovers) ---------- */
-[data-testid="stPopover"] button {
-  padding: 0.1rem 0.55rem;
-  min-height: 1.9rem;
-  font-size: 0.85rem;
-  border-radius: 999px;
-}
-
-/* "?" help popovers (help_tip in ui/v2/common.py): a small round badge, no chevron */
-[class*="st-key-help_"] [data-testid="stPopoverButton"] {
-    width: 1.6rem; height: 1.6rem; min-height: 1.6rem; padding: 0;
-    border-radius: 50%; border: 1.5px solid rgba(128, 128, 128, 0.55);
-    background: transparent; font-weight: 700; opacity: 0.8;
-}
-[class*="st-key-help_"] [data-testid="stPopoverButton"] p { font-size: 0.85rem; line-height: 1; }
-[class*="st-key-help_"] [data-testid="stPopoverButton"]:hover { opacity: 1; border-color: currentColor; }
-[class*="st-key-help_"] [data-testid="stPopoverButton"] [data-testid="stIconMaterial"] { display: none; }

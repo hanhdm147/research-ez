@@ -305,6 +305,9 @@ def _texts(at):
         parts += [str(getattr(e, "value", "")) for e in getattr(at, kind)]
     for kind in ("button", "selectbox", "checkbox", "text_input", "metric"):
         parts += [str(getattr(e, "label", "")) for e in getattr(at, kind)]
+    # FB-90: the header card (breadcrumb, title, caption) and the KPI tiles are st.html blocks
+    import html as _html
+    parts += [_html.unescape(e.proto.body) for e in at.get("html")]
     return "\n".join(parts)
 
 
