@@ -349,7 +349,7 @@ add("rd_next", "Trang sau", "Next page", "下一頁")
 add("rd_page_of", "Trang (trên {n})", "Page (of {n})", "頁（共 {n} 頁）")
 add("rd_zoom", "Thu phóng", "Zoom", "縮放")
 add("rd_search", "Tìm trong PDF", "Search in the PDF", "在 PDF 中搜尋")
-add("rd_search_ph", "vd: sample size", "e.g. sample size", "例如：sample size")
+add("rd_search_ph", "🔎 Tìm trong PDF, vd: sample size", "🔎 Search the PDF, e.g. sample size", "🔎 搜尋 PDF，例如：sample size")
 add("rd_search_none", "Không thấy trong PDF.", "Not found in the PDF.", "PDF 中找不到。")
 add("rd_marks_missing", "{n} câu trích của trang này chưa được tô (không tìm thấy nguyên văn).",
     "{n} quotes of this page could not be boxed (exact words not found).", "本頁有 {n} 句引文無法標示（找不到原文）。")
@@ -389,3 +389,5 @@ add("ev_llm_try", "Gửi cho {provider} · {model} (lần thử {attempt})", "Se
     "傳送至 {provider} · {model}（第 {attempt} 次）")
 add("ev_llm_switch", "{provider} không dùng được, chuyển sang nhà cung cấp kế ({err})",
     "{provider} is not available, trying the next provider ({err})", "{provider} 無法使用，改用下一個提供者（{err}）")
+add("lr_col_from_abstract", "AI nháp từ abstract, chưa kiểm với PDF", "AI draft from the abstract, not checked against the PDF",
+    "AI 依摘要草擬，尚未對照 PDF 核對")

@@ -31,7 +31,7 @@ DEFAULT_LABELS = {
     "card": "Gap framing card", "quote": "Quote", "page": "PDF page", "paper": "Paper", "kind": "Kind",
     "verify": "Quote check", "log": "Search & screening log", "count": "Count", "step": "Step",
     "packet_title": "Advisor meeting packet", "generated": "Generated", "weak": "All quotes come from one paper.",
-    "key": "Key paper",
+    "key": "Key paper", "from_abstract": "AI draft from the abstract, not checked against the PDF",
 }
 LOG_KEYS = ("n_returned", "n_unique", "n_after_tier", "n_shown", "n_kept", "n_snow_found", "n_snow_shown",
             "n_snow_kept", "n_with_pdf", "n_read", "n_key")
@@ -237,8 +237,9 @@ def advisor_packet(labels: Optional[Dict] = None, log_labels: Optional[Dict] = N
     parts.append(f"<h2>{e(_lab(labels, 'key'))}</h2><ul>")
     for r in key:
         cur = f"<br><i>{e(_lab(labels, 'curiosity'))}: {e(r['curiosity'])}</i>" if r["curiosity"] else ""
-        parts.append(f"<li><b>{e(r['citation'])}</b>, {e(r['journal'])}. {e(_lab(labels, 'rq'))}: {e(r['rq'])}"
-                     f"{' (p.' + str(r['rq_page']) + ')' if r.get('rq_page') else ''}{cur}</li>")
+        src = f" <i>({e(_lab(labels, 'from_abstract'))})</i>" if r.get("rq_from") == "abstract" and r["rq"] else ""
+        parts.append(f"<li><b>{e(r['citation'])}</b>, {e(r['journal'])}. {e(_lab(labels, 'rq'))}: {e(r['rq'] or '—')}"
+                     f"{' (p.' + str(r['rq_page']) + ')' if r.get('rq_page') else ''}{src}{cur}</li>")
     parts.append("</ul>")
     for c in store.list_cards():
         qs = resolve_quotes(c["quotes"])

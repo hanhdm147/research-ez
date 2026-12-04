@@ -421,3 +421,10 @@ def test_litreview_card_with_weak_warning(tmp_db):
     assert not at.exception, [e.value for e in at.exception]
     assert len(store.list_cards()) == 1
     assert V2_TEXT[EN]["lr_weak_gap"].lstrip("⚠ ") in _all_text(at)
+    # "Use this draft" fills the What-is-known box (browser walk 04/12: it raised an error before)
+    cid = store.list_cards()[0]["card_id"]
+    at.session_state[f"lr_known_draft_{cid}"] = "Prior studies show X."
+    at.run()
+    at.button(key=f"lr_ud_{cid}").click().run()
+    assert not at.exception, [e.value for e in at.exception]
+    assert at.text_area(key=f"lr_known_{cid}").value == "Prior studies show X."

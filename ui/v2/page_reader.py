@@ -150,17 +150,24 @@ def _png(path: str, page: int, marks: tuple, zoom: float, search: str, mtime: fl
 
 # ------------------------------------------------------------------ left pane: the advisor card
 def _field(item: Dict, f: Dict, key: str) -> None:
-    c1, c2, c3 = st.columns([0.70, 0.20, 0.10], vertical_alignment="top")
+    c1, c3 = st.columns([0.9, 0.1], vertical_alignment="top")
+    c2 = c1   # the status + page button sits under the quote (a side column cut it off: browser walk 04/12)
     label = f"**{f['label']}** " if f.get("label") else ""
     icon = RESULT_ICON.get(f.get("result") or "", "") + " " if f["field"] == "hypothesis" else ""
     c1.markdown(f"{icon}{label}{f.get('text') or ''}")
     if f.get("quote"):
         c1.caption(f"“{f['quote']}”")
     if f["field"] != "method":
-        c2.markdown(verify_badge(f))
+        # one compact button = check status + page (a separate badge was cut off in the narrow column,
+        # browser walk 04/12); the full status is in the tooltip
         if f.get("page"):
-            c2.button(f"👁 p.{f['page']}", key=f"rd_pg_btn_{key}", help=t("rd_open_pdf"),
-                      on_click=_goto, args=(item["item_id"], f["page"]))
+            status = verify_badge(f).split("[", 1)[-1].rstrip("]")
+            if f.get("verify") not in ("verified", "page_fixed"):
+                status += f" · p.{f['page']}"
+            c2.button(f"{status} 👁", key=f"rd_pg_btn_{key}", on_click=_goto, args=(item["item_id"], f["page"]),
+                      type="tertiary", help=t("rd_open_pdf"))
+        else:
+            c2.markdown(verify_badge(f))
     with c3.popover("✏️", help=t("rd_edit")):
         st.text_area(t("rd_edit"), value=f.get("text") or "", key=f"rd_txt_{key}")
         res = None
@@ -235,7 +242,8 @@ def _viewer(item: Dict, fields) -> None:
         st.session_state[zk] = 1.4
     bar.segmented_control(t("rd_zoom"), ZOOMS, key=zk, format_func=lambda z: f"{int(z / 1.4 * 100)}%",
                           label_visibility="collapsed")
-    term = st.text_input(t("rd_search"), key=f"rd_search_{iid}", placeholder=t("rd_search_ph"))
+    term = st.text_input(t("rd_search"), key=f"rd_search_{iid}", placeholder=t("rd_search_ph"),
+                         label_visibility="collapsed")   # the placeholder says it; saves a line above the page
     if term and len(term.strip()) >= 2:
         hits = pdf_view.search_pdf(str(path), term)
         if hits:
@@ -325,7 +333,10 @@ def _detail(item: Dict) -> None:
                 st.rerun()
         return
     fields = store.reader_fields(iid)
-    left, right = st.columns([0.42, 0.58])
+    # The zoom buttons also widen the PDF pane: the image always fills its pane, so a sharper render
+    # alone did not look bigger (browser walk 04/12). 71% = half / half, 100% = 42 / 58, 128% = 28 / 72.
+    split = {1.0: 0.5, 1.4: 0.42, 1.8: 0.28}.get(st.session_state.get(f"rd_zoom_{iid}", 1.4), 0.42)
+    left, right = st.columns([split, 1 - split])
     with left:
         with st.container(height=740, key=f"rd_left_{iid}"):
             _card(item, fields)
@@ -353,7 +364,10 @@ def render() -> None:
     # is also kept in "rd_current", updated only by the user's own choice.
     cur = st.session_state.get("rd_current")
     if cur not in labels:
-        cur = st.session_state.get("rd_pick") if st.session_state.get("rd_pick") in labels else items[0]["item_id"]
+        # first visit: open the paper the user is most likely to work on (has a PDF, not read yet)
+        first = (next((i for i in items if i.get("citekey") and not i.get("read_at")), None)
+                 or next((i for i in items if i.get("citekey")), None) or items[0])
+        cur = st.session_state.get("rd_pick") if st.session_state.get("rd_pick") in labels else first["item_id"]
         st.session_state["rd_current"] = cur
     st.session_state["rd_pick"] = cur
     pick = st.selectbox(t("rd_pick"), list(labels), format_func=labels.get, key="rd_pick",

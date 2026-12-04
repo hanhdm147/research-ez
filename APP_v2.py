@@ -41,6 +41,10 @@ from ui.v2.style_v2 import apply_v2_style
 
 st.set_page_config(page_title="Research EZ Scout", page_icon="🔭", layout="wide")
 db.init_db()   # creates missing tables / columns, like APP.py does
+# Saved keys and models (.env) are loaded on every run: opening Settings first showed "no key" for
+# keys that were saved (browser walk 04/12). Tests replace load_dotenv with a no-op (tests/conftest.py).
+from dotenv import load_dotenv  # noqa: E402
+load_dotenv(override=True)
 if not st.session_state.get("_auto_rule_done"):   # FB-57: rows saved before the rule changed
     try:
         from core.flags import auto_approve

@@ -20,7 +20,7 @@ from __future__ import annotations
 import re
 from typing import Callable, Dict, List, Optional, Tuple
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 from core.verify import verify_quote
 
@@ -106,10 +106,47 @@ def read_toc(pdf_path: str) -> List[Tuple[int, str, int]]:
 
 
 # ------------------------------------------------------------------ LLM schema and prompt
+# Free models sometimes bend the shape (seen on 04/12 with a real paper: "method" came back as
+# {"text": ..., "page": ...}, which threw the whole answer away after a 2-minute call). The validators
+# below accept such near misses instead of failing: an object where a string is expected, a string
+# where an object is expected, "p. 5" as a page, a single item or null where a list is expected.
+def _as_text(v) -> str:
+    if v is None:
+        return ""
+    if isinstance(v, dict):
+        return str(v.get("text") or v.get("statement") or v.get("value") or "")
+    if isinstance(v, list):
+        return "; ".join(_as_text(x) for x in v if x)
+    return str(v)
+
+
+def _as_page(v):
+    if v is None or isinstance(v, int):
+        return v
+    m = re.search(r"\d+", str(v))
+    return int(m.group()) if m else None
+
+
+def _as_list(v):
+    if v is None:
+        return []
+    return v if isinstance(v, list) else [v]
+
+
 class Cited(BaseModel):
     text: str = ""
     page: Optional[int] = None
     quote: str = ""
+
+    @model_validator(mode="before")
+    @classmethod
+    def _shape(cls, v):
+        if v is None:
+            return {}
+        return {"text": v} if isinstance(v, str) else v
+
+    _txt = field_validator("text", "quote", mode="before")(lambda v: _as_text(v))
+    _pg = field_validator("page", mode="before")(lambda v: _as_page(v))
 
 
 class Hypothesis(BaseModel):
@@ -118,6 +155,9 @@ class Hypothesis(BaseModel):
     result: str = "unclear"
     page: Optional[int] = None
     quote: str = ""
+
+    _txt = field_validator("label", "statement", "result", "quote", mode="before")(lambda v: _as_text(v))
+    _pg = field_validator("page", mode="before")(lambda v: _as_page(v))
 
 
 class ReaderOut(BaseModel):
@@ -128,6 +168,9 @@ class ReaderOut(BaseModel):
     limitations: List[Cited] = Field(default_factory=list)
     future_research: List[Cited] = Field(default_factory=list)
 
+    _method = field_validator("method", mode="before")(lambda v: _as_text(v))
+    _lists = field_validator("hypotheses", "limitations", "future_research", mode="before")(lambda v: _as_list(v))
+
 
 def reader_prompt(title: str, text: str, curiosity: str = "") -> str:
     note = f"\nThe reader is especially curious about: {curiosity.strip()}\n" if curiosity.strip() else ""
@@ -137,7 +180,8 @@ def reader_prompt(title: str, text: str, curiosity: str = "") -> str:
         "Return JSON with:\n"
         "- motivation: the problem / tension that motivates the study (text <= 30 words)\n"
         "- rq: the research question(s), written as a question (text <= 30 words)\n"
-        "- method: design, sample and analysis in <= 20 words (e.g. 'online experiment, N = 1,200, ANOVA')\n"
+        "- method: ONE plain string, not an object: design, sample and analysis in <= 20 words\n"
+        "  (e.g. 'online experiment, N = 1,200, ANOVA')\n"
         "- hypotheses: every formally stated hypothesis or proposition: label (H1, H2a ...), statement (<= 30 words),\n"
         "  result = supported | not_supported | partial | unclear (from the results; unclear when not reported)\n"
         "- limitations: limitations the AUTHORS state (text <= 30 words each, at most 5)\n"

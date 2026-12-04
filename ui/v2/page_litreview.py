@@ -34,9 +34,9 @@ def _log_box() -> None:
     log = store.screening_log()
     with st.container(border=True, key="lr_log_box"):
         st.markdown(f"**{t('lr_log_title')}**")
-        cols = st.columns(6)
-        for c, k in zip(cols, ("n_unique", "n_after_tier", "n_shown", "n_kept", "n_snow_kept", "n_read")):
-            c.metric(t("lr_log_" + k), log.get(k, 0))
+        # one PRISMA-style flow line (six st.metric boxes were cut off at normal widths: browser walk 04/12)
+        st.markdown(" → ".join(f"{t('lr_log_' + k)} **{log.get(k, 0)}**"
+                               for k in ("n_unique", "n_after_tier", "n_shown", "n_kept", "n_snow_kept", "n_read")))
         if log["runs"]:
             with st.expander(t("lr_log_runs", n=len(log["runs"]))):
                 for r in log["runs"]:
@@ -117,11 +117,13 @@ def _card(c: Dict) -> None:
         draft = st.session_state.get(f"lr_known_draft_{cid}")
         if draft:
             st.info(t("lr_known_draft", text=draft))
-            if st.button(t("lr_use_draft"), key=f"lr_ud_{cid}"):
+            def use_draft(cid=cid, known_key=known_key, draft=draft):
+                # in a callback: the text area exists already, so its value may only change before the
+                # next run (setting it inline raised an error, found in the browser walk 04/12)
                 st.session_state[known_key] = draft
                 st.session_state.pop(f"lr_known_draft_{cid}", None)
                 st.session_state[f"lr_ks_{cid}"] = "ai"
-                st.rerun()
+            st.button(t("lr_use_draft"), key=f"lr_ud_{cid}", on_click=use_draft)
         st.markdown(f"**2. {t('lr_col_observed')}**")
         for i, q in enumerate(qs):
             a, b = st.columns([0.82, 0.18], vertical_alignment="top")
