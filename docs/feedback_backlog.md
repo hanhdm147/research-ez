@@ -108,6 +108,7 @@ Design note for FB-01 and FB-05 to FB-08 (external AI proposal, adopt / change /
 `docs/design_extraction_v5_and_model_builder.md`.
 
 ### FB-01 · Duplicate relationships in one paper (mediation hypotheses drawn as extra direct edges) · done (batch 1)
+- **FB-91** `done` (Hân 2026-12-04 night: redesign in the Spark Admin v1.0.0 look, detailed brief; spec `docs/specs/ui-spark.md`) – forest / lime palette with a dark sidebar in both themes, badge palette in `config.toml`, 4 stat cards with a dark featured card, step pills with a lime number, two-row Reader header with tier and step pills, result pills and `§` verified chips, serif quote frame, export buttons beside the review table title, language switch at the end of the sidebar. Contrast adjustments listed in the Handoff 2g.
 - **Logged:** 2026-12-03, from a screenshot of 2. Review › One at a time, paper `Chauhan_2025`.
 - **What the user sees:** the research model has many labels on the same edge, e.g.
   AI Anthropomorphism → Attitude carries H3, H11 (and H14/H16 are drawn on other segments),

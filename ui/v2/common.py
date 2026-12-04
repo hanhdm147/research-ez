@@ -126,7 +126,7 @@ def page_header(icon: str, title_key: str, caption_key: str, step: Optional[int]
     title = re.sub(r"^\d+\.\s*", "", t(title_key))   # "1. Scout & Shortlist" -> the step pills carry the number
     crumb = "Research EZ" + (f" · {t('step_badge', n=step, total=STEPS)}" if step is not None else "")
     with st.container(key="page_head"):
-        left, right = st.columns([0.56, 0.44], vertical_alignment="center")
+        left, right = st.columns([0.5, 0.5], vertical_alignment="center")   # FB-91: step pills + "?" on one row
         left.html(f'<p class="rez-crumb">{escape(crumb)}</p><h1 class="rez-title">{escape(title)}</h1>'
                   f'<p class="rez-sub">{escape(t(caption_key))}</p>')
         with right:
@@ -144,24 +144,31 @@ def page_header(icon: str, title_key: str, caption_key: str, step: Optional[int]
 def stepper(step: int) -> None:
     """FB-54: a clickable stepper 1 -> 2 -> 3 on top of every workspace screen. Every step can be
     opened at any time (no blocking gate); the current one is highlighted. FB-90: short labels, drawn as
-    one rounded pill bar (style_v2.css .st-key-stepper)."""
+    one rounded pill bar (style_v2.css .st-key-stepper). FB-91: the bold number is drawn as a dot (lime on the
+    current, forest step)."""
     row = st.container(horizontal=True, key="stepper", gap=None, width="content")
     for i, page in enumerate(WORKFLOW, start=1):
-        label = f"{i} · {t('step_short_' + page)}"
+        label = f"**{i}** {t('step_short_' + page)}"
         if row.button(label, key=f"stepper_{page}", type="primary" if i == step else "tertiary",
                       help=t("step_badge", n=i, total=STEPS)) and i != step:
             go(page)
 
 
 def kpi_row(tiles: Sequence[Tuple[str, str, object]], key: str) -> None:
-    """FB-90: a strip of KPI tiles (Sneat style). tiles = (icon, label, value[, tone]); tone: "", "amber",
-    "green". Labels come from t(); everything is escaped."""
+    """FB-90 / FB-91: a strip of Spark stat cards. tiles = (icon, label, value[, tone[, badge]]); tone: "",
+    "amber", "green" or "feature" (the dark forest featured card; `badge` is its lime note). Labels come from
+    t(); everything is escaped."""
     cells = []
     for tile in tiles:
         icon, label, value = tile[:3]
-        tone = f" tone-{tile[3]}" if len(tile) > 3 and tile[3] else ""
-        cells.append(f'<div class="rez-kpi"><div class="rez-kpi-icon{tone}" aria-hidden="true">{escape(str(icon))}</div>'
-                     f'<div class="rez-kpi-meta"><span class="rez-kpi-value">{escape(str(value))}</span>'
+        tone_name = tile[3] if len(tile) > 3 and tile[3] else ""
+        feature = tone_name == "feature"
+        tone = f" tone-{tone_name}" if tone_name and not feature else ""
+        badge = (f'<span class="rez-kpi-badge">{escape(str(tile[4]))}</span>'
+                 if feature and len(tile) > 4 and tile[4] else "")
+        cells.append(f'<div class="rez-kpi{" rez-kpi-feature" if feature else ""}">'
+                     f'<div class="rez-kpi-icon{tone}" aria-hidden="true">{escape(str(icon))}</div>'
+                     f'<div class="rez-kpi-meta">{badge}<span class="rez-kpi-value">{escape(str(value))}</span>'
                      f'<span class="rez-kpi-label" title="{escape(str(label))}">{escape(str(label))}</span></div></div>')
     with st.container(key=key):
         st.html(f'<div class="rez-kpi-grid">{"".join(cells)}</div>')
@@ -197,19 +204,34 @@ def _step_ready(page: str) -> bool:
 
 
 def scout_status_bar() -> None:
-    """The KPI tiles on the three Scout screens (FB-90; was one caption line): shortlist, PDFs, read,
-    key papers, framing cards."""
+    """The stat cards on the three Scout screens (FB-90; FB-91 Spark: four cards, the last one the dark
+    featured card with the key papers and the next action)."""
     try:
         from core import scout_store as store
         items = store.list_shortlist()
         cards = len(store.list_cards())
     except Exception:  # noqa: BLE001 - a status strip must never break a page
         return
+    n_pdf = sum(1 for i in items if i.get("citekey"))
+    n_read = sum(1 for i in items if i.get("read_at"))
     kpi_row([("📚", t("kpi_shortlist"), len(items)),
-             ("📄", t("kpi_pdf"), sum(1 for i in items if i.get("citekey"))),
-             ("✅", t("kpi_read"), sum(1 for i in items if i.get("read_at")), "green"),
-             ("⭐", t("kpi_star"), sum(1 for i in items if i.get("starred")), "amber"),
-             ("🧭", t("kpi_cards"), cards, "amber")], key="kpi_scout")
+             ("📄", t("kpi_pdf"), n_pdf),
+             ("✅", t("kpi_read"), n_read, "green"),
+             ("⭐", t("kpi_star"), sum(1 for i in items if i.get("starred")), "feature",
+              next_action(len(items), n_pdf, n_read, cards))], key="kpi_scout")
+
+
+def next_action(n_items: int, n_pdf: int, n_read: int, n_cards: int) -> str:
+    """The one next thing to do, shown on the featured card (FB-91)."""
+    if not n_items:
+        return t("kpi_next_scout")
+    if n_pdf < n_items:
+        return t("kpi_next_pdf", n=n_items - n_pdf)
+    if n_read < n_pdf:
+        return t("kpi_next_read", n=n_pdf - n_read)
+    if not n_cards:
+        return t("kpi_next_frame")
+    return t("kpi_next_cards", n=n_cards)
 
 
 def status_bar() -> None:

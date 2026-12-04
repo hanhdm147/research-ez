@@ -69,9 +69,9 @@ st.session_state["v2_lang_pick"] = st.session_state[LANG_KEY]
 apply_style()
 apply_v2_style(cjk=lang() == ZH)
 # FB-90: brand mark above the menu (st.navigation draws the menu first, so st.sidebar content would sit
-# below it; st.logo sits on top). One SVG per theme so the name stays readable on the dark sidebar.
-_LOGO = Path(__file__).resolve().parent / "assets" / (
-    "research_ez_logo_dark.svg" if getattr(st.context.theme, "type", None) == "dark" else "research_ez_logo.svg")
+# below it; st.logo sits on top). FB-91 Spark: the sidebar is dark forest in both themes, so both SVG files
+# carry the same white-on-forest brand block (research_ez_logo_dark.svg is kept for old links).
+_LOGO = Path(__file__).resolve().parent / "assets" / "research_ez_logo.svg"
 if _LOGO.is_file():
     st.logo(str(_LOGO), size="large")
 
@@ -133,10 +133,11 @@ if _target in pages and pages[_target] is not nav:
     st.switch_page(pages[_target])
 
 with st.sidebar:
-    st.segmented_control(t("ui_language"), LANG_NAMES, key="v2_lang_pick", on_change=_pick_lang,
-                         format_func=lambda k: LANG_SHORT[k])
     job_monitor("sidebar")
     scout_jobs_sidebar()   # Research EZ Scout background AI jobs (core/bg_jobs.py)
+    # FB-91 Spark: the VI | EN | 繁體 switch is the last item of the sidebar (lime pill = current language)
+    st.segmented_control(t("ui_language"), LANG_NAMES, key="v2_lang_pick", on_change=_pick_lang,
+                         format_func=lambda k: LANG_SHORT[k])
 
 nav.run()
 # FB-54: one "Next step ->" button at the bottom of screens 1-3 (never locked)

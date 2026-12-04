@@ -81,8 +81,9 @@ def tier_badge(row: Dict) -> str:
     badge = row.get("tier_badge") or ", ".join((row.get("tier_badges") or [])[:2])   # shortlist rows keep the signals
     if tier == 0:
         return f":gray-badge[{t('sc_unranked')}]"
-    # FB-90: icon + text + colour (never colour alone): T1 star amber, T2 diamond blue, T3 dot gray
-    color, icon = {1: ("orange", "★"), 2: ("blue", "◆"), 3: ("gray", "●")}.get(tier, ("gray", "●"))
+    # icon + text + colour (never colour alone). FB-91 Spark palette (config.toml): T1 star amber ("yellow"),
+    # T2 diamond forest ("blue"), T3 dot neutral ("gray")
+    color, icon = {1: ("yellow", "★"), 2: ("blue", "◆"), 3: ("gray", "●")}.get(tier, ("gray", "●"))
     return f":{color}-badge[{icon} T{tier} · {badge}]"
 
 

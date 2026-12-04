@@ -30,6 +30,12 @@ add("kpi_pdf", "Có PDF", "With PDF", "有 PDF")
 add("kpi_read", "Đã đọc bằng AI", "Read by AI", "已由 AI 閱讀")
 add("kpi_star", "Bài chính", "Key papers", "關鍵論文")
 add("kpi_cards", "Thẻ gap", "Gap cards", "缺口卡")
+# FB-91 ("Spark" look): the next action on the featured stat card
+add("kpi_next_scout", "Tiếp: chạy Scout", "Next: run a Scout", "下一步：執行搜尋")
+add("kpi_next_pdf", "Tiếp: thêm {n} PDF", "Next: add {n} PDF(s)", "下一步：加入 {n} 份 PDF")
+add("kpi_next_read", "Tiếp: đọc {n} bài", "Next: read {n} paper(s)", "下一步：閱讀 {n} 篇")
+add("kpi_next_frame", "Tiếp: lập thẻ gap", "Next: frame a gap", "下一步：建立缺口卡")
+add("kpi_next_cards", "{n} thẻ gap", "{n} gap card(s)", "{n} 張缺口卡")
 
 # ---------------------------------------------------------------- Screen 1: Scout & Shortlist
 add("sc_caption",
@@ -214,7 +220,7 @@ add("rd_f_method", "Phương pháp", "Method", "研究方法")
 add("rd_f_hypothesis", "Giả thuyết & kết quả", "Hypotheses & results", "假設與結果")
 add("rd_f_limitation", "Hạn chế (tác giả nêu)", "Limitations (stated by the authors)", "限制（作者所述）")
 add("rd_f_future", "Hướng nghiên cứu tương lai (tác giả nêu)", "Future research (stated by the authors)", "未來研究（作者所述）")
-add("rd_verified", "✅ Đã kiểm p.{page}", "✅ Verified p.{page}", "✅ 已核對 第 {page} 頁")
+add("rd_verified", "§ Đã kiểm p.{page}", "§ Verified p.{page}", "§ 已核對 第 {page} 頁")
 add("rd_paraphrased", "⚠ Diễn giải, cần xem", "⚠ Paraphrased – check", "⚠ 轉述，請檢查")
 add("rd_edited", "✏️ Bạn đã sửa", "✏️ Edited by you", "✏️ 您已編輯")
 add("rd_open_pdf", "Mở trang PDF, câu trích được tô vàng", "Open the PDF page with the quote boxed", "開啟 PDF 頁面並標示引文")
@@ -488,7 +494,7 @@ add("lr_filter_empty", "Chưa có bài chính nào khác được đọc nên ch
     "尚未閱讀其他關鍵論文，因此沒有可比較的限制。請在畫面 2 再讀一篇（或使用卡片上的按鈕 2／3）。")
 add("lr_filter_read", "→ Mở màn 2. Đọc bài chính", "→ Open 2. Key Paper Reader", "→ 開啟 2. 關鍵論文閱讀")
 # stable extraction (04/12 stability review)
-add("rd_repaired", "✅ Đã kiểm p.{page} (sửa nhẹ)", "✅ Verified p.{page} (repaired)", "✅ 已核對 第 {page} 頁（已修正）")
+add("rd_repaired", "§ Đã kiểm p.{page} (sửa nhẹ)", "§ Verified p.{page} (repaired)", "§ 已核對 第 {page} 頁（已修正）")
 add("rd_likely", "🟠 Có lẽ p.{page} – hãy xác nhận", "🟠 Likely p.{page} – confirm", "🟠 可能在第 {page} 頁 – 請確認")
 add("rd_reextract_help", "Hỏi lại AI (tốn lượt miễn phí; kết quả có thể khác). Bản đọc cũ vẫn được lưu.",
     "Asks the AI again (uses free quota; results may differ). The earlier read stays saved.",

@@ -35,10 +35,11 @@ def _log_box() -> None:
     log = store.screening_log()
     with st.container(border=True, key="lr_log_box"):
         st.markdown(f"**{t('lr_log_title')}**")
-        # PRISMA-style flow as six KPI tiles (FB-90; the tiles wrap, so nothing is cut off at 1366 px)
+        # PRISMA-style flow as six stat cards (FB-90; the cards wrap, so nothing is cut off at 1366 px).
+        # FB-91 Spark: the last one, the papers read in full, is the dark featured card.
         icons = {"n_unique": "🔎", "n_after_tier": "🏅", "n_shown": "👀", "n_kept": "📌", "n_snow_kept": "❄️",
                  "n_read": "✅"}
-        kpi_row([(icons[k], t("lr_log_" + k), log.get(k, 0), "green" if k == "n_read" else "")
+        kpi_row([(icons[k], t("lr_log_" + k), log.get(k, 0), "feature" if k == "n_read" else "")
                  for k in ("n_unique", "n_after_tier", "n_shown", "n_kept", "n_snow_kept", "n_read")], key="kpi_log")
         if log["runs"]:
             with st.expander(t("lr_log_runs", n=len(log["runs"]))):
@@ -52,7 +53,11 @@ def _log_box() -> None:
 
 def _table() -> None:
     rows = framing.table_rows()
-    st.markdown(f"#### {t('lr_table_title')}")
+    # FB-91: the export buttons sit on the title row (they were at the bottom of a long page)
+    head = st.container(horizontal=True, horizontal_alignment="distribute", vertical_alignment="center",
+                        key="lr_table_head")   # title on the left, the three buttons on the right
+    head.markdown(f"#### {t('lr_table_title')}", width="content")
+    _exports(head.container(horizontal=True, horizontal_alignment="right", width="content", key="lr_exports"))
     data = [{t("lr_col_key"): "⭐" if r["starred"] else "", t("lr_col_citation"): r["citation"],
              t("lr_col_journal"): r["journal"], t("lr_col_motivation"): r["motivation"], t("lr_col_rq"): r["rq"],
              t("lr_col_hypotheses"): r["hypotheses"], t("lr_col_method"): r["method"],
@@ -271,9 +276,8 @@ def _citing(cid: int, item_id: str) -> None:
         st.error(t("sc_error", err=str(e)[:200]))
 
 
-def _exports() -> None:
-    st.markdown(f"#### {t('lr_export_title')}")
-    row = st.container(horizontal=True)
+def _exports(row) -> None:
+    """Excel / BibTeX / advisor packet, drawn in the given row (the table title row)."""
     row.download_button(t("lr_dl_xlsx"), framing.to_xlsx(_labels(), _log_labels()), file_name="lit_review.xlsx",
                         mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", key="lr_dl_xlsx")
     row.download_button(t("lr_dl_bib"), framing.to_bib().encode("utf-8"), file_name="shortlist.bib",
@@ -302,5 +306,3 @@ def render() -> None:
         _new_card(leads)
     for c in store.list_cards():
         _card(c)
-    st.divider()
-    _exports()

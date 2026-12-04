@@ -1,35 +1,39 @@
 /* Research EZ - styling of the APP_v2.py screens, loaded after ui/style.css.
-   Look "Research Lab" v2 (FB-89 / FB-90, docs/specs/ui-redesign.md): a white Mazer-style sidebar with a
-   brand mark and an active pill, Sneat-style white cards on a slate canvas, a compact header card with a
-   step pill bar, KPI tiles, tinted toolbars, pills with icon + text + colour, a visible focus ring.
+   Look "Spark" (FB-91, docs/specs/ui-spark.md; earlier FB-89 / FB-90): a dark forest sidebar with a lime bar
+   on the active link, a page header card with step pills, stat cards with one dark featured card, 20 px white
+   cards on a warm grey-green canvas, pills with icon + text + colour, a visible focus ring. Look rebuilt from
+   the Spark Admin v1.0.0 template (MIT); no file of it is copied.
    Colours come from var(--rez-*), defined per theme by ui/v2/theme_tokens.py (css_vars), so this file
-   serves light and dark. The Nunito / Noto Sans TC @import is added in front by ui/v2/style_v2.py; offline,
-   Segoe UI / Microsoft JhengHei take over.
+   serves light and dark. The Plus Jakarta Sans / Noto Sans TC @import is added in front by
+   ui/v2/style_v2.py; offline, Segoe UI / Microsoft JhengHei take over.
    Pure CSS, no text. Selectors: Streamlit 1.67 data-testid / .st-key-{widget key} classes. No angle
-   brackets in this file (st.html sanitizes the style block); if a later Streamlit renames a selector, that
-   rule just stops applying. */
+   brackets and no child combinator in this file (st.html sanitizes the style block); if a later Streamlit
+   renames a selector, that rule just stops applying. */
 
 /* ---------- 1. fonts, text, accessibility ---------- */
 html, body, [data-testid="stAppViewContainer"], [data-testid="stSidebar"], button, input, textarea, select {
-  font-family: "Nunito", "Segoe UI", "Noto Sans TC", "Microsoft JhengHei", "Source Sans Pro", sans-serif;
+  font-family: "Plus Jakarta Sans", "Segoe UI", "Noto Sans TC", "Microsoft JhengHei", "Source Sans Pro", sans-serif;
 }
 [data-testid="stMainBlockContainer"] p, [data-testid="stMainBlockContainer"] li { line-height: 1.6; }
 [data-testid="stMainBlockContainer"] h1, [data-testid="stMainBlockContainer"] h2,
 [data-testid="stMainBlockContainer"] h3, [data-testid="stMainBlockContainer"] h4 {
-  color: var(--rez-heading); letter-spacing: -0.01em;
-  font-family: "Nunito", "Segoe UI", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+  color: var(--rez-heading); letter-spacing: -0.025em; font-weight: 700;
+  font-family: "Plus Jakarta Sans", "Segoe UI", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
 }
 [data-testid="stCaptionContainer"], [data-testid="stCaptionContainer"] p { color: var(--rez-caption); }
 [data-testid="stCaptionContainer"] { opacity: 1; }   /* Streamlit fades captions to 0.6: that alone would drop them below 4.5:1 */
 
 /* no ALL CAPS anywhere (it piles up Vietnamese marks and does nothing for CJK) */
-button, [data-testid="stMetricLabel"], [data-testid="stCaptionContainer"], th { text-transform: none; }
+[data-testid="stApp"] *, [data-testid="stSidebar"] * { text-transform: none !important; }
 
-/* keyboard focus: a clear 2 px ring (K / N shortcuts, tab order) */
+/* keyboard focus: a clear 2 px ring (K / N shortcuts, tab order); forest on light, lime on dark */
 button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible,
-[role="tab"]:focus-visible, [role="option"]:focus-visible {
+[role="tab"]:focus-visible, [role="option"]:focus-visible, summary:focus-visible {
   outline: 2px solid var(--rez-focus) !important;
   outline-offset: 2px;
+}
+[data-testid="stSidebar"] button:focus-visible, [data-testid="stSidebar"] a:focus-visible {
+  outline-color: var(--rez-lime) !important;
 }
 
 /* reading width: long text stays at most 72 characters per line */
@@ -38,38 +42,76 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 [class*="st-key-lr_lead_"] [data-testid="stMarkdownContainer"] p,
 [class*="st-key-sc_detail_"] [data-testid="stMarkdownContainer"] p { max-width: 72ch; }
 
-/* ---------- 2. page frame: 1366 x 768 laptops, step bar below the 60 px header ---------- */
+/* ---------- 2. page frame ---------- */
 @media (min-width: 900px) {
-  [data-testid="stSidebar"] { min-width: 256px; max-width: 256px; }
+  [data-testid="stSidebar"] { min-width: 260px; max-width: 260px; }
 }
 [data-testid="stMainBlockContainer"] { overflow-x: hidden; padding-top: 3.75rem; max-width: 1440px; }
 
-/* ---------- 3. sidebar: white, brand mark on top (st.logo), active pill ---------- */
-[data-testid="stSidebar"] { border-right: 1px solid var(--rez-border-soft); }
-[data-testid="stSidebarHeader"] { padding-top: 1rem; padding-bottom: 0.5rem; }
-[data-testid="stSidebarHeader"] img { height: 2.25rem; max-height: 2.25rem; }
-[data-testid="stSidebarNavLink"] { border-radius: 8px; padding: 6px 12px; margin: 2px 0; }
-[data-testid="stSidebarNavLink"]:hover { background-color: var(--rez-surface-subtle); }
-[data-testid="stSidebarNavLink"][aria-current="page"] {
-  background-color: var(--rez-pill-bg);
-  border-left: 3px solid var(--rez-primary);
+/* ---------- 3. sidebar: dark forest, brand block (st.logo), lime bar on the active link ---------- */
+[data-testid="stSidebar"] { background-color: var(--rez-sidebar-bg); border-right: none; }
+[data-testid="stSidebarHeader"] { padding-top: 1.1rem; padding-bottom: 0.75rem; }
+[data-testid="stSidebarHeader"] img { height: 2.5rem; max-height: 2.5rem; }
+[data-testid="stNavSectionHeader"], [data-testid="stNavSectionHeader"] span {
+  color: var(--rez-sidebar-muted); font-size: 0.75rem; font-weight: 600; letter-spacing: 0.02em;
 }
-[data-testid="stSidebarNavLink"][aria-current="page"] span { color: var(--rez-pill-text); font-weight: 700; }
+[data-testid="stSidebarNavLink"] {
+  position: relative;
+  border-radius: 10px;
+  padding: 8px 12px;
+  margin: 3px 0;
+  transition: background-color 0.2s ease-in-out;
+}
+[data-testid="stSidebarNavLink"] span { color: var(--rez-sidebar-muted); font-weight: 500; }
+[data-testid="stSidebarNavLink"]:hover { background-color: rgba(255, 255, 255, 0.03); }
+[data-testid="stSidebarNavLink"]:hover span { color: var(--rez-sidebar-active); }
+[data-testid="stSidebarNavLink"][aria-current="page"] { background-color: rgba(255, 255, 255, 0.07); }
+[data-testid="stSidebarNavLink"][aria-current="page"] span { color: var(--rez-sidebar-active); font-weight: 700; }
+[data-testid="stSidebarNavLink"][aria-current="page"]::before {
+  content: "";
+  position: absolute;
+  left: -1rem;
+  top: 15%;
+  height: 70%;
+  width: 4px;
+  background-color: var(--rez-lime);
+  border-radius: 0 4px 4px 0;
+}
+[data-testid="stSidebar"] hr { border-color: rgba(255, 255, 255, 0.1); }
+[data-testid="stSidebar"] [data-testid="stBaseButton-primary"] {
+  background-color: var(--rez-lime); border-color: var(--rez-lime); color: var(--rez-on-lime);
+}
+[data-testid="stSidebar"] [data-testid="stBaseButton-primary"] p { color: var(--rez-on-lime); }
 
-/* ---------- 4. header card: breadcrumb, title, caption | step pills + "?" ---------- */
+/* language switch VI | EN | 繁體, last item of the sidebar: lime pill = current language */
+.st-key-v2_lang_pick button {
+  background-color: var(--rez-forest-light) !important;
+  border-color: var(--rez-forest-light) !important;
+  border-radius: 999px !important;
+}
+.st-key-v2_lang_pick button p { color: var(--rez-sidebar-text); font-weight: 600; }
+.st-key-v2_lang_pick button[aria-checked="true"] {
+  background-color: var(--rez-lime) !important;
+  border-color: var(--rez-lime) !important;
+}
+.st-key-v2_lang_pick button[aria-checked="true"] p { color: var(--rez-on-lime); font-weight: 800; }
+.st-key-v2_lang_pick [data-testid="stButtonGroup"] { gap: 6px; }
+
+/* ---------- 4. page header card: breadcrumb, title, caption | step pills + "?" ---------- */
 .st-key-page_head {
   background-color: var(--rez-card);
   border: 1px solid var(--rez-border-soft);
-  border-radius: 12px;
+  border-radius: 22px;
   box-shadow: var(--rez-card-shadow);
-  padding: 16px 24px;
+  padding: 18px 24px;
   margin-bottom: 8px;
 }
 .rez-crumb { font-size: 0.78rem; font-weight: 600; color: var(--rez-caption); margin: 0 0 2px 0; }
-.rez-title { font-size: 1.45rem; font-weight: 800; color: var(--rez-heading); line-height: 1.3; margin: 0; padding: 0; }
-.rez-sub { font-size: 0.9rem; color: var(--rez-caption); line-height: 1.5; margin: 4px 0 0 0; max-width: 72ch; }
+.rez-title { font-size: 1.6rem; font-weight: 800; color: var(--rez-heading); line-height: 1.25; letter-spacing: -0.025em;
+  margin: 0; padding: 0; }
+.rez-sub { font-size: 0.9rem; color: var(--rez-caption); line-height: 1.55; margin: 4px 0 0 0; max-width: 72ch; }
 
-/* step pills: the clickable stepper_* buttons drawn as one rounded bar */
+/* step pills: the clickable stepper_* buttons drawn as one rounded bar; the number sits in a dot */
 .st-key-stepper {
   background-color: var(--rez-surface-subtle);
   border: 1px solid var(--rez-border-soft);
@@ -80,41 +122,85 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 }
 .st-key-stepper button {
   border-radius: 999px !important;
-  min-height: 2rem;
-  padding: 0.2rem 0.85rem;
+  min-height: 2.1rem;
+  padding: 0.2rem 0.9rem 0.2rem 0.35rem;
   font-weight: 600;
 }
+.st-key-stepper button strong {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 1.45rem; height: 1.45rem; margin-right: 0.4rem; border-radius: 999px;
+  font-weight: 800; font-size: 0.8rem;
+  background-color: var(--rez-border-soft); color: var(--rez-heading);
+}
 .st-key-stepper [data-testid="stBaseButton-tertiary"] p { color: var(--rez-caption); }
+.st-key-stepper [data-testid="stBaseButton-primary"] { background-color: var(--rez-feature-bg) !important; border-color: var(--rez-feature-bg) !important; }
+.st-key-stepper [data-testid="stBaseButton-primary"] p { color: var(--rez-feature-text) !important; }
+.st-key-stepper [data-testid="stBaseButton-primary"] strong { background-color: var(--rez-lime); color: var(--rez-on-lime); }
 
-/* ---------- 5. KPI tiles (ui/v2/common.py kpi_row) ---------- */
+/* static step pill (Reader header) */
+.rez-step-pill {
+  display: inline-flex; align-items: center; gap: 0.4rem; white-space: nowrap;
+  background-color: var(--rez-feature-bg); color: var(--rez-feature-text);
+  border-radius: 999px; padding: 0.2rem 0.8rem 0.2rem 0.25rem; font-size: 0.85rem; font-weight: 600;
+}
+.rez-step-pill b {
+  display: inline-flex; align-items: center; justify-content: center; min-width: 1.4rem; height: 1.4rem;
+  border-radius: 999px; background-color: var(--rez-lime); color: var(--rez-on-lime); font-weight: 800; font-size: 0.8rem;
+}
+
+/* ---------- 5. stat cards (ui/v2/common.py kpi_row) with one dark featured card ---------- */
 .rez-kpi-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-  gap: 12px;
-  margin: 4px 0 8px 0;
+  grid-template-columns: repeat(auto-fit, minmax(128px, 1fr));
+  gap: 14px;
+  margin: 6px 0 10px 0;
 }
 .rez-kpi {
+  position: relative;
+  overflow: hidden;
   background-color: var(--rez-card);
   border: 1px solid var(--rez-border-soft);
-  border-radius: 12px;
+  border-radius: 20px;
   box-shadow: var(--rez-card-shadow);
-  padding: 12px 14px;
+  padding: 16px 18px;
   display: flex;
   align-items: center;
-  gap: 12px;
-  transition: box-shadow 0.15s ease;
+  gap: 14px;
+  transition: box-shadow 0.2s ease;
 }
 .rez-kpi:hover { box-shadow: var(--rez-card-shadow-hover); }
 .rez-kpi-icon {
-  width: 38px; height: 38px; border-radius: 10px; flex-shrink: 0;
-  display: inline-flex; align-items: center; justify-content: center; font-size: 1.05rem;
-  background-color: var(--rez-pill-bg);
+  width: 42px; height: 42px; border-radius: 14px; flex-shrink: 0;
+  display: inline-flex; align-items: center; justify-content: center; font-size: 1.1rem;
+  background-color: var(--rez-surface-subtle); border: 1px solid var(--rez-border-soft);
 }
 .rez-kpi-icon.tone-amber { background-color: var(--rez-accent-soft); }
 .rez-kpi-icon.tone-green { background-color: var(--rez-ok-bg); }
-.rez-kpi-meta { display: flex; flex-direction: column; min-width: 0; }
-.rez-kpi-value { font-size: 1.3rem; font-weight: 800; color: var(--rez-heading); line-height: 1.2; font-variant-numeric: tabular-nums; }
-.rez-kpi-label { font-size: 0.78rem; font-weight: 600; color: var(--rez-caption); line-height: 1.25; overflow-wrap: break-word; }   /* wraps: six flow tiles at 1366 px */
+.rez-kpi-meta { display: flex; flex-direction: column-reverse; min-width: 0; }
+.rez-kpi-value { font-size: 1.75rem; font-weight: 800; color: var(--rez-heading); line-height: 1.1; letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums; }
+.rez-kpi-label { font-size: 0.8rem; font-weight: 600; color: var(--rez-caption); line-height: 1.3; margin-bottom: 4px;
+  overflow-wrap: normal; hyphens: auto; }
+/* the six-step PRISMA strip of Screen 3: no icons, so the labels keep whole words at 1366 px */
+.st-key-kpi_log .rez-kpi-icon { display: none; }
+.st-key-kpi_log .rez-kpi { padding: 14px 16px; }
+/* the featured card: dark forest, white number, lime badge (Spark's alert card) */
+.rez-kpi.rez-kpi-feature {
+  background-color: var(--rez-feature-bg);
+  border-color: var(--rez-feature-border);
+}
+.rez-kpi-feature .rez-kpi-value { color: var(--rez-feature-text); }
+.rez-kpi-feature .rez-kpi-label { color: var(--rez-feature-muted); }
+.rez-kpi-feature .rez-kpi-icon { background-color: var(--rez-forest-light); border-color: var(--rez-forest-light); }
+.rez-kpi-badge {
+  display: inline-block; align-self: flex-start; margin-top: 6px;
+  background-color: var(--rez-lime); color: var(--rez-on-lime);
+  border-radius: 999px; padding: 2px 10px; font-size: 0.74rem; font-weight: 700; line-height: 1.5;
+}
+.rez-kpi-feature::after {   /* the rotated lime square of Spark's featured card, decoration only */
+  content: ""; position: absolute; right: -18px; bottom: -18px; width: 64px; height: 64px;
+  border-radius: 14px; background-color: var(--rez-lime-soft); transform: rotate(18deg); pointer-events: none;
+}
 
 /* ---------- 6. cards: every bordered container (key prefixes below) is a white card ---------- */
 .stVerticalBlock:is([class*="st-key-sc_detail_"], .st-key-sc_form, .st-key-sc_pending_box,
@@ -125,12 +211,17 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
   background-color: var(--rez-card);
   border-color: var(--rez-border-soft) !important;
   box-shadow: var(--rez-card-shadow);
-  border-radius: 12px;
+  border-radius: 20px;
 }
+.st-key-sc_form { border-radius: 22px; padding: 22px 24px; }
+[data-testid="stExpander"] details { border-radius: 14px; }
 /* the reader panes keep their fixed height (PANE_H) and 42/58 split; only the surface changes */
 
-/* gap leads and candidates: the amber rail */
-.stVerticalBlock:is([class*="st-key-lr_lead_"], [class*="st-key-gapc_"]) { border-left: 4px solid var(--rez-accent) !important; }
+/* gap leads, framing cards and candidates: a forest rail; the weak-gap box: an amber rail */
+.stVerticalBlock:is([class*="st-key-lr_lead_"], [class*="st-key-lr_card_"], [class*="st-key-gapc_"]) {
+  border-left: 4px solid var(--rez-forest) !important;
+}
+.stVerticalBlock[class*="st-key-lr_weak_"] { border-left: 4px solid var(--rez-warn-rail) !important; }
 
 /* guided empty states */
 [class*="st-key-empty_"], [class*="st-key-start_"] {
@@ -139,51 +230,116 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
   padding: 1.1rem 1.3rem;
 }
 
-/* tables: the canvas grid gets a rounded card frame */
+/* tables: the canvas grid gets a rounded card frame; the row under the mouse gets a faint lime tint */
 [data-testid="stDataFrame"] {
   background-color: var(--rez-card);
   border: 1px solid var(--rez-border-soft);
-  border-radius: 12px;
+  border-radius: 18px;
   box-shadow: var(--rez-card-shadow);
   overflow: hidden;
 }
+[data-testid="stTable"] { border-radius: 18px; overflow: hidden; }
+[data-testid="stTable"] th { background-color: var(--rez-table-head); }
+[data-testid="stTable"] tr:hover td { background-color: var(--rez-row-hover); }
 
-/* expanders: navy summary on the card */
-[data-testid="stExpander"] summary { font-weight: 600; color: var(--rez-heading); }
+/* expanders */
+[data-testid="stExpander"] summary { font-weight: 600; color: var(--rez-heading); border-radius: 14px; }
 [data-testid="stExpander"] summary:hover { background-color: var(--rez-surface-subtle); }
 
-/* ---------- 7. buttons and inputs ---------- */
-[data-testid="stBaseButton-primary"] { font-weight: 700; }
-[data-testid="stBaseButton-secondary"] { background-color: var(--rez-card); font-weight: 600; }
-[data-testid="stBaseButton-secondary"]:hover { border-color: var(--rez-primary); color: var(--rez-primary); }
+/* ---------- 7. buttons, inputs, alerts ---------- */
+[data-testid="stBaseButton-primary"] {
+  background-color: var(--rez-btn-primary-bg);
+  border-color: var(--rez-btn-primary-bg);
+  color: var(--rez-btn-primary-text);
+  font-weight: 700;
+  box-shadow: none;
+}
+[data-testid="stBaseButton-primary"] p { color: var(--rez-btn-primary-text); }
+[data-testid="stBaseButton-primary"]:hover:not(:disabled) {
+  background-color: var(--rez-btn-primary-hover);
+  border-color: var(--rez-btn-primary-hover);
+  color: var(--rez-btn-primary-text);
+  box-shadow: 0 6px 16px rgba(5, 28, 18, 0.18);
+}
+[data-testid="stBaseButton-secondary"], [data-testid="stDownloadButton"] button {
+  background-color: var(--rez-btn-secondary-bg);
+  border-color: var(--rez-border-soft);
+  font-weight: 600;
+}
+[data-testid="stBaseButton-secondary"]:hover:not(:disabled), [data-testid="stDownloadButton"] button:hover:not(:disabled) {
+  border-color: var(--rez-forest);
+  color: var(--rez-heading);
+  box-shadow: 0 4px 12px rgba(5, 28, 18, 0.08);
+}
 [data-testid="stTextInput"] [data-baseweb="input"], [data-testid="stNumberInput"] [data-baseweb="input"],
 [data-testid="stTextArea"] [data-baseweb="textarea"] { background-color: var(--rez-card); }
+[data-testid="stAlert"] { border-radius: 14px; }
+[data-testid="stTabs"] [role="tab"]:hover { background-color: var(--rez-row-hover); }
+[data-testid="stTabs"] [role="tab"][aria-selected="true"] { background-color: var(--rez-lime-soft); }
 
-/* ---------- 8. Reader: header card and the PDF toolbar strip ---------- */
+/* the chosen option of a segmented control / slider values: Streamlit draws them in the primary colour, which
+   is too faint on the dark canvas (#15803D, 3.5:1); a forest / mint pill keeps 4.5:1 in both themes */
+[data-testid="stMain"] [data-testid="stButtonGroup"] button[aria-checked="true"] {
+  background-color: var(--rez-pill-bg) !important;
+  border-color: color-mix(in srgb, var(--rez-pill-text) 45%, transparent) !important;
+}
+[data-testid="stMain"] [data-testid="stButtonGroup"] button[aria-checked="true"] p { color: var(--rez-pill-text); font-weight: 700; }
+[data-testid="stSliderThumbValue"], [data-testid="stSliderTickBarMin"], [data-testid="stSliderTickBarMax"] {
+  color: var(--rez-heading);
+}
+
+/* ---------- 8. Reader: two-row header card and the PDF toolbar strip ---------- */
 .st-key-rd_head {
   background-color: var(--rez-card);
   border: 1px solid var(--rez-border-soft);
-  border-radius: 12px;
+  border-radius: 20px;
   box-shadow: var(--rez-card-shadow);
   padding: 8px 16px;
+  gap: 6px;
 }
 [class*="st-key-rd_bar_"] {
   background-color: var(--rez-surface-subtle);
   border: 1px solid var(--rez-border-soft);
-  border-radius: 10px;
+  border-radius: 14px;
   padding: 6px 10px;
 }
+/* verbatim quotes: a serif frame with a forest edge, so they never look like app text */
+[class*="st-key-rd_quote_"], .st-key-rv_quote, .st-key-ev_quote_box {
+  background: var(--rez-quote-bg);
+  border-left: 3px solid var(--rez-forest);
+  border-radius: 0 12px 12px 0;
+  padding: 8px 12px;
+  font-family: Georgia, "Times New Roman", "Microsoft JhengHei", serif;
+}
+[class*="st-key-rd_quote_"] p { font-family: Georgia, "Times New Roman", "Microsoft JhengHei", serif; font-style: italic; }
 
-/* ---------- 9. pills: hypothesis jumps, evidence chips, "?" badges ---------- */
+/* ---------- 9. pills: badges, hypothesis jumps, verified chips, "?" badges ---------- */
+.stMarkdownBadge {
+  border-radius: 999px !important;
+  padding: 0.05rem 0.6rem !important;
+  font-weight: 600;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 28%, transparent);
+}
 [class*="st-key-rd_pills_"] button {
   border-radius: 999px !important;
   border: 1px solid var(--rez-border) !important;
   background-color: var(--rez-surface-subtle) !important;
-  padding: 0.1rem 0.7rem;
+  padding: 0.1rem 0.75rem;
   min-height: 1.9rem;
   font-weight: 700;
 }
-[class*="st-key-rd_pills_"] button:hover { border-color: var(--rez-primary) !important; }
+[class*="st-key-rd_pills_"] button:hover { border-color: var(--rez-forest) !important; }
+/* "§ Verified p.X" chips that open the PDF page */
+[class*="st-key-rd_pg_btn_"] button {
+  border-radius: 999px !important;
+  background-color: var(--rez-verified-bg) !important;
+  border: 1px solid color-mix(in srgb, var(--rez-verified-text) 30%, transparent) !important;
+  padding: 0.05rem 0.7rem;
+  min-height: 1.75rem;
+}
+[class*="st-key-rd_pg_btn_"] button p {
+  color: var(--rez-verified-text); font-weight: 600; font-size: 0.82rem;
+}
 [data-testid="stPopover"] button {
   padding: 0.1rem 0.6rem;
   min-height: 1.9rem;
@@ -196,14 +352,23 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
     background: var(--rez-card); font-weight: 700;
 }
 [class*="st-key-help_"] [data-testid="stPopoverButton"] p { font-size: 0.85rem; line-height: 1; color: var(--rez-caption); }
-[class*="st-key-help_"] [data-testid="stPopoverButton"]:hover { border-color: var(--rez-primary); }
+[class*="st-key-help_"] [data-testid="stPopoverButton"]:hover { border-color: var(--rez-forest); }
 [class*="st-key-help_"] [data-testid="stPopoverButton"] [data-testid="stIconMaterial"] { display: none; }
 
+/* "open the PDF page" buttons beside gap leads / card quotes: small neutral pills */
+[class*="st-key-lr_pdf_"] button, [class*="st-key-lr_cq_"] button, [class*="st-key-lr_hyp_pdf_"] button {
+  border-radius: 999px !important; min-height: 1.75rem; padding: 0.05rem 0.7rem;
+}
+
+/* Lit Review: the table title with the export buttons on the same row */
+.st-key-lr_table_head { gap: 8px; }
+.st-key-lr_table_head h4 { margin: 0; padding: 0; }
+
 /* ---------- 10. older hidden pages (kept working, same tokens) ---------- */
-.st-key-home_next { border-left: 4px solid var(--rez-primary) !important; }
+.st-key-home_next { border-left: 4px solid var(--rez-forest) !important; }
 [class*="st-key-mc_"] [data-testid="stMarkdownContainer"] h3 { margin: 0; padding: 0.1rem 0; }
 [class*="st-key-mc_"] { min-height: 100%; }
-.st-key-home_attention { border-left: 4px solid var(--rez-accent) !important; }
+.st-key-home_attention { border-left: 4px solid var(--rez-warn-rail) !important; }
 [class*="st-key-rvl_"] button {
   justify-content: flex-start;
   text-align: left;
@@ -214,11 +379,4 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
   justify-content: flex-start; text-align: left; width: 100%;
 }
 [class*="st-key-rvl_"] button p { white-space: normal; line-height: 1.35; }
-.st-key-rv_card { border-left: 4px solid var(--rez-primary) !important; }
-
-/* original quotes: separate frame + serif font so they never look like app text */
-.st-key-rv_quote, .st-key-ev_quote_box {
-  background: var(--rez-quote-bg);
-  border-left: 3px solid var(--rez-heading);
-  font-family: Georgia, "Times New Roman", "Microsoft JhengHei", serif;
-}
+.st-key-rv_card { border-left: 4px solid var(--rez-forest) !important; }

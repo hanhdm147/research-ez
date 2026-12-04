@@ -1,9 +1,12 @@
-# Research EZ – Streamlit settings (checked with Streamlit 1.67: every key below exists there).
+# Research EZ - Streamlit settings (checked with Streamlit 1.67: every key below exists there).
 # Docs: https://docs.streamlit.io/develop/api-reference/configuration/config.toml
 #
 # Both a light and a dark theme are defined, so the theme switch in the app menu
-# (top right, "Settings") keeps working. Colours: "Research Lab" v2 (FB-89 / FB-90, docs/specs/ui-redesign.md);
+# (top right, "Settings") keeps working. Colours: "Spark" (FB-91, docs/specs/ui-spark.md);
 # they must match ui/v2/theme_tokens.py (tests/test_ui_theme.py checks it).
+# The sidebar is dark forest in both themes, so it gets a full colour set (Streamlit theming guide).
+# Badge palette: yellow = Tier 1, blue = forest (Tier 2, verified), gray = Tier 3, green = supported,
+# red = not supported, orange = partial / warning.
 
 [browser]
 gatherUsageStats = false          # nothing is sent to Streamlit's servers
@@ -12,34 +15,71 @@ gatherUsageStats = false          # nothing is sent to Streamlit's servers
 toolbarMode = "viewer"            # hide the developer menu (Deploy, Clear cache) so it feels like an app
 
 [theme]
-headingFontWeights = [700, 700, 600, 600, 600, 600]
+headingFontWeights = [800, 700, 700, 700, 600, 600]
 baseRadius = "0.75rem"
-buttonRadius = "0.5rem"
+buttonRadius = "0.75rem"
 showWidgetBorder = true
 showSidebarBorder = false
 
+
 [theme.light]
-primaryColor = "#2563EB"
-backgroundColor = "#F8FAFC"
-secondaryBackgroundColor = "#F1F5F9"
-textColor = "#0F172A"
-linkColor = "#1D4ED8"
-borderColor = "#CBD5E1"
-dataframeHeaderBackgroundColor = "#EFF4FA"
+primaryColor = "#072F1F"
+backgroundColor = "#F4F6F5"
+secondaryBackgroundColor = "#EEF2F0"
+textColor = "#0B130F"
+linkColor = "#166534"
+borderColor = "#CBD5D0"
+dataframeHeaderBackgroundColor = "#F8FAF9"
+yellowBackgroundColor = "#FEF3C7"
+yellowTextColor = "#854D0E"
+blueBackgroundColor = "#E6F4EE"
+blueTextColor = "#072F1F"
+grayBackgroundColor = "#EEF2F0"
+grayTextColor = "#3F5249"
+greenBackgroundColor = "#DCFCE7"
+greenTextColor = "#166534"
+redBackgroundColor = "#FEE2E2"
+redTextColor = "#991B1B"
+orangeBackgroundColor = "#FFEDD5"
+orangeTextColor = "#9A3412"
 
 [theme.light.sidebar]
-backgroundColor = "#FFFFFF"
-secondaryBackgroundColor = "#F1F5F9"
+backgroundColor = "#051C12"
+secondaryBackgroundColor = "#1A3E30"
+textColor = "#D1DFD8"
+borderColor = "#2A4A3C"
+primaryColor = "#B4F105"
+linkColor = "#C1F824"
+codeTextColor = "#D1DFD8"
+codeBackgroundColor = "#1A3E30"
 
 [theme.dark]
-primaryColor = "#2563EB"
-backgroundColor = "#0F172A"
-secondaryBackgroundColor = "#1E293B"
-textColor = "#F1F5F9"
-linkColor = "#93C5FD"
-borderColor = "#334155"
-dataframeHeaderBackgroundColor = "#1E293B"
+primaryColor = "#15803D"
+backgroundColor = "#081410"
+secondaryBackgroundColor = "#152D23"
+textColor = "#EDF3F0"
+linkColor = "#B4F105"
+borderColor = "#1F3A2E"
+dataframeHeaderBackgroundColor = "#12281F"
+yellowBackgroundColor = "#3A2F0B"
+yellowTextColor = "#FCD34D"
+blueBackgroundColor = "#12352A"
+blueTextColor = "#A7E8C9"
+grayBackgroundColor = "#1F3A2E"
+grayTextColor = "#C5D3CC"
+greenBackgroundColor = "#0F3A24"
+greenTextColor = "#86EFAC"
+redBackgroundColor = "#3F1515"
+redTextColor = "#FCA5A5"
+orangeBackgroundColor = "#3B2210"
+orangeTextColor = "#FDBA74"
 
 [theme.dark.sidebar]
-backgroundColor = "#111827"
-secondaryBackgroundColor = "#1E293B"
+backgroundColor = "#05120C"
+secondaryBackgroundColor = "#152D23"
+textColor = "#D1DFD8"
+borderColor = "#1F3A2E"
+primaryColor = "#B4F105"
+linkColor = "#C1F824"
+codeTextColor = "#D1DFD8"
+codeBackgroundColor = "#152D23"

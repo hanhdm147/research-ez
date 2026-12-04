@@ -1,72 +1,146 @@
-"""Design tokens of the "Scholarly calm" look (FB-89, docs/specs/ui-redesign.md).
+"""Design tokens of the "Spark" look (FB-91, docs/specs/ui-spark.md; earlier: "Scholarly calm" FB-89,
+"Research Lab" FB-90).
 
 One place for every colour of the light and dark themes:
-- .streamlit/config.toml repeats the Streamlit theme keys (tests/test_ui_theme.py checks they match);
-- css_vars() turns the extra tokens (card, heading, caption, sidebar pill) into CSS variables
+- .streamlit/config.toml repeats the Streamlit theme keys, the sidebar keys and the badge palette
+  (tests/test_ui_theme.py checks they match);
+- css_vars() turns the extra tokens (card, sidebar, forest, lime, featured card...) into CSS variables
   that ui/v2/style_v2.css uses, for the theme that is active in the browser;
 - APP.py paints its sticky bars with page_background().
 
-Palette: ui-ux-pro-max-skill "Research Lab" (MIT); layout idea: Mazer / Sneat (MIT).
-v2 (FB-90, docs/specs/ui-redesign.md): hex values of the external AI's "Research Lab" proposal, except
-the dark primary (see DARK). No text here.
+Palette: Spark Admin v1.0.0 (MIT, Spark Admin Dev / ThemeWagon), look only, rebuilt here; captions and
+badge texts darkened where the template's colours fell below WCAG 4.5:1. No text here.
 """
 
 from __future__ import annotations
 
+# Streamlit theme keys that config.toml must repeat for [theme.light] / [theme.dark]
+THEME_KEYS = ["primaryColor", "backgroundColor", "secondaryBackgroundColor", "textColor", "linkColor",
+              "borderColor", "dataframeHeaderBackgroundColor"]
+# Streamlit badge palette (":yellow-badge[...]" etc.): config key -> token
+BADGE_KEYS = {f"{c}{part}Color": f"badge_{c}_{'bg' if part == 'Background' else 'text'}"
+              for c in ("yellow", "blue", "gray", "green", "red", "orange") for part in ("Background", "Text")}
+# [theme.<x>.sidebar] keys -> token
+SIDEBAR_KEYS = {"backgroundColor": "sidebarBackgroundColor",
+                "secondaryBackgroundColor": "sidebarSecondaryBackgroundColor",
+                "textColor": "sidebarTextColor", "borderColor": "sidebarBorderColor",
+                "primaryColor": "sidebarPrimaryColor", "linkColor": "sidebarLinkColor",
+                "codeTextColor": "sidebarTextColor", "codeBackgroundColor": "sidebarSecondaryBackgroundColor"}
+
 LIGHT = {
     # Streamlit theme keys (config.toml [theme.light])
-    "primaryColor": "#2563EB",
-    "backgroundColor": "#F8FAFC",
-    "secondaryBackgroundColor": "#F1F5F9",
-    "textColor": "#0F172A",
-    "linkColor": "#1D4ED8",
-    "borderColor": "#CBD5E1",
-    "dataframeHeaderBackgroundColor": "#EFF4FA",
-    "sidebarBackgroundColor": "#FFFFFF",
-    "sidebarSecondaryBackgroundColor": "#F1F5F9",
+    "primaryColor": "#072F1F",
+    "backgroundColor": "#F4F6F5",
+    "secondaryBackgroundColor": "#EEF2F0",
+    "textColor": "#0B130F",
+    "linkColor": "#166534",
+    "borderColor": "#CBD5D0",
+    "dataframeHeaderBackgroundColor": "#F8FAF9",
+    # sidebar (config.toml [theme.light.sidebar]): Spark's dark forest in both themes
+    "sidebarBackgroundColor": "#051C12",
+    "sidebarSecondaryBackgroundColor": "#1A3E30",
+    "sidebarTextColor": "#D1DFD8",
+    "sidebarBorderColor": "#2A4A3C",
+    "sidebarPrimaryColor": "#B4F105",
+    "sidebarLinkColor": "#C1F824",
+    "sidebarMuted": "#A3B8AE",
+    "sidebarActive": "#FFFFFF",
+    # badge palette (pills: always icon + text + colour)
+    "badge_yellow_bg": "#FEF3C7", "badge_yellow_text": "#854D0E",     # Tier 1 (amber)
+    "badge_blue_bg": "#E6F4EE", "badge_blue_text": "#072F1F",         # Tier 2 / verified (forest)
+    "badge_gray_bg": "#EEF2F0", "badge_gray_text": "#3F5249",         # Tier 3 / neutral
+    "badge_green_bg": "#DCFCE7", "badge_green_text": "#166534",       # supported
+    "badge_red_bg": "#FEE2E2", "badge_red_text": "#991B1B",           # not supported
+    "badge_orange_bg": "#FFEDD5", "badge_orange_text": "#9A3412",     # partial / warning
     # extra tokens (CSS variables)
     "card": "#FFFFFF",
-    "cardShadow": "0 2px 6px rgba(15, 23, 42, 0.06)",
-    "cardShadowHover": "0 4px 12px rgba(15, 23, 42, 0.08)",
-    "borderSoft": "#E2E8F0",
-    "surfaceSubtle": "#F1F5F9",
-    "heading": "#1E3A5F",
-    "caption": "#475569",
-    "accent": "#A16207",
-    "accentSoft": "#FFF8E6",
-    "pillBackground": "#EFF6FF",
-    "pillText": "#1D4ED8",
+    "cardShadow": "0 10px 30px rgba(11, 19, 15, 0.04)",
+    "cardShadowHover": "0 20px 50px rgba(11, 19, 15, 0.08)",
+    "borderSoft": "#E4ECE8",
+    "surfaceSubtle": "#F8FAF9",
+    "heading": "#0B130F",
+    "caption": "#4F6359",
+    "accent": "#854D0E",
+    "accentSoft": "#FEF3C7",
+    "warnRail": "#D97706",
+    "pillBackground": "#E6F4EE",
+    "pillText": "#072F1F",
     "okBackground": "#DCFCE7",
     "okText": "#166534",
-    "quoteBackground": "#F8FAFC",
-    "focus": "#2563EB",
+    "quoteBackground": "#F8FAF9",
+    "focus": "#072F1F",
+    "forest": "#072F1F",
+    "forestDark": "#051C12",
+    "forestLight": "#1A3E30",
+    "lime": "#B4F105",
+    "limeHover": "#C1F824",
+    "limeSoft": "rgba(180, 241, 5, 0.15)",
+    "rowHover": "rgba(180, 241, 5, 0.06)",
+    "onLime": "#051C12",
+    "featureBackground": "#072F1F",
+    "featureText": "#FFFFFF",
+    "featureMuted": "#C9D8D0",
+    "featureBorder": "#072F1F",
+    "btnPrimaryBg": "#072F1F",
+    "btnPrimaryText": "#FFFFFF",
+    "btnPrimaryHover": "#051C12",
+    "btnSecondaryBg": "#F8FAF9",
 }
 
 DARK = {
-    "primaryColor": "#2563EB",   # the external AI's #3B82F6 fails 4.5:1 under white button text (3.7:1)
-    "backgroundColor": "#0F172A",
-    "secondaryBackgroundColor": "#1E293B",
-    "textColor": "#F1F5F9",
-    "linkColor": "#93C5FD",
-    "borderColor": "#334155",
-    "dataframeHeaderBackgroundColor": "#1E293B",
-    "sidebarBackgroundColor": "#111827",
-    "sidebarSecondaryBackgroundColor": "#1E293B",
-    "card": "#1E293B",
-    "cardShadow": "0 2px 8px rgba(0, 0, 0, 0.28)",
-    "cardShadowHover": "0 6px 16px rgba(0, 0, 0, 0.36)",
-    "borderSoft": "#263244",
-    "surfaceSubtle": "#0F172A",
-    "heading": "#E2E8F0",
-    "caption": "#94A3B8",
-    "accent": "#FBBF24",
-    "accentSoft": "#3A2F12",
-    "pillBackground": "#1E2F4F",
-    "pillText": "#BFDBFE",
-    "okBackground": "#14332A",
+    "primaryColor": "#15803D",   # Streamlit draws white text on it (5.0:1); our CSS paints primary buttons lime
+    "backgroundColor": "#081410",
+    "secondaryBackgroundColor": "#152D23",
+    "textColor": "#EDF3F0",
+    "linkColor": "#B4F105",
+    "borderColor": "#1F3A2E",
+    "dataframeHeaderBackgroundColor": "#12281F",
+    "sidebarBackgroundColor": "#05120C",
+    "sidebarSecondaryBackgroundColor": "#152D23",
+    "sidebarTextColor": "#D1DFD8",
+    "sidebarBorderColor": "#1F3A2E",
+    "sidebarPrimaryColor": "#B4F105",
+    "sidebarLinkColor": "#C1F824",
+    "sidebarMuted": "#A3B8AE",
+    "sidebarActive": "#FFFFFF",
+    "badge_yellow_bg": "#3A2F0B", "badge_yellow_text": "#FCD34D",
+    "badge_blue_bg": "#12352A", "badge_blue_text": "#A7E8C9",
+    "badge_gray_bg": "#1F3A2E", "badge_gray_text": "#C5D3CC",
+    "badge_green_bg": "#0F3A24", "badge_green_text": "#86EFAC",
+    "badge_red_bg": "#3F1515", "badge_red_text": "#FCA5A5",
+    "badge_orange_bg": "#3B2210", "badge_orange_text": "#FDBA74",
+    "card": "#0E2119",
+    "cardShadow": "0 10px 30px rgba(0, 0, 0, 0.30)",
+    "cardShadowHover": "0 20px 50px rgba(0, 0, 0, 0.40)",
+    "borderSoft": "#1F3A2E",
+    "surfaceSubtle": "#12281F",
+    "heading": "#EDF3F0",
+    "caption": "#9DB2A8",
+    "accent": "#FCD34D",
+    "accentSoft": "#3A2F0B",
+    "warnRail": "#F59E0B",
+    "pillBackground": "#12352A",
+    "pillText": "#A7E8C9",
+    "okBackground": "#0F3A24",
     "okText": "#86EFAC",
-    "quoteBackground": "#162033",
-    "focus": "#93C5FD",
+    "quoteBackground": "#12281F",
+    "focus": "#B4F105",
+    "forest": "#B4F105",          # the rails / step dot use lime on dark surfaces
+    "forestDark": "#05120C",
+    "forestLight": "#1A3E30",
+    "lime": "#B4F105",
+    "limeHover": "#C1F824",
+    "limeSoft": "rgba(180, 241, 5, 0.15)",
+    "rowHover": "rgba(180, 241, 5, 0.08)",
+    "onLime": "#051C12",
+    "featureBackground": "#1A3E30",   # #072F1F almost vanished on the dark canvas (browser walk 04/12)
+    "featureText": "#FFFFFF",
+    "featureMuted": "#C9D8D0",
+    "featureBorder": "#3B6B55",
+    "btnPrimaryBg": "#B4F105",
+    "btnPrimaryText": "#051C12",
+    "btnPrimaryHover": "#C1F824",
+    "btnSecondaryBg": "#152D23",
 }
 
 THEMES = {"light": LIGHT, "dark": DARK}
@@ -77,45 +151,89 @@ TEXT_PAIRS = [
     ("textColor", "backgroundColor"),
     ("textColor", "card"),
     ("textColor", "secondaryBackgroundColor"),
-    ("textColor", "sidebarBackgroundColor"),
     ("heading", "backgroundColor"),
     ("heading", "card"),
     ("caption", "backgroundColor"),
     ("caption", "card"),
+    ("caption", "surfaceSubtle"),
     ("linkColor", "backgroundColor"),
     ("linkColor", "card"),
     ("accent", "card"),
+    ("accent", "accentSoft"),
     ("pillText", "pillBackground"),
+    ("okText", "okBackground"),
     ("textColor", "quoteBackground"),
     ("textColor", "surfaceSubtle"),
-    ("caption", "surfaceSubtle"),
-    ("caption", "sidebarBackgroundColor"),
-    ("heading", "sidebarBackgroundColor"),
-    ("accent", "accentSoft"),
-    ("okText", "okBackground"),
+    ("textColor", "dataframeHeaderBackgroundColor"),
     ("#FFFFFF", "primaryColor"),
+    ("btnPrimaryText", "btnPrimaryBg"),
+    ("btnPrimaryText", "btnPrimaryHover"),
+    ("textColor", "btnSecondaryBg"),
+    # sidebar
+    ("sidebarTextColor", "sidebarBackgroundColor"),
+    ("sidebarMuted", "sidebarBackgroundColor"),
+    ("sidebarActive", "sidebarBackgroundColor"),
+    ("sidebarTextColor", "sidebarSecondaryBackgroundColor"),
+    ("sidebarPrimaryColor", "sidebarBackgroundColor"),
+    ("onLime", "lime"),
+    # featured (dark forest) card
+    ("featureText", "featureBackground"),
+    ("featureMuted", "featureBackground"),
+    ("lime", "featureBackground"),
+    # badges
+    ("badge_yellow_text", "badge_yellow_bg"),
+    ("badge_blue_text", "badge_blue_bg"),
+    ("badge_gray_text", "badge_gray_bg"),
+    ("badge_green_text", "badge_green_bg"),
+    ("badge_red_text", "badge_red_bg"),
+    ("badge_orange_text", "badge_orange_bg"),
 ]
 
 # CSS variable name -> token
 CSS_VARS = {
     "--rez-card": "card",
     "--rez-card-shadow": "cardShadow",
+    "--rez-card-shadow-hover": "cardShadowHover",
     "--rez-heading": "heading",
     "--rez-caption": "caption",
     "--rez-accent": "accent",
+    "--rez-accent-soft": "accentSoft",
+    "--rez-warn-rail": "warnRail",
     "--rez-pill-bg": "pillBackground",
     "--rez-pill-text": "pillText",
     "--rez-quote-bg": "quoteBackground",
     "--rez-focus": "focus",
     "--rez-border": "borderColor",
-    "--rez-primary": "primaryColor",
-    "--rez-card-shadow-hover": "cardShadowHover",
     "--rez-border-soft": "borderSoft",
+    "--rez-primary": "primaryColor",
     "--rez-surface-subtle": "surfaceSubtle",
-    "--rez-accent-soft": "accentSoft",
     "--rez-ok-bg": "okBackground",
     "--rez-ok-text": "okText",
     "--rez-text": "textColor",
+    "--rez-table-head": "dataframeHeaderBackgroundColor",
+    "--rez-sidebar-bg": "sidebarBackgroundColor",
+    "--rez-sidebar-2": "sidebarSecondaryBackgroundColor",
+    "--rez-sidebar-text": "sidebarTextColor",
+    "--rez-sidebar-muted": "sidebarMuted",
+    "--rez-sidebar-active": "sidebarActive",
+    "--rez-forest": "forest",
+    "--rez-forest-dark": "forestDark",
+    "--rez-forest-light": "forestLight",
+    "--rez-lime": "lime",
+    "--rez-lime-hover": "limeHover",
+    "--rez-lime-soft": "limeSoft",
+    "--rez-row-hover": "rowHover",
+    "--rez-on-lime": "onLime",
+    "--rez-feature-bg": "featureBackground",
+    "--rez-feature-text": "featureText",
+    "--rez-feature-muted": "featureMuted",
+    "--rez-feature-border": "featureBorder",
+    "--rez-btn-primary-bg": "btnPrimaryBg",
+    "--rez-btn-primary-text": "btnPrimaryText",
+    "--rez-btn-primary-hover": "btnPrimaryHover",
+    "--rez-btn-secondary-bg": "btnSecondaryBg",
+    "--rez-verified-bg": "badge_blue_bg",
+    "--rez-verified-text": "badge_blue_text",
 }
 
 

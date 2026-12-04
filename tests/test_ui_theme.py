@@ -1,4 +1,5 @@
-"""Visual redesign "Scholarly calm" (FB-89) and "Research Lab" v2 (FB-90), docs/specs/ui-redesign.md AC1-AC15."""
+"""Visual redesign "Scholarly calm" (FB-89), "Research Lab" v2 (FB-90, docs/specs/ui-redesign.md) and "Spark"
+(FB-91, docs/specs/ui-spark.md AC1-AC11)."""
 
 from __future__ import annotations
 
@@ -12,8 +13,7 @@ from ui.v2 import theme_tokens as tt
 
 ROOT = Path(__file__).resolve().parents[1]
 CSS = (ROOT / "ui" / "v2" / "style_v2.css").read_text(encoding="utf-8")
-THEME_KEYS = ["primaryColor", "backgroundColor", "secondaryBackgroundColor", "textColor", "linkColor",
-              "borderColor", "dataframeHeaderBackgroundColor"]
+THEME_KEYS = tt.THEME_KEYS
 
 
 def test_contrast_formula():
@@ -27,8 +27,10 @@ def test_config_matches_tokens():                                   # AC1
         section = cfg["theme"][name]
         for key in THEME_KEYS:
             assert section[key].lower() == tk[key].lower(), (name, key)
-        assert section["sidebar"]["backgroundColor"].lower() == tk["sidebarBackgroundColor"].lower()
-        assert section["sidebar"]["secondaryBackgroundColor"].lower() == tk["sidebarSecondaryBackgroundColor"].lower()
+        for key, token in tt.BADGE_KEYS.items():                    # FB-91 badge palette (pills)
+            assert section[key].lower() == tk[token].lower(), (name, key)
+        for key, token in tt.SIDEBAR_KEYS.items():                  # FB-91 full dark sidebar colour set
+            assert section["sidebar"][key].lower() == tk[token].lower(), (name, "sidebar", key)
 
 
 @pytest.mark.parametrize("theme", ["light", "dark"])
@@ -55,7 +57,7 @@ def test_css_vars_cover_css():
 
 def test_css_has_rules():                                           # AC3-AC6
     assert "st-key-sc_form" in CSS and "var(--rez-card)" in CSS            # AC3 cards
-    assert 'aria-current="page"' in CSS and "var(--rez-pill-bg)" in CSS     # AC4 sidebar pill
+    assert 'aria-current="page"' in CSS and "var(--rez-lime)" in CSS        # AC4 sidebar: lime bar (FB-91)
     assert ":focus-visible" in CSS and "var(--rez-focus)" in CSS            # AC5 focus ring
     assert "72ch" in CSS and "st-key-rd_left_" in CSS                      # AC6 reading width (v2: 72ch)
     assert "opacity: 1" in CSS                                            # AC2 captions not faded
@@ -109,7 +111,7 @@ def test_font_import_first():                                       # v2.1 fonts
     from ui.v2.style_v2 import v2_css
 
     css = v2_css(cjk=True, theme_type="light")
-    assert css.startswith("@import url(") and "Nunito" in css.splitlines()[0]
+    assert css.startswith("@import url(") and "Plus+Jakarta+Sans" in css.splitlines()[0]
     assert '"Segoe UI"' in CSS and '"Microsoft JhengHei"' in CSS                             # offline fallback
 
 
@@ -125,7 +127,7 @@ def test_logo_files():                                              # AC14
 def test_tier_badge_has_icon():                                     # AC12: never colour alone
     from ui.v2.page_scout import tier_badge
 
-    assert tier_badge({"tier": 1, "tier_badge": "FT50"}).startswith(":orange-badge[★ T1")
+    assert tier_badge({"tier": 1, "tier_badge": "FT50"}).startswith(":yellow-badge[★ T1")      # FB-91 amber
     assert tier_badge({"tier": 2, "tier_badge": "ABDC A"}).startswith(":blue-badge[◆ T2")
     assert tier_badge({"tier": 3, "tier_badge": "NSD 1"}).startswith(":gray-badge[● T3")
 
@@ -144,7 +146,8 @@ def test_header_and_kpis_in_app(lang_name, tmp_path, monkeypatch):   # AC10, AC1
     bodies = [h.proto.body for h in at.get("html")]
     assert any('class="rez-title"' in b for b in bodies)                                      # header card
     kpis = [b for b in bodies if "rez-kpi-grid" in b]
-    assert kpis and kpis[0].count('class="rez-kpi"') == 5                                    # 5 KPI tiles
+    assert kpis and len(re.findall(r'<div class="rez-kpi( rez-kpi-feature)?">', kpis[0])) == 4                               # FB-91: 4 stat cards
+    assert kpis[0].count("rez-kpi-feature") == 1 and "rez-kpi-badge" in kpis[0]               # 1 featured card
     assert not at.title                                                                     # no emoji H1
     assert {b.key for b in at.button if b.key and b.key.startswith("stepper_")} == {
         "stepper_scout", "stepper_reader", "stepper_litreview"}

@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import hashlib
 from datetime import datetime
+from html import escape
 from pathlib import Path
 from typing import Dict
 from urllib.parse import quote_plus
@@ -26,23 +27,31 @@ import core.db as db
 from core import bg_jobs, reader
 from core import scout_store as store
 from ui.v2 import bg_ui
-from ui.v2.common import go, help_tip, page_header, t
+from ui.v2.common import STEPS, go, help_tip, page_header, t
 from ui.v2.components import PAPERS_DIR, open_evidence, pdf_path
 from ui.v2.page_scout import _ask, tier_badge
 
 VERIFY_STATUS = {"verified": "VERIFIED", "page_fixed": "PAGE_FIXED", "repaired": "VERIFIED", "likely": "PAGE_FIXED",
                  "paraphrased": "UNVERIFIED"}
 ON_PAGE = ("verified", "page_fixed", "repaired")   # the quote is the exact PDF sentence
-RESULT_ICON = {"supported": "✅", "not_supported": "❌", "partial": "◐", "unclear": "❔"}
+# FB-91 "Spark" pills: icon + text + colour, never colour alone
+RESULT_ICON = {"supported": "✓", "not_supported": "✕", "partial": "◐", "unclear": "?"}
+RESULT_COLOR = {"supported": "green", "not_supported": "red", "partial": "orange", "unclear": "gray"}
+
+
+def result_pill(result: str) -> str:
+    """Markdown pill of a hypothesis result, e.g. ':green-badge[✓ Supported]'."""
+    res = result if result in RESULT_ICON else "unclear"
+    return f":{RESULT_COLOR[res]}-badge[{RESULT_ICON[res]} {t('rd_res_' + res)}]"
 
 
 def verify_badge(f: Dict) -> str:
     if f.get("edited") and f.get("verify") not in ON_PAGE:
         return f":gray-badge[{t('rd_edited')}]"
     if f.get("verify") == "repaired":
-        return f":green-badge[{t('rd_repaired', page=f.get('page') or '?')}]"
+        return f":blue-badge[{t('rd_repaired', page=f.get('page') or '?')}]"   # blue = forest chip (config.toml)
     if f.get("verify") in ON_PAGE:
-        return f":green-badge[{t('rd_verified', page=f.get('page') or '?')}]"
+        return f":blue-badge[{t('rd_verified', page=f.get('page') or '?')}]"
     if f.get("verify") == "likely":
         return f":orange-badge[{t('rd_likely', page=f.get('page') or '?')}]"
     return f":orange-badge[{t('rd_paraphrased')}]"
@@ -232,10 +241,10 @@ def _field(item: Dict, f: Dict, key: str) -> None:
     c1, c3 = st.columns([0.9, 0.1], vertical_alignment="top")
     c2 = c1   # the status + page button sits under the quote (a side column cut it off: browser walk 04/12)
     label = f"**{f['label']}** " if f.get("label") else ""
-    icon = RESULT_ICON.get(f.get("result") or "", "") + " " if f["field"] == "hypothesis" else ""
-    c1.markdown(f"{icon}{label}{f.get('text') or ''}")
-    if f.get("quote"):
-        c1.caption(f"“{f['quote']}”")
+    pill = result_pill(f.get("result") or "") + " " if f["field"] == "hypothesis" else ""
+    c1.markdown(f"{label}{pill}{f.get('text') or ''}")
+    if f.get("quote"):   # FB-91: the verbatim quote in a serif frame with a forest edge (style_v2.css)
+        c1.container(key=f"rd_quote_{key}").caption(f"“{f['quote']}”")
     if f["field"] != "method":
         # one compact button = check status + page (a separate badge was cut off in the narrow column,
         # browser walk 04/12); the full status is in the tooltip
@@ -385,8 +394,9 @@ def _drawer(item: Dict, page: int) -> None:
 PANE_H = 680   # fixed height of the two panes (UX review 04/12: fits a 1080p laptop under the header row)
 
 
-def _head(item: Dict, row) -> None:
-    """Key toggle, read-status pills and the Cite / Links popover, in the header row next to the picker."""
+def _head(item: Dict, row, row2) -> None:
+    """Key toggle (top row, next to the picker); read-status pills, the Cite / Links popover and the tier pill
+    (second row). FB-91: at most two rows, so the PDF page still starts high on a laptop."""
     iid = item["item_id"]
     star = row.toggle(t("rd_star"), value=bool(item.get("starred")), key=f"rd_star_{iid}")
     if star != bool(item.get("starred")):
@@ -395,12 +405,13 @@ def _head(item: Dict, row) -> None:
     sk = f"rd_status_{iid}"
     if st.session_state.get(sk) not in STATUS:
         st.session_state[sk] = item.get("read_status") if item.get("read_status") in STATUS else "unread"
-    status = row.segmented_control(t("rd_status_label"), STATUS, key=sk, format_func=lambda s: t("rd_st_" + s),
+    status = row2.segmented_control(t("rd_status_label"), STATUS, key=sk, format_func=lambda s: t("rd_st_" + s),
                                    label_visibility="collapsed")
     if status and status != (item.get("read_status") or "unread"):
         store.set_item(iid, read_status=status)
-    with row.popover(t("rd_cite_links"), key=f"rd_cite_{iid}"):
+    with row2.popover(t("rd_cite_links"), key=f"rd_cite_{iid}"):
         links_row(item, iid)
+    row2.markdown(tier_badge(item), width="content")
 
 
 def _pdf_fallback(item: Dict, err) -> None:
@@ -427,7 +438,7 @@ def _pdf_fallback(item: Dict, err) -> None:
 
 def _detail(item: Dict, busy: bool = False) -> None:
     iid = item["item_id"]
-    st.caption(f"**{item.get('title')}** · {item.get('journal')} · {tier_badge(item)}")
+    st.caption(f"**{item.get('title')}** · {item.get('journal')}")   # the tier pill is in the header (FB-91)
     if not item.get("citekey") or not pdf_path(item["citekey"]):
         if item.get("curiosity"):
             st.info(t("rd_curiosity", note=item["curiosity"]))
@@ -484,14 +495,19 @@ def render() -> None:
         cur = st.session_state.get("rd_pick") if st.session_state.get("rd_pick") in labels else first["item_id"]
         st.session_state["rd_current"] = cur
     st.session_state["rd_pick"] = cur
-    row = st.container(horizontal=True, vertical_alignment="center", key="rd_head")
-    row.markdown(f"**📖 {t('nav_reader')}**", width="content")
+    head = st.container(key="rd_head")
+    row = head.container(horizontal=True, vertical_alignment="center", key="rd_head_top")
+    row2 = head.container(horizontal=True, vertical_alignment="center", key="rd_head_bottom")
+    row.markdown(f"**{t('nav_reader')}**", width="content")
     pick = row.selectbox(t("rd_pick"), list(labels), format_func=labels.get, key="rd_pick",
                          label_visibility="collapsed", width=420,
                          on_change=lambda: st.session_state.update(rd_current=st.session_state.get("rd_pick")))
     item = store.get_item(pick)
     if item:
-        _head(item, row)
+        _head(item, row, row2)
+    # FB-91: a static step pill (the sidebar navigates; no clickable stepper here)
+    row.html(f'<span class="rez-step-pill"><b>2</b>{escape(t("step_short_reader"))} · 2/{STEPS}</span>',
+             width="content")
     with row:
         help_tip("help_page_reader", "page_reader")
     busy = _follow_read()
