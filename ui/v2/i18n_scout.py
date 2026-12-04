@@ -391,3 +391,89 @@ add("ev_llm_switch", "{provider} không dùng được, chuyển sang nhà cung 
     "{provider} is not available, trying the next provider ({err})", "{provider} 無法使用，改用下一個提供者（{err}）")
 add("lr_col_from_abstract", "AI nháp từ abstract, chưa kiểm với PDF", "AI draft from the abstract, not checked against the PDF",
     "AI 依摘要草擬，尚未對照 PDF 核對")
+
+# ---------------------------------------------------------------- UX review 04/12 (FB-75..79)
+add("rd_cite_links", "📎 Trích dẫn / Liên kết", "📎 Cite / Links", "📎 引用 / 連結")
+# background jobs (issue 1)
+add("bg_kind_scout", "Tìm bài", "Scout search", "搜尋論文")
+add("bg_kind_draft", "Nháp tóm tắt", "Drafting summaries", "草擬摘要")
+add("bg_kind_read", "Đọc bài bằng AI", "AI reading", "AI 閱讀")
+add("bg_progress", "{kind}: {done}/{total} · {time}", "{kind}: {done}/{total} · {time}", "{kind}：{done}/{total} · {time}")
+add("bg_cancel", "Hủy", "Cancel", "取消")
+add("bg_cancel_help", "Dừng sau bước đang chạy (một lần gọi AI đang chạy không cắt ngang được).",
+    "Stops after the current step (an AI call that is already running cannot be cut off).",
+    "在目前步驟結束後停止（已在執行的 AI 呼叫無法中途中斷）。")
+add("bg_cancelling", "Đang hủy… sẽ dừng sau bước hiện tại.", "Cancelling… stops after the current step.",
+    "取消中…將在目前步驟結束後停止。")
+add("bg_leave_ok", "Bạn có thể sang màn hình khác; việc này vẫn chạy tiếp.",
+    "You can open other screens meanwhile; this keeps running.", "您可以先開啟其他畫面；工作會繼續執行。")
+add("bg_failed", "Việc chạy nền bị lỗi: {err}", "The background job failed: {err}", "背景工作失敗：{err}")
+add("bg_cancelled", "Đã hủy ({done}/{total} xong).", "Cancelled ({done}/{total} done).", "已取消（完成 {done}/{total}）。")
+add("bg_interrupted", "Việc bị ngắt vì ứng dụng khởi động lại ({done}/{total} xong). Hãy chạy lại.",
+    "Interrupted because the app restarted ({done}/{total} done). Please start it again.",
+    "因應用程式重新啟動而中斷（完成 {done}/{total}）。請重新執行。")
+add("bg_sidebar", "⏳ {kind}: {done}/{total} · {time}", "⏳ {kind}: {done}/{total} · {time}", "⏳ {kind}：{done}/{total} · {time}")
+add("bg_open", "Mở →", "Open →", "開啟 →")
+# compact review (issue 2)
+add("sc_col_tier", "Hạng", "Tier", "等級")
+add("sc_col_year", "Năm", "Year", "年份")
+add("sc_col_title", "Tên bài", "Title", "標題")
+add("sc_col_journal", "Tạp chí", "Journal", "期刊")
+add("sc_col_score", "Điểm", "Score", "分數")
+add("sc_keep_btn", "Giữ (K)", "Keep (K)", "保留 (K)")
+add("sc_kept_btn", "✓ Đã giữ · bỏ (K)", "✓ Kept · undo (K)", "✓ 已保留 · 取消 (K)")
+add("sc_keep_help", "Phím tắt K: giữ / bỏ bài đang xem.", "Shortcut K: keep / un-keep the paper shown.",
+    "快捷鍵 K：保留／取消保留目前論文。")
+add("sc_next_btn", "Bài kế (N)", "Next (N)", "下一篇 (N)")
+add("sc_show_more", "Hiện thêm {n} bài", "Show the next {n}", "再顯示 {n} 篇")
+add("sc_no_draft_yet", "Chưa có nháp Motivation / RQ cho bài này: bấm \"Nháp thêm\" bên trái, hoặc đọc abstract.",
+    "No Motivation / RQ draft for this paper yet: press \"Draft the next\" on the left, or read the abstract.",
+    "此論文尚無動機／研究問題草稿：請按左側「草擬其餘」，或閱讀摘要。")
+add("sc_draft_more", "✨ Nháp thêm {n} bài", "✨ Draft the next {n}", "✨ 草擬其餘 {n} 篇")
+add("sc_draft_more_help", "AI nháp Motivation / RQ một dòng từ abstract cho các bài chưa có (chạy nền, ~1 phút).",
+    "AI drafts a one-line Motivation / RQ from the abstract for the papers without one (runs in the background, ~1 minute).",
+    "AI 依摘要為尚無草稿的論文草擬一行動機／研究問題（背景執行，約 1 分鐘）。")
+add("rd_read_all", "📚 Đọc tất cả bài có PDF chưa đọc ({n})", "📚 Read all unread PDFs ({n})", "📚 閱讀所有未讀 PDF（{n}）")
+add("rd_read_all_help", "AI đọc lần lượt từng bài trong nền (~3 phút/bài với model miễn phí). Bạn vẫn dùng app bình thường.",
+    "AI reads the papers one by one in the background (~3 min per paper with free models). You can keep using the app.",
+    "AI 在背景逐篇閱讀（免費模型約每篇 3 分鐘）。您可繼續使用應用程式。")
+add("rd_busy", "Đang có một lượt AI đọc chạy nền.", "An AI read is already running in the background.",
+    "已有一個 AI 閱讀在背景執行。")
+add("ev_rd_item_done", "✅ {paper}: {n} mục", "✅ {paper}: {n} fields", "✅ {paper}：{n} 個欄位")
+add("ev_rd_item_failed", "❌ {paper}: {err}", "❌ {paper}: {err}", "❌ {paper}：{err}")
+# weak-gap actions (issue 5)
+add("lr_weak_next", "Một khoảng trống mạnh cần ít nhất 2 bài cùng nói điều này. Bước tiếp theo:",
+    "A strong gap needs at least 2 papers that say this. Next step:", "強的研究缺口至少需要 2 篇論文指出同一點。下一步：")
+add("lr_weak_other", "1. Xem hạn chế của các bài chính khác", "1. Browse other key papers' limitations", "1. 瀏覽其他關鍵論文的限制")
+add("lr_weak_other_help", "Danh sách 'Gợi ý khoảng trống' phía trên chỉ còn trích dẫn của các bài khác; tick rồi bấm 'Thêm vào thẻ'.",
+    "The gap leads list above then shows only the other papers' quotes; tick some, then press 'Add to card'.",
+    "上方的缺口線索只顯示其他論文的引文；勾選後按「加入卡片」。")
+add("lr_weak_other_toast", "Đã lọc 'Gợi ý khoảng trống' ở phía trên: chỉ các bài khác.",
+    "Gap leads above now show only the other papers.", "上方缺口線索現在只顯示其他論文。")
+add("lr_weak_citing", "2. Xem các bài trích dẫn bài này", "2. Check citing papers", "2. 查看引用此論文的文章")
+add("lr_weak_citing_help", "OpenAlex: các bài (hạng 2 trở lên) đã trích dẫn bài này, nhiều trích dẫn nhất trước. Một lần gọi, không dùng AI.",
+    "OpenAlex: papers (Tier 2+) that cite this one, most cited first. One call, no AI.",
+    "OpenAlex：引用此論文的文章（第 2 級以上），被引次數多者優先。一次呼叫，不用 AI。")
+add("lr_citing_none", "Chưa thấy bài hạng 2 trở lên nào trích dẫn bài này.", "No Tier 2+ paper cites this one yet.",
+    "尚無第 2 級以上的論文引用此文。")
+add("lr_weak_scout", "3. Tìm bài theo cụm từ này", "3. Scout this phrase", "3. 以此詞組搜尋")
+add("lr_weak_scout_help", "Mở màn 1 với chủ đề: {topic}", "Opens Screen 1 with the topic: {topic}", "開啟畫面 1，主題：{topic}")
+add("lr_filter_on", "Đang chỉ hiện trích dẫn của các bài khác (cho thẻ #{card}).",
+    "Showing only the other papers' quotes (for card #{card}).", "僅顯示其他論文的引文（卡片 #{card}）。")
+add("lr_filter_off", "Hiện tất cả", "Show all", "顯示全部")
+add("lr_add_to_card", "➕ Thêm {n} trích dẫn vào thẻ #{card}", "➕ Add {n} quotes to card #{card}", "➕ 將 {n} 則引文加入卡片 #{card}")
+# OA fallback (issue 4)
+add("rd_oa_try", "Có bản truy cập mở hợp pháp: app thử kho lưu trữ (repository) trước, rồi trang nhà xuất bản.",
+    "A legal open-access copy exists: the app tries repositories first, then the publisher.",
+    "有合法的開放取用版本：先嘗試典藏庫，再嘗試出版社。")
+add("rd_blocked", "Nhà xuất bản không cho app tự tải file. Chỉ cần 2 bước:",
+    "The publisher does not let the app download it. Two quick steps:", "出版社不允許程式自動下載。只需兩步：")
+add("rd_blocked_help", "Mã lỗi kỹ thuật: {error}. Nhiều nhà xuất bản chặn tải tự động nhưng vẫn mở được trong trình duyệt của bạn.",
+    "Technical code: {error}. Many publishers block scripts but open fine in your own browser.",
+    "技術代碼：{error}。許多出版社封鎖程式下載，但在您的瀏覽器中可正常開啟。")
+add("rd_open_browser", "1. Mở PDF trong trình duyệt", "1. Open PDF in browser", "1. 在瀏覽器開啟 PDF")
+add("rd_drop_pdf", "2. Thả file PDF đã lưu vào đây", "2. Drop the saved PDF here", "2. 將已儲存的 PDF 拖放到這裡")
+add("lr_filter_empty", "Chưa có bài chính nào khác được đọc nên chưa có hạn chế để so. Hãy đọc thêm 1 bài ở màn 2 (hoặc dùng nút 2 / 3 trong thẻ).",
+    "No other key paper has been read yet, so there are no other limitations to compare. Read one more paper on Screen 2 (or use button 2 / 3 on the card).",
+    "尚未閱讀其他關鍵論文，因此沒有可比較的限制。請在畫面 2 再讀一篇（或使用卡片上的按鈕 2／3）。")
+add("lr_filter_read", "→ Mở màn 2. Đọc bài chính", "→ Open 2. Key Paper Reader", "→ 開啟 2. 關鍵論文閱讀")

@@ -320,3 +320,17 @@ def snowball(client: oa.Client, seed_ids: Sequence[str], exclude: Iterable[str] 
         r["origin"] = "snowball"
     emit(on_status, "sc_snowball", seeds=len(seed_ids), linked=len(ids), fetched=len(rows))
     return rows
+
+
+def citing_papers(client: oa.Client, work_id: str, min_tier: int = 2, limit: int = 10) -> List[Dict]:
+    """Papers that cite `work_id` (OpenAlex cites:, the 100 most cited), kept when their journal is at least
+    `min_tier` (journal lists only: no quartile estimate calls). UX review 04/12: a gap that rests on one
+    paper is weak; papers that cite it are the first place to look for a second voice. One list call."""
+    sid = oa.short_id(work_id) or work_id
+    data = client.get("/works", {"filter": f"cites:{sid}", "per_page": 100, "sort": "cited_by_count:desc",
+                                 "select": SELECT.replace(",relevance_score", "")}) or {}
+    rows = [to_row(w) for w in data.get("results") or []]
+    apply_tiers(rows)
+    rows = filter_tier(rows, min_tier)
+    rows.sort(key=lambda r: (r.get("tier_tier") or 9, -(r.get("cited_by_count") or 0)))
+    return rows[:limit]

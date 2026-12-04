@@ -361,7 +361,7 @@ def test_screens_render_empty_and_filled(tmp_db, lang):
 def test_scout_screen_review_and_save(tmp_db, monkeypatch):
     from ui.v2 import page_scout
     monkeypatch.setattr(jt, "estimate_quartiles", lambda client, sources: 0)
-    monkeypatch.setattr(page_scout, "_graph", lambda: _graph(FakeAsk()))
+    monkeypatch.setattr(page_scout, "_graph", lambda *a, **k: _graph(FakeAsk()))
     monkeypatch.setattr(page_scout, "_openalex_key", lambda: "k")
     at = _app()
     at.session_state["v2_lang"] = EN
@@ -371,12 +371,19 @@ def test_scout_screen_review_and_save(tmp_db, monkeypatch):
     assert not at.exception, [e.value for e in at.exception]
     thread = at.session_state["sc_thread"]
     assert V2_TEXT[EN]["sc_review_title_main"] in _all_text(at)
-    at.checkbox(key=f"sc_keep_{thread}_W1").check()
-    at.text_input(key=f"sc_cur_{thread}_W1").set_value("why experts?")
+    # master-detail review (UX review 04/12): the first row is shown; Keep (K) ticks it, Next (N) moves on
+    first = at.session_state["sc_values"]["shown"][0]["openalex_id"]
+    at.text_input(key=f"sc_cur_{thread}_{first}").set_value("why experts?").run()
+    at.button(key=f"sc_kbtn_{thread}_1").click().run()
+    assert not at.exception, [e.value for e in at.exception]
+    assert at.session_state[f"sc_kept_{thread}_1"] == {first: True}
+    assert at.dataframe[0].value["keep"].tolist()[0] == "▶ ✓"            # current row + kept
+    at.button(key=f"sc_nbtn_{thread}_1").click().run()
+    assert at.session_state[f"sc_sel_{thread}_1"] == 1
     at.button(key=f"sc_save_{thread}_1").click().run()
     assert not at.exception, [e.value for e in at.exception]
     items = store.list_shortlist()
-    assert [i["item_id"] for i in items] == ["W1"] and items[0]["curiosity"] == "why experts?"
+    assert [i["item_id"] for i in items] == [first] and items[0]["curiosity"] == "why experts?"
 
 
 def test_reader_drawer_adds_verified_field(tmp_db, monkeypatch):

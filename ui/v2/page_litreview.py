@@ -20,6 +20,7 @@ from ui.v2.page_reader import VERIFY_STATUS, verify_badge
 from ui.v2.page_scout import _ask
 
 SEL_PREFIX = "gl_sel_"
+FILTER_KEY = "lr_lead_filter"   # {"card": card id, "item": paper to leave out}: "other papers" view of the leads
 
 
 def _labels() -> Dict[str, str]:
@@ -64,6 +65,19 @@ def _leads() -> List[Dict]:
     leads = framing.gap_leads()
     st.markdown(f"#### {t('lr_leads_title')}")
     st.caption(t("lr_leads_help"))
+    flt = st.session_state.get(FILTER_KEY)
+    if flt:   # weak-gap action 1: only the other papers' limitations / future research
+        leads = [g for g in leads if g["item_id"] != flt.get("item")]
+        row = st.container(horizontal=True, vertical_alignment="center", key="lr_filter_bar")
+        row.info(t("lr_filter_on", card=flt.get("card")))
+        if row.button(t("lr_filter_off"), key="lr_filter_off", width="content"):
+            st.session_state.pop(FILTER_KEY, None)
+            st.rerun()
+        if not leads:   # browser walk 04/12: say what to do, not the generic "nothing yet"
+            st.info(t("lr_filter_empty"))
+            if st.button(t("lr_filter_read"), key="lr_filter_read", type="primary"):
+                go("reader")
+            return leads
     if not leads:
         st.info(t("lr_no_leads"))
         return leads
@@ -84,6 +98,15 @@ def _leads() -> List[Dict]:
 def _new_card(leads: List[Dict]) -> None:
     picked = [g["ref"] for g in leads if st.session_state.get(SEL_PREFIX + g["ref"].replace("|", "_"))]
     st.caption(t("lr_picked", n=len(picked)))
+    flt = st.session_state.get(FILTER_KEY)
+    card = next((c for c in store.list_cards() if flt and c["card_id"] == flt.get("card")), None)
+    if card and st.button(t("lr_add_to_card", card=card["card_id"], n=len(picked)), key="lr_add_to_card",
+                          type="primary", disabled=not picked):
+        store.save_card(dict(card, quotes=list(dict.fromkeys(list(card["quotes"]) + picked))))
+        for g in leads:
+            st.session_state.pop(SEL_PREFIX + g["ref"].replace("|", "_"), None)
+        st.session_state.pop(FILTER_KEY, None)
+        st.rerun()
     if st.button(t("lr_new_card"), key="lr_new_card", type="primary", disabled=not (1 <= len(picked) <= 5)):
         store.save_card({"title": "", "quotes": picked})
         for g in leads:
@@ -98,7 +121,7 @@ def _card(c: Dict) -> None:
         st.text_input(t("lr_card_title"), value=c.get("title") or "", key=f"lr_ct_{cid}",
                       placeholder=t("lr_card_title_ph"))
         if framing.weak_gap(qs):
-            st.warning(t("lr_weak_gap"))
+            _weak_actions(cid, qs)
         st.markdown(f"**1. {t('lr_col_known')}**")
         known_key = f"lr_known_{cid}"
         if known_key not in st.session_state:
@@ -149,6 +172,53 @@ def _card(c: Dict) -> None:
         if row.button(t("lr_delete_card"), key=f"lr_del_{cid}"):
             store.delete_card(cid)
             st.rerun()
+
+
+def _weak_actions(cid: int, qs: List[Dict]) -> None:
+    """UX review 04/12 (issue 5): the weak-gap warning says what to do next, with three buttons that
+    need no AI: (1) the other key papers' limitations, (2) Tier 2+ papers that cite this one (OpenAlex),
+    (3) a new Scout search on the words of the quote."""
+    item_id = qs[0].get("item_id")
+    with st.container(border=True, key=f"lr_weak_{cid}"):
+        st.warning(t("lr_weak_gap"))
+        st.caption(t("lr_weak_next"))
+        row = st.container(horizontal=True, key=f"lr_weak_row_{cid}")
+        if row.button(t("lr_weak_other"), key=f"lr_wo_{cid}", help=t("lr_weak_other_help")):
+            st.session_state[FILTER_KEY] = {"card": cid, "item": item_id}
+            st.toast(t("lr_weak_other_toast"))
+            st.rerun()
+        if row.button(t("lr_weak_citing"), key=f"lr_wc_{cid}", help=t("lr_weak_citing_help")):
+            _citing(cid, item_id)
+        topic = framing.phrase_keywords(qs[0].get("quote") or qs[0].get("text") or "")
+        if row.button(t("lr_weak_scout"), key=f"lr_ws_{cid}", help=t("lr_weak_scout_help", topic=topic),
+                      disabled=not topic):
+            from ui.v2.page_scout import DRAFT_JOB_KEY, THREAD_KEY
+            for k in (THREAD_KEY, "sc_values", DRAFT_JOB_KEY):   # open the empty search form, not a pending review
+                st.session_state.pop(k, None)
+            st.session_state["sc_topic"] = topic
+            go("scout")
+        found = st.session_state.get(f"lr_citing_{cid}")
+        if found is not None:
+            if not found:
+                st.caption(t("lr_citing_none"))
+            for r in found:
+                doi = f" · [doi]({'https://doi.org/' + r['doi']})" if r.get("doi") else ""
+                st.markdown(f"T{r.get('tier_tier')} · **{r.get('title')}** · {r.get('first_author')} ({r.get('year')}), "
+                            f"_{r.get('journal')}_ · {t('sc_cites', n=r.get('cited_by_count') or 0)}{doi}")
+
+
+def _citing(cid: int, item_id: str) -> None:
+    from core import openalex as oa
+    from core import scout_search as ss
+    from ui.v2.page_scout import _openalex_key
+    key = _openalex_key()
+    if not key:
+        st.warning(t("sc_no_openalex"))
+        return
+    try:
+        st.session_state[f"lr_citing_{cid}"] = ss.citing_papers(oa.Client(key), item_id)
+    except Exception as e:  # noqa: BLE001 - show the problem, keep the page
+        st.error(t("sc_error", err=str(e)[:200]))
 
 
 def _exports() -> None:

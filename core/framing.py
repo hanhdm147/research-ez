@@ -138,6 +138,28 @@ def weak_gap(quotes: List[Dict]) -> bool:
     return len(quotes) >= 2 and len({q.get("item_id") for q in quotes}) == 1
 
 
+PHRASE_STOP = {"a", "an", "and", "the", "of", "in", "on", "for", "to", "with", "by", "at", "from", "as", "or", "is",
+               "are", "was", "were", "be", "been", "this", "that", "these", "those", "it", "its", "their", "our", "we",
+               "future", "research", "study", "studies", "paper", "papers", "should", "could", "would", "may",
+               "might", "can", "also", "further", "more", "other", "such", "however", "limitation", "limitations",
+               "therefore", "thus", "hence", "role", "effect", "effects", "impact", "whether", "how", "why", "what",
+               "which", "previous", "prior", "new", "using", "based", "shown", "show", "demonstrating", "demonstrate",
+               "among", "results", "findings", "examine", "investigate", "explore", "work", "only", "one", "not", "than"}
+
+
+def phrase_keywords(text: str, n: int = 6) -> str:
+    """The first `n` content words of a quote, as a Scout topic ("Scout this phrase"; no AI)."""
+    import re
+    out: List[str] = []
+    for w in re.findall(r"[A-Za-z][A-Za-z\-]+", text or ""):
+        lw = w.lower()
+        if len(lw) >= 3 and lw not in PHRASE_STOP and lw not in out:
+            out.append(lw)
+        if len(out) >= n:
+            break
+    return " ".join(out)
+
+
 def resolve_quotes(refs: List[str]) -> List[Dict]:
     allf = {store.ref(f): f for f in store.reader_fields()}
     items = {i["item_id"]: i for i in store.list_shortlist(True)}

@@ -40,6 +40,22 @@ links, APA 7 copy, advisor packet (see the Handoff, section 2g). Still open, all
 - **FB-74** `rule` (Hân, 2026-12-04) – after each milestone, run the real app in a browser and walk the
   flow as a first-time PhD student (topic -> shortlist -> read -> table -> gap card -> export); fix the
   obvious issues and hand the rest to Hân with a ready-to-paste prompt for an external AI.
+- **FB-75..79** `done` (external UX review of the 2026-12-04 browser walk, implemented the same day in its
+  demo-impact order; tests in `tests/test_ux_review_0412.py`):
+  - **FB-75** Reader above the fold: no stepper on Screen 2, one header row (paper picker | Key toggle |
+    Unread / Skimmed / Read | "Cite / Links" popover | ?), the curiosity note on top of the left pane,
+    PDF search in the viewer bar and the colour legend under the page, panes of 680 px.
+  - **FB-76** Background AI jobs (`core/bg_jobs.py`, `ui/v2/bg_ui.py`): the Scout search, "Draft the next
+    15" and the Reader ("Read with AI", "Read all unread PDFs") run in a thread; progress in the SQLite
+    table `scout_jobs`; a card polls it every 1.5 s (progress, elapsed time, model being tried, Cancel);
+    a sidebar line follows a running job from every screen. Only the top 10 get AI drafts before the review.
+  - **FB-77** Compact master-detail review on Screen 1: a table (✓ | Tier | Year | Title | Journal | Score)
+    with row selection, one detail card (Motivation / RQ draft, abstract, curiosity box), Keep (K) and
+    Next (N) shortcuts, top 10 first + "Show the next 15", Save next to the snowball switch.
+  - **FB-78** Weak-gap actions (no AI): browse the other key papers' limitations and add them to the card,
+    Tier 2+ papers that cite the paper (OpenAlex `cites:`), "Scout this phrase" (Screen 1 prefilled).
+  - **FB-79** Open-access PDF: every OpenAlex OA location, repositories before the publisher; when all
+    refuse, a calm two-step row (1. Open PDF in browser / Open via library, 2. Drop the saved PDF here).
 - Not planned (rejected in the reviews): drag-select on the PDF through a custom PDF.js component,
   freehand highlights, continuous scrolling, split view of two PDFs, AI-written Introduction /
   background prose, hosted share links, background e-mail alerts.

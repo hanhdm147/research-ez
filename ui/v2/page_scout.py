@@ -14,13 +14,18 @@ from typing import Dict, List
 
 import streamlit as st
 
+from core import bg_jobs
 from core import journal_tiers as jt
 from core import scout_agent as sa
 from core import scout_store as store
+from ui.v2 import bg_ui
 from ui.v2.common import go, page_header, t
 
 THREAD_KEY = "sc_thread"
+JOB_KEY = "sc_job"            # the running Scout job (search or save + snowball)
+DRAFT_JOB_KEY = "sc_draft_job"  # the running "Draft the next 15" job
 TIER_OPTIONS = (1, 2, 3, 0)
+TOP_N = 10                    # rows shown first in the review table (UX review 04/12)
 
 
 @st.cache_resource(show_spinner=False)
@@ -53,9 +58,9 @@ def _openalex_key() -> str:
     return os.getenv("OPENALEX_API_KEY", "")
 
 
-def _graph():
+def _graph(on_status=None):
     import core.db as db
-    return sa.build_graph(_openalex_key(), _ask(), checkpointer=_checkpointer(db.DB_PATH))
+    return sa.build_graph(_openalex_key(), _ask(on_status), checkpointer=_checkpointer(db.DB_PATH))
 
 
 def tier_label(tier: int) -> str:
@@ -99,46 +104,134 @@ NEXT_NODE = {"plan_queries": "search_openalex", "search_openalex": "score_and_dr
              "score_and_draft": "human_review", "snowball": "score_and_draft"}
 
 
-def _run(fn, *args, first: str = "plan_queries", **kwargs):
-    """Run the graph with a live log; a "Running: <next step>" line shows what the agent is doing now."""
-    with st.status(t("sc_running"), expanded=True) as box:
-        state = {"slot": None}
+class _Cancelled(Exception):
+    """Raised between two graph steps when the user pressed Cancel."""
 
-        def running(node):
-            if state["slot"] is not None:
-                state["slot"].empty()
-            if not node or node in ("human_review", "persist_library"):
-                return
-            state["slot"] = box.empty()
-            with state["slot"].container():
-                st.caption(t("sc_next_running", step=t("sc_node_" + node)))
-                if node == "score_and_draft":
-                    st.caption(t("sc_wait_draft"))
+
+def _start_job(fn, thread_id: str, total: int, first: str, *args) -> None:
+    """Run the Scout graph (sa.start / sa.resume) in a background job (UX review 04/12, issue 1).
+    The graph and the LLM settings are made here, in the page's thread; the worker only writes the
+    jobs table (progress, event codes) and the LangGraph checkpoint."""
+    sink: Dict = {}
+
+    def on_status(code, params=None):   # which free model is being tried
+        if sink.get("job") is not None:
+            sink["job"].log(code, **(params or {}))
+
+    graph = _graph(on_status)
+
+    def work(job):
+        sink["job"] = job
+        count = {"n": 0}
 
         def on_node(node, update):
-            running(None)
-            box.write(f"**{t('sc_node_' + node)}**")
+            count["n"] += 1
+            job.log("node", node=node)
             for ev in update.get("log") or []:
-                box.caption(_log_line(ev))
-            running(NEXT_NODE.get(node) or (first if node == "human_review" else None))
+                job.log(ev["code"], **(ev.get("params") or {}))
+            job.step(min(count["n"], total), NEXT_NODE.get(node) or "")
+            if job.cancelled():
+                raise _Cancelled()
 
-        running(first)
+        job.step(0, first)
         try:
-            values = fn(*args, on_node=on_node, **kwargs)
-        except Exception as e:  # noqa: BLE001 - show the problem, keep the page
-            box.update(label=t("sc_failed"), state="error")
-            st.error(t("sc_error", err=str(e)[:300]))
-            return None
-        running(None)
-        box.update(label=t("sc_paused") if values.get("__pending__") else t("sc_finished"), state="complete",
-                   expanded=False)
-    return values
+            fn(graph, *args, on_node=on_node)
+        except _Cancelled:
+            return {"thread_id": thread_id}
+        return {"thread_id": thread_id}
+
+    st.session_state[JOB_KEY] = bg_jobs.start("scout", thread_id, total, work)
+    st.session_state.pop("sc_values", None)
 
 
-# ------------------------------------------------------------------ review
+def _start_drafts(values: Dict, thread_id: str, rows: List[Dict]) -> None:
+    """"Draft the next 15": one LLM call for the shown rows without a draft, in a background job."""
+    ask = _ask()
+    if ask is None:
+        return
+    run_id = values.get("run_id") or ""
+    todo = [r for r in rows if r.get("abstract") and not r.get("motivation")]
+
+    def work(job):
+        job.step(0, "")
+        drafts = sa.draft_more(todo, ask)
+        store.save_drafts(run_id, drafts)
+        job.log("sc_drafts_done", n=len(drafts), of=len(todo))
+        job.step(1, "")
+        return {"n": len(drafts)}
+
+    st.session_state[DRAFT_JOB_KEY] = bg_jobs.start("draft", thread_id, 1, work)
+
+
+# ------------------------------------------------------------------ review (master-detail, UX review 04/12)
+def _kept(thread_id: str, rnd: int) -> Dict[str, bool]:
+    return st.session_state.setdefault(f"sc_kept_{thread_id}_{rnd}", {})
+
+
+def _curs(thread_id: str) -> Dict[str, str]:
+    return st.session_state.setdefault(f"sc_curs_{thread_id}", {})
+
+
+def _toggle_keep(thread_id: str, rnd: int, iid: str) -> None:
+    kept = _kept(thread_id, rnd)
+    kept[iid] = not kept.get(iid)
+
+
+def _next_row(sel_key: str, n: int) -> None:
+    st.session_state[sel_key] = min(int(st.session_state.get(sel_key) or 0) + 1, max(0, n - 1))
+
+
+def _save_cur(thread_id: str, iid: str) -> None:
+    _curs(thread_id)[iid] = st.session_state.get(f"sc_cur_{thread_id}_{iid}", "")
+
+
+def _table(rows: List[Dict], kept: Dict[str, bool], sel: int = -1):
+    import pandas as pd
+    return pd.DataFrame([{"keep": ("▶ " if i == sel else "") + ("✓" if kept.get(r["openalex_id"]) else ""),
+                          "tier": f"T{r.get('tier_tier') or r.get('tier') or 0}" if (r.get("tier_tier") or r.get("tier"))
+                          else "—",
+                          "year": r.get("year") or 0, "title": r.get("title") or "?", "journal": r.get("journal") or "?",
+                          "score": round(float(r.get("score") or 0), 1)} for i, r in enumerate(rows)])
+
+
+def _detail(r: Dict, thread_id: str, rnd: int, sel_key: str, n: int, known: set) -> None:
+    iid = r["openalex_id"]
+    kept = _kept(thread_id, rnd)
+    with st.container(border=True, key=f"sc_detail_{thread_id}_{rnd}"):
+        # Keep / Next first: below the abstract they fell under the fold on a laptop (browser walk 04/12)
+        row = st.container(horizontal=True, vertical_alignment="center")
+        row.button(t("sc_kept_btn") if kept.get(iid) else t("sc_keep_btn"), key=f"sc_kbtn_{thread_id}_{rnd}",
+                   type="secondary" if kept.get(iid) else "primary", shortcut="K", on_click=_toggle_keep,
+                   args=(thread_id, rnd, iid), help=t("sc_keep_help"))
+        row.button(t("sc_next_btn"), key=f"sc_nbtn_{thread_id}_{rnd}", shortcut="N", on_click=_next_row,
+                   args=(sel_key, n), disabled=int(st.session_state.get(sel_key) or 0) >= n - 1)
+        st.markdown(f"**{r.get('title') or '?'}**")
+        st.caption(f"{r.get('first_author') or '?'} ({r.get('year') or '?'}) · {r.get('journal') or '?'} · "
+                   f"{t('sc_cites', n=r.get('cited_by_count') or 0)} · {t('sc_score', s=r.get('score') or 0)}"
+                   + (f" · {t('sc_in_shortlist')}" if iid in known else ""))
+        st.markdown(badge_line(r), help=signals_help(r))
+        if r.get("motivation") or r.get("rq"):
+            st.markdown(f"**{t('sc_motivation')}:** {r.get('motivation') or '—'}  \n"
+                        f"**{t('sc_rq')}:** {r.get('rq') or '—'}")
+            st.caption(t("sc_draft_note"))
+        elif r.get("abstract"):
+            st.caption(t("sc_no_draft_yet"))
+        with st.container(height=150, key=f"sc_abs_{thread_id}_{rnd}"):
+            st.caption(t("sc_abstract"))
+            st.write(r.get("abstract") or t("sc_no_abstract_text"))
+            if r.get("doi"):
+                st.markdown(f"[doi.org/{r['doi']}](https://doi.org/{r['doi']})")
+        ck = f"sc_cur_{thread_id}_{iid}"
+        if ck not in st.session_state:
+            st.session_state[ck] = _curs(thread_id).get(iid, "")
+        st.text_input(t("sc_curiosity"), key=ck, placeholder=t("sc_curiosity_ph"), max_chars=160,
+                      on_change=_save_cur, args=(thread_id, iid))
+
+
+
 def _review(values: Dict, thread_id: str) -> None:
     pending = values.get("__pending__") or {}
-    shown: List[Dict] = values.get("shown") or []
+    shown: List[Dict] = store.with_drafts(values.get("run_id") or "", values.get("shown") or [])
     counts = values.get("counts") or {}
     rnd = pending.get("round", 1)
     st.subheader(t("sc_review_title_" + ("snow" if rnd == 2 else "main")))
@@ -157,38 +250,55 @@ def _review(values: Dict, thread_id: str) -> None:
     if not shown:
         st.info(t("sc_nothing_shown"))
     known = store.known_ids()
-    for i, r in enumerate(shown):
-        iid = r["openalex_id"]
-        with st.container(border=True, key=f"sc_card_{thread_id}_{rnd}_{i}"):
-            c1, c2 = st.columns([0.07, 0.93])
-            c1.checkbox(t("sc_keep"), key=f"sc_keep_{thread_id}_{iid}", label_visibility="collapsed",
-                        help=t("sc_keep"))
-            c2.markdown(f"**{r.get('title') or '?'}**")
-            c2.caption(f"{r.get('first_author') or '?'} ({r.get('year') or '?'}) · {r.get('journal') or '?'} · "
-                       f"{t('sc_cites', n=r.get('cited_by_count') or 0)} · {t('sc_score', s=r.get('score') or 0)}"
-                       + (f" · {t('sc_in_shortlist')}" if iid in known else ""))
-            c2.markdown(badge_line(r), help=signals_help(r))
-            if r.get("motivation") or r.get("rq"):
-                c2.markdown(f"**{t('sc_motivation')}:** {r.get('motivation') or '—'}  \n"
-                            f"**{t('sc_rq')}:** {r.get('rq') or '—'}")
-                c2.caption(t("sc_draft_note"))
-            with c2.expander(t("sc_abstract")):
-                st.write(r.get("abstract") or t("sc_no_abstract_text"))
-                if r.get("doi"):
-                    st.markdown(f"[doi.org/{r['doi']}](https://doi.org/{r['doi']})")
-            c2.text_input(t("sc_curiosity"), key=f"sc_cur_{thread_id}_{iid}", placeholder=t("sc_curiosity_ph"),
-                          max_chars=160)
+    kept = _kept(thread_id, rnd)
+    more = len(shown) > TOP_N and st.toggle(t("sc_show_more", n=len(shown) - TOP_N), key=f"sc_more_{thread_id}_{rnd}")
+    rows = shown if more else shown[:TOP_N]
+    sel_key = f"sc_sel_{thread_id}_{rnd}"
+    # the table's own selection: applied before the table is drawn, so the ▶ marker follows a click
+    picked = list(((st.session_state.get(f"sc_table_{thread_id}_{rnd}") or {}).get("selection") or {}).get("rows") or [])
+    prev_key = sel_key + "_table"
+    if picked and picked != st.session_state.get(prev_key):
+        st.session_state[sel_key] = picked[0]
+    st.session_state[prev_key] = picked
+    if rows:
+        left, right = st.columns([0.56, 0.44])
+        with left:
+            sel_now = min(int(st.session_state.get(sel_key) or 0), len(rows) - 1)
+            st.dataframe(
+                _table(rows, kept, sel_now), key=f"sc_table_{thread_id}_{rnd}", on_select="rerun", selection_mode="single-row",
+                hide_index=True, height=38 + 35 * min(len(rows), TOP_N), width="stretch",
+                column_config={"keep": st.column_config.TextColumn("✓", width=40),
+                               "tier": st.column_config.TextColumn(t("sc_col_tier"), width=45),
+                               "year": st.column_config.NumberColumn(t("sc_col_year"), format="%d", width=55),
+                               "title": st.column_config.TextColumn(t("sc_col_title"), width="large"),
+                               "journal": st.column_config.TextColumn(t("sc_col_journal"), width="small"),
+                               "score": st.column_config.NumberColumn(t("sc_col_score"), width=55)})
+            missing = [r for r in shown if r.get("abstract") and not r.get("motivation")]
+            dj = st.session_state.get(DRAFT_JOB_KEY)
+            if dj:
+                job = bg_ui.monitor(dj, "draft")
+                if job and job["status"] != "running":
+                    st.session_state.pop(DRAFT_JOB_KEY, None)
+                    bg_ui.result_note(job)
+            elif missing and _ask() is not None:
+                if st.button(t("sc_draft_more", n=min(len(missing), sa.SHOW_N)), key=f"sc_draft_more_{thread_id}_{rnd}",
+                             help=t("sc_draft_more_help")):
+                    _start_drafts(values, thread_id, shown)
+                    st.rerun()
+        sel = min(int(st.session_state.get(sel_key) or 0), len(rows) - 1)
+        st.session_state[sel_key] = sel
+        with right:
+            _detail(rows[sel], thread_id, rnd, sel_key, len(rows), known)
+    keep = {iid: {"curiosity": _curs(thread_id).get(iid, "")} for iid, on in kept.items()
+            if on and iid in {r["openalex_id"] for r in shown}}
+    bar = st.container(horizontal=True, vertical_alignment="center", key=f"sc_savebar_{thread_id}_{rnd}")
     snow = False
     if rnd == 1:
-        snow = st.toggle(t("sc_snow_toggle"), key=f"sc_snow_{thread_id}", help=t("sc_snow_toggle_help"))
-    n = sum(1 for r in shown if st.session_state.get(f"sc_keep_{thread_id}_{r['openalex_id']}"))
-    if st.button(t("sc_save_picks", n=n), key=f"sc_save_{thread_id}_{rnd}", type="primary"):
-        keep = {r["openalex_id"]: {"curiosity": st.session_state.get(f"sc_cur_{thread_id}_{r['openalex_id']}", "")}
-                for r in shown if st.session_state.get(f"sc_keep_{thread_id}_{r['openalex_id']}")}
-        values = _run(sa.resume, _graph(), thread_id, keep, snow, first="snowball" if snow else "persist_library")
-        if values is not None:
-            st.session_state["sc_values"] = values
-            st.rerun()
+        snow = bar.toggle(t("sc_snow_toggle"), key=f"sc_snow_{thread_id}", help=t("sc_snow_toggle_help"))
+    if bar.button(t("sc_save_picks", n=len(keep)), key=f"sc_save_{thread_id}_{rnd}", type="primary"):
+        _start_job(sa.resume, thread_id, 3 if snow else 2, "snowball" if snow else "persist_library",
+                   thread_id, keep, snow)
+        st.rerun()
 
 
 def _done(values: Dict) -> None:
@@ -229,10 +339,8 @@ def _form() -> None:
             if own:
                 run["input"]["queries"] = own
             st.session_state[THREAD_KEY] = run["thread_id"]
-            values = _run(sa.start, _graph(), run)
-            if values is not None:
-                st.session_state["sc_values"] = values
-                st.rerun()
+            _start_job(sa.start, run["thread_id"], 3, "plan_queries", run)
+            st.rerun()
 
 
 def _pending_picker() -> None:
@@ -261,8 +369,39 @@ def _shortlist_strip() -> None:
         st.caption(f"{tier_badge(it)} {it.get('first_author')} ({it.get('year')}) · {it.get('title', '')[:90]}{cur}")
 
 
+def _follow_job() -> bool:
+    """Show the running Scout job (also after a browser refresh). True while it runs: the page waits."""
+    jid = st.session_state.get(JOB_KEY)
+    if not jid:
+        job = bg_jobs.active("scout")
+        if job is None:
+            return False
+        jid = st.session_state[JOB_KEY] = job["job_id"]
+        st.session_state[THREAD_KEY] = job["ref"]
+    if not st.session_state.get(DRAFT_JOB_KEY):
+        dj = bg_jobs.active("draft", st.session_state.get(THREAD_KEY))
+        if dj:
+            st.session_state[DRAFT_JOB_KEY] = dj["job_id"]
+    job = bg_ui.monitor(jid, "scout")
+    if job and job["status"] == "running":
+        return True
+    st.session_state.pop(JOB_KEY, None)
+    st.session_state.pop("sc_values", None)          # load the new graph state below
+    if job:
+        bg_ui.result_note(job)
+        if job["status"] != "done":
+            try:   # a search that stopped before the review cannot be reviewed: back to the form
+                if not sa.snapshot(_graph(), job["ref"]).get("__pending__"):
+                    st.session_state.pop(THREAD_KEY, None)
+            except Exception:  # noqa: BLE001
+                st.session_state.pop(THREAD_KEY, None)
+    return False
+
+
 def render() -> None:
     page_header("🔭", "nav_scout", "sc_caption", step=1, help_page="scout")
+    if _follow_job():
+        return
     thread = st.session_state.get(THREAD_KEY)
     values = st.session_state.get("sc_values")
     if thread and values is None:

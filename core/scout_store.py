@@ -45,6 +45,9 @@ def ensure_tables(conn=None) -> None:
         card_id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT, quotes TEXT, known TEXT, known_source TEXT,
         rq_scope TEXT, contribution TEXT, created_at TEXT, updated_at TEXT)""")
     conn.execute("CREATE TABLE IF NOT EXISTS scout_prefs (key TEXT PRIMARY KEY, value TEXT)")
+    # one-line drafts made after the review opened ("Draft the next 15", UX review 04/12)
+    conn.execute("CREATE TABLE IF NOT EXISTS scout_drafts (run_id TEXT, item_id TEXT, motivation TEXT, rq TEXT, "
+                 "PRIMARY KEY (run_id, item_id))")
     have = {r[1] for r in conn.execute("PRAGMA table_info(shortlist)")}
     for col, typ in (("read_status", "TEXT"), ("note", "TEXT")):   # reader: Unread / Skimmed / Read + margin note
         if col not in have:
@@ -135,6 +138,36 @@ def set_pref(key: str, value: str) -> None:
 SHORT_COLS = ("item_id", "run_id", "origin", "doi", "title", "authors", "first_author", "year", "journal", "volume",
               "issue", "pages", "tier", "tier_badges", "badges", "cited_by_count", "score", "abstract",
               "abstract_source", "motivation_draft", "rq_draft", "why_keep", "curiosity", "oa_pdf_url", "added_at")
+
+
+def save_drafts(run_id: str, drafts: Dict[str, Dict]) -> None:
+    """{item_id: {motivation, rq}} drafted after the review opened."""
+    ensure_tables()
+    conn = db.get_connection()
+    for iid, d in drafts.items():
+        conn.execute("INSERT OR REPLACE INTO scout_drafts (run_id, item_id, motivation, rq) VALUES (?, ?, ?, ?)",
+                     (run_id, iid, d.get("motivation") or "", d.get("rq") or ""))
+    conn.commit()
+    conn.close()
+
+
+def get_drafts(run_id: str) -> Dict[str, Dict]:
+    ensure_tables()
+    conn = db.get_connection()
+    rows = conn.execute("SELECT item_id, motivation, rq FROM scout_drafts WHERE run_id = ?", (run_id,)).fetchall()
+    conn.close()
+    return {r[0]: {"motivation": r[1], "rq": r[2]} for r in rows}
+
+
+def with_drafts(run_id: str, rows: List[Dict]) -> List[Dict]:
+    """Rows with the later drafts filled in where the row has none."""
+    extra = get_drafts(run_id)
+    out = []
+    for r in rows:
+        d = extra.get(r.get("openalex_id")) or {}
+        out.append(dict(r, motivation=r.get("motivation") or d.get("motivation") or "",
+                        rq=r.get("rq") or d.get("rq") or ""))
+    return out
 
 
 def save_kept(run_id: str, rows: List[Dict], decisions: Dict[str, Dict]) -> int:

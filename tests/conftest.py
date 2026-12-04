@@ -55,6 +55,8 @@ def pytest_configure(config):
         module.load_dotenv = lambda *a, **k: False
         module.set_key = lambda path, key, value, *a, **k: (True, key, value)
         module.unset_key = lambda path, key, *a, **k: (True, key)
+    from core import bg_jobs   # background AI jobs run inline: AppTest cannot wait for threads
+    bg_jobs.SYNC = True
     REAL.update(getaddrinfo=socket.getaddrinfo, connect=socket.socket.connect, connect_ex=socket.socket.connect_ex)
     socket.getaddrinfo = _getaddrinfo
     socket.socket.connect = _checked("connect")

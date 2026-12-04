@@ -36,6 +36,7 @@ from ui.v2 import (page_evidence, page_fix, page_gaps, page_gapwork, page_librar
 from ui.v2.common import LANG_KEY, WORKFLOW, apply_pending_nav, lang, next_step_button, register_pages, t
 from ui.v2.i18n import LANG_NAMES, LANG_SHORT, ZH
 from ui.v2.jobs import job_monitor
+from ui.v2.bg_ui import sidebar as scout_jobs_sidebar  # noqa: E402
 from ui.v2.progress import collect_stats, strong_gap_count
 from ui.v2.style_v2 import apply_v2_style
 
@@ -128,6 +129,7 @@ with st.sidebar:
     st.segmented_control(t("ui_language"), LANG_NAMES, key="v2_lang_pick", on_change=_pick_lang,
                          format_func=lambda k: LANG_SHORT[k])
     job_monitor("sidebar")
+    scout_jobs_sidebar()   # Research EZ Scout background AI jobs (core/bg_jobs.py)
 
 nav.run()
 # FB-54: one "Next step ->" button at the bottom of screens 1-3 (never locked)

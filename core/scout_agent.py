@@ -39,6 +39,7 @@ from core import scout_store as store
 CHECKPOINT_NAME = "scout_checkpoints.db"
 SHOW_N = 25            # papers shown for review in round 1
 SNOW_SHOW_N = 15       # papers shown in the snowball round
+DRAFT_FIRST = 10       # one-line drafts made before the review opens; the rest on request (UX review 04/12)
 DRAFT_ABSTRACT_CHARS = 1400
 MAX_WORDS = 30
 Ask = Callable[[str, type], BaseModel]   # ask(prompt, schema) -> parsed answer; raises on failure
@@ -185,7 +186,7 @@ def build_graph(api_key: str, ask: Optional[Ask] = None, client: Optional[oa.Cli
             elif r.get("abstract") and "no_abstract" in (r.get("badges") or []):
                 r["badges"] = [b for b in r["badges"] if b != "no_abstract"]
         logs = [_ev("score_and_draft", "sc_abstracts_filled", found=found)]
-        todo = [r for r in shown if r.get("abstract") and not r.get("motivation")]
+        todo = [r for r in shown if r.get("abstract") and not r.get("motivation")][:DRAFT_FIRST]
         if todo and ask is not None:
             try:
                 drafts = check_drafts(ask(draft_prompt(todo), Drafts), {r["openalex_id"] for r in todo})
@@ -234,6 +235,7 @@ def build_graph(api_key: str, ask: Optional[Ask] = None, client: Optional[oa.Cli
     def persist_library(state: ScoutState):
         decisions = state.get("decisions") or {}
         rows = state.get("kept_rows") or []
+        rows = store.with_drafts(state["run_id"], rows)   # drafts made later ("Draft the next 15")
         n = store.save_kept(state["run_id"], rows, decisions)
         n_search = sum(1 for r in rows if r.get("origin") != "snowball")
         store.update_run(state["run_id"], n_kept=n_search, n_snow_kept=len(rows) - n_search, status="done",
@@ -256,6 +258,14 @@ def build_graph(api_key: str, ask: Optional[Ask] = None, client: Optional[oa.Cli
     g.add_edge("snowball", "score_and_draft")
     g.add_edge("persist_library", END)
     return g.compile(checkpointer=checkpointer)
+
+
+def draft_more(rows: List[Dict], ask: Ask, limit: int = SHOW_N) -> Dict[str, Dict]:
+    """{item_id: {motivation, rq}} for rows with an abstract and no draft yet (one LLM call)."""
+    todo = [r for r in rows if r.get("abstract") and not r.get("motivation")][:limit]
+    if not todo:
+        return {}
+    return check_drafts(ask(draft_prompt(todo), Drafts), {r["openalex_id"] for r in todo})
 
 
 NODES = ("plan_queries", "search_openalex", "score_and_draft", "human_review", "snowball", "persist_library")

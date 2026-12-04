@@ -23,9 +23,10 @@ from urllib.parse import quote_plus
 import streamlit as st
 
 import core.db as db
-from core import reader
+from core import bg_jobs, reader
 from core import scout_store as store
-from ui.v2.common import go, page_header, t
+from ui.v2 import bg_ui
+from ui.v2.common import go, help_tip, page_header, t
 from ui.v2.components import PAPERS_DIR, open_evidence, pdf_path
 from ui.v2.page_scout import _ask, tier_badge
 
@@ -65,44 +66,100 @@ def _pages(citekey: str) -> Dict[int, str]:
     return {n: txt or "" for n, txt in rows}
 
 
-def _read(item: Dict) -> None:
-    if _ask() is None:
+def _label(item: Dict) -> str:
+    return f"{item.get('first_author') or '?'} ({item.get('year') or '?'})"
+
+
+def _start_read(items, ref: str) -> None:
+    """Read one or more papers with AI in a background job (UX review 04/12, issue 1): the page stays
+    usable, a card shows progress and a Cancel button (checked between two papers)."""
+    sink: Dict = {}
+
+    def on_status(code, params=None):   # which free model is being tried
+        if sink.get("job") is not None:
+            sink["job"].log(code, **(params or {}))
+
+    ask = _ask(on_status)
+    if ask is None:
         st.session_state["rd_error"] = t("rd_no_llm")
         return
-    pages = _pages(item["citekey"])
-    path = pdf_path(item["citekey"])
-    toc = reader.read_toc(str(path)) if path else []
-    from core.llm import LLMUnavailable
-    with st.status(t("rd_reading"), expanded=True) as box:
-        def on_status(code, params=None):   # which free model is being tried (UX walk 2026-12-04)
-            if code in ("llm_try", "llm_switch"):
-                box.caption(t("ev_" + code, **(params or {})))
-        try:
-            out = reader.read_paper(pages, item.get("title") or "", _ask(on_status), toc, item.get("curiosity") or "")
-        except LLMUnavailable as e:
-            box.update(state="error")
-            st.session_state["rd_error"] = t("rd_failed", err=str(e)[:300])
-            return
-        box.update(state="complete")
-    store.save_reader(item["item_id"], out["fields"])
-    store.set_item(item["item_id"], read_at=datetime.now().isoformat(timespec="seconds"), read_pages=out["pages_sent"])
+    work_list = []
+    for item in items:   # the PDF text and outline are read here, in the page's thread
+        path = pdf_path(item["citekey"])
+        work_list.append((item, _pages(item["citekey"]), reader.read_toc(str(path)) if path else []))
+
+    def work(job):
+        sink["job"] = job
+        ok = failed = 0
+        for k, (item, pages, toc) in enumerate(work_list):
+            if job.cancelled():
+                break
+            job.step(k, _label(item))
+            try:
+                out = reader.read_paper(pages, item.get("title") or "", ask, toc, item.get("curiosity") or "")
+                store.save_reader(item["item_id"], out["fields"])
+                store.set_item(item["item_id"], read_at=datetime.now().isoformat(timespec="seconds"),
+                               read_pages=out["pages_sent"])
+                ok += 1
+                job.log("rd_item_done", paper=_label(item), n=len(out["fields"]))
+            except Exception as e:  # noqa: BLE001 - one paper failing must not stop the others
+                failed += 1
+                job.log("rd_item_failed", paper=_label(item), err=str(e)[:300])
+            job.step(k + 1, "")
+        return {"ok": ok, "failed": failed}
+
     st.session_state.pop("rd_error", None)
+    st.session_state["rd_job"] = bg_jobs.start("read", ref, len(work_list), work)
+
+
+def _follow_read() -> bool:
+    """Progress card of the running AI read (also after a browser refresh). True while it runs."""
+    jid = st.session_state.get("rd_job")
+    if not jid:
+        job = bg_jobs.active("read")
+        if job is None:
+            return False
+        jid = st.session_state["rd_job"] = job["job_id"]
+    job = bg_ui.monitor(jid, "read")
+    if job and job["status"] == "running":
+        return True
+    st.session_state.pop("rd_job", None)
+    if job:
+        bg_ui.result_note(job)
+        for ev in job.get("log") or []:
+            if ev.get("code") == "rd_item_failed":
+                st.error(bg_ui.log_line(ev))
+    return False
+
+
+def _oa_locations(item: Dict):
+    """All open-access PDF links of the paper from OpenAlex (one singleton call, free), repositories first."""
+    from core import openalex as oa
+    from core.discovery import oa_locations
+    from ui.v2.page_scout import _openalex_key
+    try:
+        work = oa.get_work(oa.Client(_openalex_key()), item["item_id"], select="id,locations")
+    except Exception:  # noqa: BLE001 - without the list the best OA link is still tried
+        return []
+    return oa_locations(work or {})
 
 
 def _fetch_oa(item: Dict) -> None:
-    """Legal open-access copy only: OpenAlex best_oa_location.pdf_url (no paid content download)."""
+    """Legal open-access copies only: every OpenAlex OA location, repositories before the publisher
+    (no paid content download). On failure the page shows the calm two-step fallback."""
     import tempfile
 
     from core.discovery import download_pdf
     with tempfile.TemporaryDirectory() as tmp:
         res = download_pdf({"oa_pdf_url": item.get("oa_pdf_url"), "openalex_id": item["item_id"],
+                            "pdf_locations": _oa_locations(item),
                             "doi": item.get("doi"), "title": item.get("title"), "year": item.get("year"),
                             "first_author": item.get("first_author")}, tmp, allow_paid=False)
         if res.get("ok"):
             _save_pdf(item, Path(res["path"]).read_bytes())
             st.session_state.pop(f"rd_error_{item['item_id']}", None)
         else:
-            st.session_state[f"rd_error_{item['item_id']}"] = t("rd_fetch_failed", error=res.get("error") or "?")
+            st.session_state[f"rd_error_{item['item_id']}"] = res.get("error") or "?"
 
 
 def links_row(item: Dict, key: str) -> None:
@@ -182,12 +239,20 @@ def _field(item: Dict, f: Dict, key: str) -> None:
             st.rerun()
 
 
-def _card(item: Dict, fields) -> None:
+def _card(item: Dict, fields, busy: bool = False) -> None:
     iid = item["item_id"]
+    if item.get("curiosity"):   # the student's own question, right above the card (UX review 04/12)
+        st.info(t("rd_curiosity", note=item["curiosity"]))
     row = st.container(horizontal=True, vertical_alignment="center")
     label = t("rd_reread") if item.get("read_at") else t("rd_read")
-    if row.button(label, key=f"rd_go_{iid}", type="secondary" if item.get("read_at") else "primary"):
-        _read(item)
+    if row.button(label, key=f"rd_go_{iid}", type="secondary" if item.get("read_at") else "primary", disabled=busy,
+                  help=t("rd_busy") if busy else None):
+        _start_read([item], iid)
+        st.rerun()
+    todo = [i for i in store.list_shortlist() if i.get("citekey") and not i.get("read_at") and pdf_path(i["citekey"])]
+    if len(todo) >= 2 and row.button(t("rd_read_all", n=len(todo)), key=f"rd_go_all_{iid}", disabled=busy,
+                                     help=t("rd_read_all_help")):
+        _start_read(todo, "all")
         st.rerun()
     if item.get("read_pages"):
         row.caption(t("rd_pages_sent", pages=", ".join(str(p) for p in item["read_pages"])))
@@ -218,8 +283,6 @@ def _card(item: Dict, fields) -> None:
     if st.button(t("rd_save"), key=f"rd_note_save_{iid}"):
         store.set_item(iid, note=st.session_state.get(nk, ""))
         st.toast(t("lr_saved"))
-    with st.expander(t("rd_links")):
-        links_row(item, iid)
 
 
 # ------------------------------------------------------------------ right pane: the PDF viewer
@@ -242,8 +305,9 @@ def _viewer(item: Dict, fields) -> None:
         st.session_state[zk] = 1.4
     bar.segmented_control(t("rd_zoom"), ZOOMS, key=zk, format_func=lambda z: f"{int(z / 1.4 * 100)}%",
                           label_visibility="collapsed")
-    term = st.text_input(t("rd_search"), key=f"rd_search_{iid}", placeholder=t("rd_search_ph"),
-                         label_visibility="collapsed")   # the placeholder says it; saves a line above the page
+    # search sits in the same bar (UX review 04/12: the PDF page must start in the upper third of the screen)
+    term = bar.text_input(t("rd_search"), key=f"rd_search_{iid}", placeholder=t("rd_search_ph"),
+                          label_visibility="collapsed")
     if term and len(term.strip()) >= 2:
         hits = pdf_view.search_pdf(str(path), term)
         if hits:
@@ -259,13 +323,13 @@ def _viewer(item: Dict, fields) -> None:
                 path.stat().st_mtime)
     legend = " ".join(f"<span style='background:{pdf_view.HEX[k]}55;padding:0 6px;border-radius:3px'>"
                       f"{t('rd_f_' + k)}</span>" for k in ("motivation", "rq", "hypothesis", "limitation"))
-    st.markdown(legend, unsafe_allow_html=True)
     if shot:
         png, found = shot
+        st.image(png, width="stretch")
         missing = [k for k, _ in marks if k not in found]
         if missing:
             st.caption(t("rd_marks_missing", n=len(missing)))
-        st.image(png, width="stretch")
+    st.markdown(legend, unsafe_allow_html=True)   # under the page, so the page itself starts higher
     with st.expander(t("rd_drawer")):
         _drawer(item, page)
 
@@ -295,42 +359,65 @@ def _drawer(item: Dict, page: int) -> None:
 
 
 # ------------------------------------------------------------------ page
-def _detail(item: Dict) -> None:
+PANE_H = 680   # fixed height of the two panes (UX review 04/12: fits a 1080p laptop under the header row)
+
+
+def _head(item: Dict, row) -> None:
+    """Key toggle, read-status pills and the Cite / Links popover, in the header row next to the picker."""
     iid = item["item_id"]
-    head = st.container(horizontal=True, vertical_alignment="center")
-    head.markdown(f"### {item.get('first_author')} ({item.get('year')})")
-    star = head.toggle(t("rd_star"), value=bool(item.get("starred")), key=f"rd_star_{iid}")
+    star = row.toggle(t("rd_star"), value=bool(item.get("starred")), key=f"rd_star_{iid}")
     if star != bool(item.get("starred")):
         store.set_item(iid, starred=int(star))
         st.rerun()
     sk = f"rd_status_{iid}"
     if st.session_state.get(sk) not in STATUS:
         st.session_state[sk] = item.get("read_status") if item.get("read_status") in STATUS else "unread"
-    status = head.segmented_control(t("rd_status_label"), STATUS, key=sk, format_func=lambda s: t("rd_st_" + s),
-                                    label_visibility="collapsed")
+    status = row.segmented_control(t("rd_status_label"), STATUS, key=sk, format_func=lambda s: t("rd_st_" + s),
+                                   label_visibility="collapsed")
     if status and status != (item.get("read_status") or "unread"):
         store.set_item(iid, read_status=status)
-    st.markdown(f"**{item.get('title')}**  \n{item.get('journal')} · {tier_badge(item)}")
-    if item.get("curiosity"):
-        st.info(t("rd_curiosity", note=item["curiosity"]))
-    if not item.get("citekey") or not pdf_path(item["citekey"]):
+    with row.popover(t("rd_cite_links"), key=f"rd_cite_{iid}"):
         links_row(item, iid)
+
+
+def _pdf_fallback(item: Dict, err) -> None:
+    """UX review 04/12 (issue 4): a calm two-step row instead of an HTTP error. Step 1 opens the PDF in the
+    student's own browser (publishers that refuse scripts serve people), step 2 takes the saved file."""
+    iid = item["item_id"]
+    if err:
+        st.markdown(f":orange[{t('rd_blocked')}]", help=t("rd_blocked_help", error=err))
+    row = st.container(horizontal=True, key=f"rd_fb_{iid}")
+    url = item.get("oa_pdf_url") or (f"https://doi.org/{item['doi']}" if item.get("doi") else "")
+    if url:
+        row.link_button(t("rd_open_browser"), url)
+    proxy = store.get_pref("library_proxy")
+    if proxy and item.get("doi"):
+        row.link_button(t("rd_link_library"), proxy + f"https://doi.org/{item['doi']}")
+    if not proxy:
+        st.caption(t("rd_proxy_hint"))
+    up = st.file_uploader(t("rd_drop_pdf"), type=["pdf"], key=f"rd_up_{iid}")
+    if up is not None:   # saved as soon as it is dropped: no extra button
+        _save_pdf(item, up.getvalue())
+        st.session_state.pop(f"rd_error_{iid}", None)
+        st.rerun()
+
+
+def _detail(item: Dict, busy: bool = False) -> None:
+    iid = item["item_id"]
+    st.caption(f"**{item.get('title')}** · {item.get('journal')} · {tier_badge(item)}")
+    if not item.get("citekey") or not pdf_path(item["citekey"]):
+        if item.get("curiosity"):
+            st.info(t("rd_curiosity", note=item["curiosity"]))
         with st.container(border=True, key=f"rd_pdf_box_{iid}"):
             st.markdown(t("rd_need_pdf"))
-            if item.get("oa_pdf_url"):
-                st.markdown(t("rd_oa_link", url=item["oa_pdf_url"]))
+            err = st.session_state.get(f"rd_error_{iid}")
+            if item.get("oa_pdf_url") and not err:
+                st.caption(t("rd_oa_try"))
                 if st.button(t("rd_fetch_oa"), key=f"rd_fetch_{iid}", type="primary"):
                     with st.spinner(t("rd_fetch_oa")):
                         _fetch_oa(item)
                     st.rerun()
-            if st.session_state.get(f"rd_error_{iid}"):
-                st.error(st.session_state[f"rd_error_{iid}"])
-            if not store.get_pref("library_proxy"):
-                st.caption(t("rd_proxy_hint"))
-            up = st.file_uploader(t("rd_upload"), type=["pdf"], key=f"rd_up_{iid}")
-            if up is not None and st.button(t("rd_use_pdf"), key=f"rd_use_{iid}", type="primary"):
-                _save_pdf(item, up.getvalue())
-                st.rerun()
+            _pdf_fallback(item, err)
         return
     fields = store.reader_fields(iid)
     # The zoom buttons also widen the PDF pane: the image always fills its pane, so a sharper render
@@ -338,17 +425,21 @@ def _detail(item: Dict) -> None:
     split = {1.0: 0.5, 1.4: 0.42, 1.8: 0.28}.get(st.session_state.get(f"rd_zoom_{iid}", 1.4), 0.42)
     left, right = st.columns([split, 1 - split])
     with left:
-        with st.container(height=740, key=f"rd_left_{iid}"):
-            _card(item, fields)
+        with st.container(height=PANE_H, key=f"rd_left_{iid}"):
+            _card(item, fields, busy)
     with right:
-        with st.container(height=740, key=f"rd_right_{iid}"):
+        with st.container(height=PANE_H, key=f"rd_right_{iid}"):
             _viewer(item, fields)
 
 
 def render() -> None:
-    page_header("📖", "nav_reader", "rd_caption", step=2, help_page="reader")
+    # Compact header (UX review 04/12): no stepper (the sidebar already navigates), no caption line, one row
+    # with the paper picker, Key toggle, read-status pills and a Cite / Links popover, so the PDF page
+    # starts in the upper third of a laptop screen.
+    st.html("<style>[data-testid='stMainBlockContainer']{padding-top:3.6rem}</style>")
     items = store.list_shortlist()
     if not items:
+        page_header("📖", "nav_reader", "rd_caption", step=2, help_page="reader")
         st.info(t("rd_empty"))
         if st.button(t("rd_go_scout"), key="rd_go_scout", type="primary"):
             go("scout")
@@ -370,8 +461,16 @@ def render() -> None:
         cur = st.session_state.get("rd_pick") if st.session_state.get("rd_pick") in labels else first["item_id"]
         st.session_state["rd_current"] = cur
     st.session_state["rd_pick"] = cur
-    pick = st.selectbox(t("rd_pick"), list(labels), format_func=labels.get, key="rd_pick",
-                        on_change=lambda: st.session_state.update(rd_current=st.session_state.get("rd_pick")))
+    row = st.container(horizontal=True, vertical_alignment="center", key="rd_head")
+    row.markdown(f"**📖 {t('nav_reader')}**", width="content")
+    pick = row.selectbox(t("rd_pick"), list(labels), format_func=labels.get, key="rd_pick",
+                         label_visibility="collapsed", width=420,
+                         on_change=lambda: st.session_state.update(rd_current=st.session_state.get("rd_pick")))
     item = store.get_item(pick)
     if item:
-        _detail(item)
+        _head(item, row)
+    with row:
+        help_tip("help_page_reader", "page_reader")
+    busy = _follow_read()
+    if item:
+        _detail(item, busy)
