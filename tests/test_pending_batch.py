@@ -225,7 +225,7 @@ def test_new_since_screen(tmp_db, monkeypatch):
     at.session_state["v2_lang"] = EN
     at.run()
     keys = {b.key for b in at.button}
-    assert "pf_zi_btn" in keys and "pf_new_btn" not in keys      # first-time user: no saved search yet
+    assert "pf_zi_btn" in keys and "pf_new_btn" not in keys      # FB-100: the history button replaced it
     _fill_shortlist()
     monkeypatch.setattr(pending_ui, "_openalex_key", lambda: "k")
     monkeypatch.setattr(pending_ui, "_client", lambda: FakeClient())
@@ -233,6 +233,7 @@ def test_new_since_screen(tmp_db, monkeypatch):
     at.session_state["v2_lang"] = EN
     at.run()
     assert "pf_new_check" not in {b.key for b in at.button}      # inside the drawer, closed
+    at.button(key="pf_hist_btn").click().run()                   # FB-100: "Check new" moved into the history drawer
     at.button(key="pf_new_btn").click().run()
     at.button(key="pf_new_check").click().run()
     assert not at.exception, [e.value for e in at.exception]

@@ -153,9 +153,10 @@ def test_review_top10_and_draft_more(tmp_db, monkeypatch):
     assert drafts and all(d["rq"] == "Why do they?" for d in drafts.values())
     # the saved shortlist carries the later drafts
     first = values["shown"][-1]["openalex_id"]
-    at.session_state[f"sc_sel_{thread}_1"] = len(values["shown"]) - 1
+    at.session_state["sc_chat"] = None                     # the user closed the chat
+    at.session_state["sc_pop"] = {"thread": thread, "rnd": 1, "iid": first}   # FB-109: row click -> popup
     at.run()
-    at.button(key=f"sc_kbtn_{thread}_1").click().run()
+    at.button(key="sc_pop_keep").click().run()
     at.button(key=f"sc_save_{thread}_1").click().run()
     assert not at.exception, [e.value for e in at.exception]
     item = store.get_item(first)

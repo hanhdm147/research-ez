@@ -68,9 +68,11 @@ def test_map_shown_in_snowball_round(tmp_db, monkeypatch):
     at.text_area(key="sc_idea").set_value("algorithm aversion in hiring decisions")
     at.button(key="sc_run").click().run()
     thread = at.session_state["sc_thread"]
-    at.button(key=f"sc_kbtn_{thread}_1").click().run()
-    at.button(key=f"sc_nbtn_{thread}_1").click().run()
-    at.button(key=f"sc_kbtn_{thread}_1").click().run()
+    at.session_state["sc_chat"] = None                     # the user closed the chat
+    for r in at.session_state["sc_values"]["shown"][:2]:   # FB-109: a row click opens the popup; Keep there
+        at.session_state["sc_pop"] = {"thread": thread, "rnd": 1, "iid": r["openalex_id"]}
+        at.run()
+        at.button(key="sc_pop_keep").click().run()
     at.toggle(key=f"sc_snow_{thread}").set_value(True).run()
     at.button(key=f"sc_save_{thread}_1").click().run()
     assert not at.exception, [e.value for e in at.exception]

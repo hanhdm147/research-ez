@@ -60,8 +60,14 @@ def ensure_tables(conn=None) -> None:
     for col in ("x", "y", "model_id"):      # hypothesis X / Y (lookup), the model that wrote the field
         if col not in have_rf:
             conn.execute(f"ALTER TABLE reader_fields ADD COLUMN {col} TEXT")
-    if "idea" not in {r[1] for r in conn.execute("PRAGMA table_info(scout_runs)")}:   # FB-95: the user's idea
+    have_runs = {r[1] for r in conn.execute("PRAGMA table_info(scout_runs)")}
+    if "idea" not in have_runs:   # FB-95: the user's idea
         conn.execute("ALTER TABLE scout_runs ADD COLUMN idea TEXT")
+    if "anchor" not in have_runs:  # FB-97 / FB-100: the run's subject, the keywords of its history name
+        conn.execute("ALTER TABLE scout_runs ADD COLUMN anchor TEXT")
+    # FB-108: Motivation / RQ drafts translated from English (one row per paper and UI language)
+    conn.execute("CREATE TABLE IF NOT EXISTS scout_translations (item_id TEXT NOT NULL, lang TEXT NOT NULL, "
+                 "motivation TEXT, rq TEXT, created_at TEXT, PRIMARY KEY (item_id, lang))")
     have = {r[1] for r in conn.execute("PRAGMA table_info(shortlist)")}
     for col, typ in (("read_status", "TEXT"), ("note", "TEXT")):   # reader: Unread / Skimmed / Read + margin note
         if col not in have:
@@ -421,3 +427,46 @@ def list_cards() -> List[Dict]:
 
 def delete_card(card_id: int) -> None:
     _exec("DELETE FROM framing_cards WHERE card_id = ?", (card_id,))
+
+
+# ------------------------------------------------------------------ chat history (FB-100)
+def run_keywords(run: Dict, n: int = 2) -> str:
+    """1-2 keywords of a run for its history name (Hân 05/12): the anchor (FB-97), else the first words of the
+    title. Never more than 4 words."""
+    anchor = " ".join(str(run.get("anchor") or "").split())
+    if anchor:
+        return " ".join(anchor.split()[:4])
+    return " ".join(str(run.get("topic") or "").split()[:n])
+
+
+def run_when(run: Dict) -> Optional[datetime]:
+    try:
+        return datetime.fromisoformat(str(run.get("created_at") or "")[:19])
+    except ValueError:
+        return None
+
+
+def runs_between(start: Optional[date], end: Optional[date]) -> List[Dict]:
+    """Runs made between two days (both included), newest first. None = no limit on that side."""
+    out = []
+    for r in list_runs():
+        when = run_when(r)
+        if when is None:
+            continue
+        if (start and when.date() < start) or (end and when.date() > end):
+            continue
+        out.append(r)
+    return out
+
+
+# ------------------------------------------------------------------ translations (FB-108)
+def get_translation(item_id: str, lang: str) -> Optional[Dict]:
+    ensure_tables()
+    rows = _rows("SELECT motivation, rq FROM scout_translations WHERE item_id = ? AND lang = ?", (item_id, lang))
+    return rows[0] if rows else None
+
+
+def save_translation(item_id: str, lang: str, motivation: str, rq: str) -> None:
+    ensure_tables()
+    _exec("INSERT OR REPLACE INTO scout_translations (item_id, lang, motivation, rq, created_at) VALUES (?, ?, ?, ?, ?)",
+          (item_id, lang, motivation or "", rq or "", _now()))

@@ -43,9 +43,9 @@ add("sc_caption",
     "Enter a broad topic: a LangGraph agent plans queries, searches OpenAlex, ranks by relevance and journal tier, then stops for you to pick papers.",
     "輸入一個廣泛主題：LangGraph 代理會規劃查詢、搜尋 OpenAlex、依相關性與期刊等級排序，然後停下來讓您挑選論文。")
 add("help_page_scout",
-    "**1. Tìm & chọn bài**\n\n- **Chủ đề**, **khoảng năm**, **hạng tạp chí tối thiểu** (mặc định Hạng 2+).\n- Agent chạy: lập truy vấn (AI) → tìm OpenAlex (Python) → xếp hạng + tóm tắt 1 dòng Motivation / RQ từ abstract (một lần gọi AI) → **dừng chờ bạn duyệt** → (tùy chọn) snowball → lưu.\n- Mỗi bài: tick để giữ, ghi \"Điều gì làm bạn tò mò?\" (đi theo bài sang màn 2 và 3).\n- Đóng app giữa chừng: lần sau mở lại vẫn tiếp tục được.",
-    "**1. Scout & Shortlist**\n\n- **Topic**, **year range**, **minimum journal tier** (default Tier 2+).\n- The agent runs: plan queries (AI) → search OpenAlex (Python) → rank + one-line Motivation / RQ from the abstract (one AI call) → **stops for your review** → (optional) snowball → save.\n- Each paper: tick to keep, write \"What makes you curious?\" (it follows the paper to screens 2 and 3).\n- Close the app mid-way: you can resume next time.",
-    "**1. 搜尋與篩選**\n\n- **主題**、**年份範圍**、**最低期刊等級**（預設第 2 級以上）。\n- 代理流程：規劃查詢（AI）→ 搜尋 OpenAlex（Python）→ 排序並從摘要寫一行動機／研究問題（一次 AI 呼叫）→ **停下等您審閱** →（可選）滾雪球 → 儲存。\n- 每篇論文：勾選保留，填寫「什麼讓您好奇？」（會跟著論文到第 2、3 頁）。\n- 中途關閉應用程式：下次仍可繼續。")
+    "**1. Tìm & chọn bài**\n\n- **Chủ đề**, **khoảng năm**, **hạng tạp chí tối thiểu** (mặc định Hạng 2+).\n- Agent chạy: lập truy vấn (AI) → tìm OpenAlex (Python) → xếp hạng + tóm tắt 1 dòng Motivation / RQ từ abstract (một lần gọi AI) → **dừng chờ bạn duyệt** → (tùy chọn) snowball → lưu.\n- Bấm vào một dòng để mở thẻ bài (thông tin + abstract), rồi **Giữ** hoặc **Đóng**. **Lọc dữ liệu** nằm dưới bảng; **Tra cứu lịch sử trò chuyện** mở lại bảng của các lượt tìm cũ.\n- Đóng app giữa chừng: lần sau mở lại vẫn tiếp tục được.",
+    "**1. Scout & Shortlist**\n\n- **Topic**, **year range**, **minimum journal tier** (default Tier 2+).\n- The agent runs: plan queries (AI) → search OpenAlex (Python) → rank + one-line Motivation / RQ from the abstract (one AI call) → **stops for your review** → (optional) snowball → save.\n- Click a row to open the paper card (details + abstract), then **Keep** or **Close**. **Filter data** sits under the table; **Chat history** reopens the table of an earlier search.\n- Close the app mid-way: you can resume next time.",
+    "**1. 搜尋與篩選**\n\n- **主題**、**年份範圍**、**最低期刊等級**（預設第 2 級以上）。\n- 代理流程：規劃查詢（AI）→ 搜尋 OpenAlex（Python）→ 排序並從摘要寫一行動機／研究問題（一次 AI 呼叫）→ **停下等您審閱** →（可選）滾雪球 → 儲存。\n- 點選一列開啟論文卡（資訊與摘要），再按**保留**或**關閉**。**篩選資料**在表格下方；**聊天紀錄**可重新開啟先前搜尋的表格。\n- 中途關閉應用程式：下次仍可繼續。")
 add("sc_topic", "Chủ đề", "Topic", "主題")
 add("sc_topic_ph", "vd: algorithm aversion", "e.g. algorithm aversion", "例如：algorithm aversion")
 add("sc_topic_needed", "Hãy nhập chủ đề (ít nhất 3 ký tự).", "Enter a topic (at least 3 characters).",
@@ -116,7 +116,7 @@ add("sc_badge_no_abstract", "Thiếu abstract", "No abstract", "缺少摘要")
 add("sc_cited_by_picks", "Được {n} bài bạn chọn trích dẫn", "Cited by {n} of your picks", "被您選的 {n} 篇引用")
 add("sc_cites_picks", "Trích dẫn {n} bài bạn chọn", "Cites {n} of your picks", "引用您選的 {n} 篇")
 add("sc_motivation", "Motivation", "Motivation", "研究動機")
-add("sc_rq", "RQ", "RQ", "研究問題")
+add("sc_rq", "Research question", "Research question", "研究問題（Research question）")   # FB-107
 add("sc_draft_note", "Nháp AI từ abstract, chưa kiểm tra với PDF.", "AI draft from the abstract, not checked against the PDF.",
     "依摘要產生的 AI 草稿，尚未與 PDF 核對。")
 add("sc_abstract", "Abstract", "Abstract", "摘要")
@@ -391,9 +391,9 @@ add("sc_wait_draft", "Các model AI miễn phí có thể mất 1–2 phút cho 
     "Free AI models can take 1–2 minutes for this step.",
     "免費 AI 模型在此步驟可能需要 1–2 分鐘。")
 add("sc_queries_used", "Truy vấn đã dùng ({n})", "Queries used ({n})", "使用的查詢（{n}）")
-add("next_step_empty_scout", "Chưa có bài nào trong danh sách chọn: trò chuyện với đội agent ở màn 1 và tick bài trước đã.",
-    "Your shortlist is empty: chat with the agent team on screen 1 and tick some papers first.",
-    "候選清單是空的：請先在第 1 頁與代理團隊聊聊並勾選論文。")
+add("next_step_empty_scout", "Chưa có bài nào trong danh sách chọn: trò chuyện với đội agent ở màn 1 và giữ vài bài trước đã.",
+    "Your shortlist is empty: chat with the agent team on screen 1 and keep some papers first.",
+    "候選清單是空的：請先在第 1 頁與代理團隊聊聊並保留幾篇論文。")
 add("next_step_empty_reader", "Chưa đọc bài nào: mở một bài, thêm PDF và bấm Đọc bằng AI trước đã.",
     "No paper read yet: open one, add its PDF and press Read with AI first.",
     "尚未閱讀任何論文：請先開啟一篇、加入 PDF 並按「AI 閱讀」。")
@@ -435,10 +435,10 @@ add("sc_col_year", "Năm", "Year", "年份")
 add("sc_col_title", "Tên bài", "Title", "標題")
 add("sc_col_journal", "Tạp chí", "Journal", "期刊")
 add("sc_col_score", "Điểm", "Score", "分數")
-add("sc_keep_btn", "Giữ (K)", "Keep (K)", "保留 (K)")
-add("sc_kept_btn", "✓ Đã giữ · bỏ (K)", "✓ Kept · undo (K)", "✓ 已保留 · 取消 (K)")
-add("sc_keep_help", "Phím tắt K: giữ / bỏ bài đang xem.", "Shortcut K: keep / un-keep the paper shown.",
-    "快捷鍵 K：保留／取消保留目前論文。")
+add("sc_keep_btn", "Giữ", "Keep", "保留")   # FB-106: no shortcut letters
+add("sc_kept_btn", "✓ Đã giữ · bỏ giữ", "✓ Kept · undo", "✓ 已保留 · 取消")
+add("sc_keep_help", "Giữ bài này rồi đóng cửa sổ; hàng của bài sẽ mờ đi.", "Keep this paper and close the window; its row is greyed out.",
+    "保留這篇並關閉視窗；該列會變淡。")
 add("sc_next_btn", "Bài kế (N)", "Next (N)", "下一篇 (N)")
 add("sc_show_more", "Hiện thêm {n} bài", "Show the next {n}", "再顯示 {n} 篇")
 add("sc_no_draft_yet", "Chưa có nháp Motivation / RQ cho bài này: bấm \"Nháp thêm\" bên trái, hoặc đọc abstract.",
@@ -568,8 +568,8 @@ add("sc_idea_too_short", "Hãy viết ý tưởng dài hơn một chút (ít nh�
     "Please write a little more (at least {min} words).", "請再多寫一點（至少 {min} 字）。")
 add("sc_idea_too_long", "Ý tưởng dài quá {max} chữ: hãy rút gọn lại.", "The idea is longer than {max} words: please shorten it.",
     "想法超過 {max} 字：請縮短。")
-add("sc_example_1", "Ví dụ 1", "Example 1", "範例 1")
-add("sc_example_2", "Ví dụ 2", "Example 2", "範例 2")
+add("sc_example_1", "Câu lệnh phức tạp", "Complex prompt", "複雜指令")   # FB-98
+add("sc_example_2", "Câu lệnh cơ bản", "Basic prompt", "基本指令")
 add("sc_example_1_text",
     "Tôi thấy hiện nay có một số người trẻ họ không tích cực làm việc nhưng cũng không nghỉ việc, tôi muốn tìm hiểu sâu hơn về động lực của họ.",
     "I see young employees who neither work actively nor quit their jobs; I want to understand their motivation more deeply.",
@@ -588,12 +588,12 @@ add("sc_does_alvin", "Hiểu ý tưởng, chia việc, hỏi bạn chọn bài",
 add("sc_does_mimi", "Hiện tượng có thật và đang tăng không?", "Is the phenomenon real and growing?", "這個現象真實且在成長嗎？")
 add("sc_does_leo", "Tìm bài trên OpenAlex", "Searches OpenAlex", "搜尋 OpenAlex")
 add("sc_does_bella", "Xếp hạng theo hạng tạp chí", "Ranks by journal tier", "依期刊等級排序")
-add("sc_options", "Tùy chọn tìm kiếm (năm, hạng tạp chí)", "Search options (years, journal tier)", "搜尋選項（年份、期刊等級）")
+add("sc_options", "Thiết lập tìm kiếm", "Search settings", "搜尋設定")   # FB-99
 add("sc_no_llm_idea",
     "Chưa có khóa AI: các agent vẫn chạy nhưng tìm theo đúng chữ trong ý tưởng (nên viết bằng tiếng Anh), không có tóm tắt Motivation / RQ.",
     "No AI key: the agents still run but search the words of your idea as they are (write it in English), no Motivation / RQ drafts.",
     "尚無 AI 金鑰：代理仍會執行，但直接以想法中的字詞搜尋（建議用英文），且沒有動機／研究問題草稿。")
-add("sc_chat_title", "Trò chuyện cùng đội agent", "Chatting with your agent team", "與代理團隊聊天中")
+add("sc_chat_title", "Trò chuyện cùng Research EZ Scout Team", "Chat with the Research EZ Scout Team", "與 Research EZ Scout Team 聊天")   # FB-103
 add("sc_chat_typing", "{name} đang gõ…", "{name} is typing…", "{name} 正在輸入…")
 add("sc_chat_see", "Xem {n} bài đề xuất", "See the {n} papers", "查看 {n} 篇推薦論文")
 add("sc_chat_close", "Đóng", "Close", "關閉")
@@ -732,13 +732,13 @@ add("chat_sc_trend_news_skip",
     "GDELT did not respond just now, so I am skipping the news check.",
     "GDELT 沒有回應，這步我就先跳過囉。")
 add("chat_sc_trend_web",
-    "Mình lục được {n} nguồn web qua Tavily nè: {titles}.",
-    "I spotted {n} web sources via Tavily: {titles}.",
-    "我用 Tavily 挖到 {n} 則網頁來源：{titles}。")
+    "Mình lục được {n} nguồn web qua Tavily nè, bạn mở đọc trong lúc chờ nhé:",
+    "I spotted {n} web sources via Tavily, open them while you wait:",
+    "我用 Tavily 挖到 {n} 則網頁來源，等待時可以點開看看：")
 add("chat_sc_trend_web_skip",
-    "Chưa có khóa Tavily nên mình chỉ dựa vào số bài OpenAlex và tin GDELT, chưa có số liệu hay báo cáo ngành trên web. Bạn thêm khóa miễn phí ở Cài đặt nhé!",
-    "No Tavily key yet, so I only have OpenAlex paper counts and GDELT news, no web statistics or industry reports. Add a free key in Settings!",
-    "尚未設定 Tavily 金鑰，我只能依 OpenAlex 論文數與 GDELT 新聞，沒有網路統計或產業報告。到「設定」加入免費金鑰吧！")
+    "Chưa có khóa Tavily nên mình chỉ dựa vào số bài OpenAlex, chưa có số liệu hay báo cáo ngành trên web. Bạn thêm khóa miễn phí ở Cài đặt nhé!",
+    "No Tavily key yet, so I only have OpenAlex paper counts, no web statistics or industry reports. Add a free key in Settings!",
+    "尚未設定 Tavily 金鑰，我只能依 OpenAlex 論文數，沒有網路統計或產業報告。到「設定」加入免費金鑰吧！")
 add("chat_sc_search_broaden",
     "Mình sẽ mở rộng tìm lại với {n} truy vấn trên OpenAlex. Đúng quy tắc Loop: thử thêm một lần duy nhất rồi dừng 🐧",
     "Broadening the OpenAlex search with {n} queries. Strict Loop rule: one retry, then I stop 🐧",
@@ -775,3 +775,62 @@ add("chat_sc_snowball_done",
     "Từ {seeds} bài bạn giữ, mình lần snowball thấy {found} bài liên quan, gồm {linked} bài nối chặt và chọn hiện {shown} bài 🐧",
     "From your {seeds} kept papers, my snowball found {found} linked papers, {linked} strongly linked, with {shown} shown 🐧",
     "從你保留的 {seeds} 篇出發，snowball 找到 {found} 篇相關文獻。其中 {linked} 篇高度關聯，已列出 {shown} 篇 🐧")
+
+# FB-97 (Hân 05/12): topic anchor and off-topic papers
+add("sc_badge_off_topic", "Lệch chủ đề", "Off-topic", "偏離主題")
+add("ev_sc_topic_low", "Chỉ {on_topic}/{shown} bài có \"{anchor}\" trong tên bài hoặc abstract; các bài còn lại bị đánh dấu lệch chủ đề",
+    "Only {on_topic}/{shown} papers mention \"{anchor}\" in the title or abstract; the others are marked off-topic",
+    "僅 {on_topic}/{shown} 篇的標題或摘要提到「{anchor}」；其餘標為偏離主題")
+add("chat_sc_topic_low",
+    "Nói thật nhé: chỉ {on_topic}/{shown} bài nhắc đúng \"{anchor}\" trong tên bài hoặc abstract. Mình xếp các bài đó lên đầu, bài còn lại gắn nhãn Lệch chủ đề 🐧",
+    "Honest note: only {on_topic}/{shown} papers mention \"{anchor}\" in the title or abstract. I put them first and tagged the rest Off-topic 🐧",
+    "老實說：只有 {on_topic}/{shown} 篇在標題或摘要提到「{anchor}」。我把它們排在前面，其餘標為偏離主題 🐧")
+
+# FB-98..FB-112 (Hân 05/12, Screen 1 batch 2, spec docs/specs/scout-ux-2.md)
+add("sc_guide", "Hướng dẫn trò chuyện", "Chat guide", "聊天指南")
+add("sc_guide_help", "Bấm một mẫu để điền vào ô ý tưởng, rồi sửa lại theo ý bạn.",
+    "Click a sample to fill the idea box, then edit it your way.", "點一個範例填入想法框，再依您的需要修改。")
+add("sc_close_btn", "Đóng", "Close", "關閉")
+add("sc_pop_title", "Thông tin bài báo", "Paper details", "論文資訊")
+add("sc_click_hint", "Bấm vào một hàng để xem tóm tắt bài và quyết định Giữ.", "Click a row to read the paper's summary and decide to Keep it.",
+    "點選一列查看論文摘要並決定是否保留。")
+add("sc_topic_match", "Khớp chủ đề {p}%", "Topic match {p}%", "主題相符 {p}%")
+add("sc_translate", "Dịch sang tiếng Việt", "Translate", "翻譯成繁體中文")
+add("sc_show_original", "Xem bản gốc tiếng Anh", "Show the English original", "顯示英文原文")
+add("sc_translating", "Đang dịch…", "Translating…", "翻譯中…")
+add("sc_translate_fail", "Chưa dịch được ({err}). Bản tiếng Anh vẫn ở trên.", "Could not translate ({err}). The English text is above.",
+    "無法翻譯（{err}）。英文原文在上方。")
+add("sc_translated_note", "Bản dịch của AI từ nháp tiếng Anh.", "AI translation of the English draft.", "AI 依英文草稿翻譯。")
+add("sc_filter_title", "Lọc dữ liệu", "Filter data", "篩選資料")
+add("sc_f_years", "Năm xuất bản", "Publication year", "出版年份")
+add("sc_f_tier", "Hạng tạp chí tối thiểu", "Minimum journal tier", "最低期刊等級")
+add("sc_f_abstract", "Có abstract", "Has an abstract", "有摘要")
+add("sc_f_on_topic", "Chỉ bài đúng chủ đề", "On-topic only", "僅限符合主題")
+add("sc_f_count", "Đang hiện {n} / {total} bài sau khi lọc", "Showing {n} / {total} papers after filtering", "篩選後顯示 {n} / {total} 篇")
+add("sc_f_reset", "Bỏ lọc", "Clear filters", "清除篩選")
+add("sc_f_empty", "Không còn bài nào khớp bộ lọc.", "No paper matches the filters.", "沒有符合篩選的論文。")
+add("sc_hist_view", "Đang xem lại **{name}**. Lượt này đã xong: bấm Giữ sẽ thêm bài thẳng vào danh sách đã chọn.",
+    "Reviewing **{name}** again. This search is finished: Keep adds the paper straight to your shortlist.",
+    "正在重看 **{name}**。這次搜尋已完成：按「保留」會直接加入您的清單。")
+add("sc_hist_added", "Đã thêm vào danh sách đã chọn: {title}", "Added to your shortlist: {title}", "已加入清單：{title}")
+add("sc_hist_removed", "Đã bỏ khỏi danh sách đã chọn: {title}", "Removed from your shortlist: {title}", "已從清單移除：{title}")
+add("sc_unkeep_btn", "✓ Đã giữ · bỏ khỏi danh sách", "✓ Kept · remove", "✓ 已保留 · 移除")
+add("sc_matched", "Khớp với: {terms}", "Matched: {terms}", "相符詞：{terms}")
+add("sc_off_topic_note", "Bài này không có từ khóa chính của bạn trong tên bài hay abstract, nên được xếp sau các bài đúng chủ đề.",
+    "This paper does not mention your main topic in its title or abstract, so it is ranked after the on-topic papers.",
+    "這篇論文的標題或摘要未提到您的主題，因此排在相符的論文之後。")
+add("sc_hist_back", "Về ô ý tưởng", "Back to the idea box", "回到想法框")
+add("pf_hist_btn", "Tra cứu lịch sử trò chuyện", "Chat history", "聊天紀錄查詢")
+add("pf_hist_title", "Tra cứu lịch sử trò chuyện", "Chat history", "聊天紀錄查詢")
+add("pf_hist_help", "Mỗi lượt trò chuyện được lưu kèm bảng bài đề xuất. Bấm \"Tra cứu lịch sử\" để mở lại bảng đó.",
+    "Every chat is saved with its table of suggested papers. Press \"Open history\" to open that table again.",
+    "每次聊天都會連同推薦論文表一起儲存。按「查詢紀錄」即可重新打開。")
+add("pf_hist_range", "Khoảng ngày", "Date range", "日期範圍")
+add("pf_hist_name", "Lượt tìm ngày {d} tháng {m} năm {y} lúc {hm} ({kw})", "Search of {d}/{m}/{y} at {hm} ({kw})",
+    "{y}年{m}月{d}日 {hm} 的搜尋（{kw}）")
+add("pf_hist_open", "Tra cứu lịch sử", "Open history", "查詢紀錄")
+add("pf_hist_running", "Chờ bạn duyệt", "Waiting for your review", "等待您審閱")
+add("pf_hist_done", "Đã xong", "Done", "已完成")
+add("pf_hist_counts", "{shown} bài đề xuất · {kept} bài đã giữ", "{shown} suggested · {kept} kept", "推薦 {shown} 篇 · 已保留 {kept} 篇")
+add("pf_hist_none", "Không có lượt tìm nào trong khoảng ngày này.", "No search in this date range.", "此日期範圍內沒有搜尋。")
+add("pf_hist_missing", "Không còn bảng kết quả của lượt này.", "The results of this search are no longer stored.", "這次搜尋的結果已不在。")

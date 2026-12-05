@@ -30,7 +30,7 @@ import re
 import sqlite3
 import uuid
 from pathlib import Path
-from typing import Annotated, Callable, Dict, List, Optional, TypedDict
+from typing import Annotated, Callable, Dict, List, Optional, Sequence, TypedDict
 
 from langgraph.checkpoint.sqlite import SqliteSaver
 from langgraph.graph import END, START, StateGraph
@@ -39,6 +39,7 @@ from pydantic import BaseModel, Field
 
 import core.db as db
 from core import openalex as oa
+from core import scout_relevance as sr
 from core import scout_search as ss
 from core import scout_store as store
 from core import scout_trends as tr
@@ -64,6 +65,9 @@ NODES = ("intake", "coordinator", "trend_finder", "search_openalex", "score_and_
 
 # ------------------------------------------------------------------ LLM schemas and prompts
 class IdeaPlan(BaseModel):
+    anchor: str = ""                 # FB-97: the student's subject, 1-4 words (default: an older answer shape)
+    synonyms: List[str] = Field(default_factory=list)
+    facets: List[str] = Field(default_factory=list)
     title: str = ""
     phenomenon: str = ""
     concepts: List[str] = Field(default_factory=list)
@@ -85,19 +89,37 @@ class Drafts(BaseModel):
 
 
 def intake_prompt(idea: str) -> str:
+    """FB-97: faithful to the student's subject (no invented technology / IS angle, request words ignored)."""
     return (
-        "You coordinate a team that finds key journal papers for a PhD student in management / information systems.\n"
-        "The student described an idea in their own words (it may be Vietnamese, English or Chinese):\n"
+        "You coordinate a literature-search team for a PhD student in business, management, marketing, "
+        "tourism, HR, operations or information systems.\n"
+        "The student described an idea in their own words (Vietnamese, English or Chinese):\n"
         f"<<<{idea}>>>\n\n"
-        "Answer in ENGLISH, as JSON with four fields:\n"
-        "- title: a short research topic of at most 8 words;\n"
-        "- phenomenon: one sentence naming the real-world phenomenon or problem behind the idea;\n"
-        "- concepts: 2 to 4 established academic construct names used in top management / IS journals for it\n"
-        "  (e.g. \"quiet quitting\", \"work disengagement\", \"employee motivation\"); the first one is the core;\n"
-        "- queries: 3 to 5 search queries for the OpenAlex works search (title, abstract, full text); each at most\n"
-        "  8 words; put a multi-word concept in double quotes; no years, no journal names, no boolean NOT.\n"
+        "RULES:\n"
+        "1. Stay strictly faithful to the student's subject. NEVER invent a technology, AI or IS angle "
+        "that the student did not mention.\n"
+        "2. Ignore requests about the search itself (e.g. 'new research directions', 'suggest 10 papers', "
+        "'top journals', 'keywords').\n"
+        "3. If the student describes a behaviour without naming it (e.g. workers doing the bare minimum without "
+        "quitting), name that exact phenomenon (e.g. 'quiet quitting').\n\n"
+        "Answer in ENGLISH as JSON with seven fields:\n"
+        "- anchor: the core subject of the idea in 1 to 3 English words, staying with the student's subject "
+        "(e.g. 'spiritual tourism', 'product return', 'quiet quitting'). It must be an established phrase that "
+        "often appears in journal article titles. NEVER join two concepts into one anchor: when the idea combines "
+        "two (e.g. AI agents + travel planning, AI-generated videos + addiction), the anchor is the main "
+        "phenomenon the student wants to explain and the other concept goes into facets;\n"
+        "- synonyms: 0 to 4 close academic equivalents of the anchor used in journals, each 1 to 3 words "
+        "(e.g. ['religious tourism', 'pilgrimage', 'faith-based tourism']); equivalents ONLY, not separate topics;\n"
+        "- facets: 0 to 3 specific aspects, mechanisms or contexts the student ACTUALLY mentioned "
+        "(e.g. ['AI agent', 'delegation', 'spiritual tourism']; [] if none);\n"
+        "- title: a short research topic of at most 8 words matching the idea;\n"
+        "- phenomenon: one sentence naming the real-world phenomenon or problem in the idea;\n"
+        "- concepts: 2 to 4 academic terms for the idea; the FIRST item must be the anchor;\n"
+        "- queries: 3 to 5 OpenAlex search queries (at most 8 words each); EVERY query must contain the anchor "
+        "or one synonym (in double quotes if multi-word); no years, no journal names, no boolean NOT.\n"
         "Do not invent numbers or findings.\n"
-        'Answer as JSON: {"title": "...", "phenomenon": "...", "concepts": ["..."], "queries": ["..."]}')
+        'Answer as JSON: {"anchor": "...", "synonyms": ["..."], "facets": ["..."], '
+        '"title": "...", "phenomenon": "...", "concepts": ["..."], "queries": ["..."]}')
 
 
 def plan_prompt(topic: str) -> str:   # older graph; kept for reference and old tests
@@ -114,30 +136,58 @@ def draft_prompt(items: List[Dict]) -> str:
         'Answer as JSON: {"items": [{"id": "W...", "motivation": "...", "rq": "...?"}]}\n\n' + "\n\n".join(lines))
 
 
+class Translation(BaseModel):
+    motivation: str = ""
+    rq: str = ""
+
+
+TRANSLATE_TO = {"vi": "Vietnamese", "zh-TW": "Traditional Chinese (Taiwan)"}
+
+
+def translate_prompt(motivation: str, rq: str, lang_code: str) -> str:
+    """FB-108: the English Motivation / research-question drafts in the UI language (vi or zh-TW)."""
+    return (
+        f"Translate the two English lines below into {TRANSLATE_TO[lang_code]}. Keep the meaning exactly, keep "
+        "technical terms and construct names readable (you may keep the English term in brackets), do not add "
+        "anything. Keep the research question as a question.\n"
+        f"motivation: <<<{motivation or ''}>>>\nrq: <<<{rq or ''}>>>\n"
+        'Answer as JSON: {"motivation": "...", "rq": "..."}')
+
+
+def translate_drafts(motivation: str, rq: str, lang_code: str, ask: Ask) -> Dict[str, str]:
+    """One LLM call; raises on failure (the page shows the error and keeps the English text)."""
+    if lang_code not in TRANSLATE_TO:
+        return {"motivation": motivation or "", "rq": rq or ""}
+    ans = ask(translate_prompt(motivation, rq, lang_code), Translation)
+    return {"motivation": " ".join((ans.motivation or "").split())[:400],
+            "rq": " ".join((ans.rq or "").split())[:400]}
+
+
 def _quote(term: str) -> str:
-    term = " ".join(str(term).replace('"', " ").split())
-    return f'"{term}"' if " " in term else term
+    return sr.quote_term(term)
 
 
-def clean_queries(topic: str, queries: List[str]) -> List[str]:
-    out: List[str] = []
-    first = [_quote(topic)] if topic and topic.strip() else []
-    for q in first + list(queries or []):
-        q = " ".join(str(q).split())[:120]
-        if q and q.strip('"').strip() and q.lower() not in {x.lower() for x in out}:
-            out.append(q)
-    return out[:ss.MAX_QUERIES]
+def clean_queries(topic: str, queries: List[str], *, synonyms: Sequence[str] = (),
+                  facets: Sequence[str] = ()) -> List[str]:
+    """Queries for OpenAlex. With a topic (the anchor) every query holds the anchor or a synonym (FB-97);
+    without one (queries given by a caller) they are only cleaned and deduplicated."""
+    if not (topic and topic.strip()):
+        out: List[str] = []
+        for q in list(queries or []):
+            q = " ".join(str(q).split())[:120]
+            if q and q.strip('"').strip() and q.lower() not in {x.lower() for x in out}:
+                out.append(q)
+        return out[:ss.MAX_QUERIES]
+    return sr.build_anchored_queries(topic, synonyms=synonyms, facets=facets, llm_queries=queries,
+                                     max_queries=ss.MAX_QUERIES)
 
 
-def broaden_queries(concepts: List[str], used: List[str]) -> List[str]:
-    """Wider queries for Leo's second try: the concepts and old queries without quotes (OR of the words)."""
-    seen = {u.lower() for u in used}
-    out: List[str] = []
-    for q in list(concepts or []) + list(used or []):
-        w = " ".join(str(q).replace('"', " ").split())
-        if w and w.lower() not in seen and w.lower() not in {o.lower() for o in out}:
-            out.append(w)
-    return out[:ss.MAX_QUERIES]
+def broaden_queries(concepts: List[str], used: List[str], *, anchor: str = "", synonyms: Sequence[str] = (),
+                    facets: Sequence[str] = ()) -> List[str]:
+    """Wider queries for Leo's second try; they keep the anchor or a synonym (FB-97)."""
+    eff_anchor = sr.clean_term(anchor) or (sr.clean_term(concepts[0]) if concepts else "")
+    return sr.build_broadened_queries(eff_anchor, synonyms=synonyms, facets=facets, used=used,
+                                      max_queries=ss.MAX_QUERIES)
 
 
 _CJK = re.compile(r"[぀-ヿ㐀-鿿가-힯]")
@@ -182,6 +232,9 @@ class ScoutState(TypedDict, total=False):
     idea: str
     topic: str                   # Alvin's short title (the run's name in lists, PRISMA, exports)
     phenomenon: str
+    anchor: str                  # FB-97: the student's subject; every query holds it or a synonym
+    synonyms: List[str]
+    facets: List[str]
     concepts: List[str]
     year_from: Optional[int]
     year_to: Optional[int]
@@ -211,10 +264,15 @@ def _slim(r: Dict) -> Dict:
     keep = ("openalex_id", "doi", "title", "authors", "first_author", "year", "journal", "volume", "issue", "pages",
             "cited_by_count", "work_type", "abstract", "abstract_source", "oa_pdf_url", "oa_url", "tier_tier",
             "tier_badge", "tier_signals", "badges", "score", "relevance", "cite_velocity", "recency", "origin",
-            "cited_by_picks", "cites_picks", "linked_seeds", "motivation", "rq")
+            "cited_by_picks", "cites_picks", "linked_seeds", "motivation", "rq", "topic_match", "matched_terms", "on_topic")
     out = {k: r.get(k) for k in keep if k in r}
     out["q_est"] = (r.get("source") or {}).get("q_est")
     return out
+
+
+def _anchor(state: ScoutState) -> str:
+    """The run's anchor (older runs: concepts[0], else the title)."""
+    return state.get("anchor") or (state.get("concepts") or [state.get("topic") or ""])[0]
 
 
 def route(state: ScoutState) -> str:
@@ -226,7 +284,8 @@ def route(state: ScoutState) -> str:
     rnd = state.get("round") or 1
     if (rnd == 1 and state.get("searches") == 1 and not state.get("ranked_round")
             and (state.get("counts") or {}).get("after_tier", 0) < MIN_FOUND
-            and broaden_queries(state.get("concepts") or [], state.get("queries") or [])):
+            and broaden_queries(state.get("concepts") or [], state.get("queries") or [], anchor=_anchor(state),
+                                synonyms=state.get("synonyms") or [], facets=state.get("facets") or [])):
         return "search_openalex"
     if (state.get("ranked_round") or 0) < rnd:
         return "score_and_draft"
@@ -251,19 +310,22 @@ def build_graph(api_key: str, ask: Optional[Ask] = None, client: Optional[oa.Cli
     def intake(state: ScoutState):
         idea = (state.get("idea") or state.get("topic") or "").strip()
         logs = [_ev("intake", "sc_idea_received", words=idea_words(idea))]
-        title, phenomenon, concepts, queries = fallback_title(idea), "", [], []
+        fb = fallback_title(idea)
+        anchor, synonyms, facets = fb, [], []
+        title, phenomenon, concepts, queries = fb, "", [], []
         if state.get("queries"):                                     # queries given by a caller: used as they are
-            concepts = [fallback_title(idea)]
+            concepts = [fb]
             queries = clean_queries("", state["queries"])
             logs.append(_ev("intake", "sc_queries_user", n=len(queries)))
         elif ask is not None:
             try:
                 plan = ask(intake_prompt(idea), IdeaPlan)
-                concepts = [" ".join(c.replace('"', " ").split()) for c in plan.concepts if str(c).strip()][:4]
-                title = " ".join((plan.title or "").split())[:90] or (concepts[0] if concepts else title)
+                norm = sr.normalize_plan(plan.anchor, plan.synonyms, plan.facets, plan.concepts, plan.title, fb)
+                anchor, synonyms, facets = str(norm["anchor"]), list(norm["synonyms"]), list(norm["facets"])
+                concepts, title = list(norm["concepts"]), str(norm["title"])
                 phenomenon = " ".join((plan.phenomenon or "").split())[:300]
-                queries = clean_queries(concepts[0] if concepts else title, plan.queries)
-                logs.append(_ev("intake", "sc_intake_done", title=title, concepts="; ".join(concepts),
+                queries = clean_queries(anchor, plan.queries, synonyms=synonyms, facets=facets)
+                logs.append(_ev("intake", "sc_intake_done", title=title, anchor=anchor, concepts="; ".join(concepts),
                                 n_concepts=len(concepts), n_queries=len(queries)))
                 store.update_run(state["run_id"], llm_used="yes")
             except Exception as e:  # noqa: BLE001 - any LLM problem: work on the raw idea
@@ -271,22 +333,23 @@ def build_graph(api_key: str, ask: Optional[Ask] = None, client: Optional[oa.Cli
         else:
             logs.append(_ev("intake", "sc_intake_fallback", err=""))
         if not queries:
-            concepts = concepts or [title]
-            queries = clean_queries(title, [])
+            anchor = anchor or title
+            concepts = concepts or [anchor]
+            queries = clean_queries(anchor, [])
             logs[-1]["params"]["n_queries"] = len(queries)
-        store.update_run(state["run_id"], topic=title, queries=queries)
-        return {"idea": idea, "topic": title, "phenomenon": phenomenon, "concepts": concepts or [title],
-                "queries": queries, "log": logs}
+        store.update_run(state["run_id"], topic=title, queries=queries, anchor=anchor)
+        return {"idea": idea, "topic": title, "anchor": anchor, "synonyms": synonyms, "facets": facets,
+                "phenomenon": phenomenon, "concepts": concepts or [anchor], "queries": queries, "log": logs}
 
     def coordinator(state: ScoutState):
         nxt = route(state)
         rnd = state.get("round") or 1
         if nxt == "trend_finder":
-            ev = _ev("coordinator", "sc_hand_off", to="mimi", term=(state.get("concepts") or [""])[0])
+            ev = _ev("coordinator", "sc_hand_off", to="mimi", term=_anchor(state))
         elif nxt == "search_openalex" and state.get("searches"):
             ev = _ev("coordinator", "sc_hand_off_broaden", to="leo", n=(state.get("counts") or {}).get("after_tier", 0))
         elif nxt == "search_openalex":
-            ev = _ev("coordinator", "sc_hand_off", to="leo", term=(state.get("concepts") or [""])[0],
+            ev = _ev("coordinator", "sc_hand_off", to="leo", term=_anchor(state),
                      n=len(state.get("queries") or []))
         elif nxt == "score_and_draft":
             ev = _ev("coordinator", "sc_hand_off", to="bella", n=len(state.get("shown") or []))
@@ -301,7 +364,7 @@ def build_graph(api_key: str, ask: Optional[Ask] = None, client: Optional[oa.Cli
         return {"next": nxt, "broaden": nxt == "search_openalex" and bool(state.get("searches")), "log": [ev]}
 
     def trend_finder(state: ScoutState):
-        term = _quote((state.get("concepts") or [state.get("topic") or ""])[0])
+        term = _quote(_anchor(state))
         logs, trend = [], {}
         try:
             trend = tr.paper_trend(_client(), term)
@@ -318,9 +381,7 @@ def build_graph(api_key: str, ask: Optional[Ask] = None, client: Optional[oa.Cli
             logs.append(_ev("trend_finder", "sc_trend_level_" + trend["level"], term=term))
         except Exception as e:  # noqa: BLE001 - trends are optional: the search still runs
             logs.append(_ev("trend_finder", "sc_trend_papers_skip", err=str(e)[:120]))
-        if news_fetch is None:
-            logs.append(_ev("trend_finder", "sc_trend_news_skip", err="off"))
-        else:
+        if news_fetch is not None:    # FB-104 (05/12): GDELT is no longer passed by the page (often no answer)
             try:
                 news = news_fetch(term)
                 trend["news"] = {k: news.get(k) for k in ("peak", "change_pct")}
@@ -337,8 +398,11 @@ def build_graph(api_key: str, ask: Optional[Ask] = None, client: Optional[oa.Cli
             try:
                 facts = web_fetch(term) or []
                 trend["web"] = facts
+                # FB-105: the sources travel with the event so the chat can show them as links
                 logs.append(_ev("trend_finder", "sc_trend_web", n=len(facts),
-                                titles=" · ".join(f["title"][:60] for f in facts)))
+                                titles=" · ".join(f["title"][:60] for f in facts),
+                                links=[{"title": f["title"][:90] + ("…" if len(f["title"]) > 90 else ""),
+                                       "url": f["url"]} for f in facts]))
             except Exception as e:  # noqa: BLE001
                 logs.append(_ev("trend_finder", "sc_trend_web_skip", err=str(e)[:120]))
         return {"trend": trend, "trend_done": True, "log": logs}
@@ -348,21 +412,29 @@ def build_graph(api_key: str, ask: Optional[Ask] = None, client: Optional[oa.Cli
         logs = []
         queries = list(state.get("queries") or [])
         if state.get("broaden"):
-            queries = broaden_queries(state.get("concepts") or [], queries)
+            queries = broaden_queries(state.get("concepts") or [], queries, anchor=_anchor(state),
+                                      synonyms=state.get("synonyms") or [], facets=state.get("facets") or [])
             logs.append(_ev("search_openalex", "sc_search_broaden", n=len(queries)))
             store.update_run(state["run_id"], queries=list(state.get("queries") or []) + queries)
-        out = ss.search(api_key, queries, state.get("year_from"), state.get("year_to"), client=c, abstracts=False)
+        out = ss.search(api_key, queries, state.get("year_from"), state.get("year_to"), client=c, abstracts=False,
+                        anchor=_anchor(state), synonyms=state.get("synonyms") or [], facets=state.get("facets") or [])
         rows = out["rows"]
         kept = ss.filter_tier(rows, state.get("min_tier", 0))
+        on_topic = sum(1 for r in kept if r.get("on_topic", True))
         shown = [_slim(dict(r, origin="search")) for r in kept[:SHOW_N]]
-        counts = dict(out["counts"], after_tier=len(kept), shown=len(shown), calls=out.get("calls", 0),
+        counts = dict(out["counts"], after_tier=len(kept), on_topic=on_topic, shown=len(shown), calls=out.get("calls", 0),
                       cost_usd=out.get("cost_usd", 0.0), seconds=out.get("seconds"), from_cache=out.get("from_cache"))
         store.update_run(state["run_id"], n_returned=counts["returned"], n_unique=counts["unique"],
                          n_after_tier=counts["after_tier"], n_shown=counts["shown"], calls=counts["calls"],
                          cost_usd=counts["cost_usd"])
         logs.append(_ev("search_openalex", "sc_search_done", returned=counts["returned"], unique=counts["unique"],
-                        after_tier=counts["after_tier"], shown=counts["shown"], seconds=counts["seconds"],
+                        after_tier=counts["after_tier"], on_topic=on_topic, shown=counts["shown"],
+                        seconds=counts["seconds"],
                         cost=counts["cost_usd"], cache=bool(counts["from_cache"])))
+        on_shown = sum(1 for r in shown if r.get("on_topic", True))
+        if shown and on_shown < len(shown):      # FB-97: say it when fewer papers match the subject than are shown
+            logs.append(_ev("search_openalex", "sc_topic_low", on_topic=on_shown, shown=len(shown),
+                            anchor=_anchor(state)))
         upd = {"shown": shown, "counts": counts, "round": 1, "searches": (state.get("searches") or 0) + 1,
                "broaden": False, "log": logs}
         if state.get("broaden"):

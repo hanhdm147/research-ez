@@ -375,19 +375,24 @@ def test_scout_screen_review_and_save(tmp_db, monkeypatch):
     assert not at.exception, [e.value for e in at.exception]
     thread = at.session_state["sc_thread"]
     assert V2_TEXT[EN]["sc_review_title_main"] in _all_text(at)
-    # master-detail review (UX review 04/12): the first row is shown; Keep (K) ticks it, Next (N) moves on
+    # FB-109 (05/12): a click on a row opens a popup with Keep and Close; Keep closes it and greys the row
     first = at.session_state["sc_values"]["shown"][0]["openalex_id"]
-    at.text_input(key=f"sc_cur_{thread}_{first}").set_value("why experts?").run()
-    at.button(key=f"sc_kbtn_{thread}_1").click().run()
+    at.session_state["sc_pop"] = {"thread": thread, "rnd": 1, "iid": first}   # what a click on row 1 sets
+    at.run()
+    assert not any(b.key == "sc_pop_keep" for b in at.button)                # waits while the chat is open
+    at.session_state["sc_chat"] = None                                       # the user closed the chat
+    at.run()
+    assert not at.exception, [e.value for e in at.exception]
+    at.button(key="sc_pop_keep").click().run()
     assert not at.exception, [e.value for e in at.exception]
     assert at.session_state[f"sc_kept_{thread}_1"] == {first: True}
-    assert at.dataframe[0].value["keep"].tolist()[0] == "▶ ✓"            # current row + kept
-    at.button(key=f"sc_nbtn_{thread}_1").click().run()
-    assert at.session_state[f"sc_sel_{thread}_1"] == 1
+    assert "sc_pop" not in at.session_state or not at.session_state["sc_pop"]   # the popup closed
+    assert at.dataframe[0].value["title"].tolist()[0].startswith("✓ ")       # kept row marked
+    assert "keep" not in at.dataframe[0].value.columns                       # no tick column
     at.button(key=f"sc_save_{thread}_1").click().run()
     assert not at.exception, [e.value for e in at.exception]
     items = store.list_shortlist()
-    assert [i["item_id"] for i in items] == [first] and items[0]["curiosity"] == "why experts?"
+    assert [i["item_id"] for i in items] == [first]
 
 
 def test_reader_drawer_adds_verified_field(tmp_db, monkeypatch):

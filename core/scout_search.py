@@ -11,10 +11,14 @@ Per topic: one search call per query (at most 5) over all journals + one call re
 Tier-1 basket (data/journal_ranks.json), run in parallel; then at most 2 /sources list calls for the
 citedness of the journals. About $0.004-0.007 per topic.
 
-Score (0-100), shown with its parts so it can be explained:
-    0.55 * relevance + 0.25 * tier weight + 0.20 * (0.5 * cite velocity + 0.5 * recency)
-relevance = OpenAlex relevance_score / best score of the same query; cite velocity =
-log(1 + cites / years since publication), min-max over the result; recency = linear in the year range.
+Score (0-100), shown with its parts so it can be explained (FB-97, 2026-12-05):
+    0.60 * relevance + 0.22 * tier weight + 0.18 * (0.5 * cite velocity + 0.5 * recency)
+relevance = 0.80 * topic match (core/scout_relevance.py: anchor / synonyms / facets in title and abstract)
++ 0.20 * OpenAlex relevance_score, log-normalised over the whole result (not per query: the best hit of an
+off-topic query must not count as 1.0). A row with no anchor / synonym hit is off-topic: relevance
+0.15 * topic match + 0.05 * OpenAlex relevance, badge "off_topic", ranked after every on-topic row.
+cite velocity = log(1 + cites / years since publication), min-max over the result; recency = linear in the
+year range. Without an anchor (snowball, new-since) relevance = the OpenAlex part only.
 """
 
 from __future__ import annotations
@@ -33,11 +37,12 @@ import requests
 
 from core import journal_tiers as jt
 from core import openalex as oa
+from core import scout_relevance as sr
 
 StatusFn = Optional[Callable[[str, dict], None]]
 SELECT = ("id,doi,title,display_name,publication_year,cited_by_count,type,primary_location,best_oa_location,"
           "open_access,abstract_inverted_index,authorships,biblio,relevance_score")
-WEIGHTS = (0.55, 0.25, 0.20)
+WEIGHTS = (0.60, 0.22, 0.18)    # FB-97: topic first
 MAX_QUERIES = 5
 PER_QUERY = 100
 SEMINAL_CITES = 300
@@ -231,8 +236,10 @@ def is_review(row: Dict) -> bool:
 
 
 def score(rows: List[Dict], year_from: Optional[int] = None, year_to: Optional[int] = None,
-          today: Optional[date] = None) -> List[Dict]:
-    """Blended score in place, best first."""
+          today: Optional[date] = None, *, anchor: str = "", synonyms: Sequence[str] = (),
+          facets: Sequence[str] = ()) -> List[Dict]:
+    """Blended topic-first score in place, best first. With an anchor (or synonyms) every row gets
+    topic_match, matched_terms and on_topic; off-topic rows come after all on-topic rows (FB-97)."""
     this_year = (today or date.today()).year
     vel = {id(r): math.log1p((r.get("cited_by_count") or 0) / max(1, this_year - (r.get("year") or this_year) + 1))
            for r in rows}
@@ -240,15 +247,26 @@ def score(rows: List[Dict], year_from: Optional[int] = None, year_to: Optional[i
     years = [r["year"] for r in rows if isinstance(r.get("year"), int)]
     y0 = year_from or (min(years) if years else this_year)
     y1 = year_to or (max(years) if years else this_year)
+    raw_rels = [math.log1p(max(0.0, float(r.get("relevance_raw") or 0.0))) for r in rows]
+    max_raw = max(raw_rels) if raw_rels else 0.0
+    gate = bool(sr.clean_term(anchor) or any(sr.clean_term(s) for s in synonyms or ()))
     w_rel, w_tier, w_imp = WEIGHTS
-    for r in rows:
+    for r, log_raw in zip(rows, raw_rels):
         v = (vel[id(r)] - v_min) / (v_max - v_min) if v_max > v_min else 0.0
         rec = 1.0 if y1 <= y0 else min(1.0, max(0.0, ((r.get("year") or y0) - y0) / (y1 - y0)))
         tw = jt.TIER_WEIGHT.get(r.get("tier_tier", 0), 0.0)
-        rel = r.get("relevance") or 0.0
-        r.update(cite_velocity=round(v, 3), recency=round(rec, 3),
+        # snowball rows have no relevance_score: keep the link-based relevance set by snowball()
+        oa_rel = (log_raw / max_raw) if max_raw > 0 else float(r.get("relevance") or 0.0)
+        if gate:
+            tm = sr.compute_topic_match(r.get("title") or "", r.get("abstract") or "", anchor, synonyms, facets)
+            on_topic, topic_match, matched = bool(tm["on_topic"]), float(tm["topic_match"]), list(tm["matched_terms"])
+            rel = 0.80 * topic_match + 0.20 * oa_rel if on_topic else 0.15 * topic_match + 0.05 * oa_rel
+        else:
+            on_topic, topic_match, matched, rel = True, round(oa_rel, 3), [], oa_rel
+        r.update(relevance=round(rel, 3), topic_match=topic_match, matched_terms=matched, on_topic=on_topic,
+                 cite_velocity=round(v, 3), recency=round(rec, 3),
                  score=round(100 * (w_rel * rel + w_tier * tw + w_imp * (0.5 * v + 0.5 * rec)), 1))
-        badges = []
+        badges = [] if on_topic else ["off_topic"]
         if is_review(r):
             badges.append("review")
         if (r.get("cited_by_count") or 0) > SEMINAL_CITES:
@@ -258,7 +276,7 @@ def score(rows: List[Dict], year_from: Optional[int] = None, year_to: Optional[i
         if not r.get("abstract"):
             badges.append("no_abstract")
         r["badges"] = badges
-    rows.sort(key=lambda r: (-r["score"], -(r.get("cited_by_count") or 0)))
+    rows.sort(key=lambda r: (not r.get("on_topic", True), -r["score"], -(r.get("cited_by_count") or 0)))
     return rows
 
 
@@ -287,20 +305,23 @@ def load_cache(key: str) -> Optional[Dict]:
 # ------------------------------------------------------------------ one call for the whole search
 def search(api_key: str, queries: Sequence[str], year_from: Optional[int] = None, year_to: Optional[int] = None,
            client: Optional[oa.Client] = None, abstracts: bool = True, use_cache: bool = True,
-           on_status: StatusFn = None) -> Dict:
+           on_status: StatusFn = None, anchor: str = "", synonyms: Sequence[str] = (),
+           facets: Sequence[str] = ()) -> Dict:
     """{rows (all, ranked), counts, calls, cost_usd, seconds, from_cache}. Rows are not tier-filtered:
     filter_tier() is applied by the caller so the user can change the minimum tier without a new call.
-    When OpenAlex cannot be reached, the last cached result of the same queries is returned."""
+    When OpenAlex cannot be reached, the last cached result of the same queries is returned (scored again for
+    the current anchor). anchor / synonyms / facets: the topic match of FB-97 (see score())."""
+    topic = {"anchor": anchor, "synonyms": synonyms, "facets": facets}
     t0 = time.time()
     key = cache_key(queries, year_from, year_to)
     try:
         client = client or oa.Client(api_key)
         rows, counts = run_queries(client, queries, year_from, year_to, on_status=on_status)
         apply_tiers(rows, client)
-        score(rows, year_from, year_to)
+        score(rows, year_from, year_to, **topic)
         if abstracts:   # off in the Scout graph: it looks up only the rows it shows (score_and_draft)
             fill_abstracts(rows, on_status=on_status)
-            score(rows, year_from, year_to)   # the no_abstract badge changes
+            score(rows, year_from, year_to, **topic)   # the no_abstract badge and the topic match change
         out = {"rows": rows, "counts": counts, "calls": client.calls, "cost_usd": round(client.cost_usd, 4),
                "seconds": round(time.time() - t0, 2), "from_cache": False}
         if use_cache:
@@ -311,6 +332,7 @@ def search(api_key: str, queries: Sequence[str], year_from: Optional[int] = None
         if cached is None or e.code not in ("network", "http", "budget"):
             raise
         emit(on_status, "sc_from_cache", saved=cached.get("saved", "?"))
+        score(cached["rows"], year_from, year_to, **topic)
         cached.update(from_cache=True, seconds=round(time.time() - t0, 2))
         return cached
 

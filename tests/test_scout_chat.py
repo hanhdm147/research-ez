@@ -178,7 +178,8 @@ ALL_CODES = ["sc_idea_received", "sc_intake_done", "sc_intake_fallback", "sc_que
              "sc_trend_papers_skip", "sc_trend_level_rising", "sc_trend_level_steady", "sc_trend_level_falling",
              "sc_trend_level_new", "sc_trend_news", "sc_trend_news_flat", "sc_trend_news_skip", "sc_trend_web",
              "sc_trend_web_skip", "sc_search_broaden", "sc_search_done", "sc_abstracts_filled", "sc_drafts_done",
-             "sc_drafts_failed", "sc_drafts_skipped", "sc_rank_done", "sc_review_done", "sc_snowball_done", "sc_saved"]
+             "sc_drafts_failed", "sc_drafts_skipped", "sc_rank_done", "sc_review_done", "sc_snowball_done", "sc_saved",
+             "sc_topic_low"]
 
 
 def test_12_every_code_translated_and_has_a_speaker():

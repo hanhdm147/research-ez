@@ -106,7 +106,11 @@ def chat_messages(events: Iterable[Dict], idea: str = "") -> List[Dict]:
             text = t(key, **params)
         except Exception:  # noqa: BLE001
             continue
-        out.append({"who": who, "text": text, "sticker": STICKERS.get(code, ""), "code": code})
+        links = [lk for lk in (params.get("links") or []) if isinstance(lk, dict)
+                 and str(lk.get("url") or "").startswith(("https://", "http://"))]
+        if code == "sc_trend_web" and not links and params.get("titles"):   # runs before FB-105: titles only
+            text = f"{text} {params['titles']}"
+        out.append({"who": who, "text": text, "sticker": STICKERS.get(code, ""), "code": code, "links": links})
     return out
 
 
@@ -157,8 +161,12 @@ def chat_html(messages: List[Dict], typing: Optional[str] = None, note: str = ""
         if first and side == "bot":
             head = f'<div class="rez-chat-name">{escape(name_of(who))} · {escape(role_of(who))}</div>'
         ava = _avatar(who) if first else '<span class="rez-ava rez-ava-gap"></span>'
+        # FB-105: web sources as links that open in a new tab (read them while the agents work)
+        links = "".join(f'<li><a href="{escape(lk["url"], quote=True)}" target="_blank" rel="noopener noreferrer">'
+                        f'{escape(str(lk.get("title") or lk["url"]))}</a></li>' for lk in m.get("links") or [])
+        links = f'<ul class="rez-links">{links}</ul>' if links else ""
         parts.append(f'<div class="rez-row rez-{side}" style="--acc:{PERSONAS[who]["accent"]}">{ava}'
-                     f'<div class="rez-col">{head}<div class="rez-bubble">{escape(m["text"])}</div></div></div>')
+                     f'<div class="rez-col">{head}<div class="rez-bubble">{escape(m["text"])}{links}</div></div></div>')
         if m.get("sticker"):
             parts.append(f'<div class="rez-sticker">{m["sticker"]}</div>')
         prev = who
@@ -201,3 +209,87 @@ def render_chat(messages: List[Dict], typing: Optional[str], done: List[str], cu
     st.html(graph_strip_html(done, current))
     with st.container(height=430, key="sc_chat_scroll", autoscroll=True):
         st.html(chat_html(messages, typing, note))
+
+
+# ------------------------------------------------------------------ FB-112 soap bubbles (Hân 05/12)
+BUBBLE_EMOJI = ("❤", "🤣", "🎉", "😍", "👏", "✨", "🫧", "🙌")
+BUBBLE_MAX = 6          # at most this many at a time
+BUBBLE_SIZE = (28, 56)  # px
+BUBBLE_RISE = (9, 15)   # seconds from bottom to top
+BUBBLE_OPACITY = (0.25, 0.35)
+
+
+def bubbles_html() -> str:
+    """Soap bubbles that float up behind the chat bubbles; a mouse sweep pops one and shows "+1 <emoji>"
+    (no score). Behind the text (z-index), small, slow and faint; off under prefers-reduced-motion. The
+    layer lives in the chat dialog, outside the 0.8 s chat fragment, so the animation does not restart."""
+    emoji = ",".join(f'"{e}"' for e in BUBBLE_EMOJI)
+    return f"""<style>
+.st-key-sc_chat_scroll {{ position: relative; }}
+/* sticky at the top of the scroll box with the box's own height (set by the script) and a negative bottom
+   margin: it covers what is visible however far the chat is scrolled, and takes no space */
+.rez-bub-layer {{ position: sticky; top: 0; flex: none; width: 100%; overflow: hidden; pointer-events: none;
+  z-index: 0; border-radius: 18px; }}
+.st-key-sc_chat_scroll .rez-chat {{ position: relative; z-index: 1; }}
+/* the chat's wrapper blocks would catch the mouse first: only the text bubbles (select, links) and the soap
+   bubbles take it; the scroll box itself still scrolls */
+.st-key-sc_chat_scroll * {{ pointer-events: none; }}
+.st-key-sc_chat_scroll .rez-bubble, .st-key-sc_chat_scroll .rez-bubble * {{ pointer-events: auto; }}
+.st-key-sc_chat_scroll .rez-bub {{ position: absolute; bottom: -64px; border-radius: 50%; pointer-events: auto;
+  cursor: pointer;
+  background: radial-gradient(circle at 32% 30%, rgba(255,255,255,.95) 0 8%, rgba(186,230,253,.55) 40%,
+    rgba(167,139,250,.45) 75%, rgba(255,255,255,.6) 100%);
+  border: 1px solid rgba(255,255,255,.85); box-shadow: inset -3px -4px 8px rgba(124,92,224,.25);
+  animation-name: rez-rise; animation-timing-function: linear; animation-fill-mode: forwards; }}
+@keyframes rez-rise {{ to {{ transform: translate(var(--dx), var(--rise)); }} }}
+.rez-plus {{ position: absolute; font-weight: 700; font-size: 15px; color: #5B3FC4; pointer-events: none;
+  animation: rez-plus .9s ease-out forwards; }}
+@keyframes rez-plus {{ from {{ opacity: 1; transform: translateY(0); }} to {{ opacity: 0; transform: translateY(-34px); }} }}
+@media (prefers-reduced-motion: reduce) {{ .rez-bub-layer {{ display: none; }} }}
+</style>
+<script>
+(function () {{
+  if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  if (window.__rezBubbles) return;
+  window.__rezBubbles = true;
+  var EMOJI = [{emoji}];
+  function rnd(a, b) {{ return a + Math.random() * (b - a); }}
+  function layer() {{
+    var box = document.querySelector(".st-key-sc_chat_scroll");
+    if (!box) return null;
+    var l = box.querySelector(":scope > .rez-bub-layer");
+    if (!l) {{ l = document.createElement("div"); l.className = "rez-bub-layer"; box.prepend(l); }}
+    var h = box.clientHeight;
+    l.style.height = h + "px"; l.style.marginBottom = (-h) + "px";
+    return l;
+  }}
+  function pop(b, l) {{
+    var p = document.createElement("span");
+    p.className = "rez-plus";
+    p.textContent = "+1 " + EMOJI[Math.floor(Math.random() * EMOJI.length)];
+    var br = b.getBoundingClientRect(), lr = l.getBoundingClientRect();
+    p.style.left = (br.left - lr.left) + "px"; p.style.top = (br.top - lr.top) + "px";
+    l.appendChild(p); b.remove();
+    setTimeout(function () {{ p.remove(); }}, 950);
+  }}
+  setInterval(function () {{
+    var l = layer();            // no chat on screen: this tick does nothing (the interval is cheap)
+    if (!l || l.querySelectorAll(".rez-bub").length >= {BUBBLE_MAX}) return;
+    var b = document.createElement("span"), s = rnd({BUBBLE_SIZE[0]}, {BUBBLE_SIZE[1]});
+    b.className = "rez-bub";
+    b.style.width = s + "px"; b.style.height = s + "px";
+    b.style.left = rnd(3, 92) + "%";
+    b.style.opacity = rnd({BUBBLE_OPACITY[0]}, {BUBBLE_OPACITY[1]}).toFixed(2);
+    b.style.setProperty("--dx", rnd(-30, 30).toFixed(0) + "px");
+    b.style.setProperty("--rise", (-(l.clientHeight + 70)) + "px");
+    b.style.animationDuration = rnd({BUBBLE_RISE[0]}, {BUBBLE_RISE[1]}).toFixed(1) + "s";
+    b.addEventListener("mouseenter", function () {{ pop(b, l); }});
+    b.addEventListener("animationend", function () {{ b.remove(); }});
+    l.appendChild(b);
+  }}, 1500);
+}})();
+</script>"""
+
+
+def render_bubbles() -> None:
+    st.html(bubbles_html(), unsafe_allow_javascript=True)

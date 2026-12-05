@@ -6,8 +6,8 @@ expanders / one mixed popover):
   prisma_box()            Screen 3: compact PRISMA 2020 diagram + Expand (large dialog) + .svg download (FB-71)
   export_buttons(row)     Screen 3: "Other files" popover (.bib, Markdown .zip, FB-65) + Meeting (.ics, FB-67) and
                           Send to Zotero (FB-68) buttons that open dialogs
-  scout_buttons(row)      Screen 1: "Import from Zotero" (FB-72) and "Check new" (FB-66, only once a saved search
-                          exists) on the Run Scout row, each opening a right-side drawer
+  scout_buttons(row)      Screen 1: "Import from Zotero" (FB-72) and "Chat history" (FB-100, only once a run
+                          exists; it also holds "Check new", FB-66) on the Run Scout row, each a right-side drawer
   show_dialog(page)       draws the open dialog of this page (one per script run, Streamlit rule)
   track_page(url_path)    forgets an open dialog when the user moves to another page
   zotero_settings_box()   Settings: Zotero user id + key (FB-68)
@@ -413,9 +413,66 @@ def scout_buttons(row) -> None:
     """Screen 1, right end of the Run Scout row: secondary ways to add papers (design review 05/12)."""
     row.button(t("pf_zi_title"), key="pf_zi_btn", icon=":material/add:", on_click=open_dialog,
                args=("zotero_import",))
-    if _saved_runs():   # a first-time user never sees an empty "check new" workflow
-        row.button(t("pf_new_btn"), key="pf_new_btn", icon=":material/refresh:", on_click=open_dialog,
-                   args=("new_since",))
+    # FB-100 (Hân 05/12): "Check new" became "Chat history"; the new-since check moved into that drawer
+    if history_runs():  # a first-time user never sees an empty history
+        row.button(t("pf_hist_btn"), key="pf_hist_btn", icon=":material/history:", on_click=open_dialog,
+                   args=("history",))
+
+
+# ------------------------------------------------------------------ FB-100 chat history
+HIST_DAYS = 30
+
+
+def history_runs() -> List[Dict]:
+    """Agent-team runs (not Zotero imports or new-since checks), newest first."""
+    return [r for r in store.list_runs() if r.get("thread_id") and r.get("status") in ("running", "done")
+            and not str(r.get("run_id")).startswith(("new_", "zotero"))]
+
+
+def history_name(run: Dict) -> str:
+    """"Lượt tìm ngày DD tháng MM năm YYYY lúc HH:MM (keywords)" in the UI language."""
+    when = store.run_when(run)
+    if when is None:
+        return run.get("topic") or "?"
+    return t("pf_hist_name", d=f"{when.day:02d}", m=f"{when.month:02d}", y=when.year, hm=when.strftime("%H:%M"),
+             kw=store.run_keywords(run) or "…")
+
+
+def _history_dialog() -> None:
+    st.caption(t("pf_hist_help"))
+    today = date.today()
+    rng = st.date_input(t("pf_hist_range"), value=(today - timedelta(days=HIST_DAYS), today), max_value=today,
+                        key="pf_hist_range")
+    start, end = (rng if isinstance(rng, (tuple, list)) and len(rng) == 2
+                  else ((rng[0], rng[0]) if isinstance(rng, (tuple, list)) and rng else (None, None)))
+    ids = {r["run_id"] for r in history_runs()}
+    runs = [r for r in store.runs_between(start, end) if r["run_id"] in ids]
+    if not runs:
+        st.info(t("pf_hist_none"))
+    else:
+        _history_rows(runs)
+    if _saved_runs():   # FB-66 kept: the new-since check now opens from here (one drawer at a time)
+        if st.button(t("pf_new_btn"), key="pf_new_btn", type="tertiary", icon=":material/update:"):
+            open_dialog("new_since")
+            st.rerun()          # full rerun: one drawer closes, the other opens
+
+
+def _history_rows(runs: List[Dict]) -> None:
+    from ui.v2 import page_scout
+    for r in runs:
+        with st.container(border=True, key=f"pf_hist_{r['run_id']}"):
+            row = st.container(horizontal=True, vertical_alignment="center")
+            row.markdown(f"**{history_name(r)}**")
+            row.space("stretch")
+            # a dialog is a fragment: a callback alone reruns only the dialog, so close it with a full rerun
+            if row.button(t("pf_hist_open"), key=f"pf_hist_open_{r['run_id']}", icon=":material/table_view:"):
+                page_scout.open_history(r["thread_id"])
+                st.rerun()
+            state = t("pf_hist_running") if r.get("status") == "running" else t("pf_hist_done")
+            idea = " ".join(str(r.get("idea") or r.get("topic") or "").split())
+            st.caption(f"{state} · " + t("pf_hist_counts", shown=r.get("n_shown") or 0,
+                                         kept=(r.get("n_kept") or 0) + (r.get("n_snow_kept") or 0))
+                       + (f" · _{idea[:110]}{'…' if len(idea) > 110 else ''}_" if idea else ""))
 
 
 DIALOGS: Dict[str, Dict] = {
@@ -429,6 +486,8 @@ DIALOGS: Dict[str, Dict] = {
                       "icon": ":material/library_books:", "body": _zotero_import_dialog},
     "new_since": {"page": "scout", "title": "pf_new_title", "width": "medium", "position": "right",
                   "icon": ":material/update:", "body": _new_since_dialog},
+    "history": {"page": "scout", "title": "pf_hist_title", "width": "medium", "position": "right",
+                "icon": ":material/history:", "body": _history_dialog},
 }
 
 

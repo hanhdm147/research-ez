@@ -5,6 +5,13 @@ core/scout_agent.py (Alvin, MiMi, Leo, Bella; LangGraph supervisor) runs in a ba
 dialog shows each real step as a bubble (ui/v2/scout_chat.py); the run stops at the human review (interrupt) where the user ticks the papers to keep
 and may write "What makes you curious about this RQ?"; optional snowball round; kept papers go to the
 shortlist used by Screens 2 and 3. A pending review survives a restart (SQLite checkpointer).
+
+Batch 2 (FB-97..FB-112, spec docs/specs/scout-ux-2.md): anchored search (core/scout_relevance.py); examples in a
+"Chat guide" expander; "Let's chat!" and "Search settings" above the team strip; "Chat history" drawer that
+reopens any run's table (pending: normal review; done: Keep adds straight to the shortlist); review table
+without a tick column: a click on a row opens a popup (paper info, Motivation / Research question with a
+Translate button, abstract, Keep + Close); "Filter data" expander under the table; no curiosity note, no
+"Next" button, no shortlist strip; soap bubbles in the chat dialog.
 """
 
 from __future__ import annotations
@@ -24,13 +31,17 @@ from core import scout_store as store
 from core import scout_trends as trends
 from ui.v2 import bg_ui
 from ui.v2 import scout_chat as chat
-from ui.v2.common import go, page_header, section_title, t
+from ui.v2.common import go, lang, page_header, section_title, t
+from ui.v2.i18n import VI, ZH
 
 THREAD_KEY = "sc_thread"
 JOB_KEY = "sc_job"            # the running Scout job (search or save + snowball)
 DRAFT_JOB_KEY = "sc_draft_job"  # the running "Draft the next 15" job
 TIER_OPTIONS = (1, 2, 3, 0)
 TOP_N = 10                    # rows shown first in the review table (UX review 04/12)
+HIST_KEY = "sc_hist_thread"   # FB-100: the finished run reopened from the chat history (read-only review)
+POP_KEY = "sc_pop"            # FB-109: {"thread", "rnd", "iid"} of the paper shown in the popup
+LANG_CODE = {VI: "vi", ZH: "zh-TW"}   # FB-108: translate the English drafts into these UI languages
 
 
 @st.cache_resource(show_spinner=False)
@@ -80,8 +91,9 @@ def _graph(on_status=None):
     import core.db as db
     key = _tavily_key()
     web = functools.partial(trends.web_facts, api_key=key) if key else None
+    # FB-104 (Hân 05/12): no GDELT news (it often does not answer); OpenAlex counts + Tavily only
     return sa.build_graph(_openalex_key(), _ask(on_status), checkpointer=_checkpointer(db.DB_PATH),
-                          news_fetch=trends.news_trend, web_fetch=web)
+                          news_fetch=None, web_fetch=web)
 
 
 def tier_label(tier: int) -> str:
@@ -188,70 +200,209 @@ def _start_drafts(values: Dict, thread_id: str, rows: List[Dict]) -> None:
     st.session_state[DRAFT_JOB_KEY] = bg_jobs.start("draft", thread_id, 1, work)
 
 
-# ------------------------------------------------------------------ review (master-detail, UX review 04/12)
+# ------------------------------------------------------------------ review table + popup (FB-106, 109, 110, 111)
 def _kept(thread_id: str, rnd: int) -> Dict[str, bool]:
     return st.session_state.setdefault(f"sc_kept_{thread_id}_{rnd}", {})
 
 
-def _curs(thread_id: str) -> Dict[str, str]:
-    return st.session_state.setdefault(f"sc_curs_{thread_id}", {})
+def _gen_key(thread_id: str, rnd: int) -> str:
+    return f"sc_tgen_{thread_id}_{rnd}"
 
 
-def _toggle_keep(thread_id: str, rnd: int, iid: str) -> None:
-    kept = _kept(thread_id, rnd)
-    kept[iid] = not kept.get(iid)
+def _table_key(thread_id: str, rnd: int) -> str:
+    """The table's key changes after the popup closes: its cell selection is cleared, so the popup does not
+    open again on the next rerun (external review 05/12)."""
+    return f"sc_table_{thread_id}_{rnd}_{st.session_state.get(_gen_key(thread_id, rnd), 0)}"
 
 
-def _next_row(sel_key: str, n: int) -> None:
-    st.session_state[sel_key] = min(int(st.session_state.get(sel_key) or 0) + 1, max(0, n - 1))
+def _close_pop(thread_id: str = "", rnd: int = 1) -> None:
+    info = st.session_state.pop(POP_KEY, None) or {}
+    thread_id, rnd = info.get("thread", thread_id), info.get("rnd", rnd)
+    if thread_id:
+        k = _gen_key(thread_id, rnd)
+        st.session_state[k] = st.session_state.get(k, 0) + 1
 
 
-def _save_cur(thread_id: str, iid: str) -> None:
-    _curs(thread_id)[iid] = st.session_state.get(f"sc_cur_{thread_id}_{iid}", "")
+def apply_filters(rows: List[Dict], f: Dict) -> List[Dict]:
+    """FB-110 "Filter data": rows that pass every active filter (pure function, tested).
+    f: years (y0, y1) or None, seminal, recent, review, abstract, on_topic (bools), tier (0 = any)."""
+    out = []
+    years = f.get("years")
+    for r in rows:
+        y = r.get("year")
+        badges = set(r.get("badges") or [])
+        if years and isinstance(y, int) and not (years[0] <= y <= years[1]):
+            continue
+        if f.get("seminal") and (r.get("cited_by_count") or 0) <= ss.SEMINAL_CITES:
+            continue
+        if f.get("recent") and "recent" not in badges:
+            continue
+        if f.get("review") and not ss.is_review(r):
+            continue
+        if f.get("abstract") and not r.get("abstract"):
+            continue
+        if f.get("on_topic") and not r.get("on_topic", True):
+            continue
+        if f.get("tier") and not jt.passes(int(r.get("tier_tier") or r.get("tier") or 0), int(f["tier"])):
+            continue
+        out.append(r)
+    return out
 
 
-def _table(rows: List[Dict], kept: Dict[str, bool], sel: int = -1):
+def _fkey(thread_id: str, rnd: int, name: str) -> str:
+    return f"sc_f_{name}_{thread_id}_{rnd}"
+
+
+def _filters(thread_id: str, rnd: int, shown: List[Dict]) -> Dict:
+    """The filter values (read before the table is drawn; the widgets sit under the table)."""
+    s = st.session_state
+    years = [r["year"] for r in shown if isinstance(r.get("year"), int)]
+    yk = _fkey(thread_id, rnd, "years")
+    rng = s.get(yk)
+    full = (min(years), max(years)) if years else None
+    return {"years": tuple(rng) if rng and full and tuple(rng) != full else None,
+            **{n: bool(s.get(_fkey(thread_id, rnd, n))) for n in ("seminal", "recent", "review", "abstract", "on_topic")},
+            "tier": s.get(_fkey(thread_id, rnd, "tier")) or 0}
+
+
+def _reset_filters(thread_id: str, rnd: int) -> None:
+    for n in ("years", "seminal", "recent", "review", "abstract", "on_topic", "tier"):
+        st.session_state.pop(_fkey(thread_id, rnd, n), None)
+
+
+def _filter_box(thread_id: str, rnd: int, shown: List[Dict], n: int) -> None:
+    years = [r["year"] for r in shown if isinstance(r.get("year"), int)]
+    with st.expander(t("sc_filter_title"), key=f"sc_filter_exp_{thread_id}_{rnd}"):
+        c1, c2 = st.columns([0.5, 0.5])
+        if years and min(years) < max(years):
+            c1.slider(t("sc_f_years"), min(years), max(years), (min(years), max(years)),
+                      key=_fkey(thread_id, rnd, "years"))
+        c2.segmented_control(t("sc_f_tier"), (1, 2, 3), key=_fkey(thread_id, rnd, "tier"), format_func=tier_label)
+        row = st.container(horizontal=True, key=f"sc_filter_row_{thread_id}_{rnd}")
+        row.checkbox(t("sc_badge_seminal"), key=_fkey(thread_id, rnd, "seminal"))
+        row.checkbox(t("sc_badge_recent"), key=_fkey(thread_id, rnd, "recent"))
+        row.checkbox(t("sc_badge_review"), key=_fkey(thread_id, rnd, "review"))
+        row.checkbox(t("sc_f_abstract"), key=_fkey(thread_id, rnd, "abstract"))
+        if any(r.get("on_topic") is False for r in shown):
+            row.checkbox(t("sc_f_on_topic"), key=_fkey(thread_id, rnd, "on_topic"))
+        bar = st.container(horizontal=True, vertical_alignment="center", key=f"sc_filter_bar_{thread_id}_{rnd}")
+        bar.caption(t("sc_f_count", n=n, total=len(shown)))
+        bar.button(t("sc_f_reset"), key=f"sc_f_reset_{thread_id}_{rnd}", type="tertiary",
+                   on_click=_reset_filters, args=(thread_id, rnd))
+
+
+def _table(rows: List[Dict], kept: Dict[str, bool]):
+    """Tier · Year · Title · Journal (FB-109: no tick column, no score). Kept rows: "✓ " before the title and
+    greyed out by a pandas Styler (colour only; never the only signal)."""
     import pandas as pd
-    return pd.DataFrame([{"keep": ("▶ " if i == sel else "") + ("✓" if kept.get(r["openalex_id"]) else ""),
-                          "tier": f"T{r.get('tier_tier') or r.get('tier') or 0}" if (r.get("tier_tier") or r.get("tier"))
-                          else "—",
-                          "year": r.get("year") or 0, "title": r.get("title") or "?", "journal": r.get("journal") or "?",
-                          "score": round(float(r.get("score") or 0), 1)} for i, r in enumerate(rows)])
+    df = pd.DataFrame([{"tier": f"T{r.get('tier_tier') or r.get('tier') or 0}" if (r.get("tier_tier") or r.get("tier"))
+                        else "—", "year": r.get("year") or 0,
+                        "title": ("✓ " if kept.get(r["openalex_id"]) else "") + (r.get("title") or "?"),
+                        "journal": r.get("journal") or "?"} for r in rows])
+    flags = [bool(kept.get(r["openalex_id"])) for r in rows]
+    if df.empty:
+        return df
+    return df.style.apply(lambda row: ["color: #8C9A93; background-color: #EEF1EF" if flags[row.name] else ""
+                                       for _ in row], axis=1)
 
 
-def _detail(r: Dict, thread_id: str, rnd: int, sel_key: str, n: int, known: set) -> None:
+def _keep_click(thread_id: str, rnd: int, iid: str, history: bool, row: Dict) -> None:
+    kept = _kept(thread_id, rnd)
+    if history:   # FB-100: a finished run reopened from the history: straight to the shortlist
+        if kept.get(iid):          # "Remove from kept": soft delete (the row stays, removed = 1)
+            store.set_item(iid, removed=1)
+            st.toast(t("sc_hist_removed", title=(row.get("title") or "")[:60]))
+            kept[iid] = False
+        else:                      # save_kept updates an existing row (no duplicate) and clears removed
+            store.save_kept(row.get("_run_id") or "", [row], {iid: {}})
+            st.toast(t("sc_hist_added", title=(row.get("title") or "")[:60]))
+            kept[iid] = True
+    else:
+        kept[iid] = not kept.get(iid)
+    _close_pop(thread_id, rnd)
+
+
+def _translated(r: Dict) -> None:
+    """FB-108: Translate button for the English Motivation / Research question (vi, zh-TW only)."""
+    code = LANG_CODE.get(lang())
+    if not code or not (r.get("motivation") or r.get("rq")):
+        return
+    ask = _ask()
+    iid = r["openalex_id"]
+    on_key = f"sc_tr_on_{iid}_{code}"
+    cached = store.get_translation(iid, code)
+    if st.session_state.get(on_key) and cached:
+        st.markdown(f"**{t('sc_motivation')}:** {cached.get('motivation') or '—'}  \n"
+                    f"**{t('sc_rq')}:** {cached.get('rq') or '—'}")
+        st.caption(t("sc_translated_note"))
+        if st.button(t("sc_show_original"), key=f"sc_tr_off_{iid}", type="tertiary", icon=":material/undo:"):
+            st.session_state[on_key] = False
+            st.rerun()                       # full rerun: the popup reopens by POP_KEY
+        return
+    if cached is None and ask is None:      # no AI key and nothing cached: no button
+        return
+    if st.button(t("sc_translate"), key=f"sc_tr_{iid}", type="tertiary", icon=":material/translate:"):
+        if not cached:
+            try:
+                with st.spinner(t("sc_translating")):
+                    tr_ = sa.translate_drafts(r.get("motivation") or "", r.get("rq") or "", code, ask)
+                store.save_translation(iid, code, tr_["motivation"], tr_["rq"])
+            except Exception as e:  # noqa: BLE001 - the English text stays
+                st.caption(t("sc_translate_fail", err=str(e)[:80]))
+                return
+        st.session_state[on_key] = True
+        st.rerun()                       # full rerun: the popup reopens by POP_KEY
+
+
+def _pop_body(r: Dict, thread_id: str, rnd: int, history: bool, known: set) -> None:
     iid = r["openalex_id"]
     kept = _kept(thread_id, rnd)
-    with st.container(border=True, key=f"sc_detail_{thread_id}_{rnd}"):
-        # Keep / Next first: below the abstract they fell under the fold on a laptop (browser walk 04/12)
-        row = st.container(horizontal=True, vertical_alignment="center")
-        row.button(t("sc_kept_btn") if kept.get(iid) else t("sc_keep_btn"), key=f"sc_kbtn_{thread_id}_{rnd}",
-                   type="secondary" if kept.get(iid) else "primary", shortcut="K", on_click=_toggle_keep,
-                   args=(thread_id, rnd, iid), help=t("sc_keep_help"))
-        row.button(t("sc_next_btn"), key=f"sc_nbtn_{thread_id}_{rnd}", shortcut="N", on_click=_next_row,
-                   args=(sel_key, n), disabled=int(st.session_state.get(sel_key) or 0) >= n - 1)
-        st.markdown(f"**{r.get('title') or '?'}**")
-        st.caption(f"{r.get('first_author') or '?'} ({r.get('year') or '?'}) · {r.get('journal') or '?'} · "
-                   f"{t('sc_cites', n=r.get('cited_by_count') or 0)} · {t('sc_score', s=r.get('score') or 0)}"
-                   + (f" · {t('sc_in_shortlist')}" if iid in known else ""))
-        st.markdown(badge_line(r), help=signals_help(r))
-        if r.get("motivation") or r.get("rq"):
-            st.markdown(f"**{t('sc_motivation')}:** {r.get('motivation') or '—'}  \n"
-                        f"**{t('sc_rq')}:** {r.get('rq') or '—'}")
-            st.caption(t("sc_draft_note"))
-        elif r.get("abstract"):
-            st.caption(t("sc_no_draft_yet"))
-        with st.container(height=150, key=f"sc_abs_{thread_id}_{rnd}"):
-            st.caption(t("sc_abstract"))
-            st.write(r.get("abstract") or t("sc_no_abstract_text"))
-            if r.get("doi"):
-                st.markdown(f"[doi.org/{r['doi']}](https://doi.org/{r['doi']})")
-        ck = f"sc_cur_{thread_id}_{iid}"
-        if ck not in st.session_state:
-            st.session_state[ck] = _curs(thread_id).get(iid, "")
-        st.text_input(t("sc_curiosity"), key=ck, placeholder=t("sc_curiosity_ph"), max_chars=160,
-                      on_change=_save_cur, args=(thread_id, iid))
+    st.markdown(f"**{r.get('title') or '?'}**")
+    tm = r.get("topic_match")
+    st.caption(f"{r.get('first_author') or '?'} ({r.get('year') or '?'}) · {r.get('journal') or '?'} · "
+               f"{t('sc_cites', n=r.get('cited_by_count') or 0)} · {t('sc_score', s=r.get('score') or 0)}"
+               + (f" · {t('sc_topic_match', p=round(100 * float(tm)))}" if tm is not None else "")
+               + (f" · {t('sc_in_shortlist')}" if iid in known else ""))
+    terms = [str(x) for x in (r.get("matched_terms") or []) if x]
+    if terms:          # FB-97: why the paper counts as on topic
+        st.caption(t("sc_matched", terms=", ".join(terms[:4])))
+    if r.get("on_topic") is False:
+        st.warning(t("sc_off_topic_note"), icon=":material/info:")
+    st.markdown(badge_line(r), help=signals_help(r))
+    if r.get("motivation") or r.get("rq"):
+        st.markdown(f"**{t('sc_motivation')}:** {r.get('motivation') or '—'}  \n"
+                    f"**{t('sc_rq')}:** {r.get('rq') or '—'}")
+        st.caption(t("sc_draft_note"))
+        _translated(r)
+    elif r.get("abstract"):
+        st.caption(t("sc_no_draft_yet"))
+    with st.container(height=230, key=f"sc_pop_abs_{iid}"):
+        st.caption(t("sc_abstract"))
+        st.write(r.get("abstract") or t("sc_no_abstract_text"))
+        if r.get("doi"):
+            st.markdown(f"[doi.org/{r['doi']}](https://doi.org/{r['doi']})")
+    bar = st.container(horizontal=True, vertical_alignment="center", key="sc_pop_bar")
+    is_kept = bool(kept.get(iid))
+    label = (t("sc_unkeep_btn") if history else t("sc_kept_btn")) if is_kept else t("sc_keep_btn")
+    if bar.button(label, key="sc_pop_keep", type="secondary" if is_kept else "primary", help=t("sc_keep_help"),
+                  icon=":material/bookmark_remove:" if is_kept else ":material/bookmark_add:"):
+        _keep_click(thread_id, rnd, iid, history, r)
+        st.rerun()
+    if bar.button(t("sc_close_btn"), key="sc_pop_close"):
+        _close_pop(thread_id, rnd)
+        st.rerun()
 
+
+def _popup(rows_by_id: Dict[str, Dict], thread_id: str, rnd: int, history: bool, known: set) -> None:
+    info = st.session_state.get(POP_KEY) or {}
+    if info.get("thread") != thread_id or info.get("rnd") != rnd or info.get("iid") not in rows_by_id:
+        return
+    from ui.v2 import pending_ui
+    if st.session_state.get(CHAT_KEY) or st.session_state.get(pending_ui.DIALOG_KEY):
+        return                     # one dialog at a time: the popup waits until the chat / drawer closes
+    r = rows_by_id[info["iid"]]
+    st.dialog(t("sc_pop_title"), width="large", on_dismiss=functools.partial(_close_pop, thread_id, rnd))(
+        functools.partial(_pop_body, r, thread_id, rnd, history, known))()
 
 
 def _map_spec(cmap: Dict) -> Dict:
@@ -303,8 +454,12 @@ def _on_map_pick(chart_key: str, nodes: List[Dict], sel_key: str, more_key: str,
         st.session_state[note_key] = True
         return
     st.session_state[sel_key] = node["index"]
-    if node["index"] >= TOP_N:
+    if node["index"] >= TOP_N:                     # beyond the first rows: show them all
         st.session_state[more_key] = True
+    # FB-109: a linked paper opens its popup (thread and round are in the selection key)
+    parts = sel_key.split("_", 3)                  # "sc_sel_<thread>_<round>"
+    if len(parts) == 4 and parts[3].isdigit():
+        st.session_state[POP_KEY] = {"thread": parts[2], "rnd": int(parts[3]), "iid": node["id"]}
 
 
 def _citation_map(values: Dict, shown: List[Dict], thread_id: str, sel_key: str, more_key: str) -> None:
@@ -324,12 +479,20 @@ def _citation_map(values: Dict, shown: List[Dict], thread_id: str, sel_key: str,
             st.caption(t("sc_map_seed_clicked"))
 
 
-def _review(values: Dict, thread_id: str) -> None:
+def _review(values: Dict, thread_id: str, history: bool = False) -> None:
+    """The review table. history = a finished run reopened from the chat history (FB-100): no save bar,
+    Keep adds the paper straight to the shortlist."""
     pending = values.get("__pending__") or {}
     shown: List[Dict] = store.with_drafts(values.get("run_id") or "", values.get("shown") or [])
+    for r in shown:
+        r["_run_id"] = values.get("run_id") or ""
     counts = values.get("counts") or {}
-    rnd = pending.get("round", 1)
+    rnd = pending.get("round", 1) if not history else (values.get("round") or 1)
     st.subheader(t("sc_review_title_" + ("snow" if rnd == 2 else "main")))
+    if history:
+        from ui.v2 import pending_ui
+        run = store.get_run(values.get("run_id") or "") or {}
+        st.info(t("sc_hist_view", name=pending_ui.history_name(run) if run else values.get("topic", "")))
     if rnd == 1 and counts:
         st.caption(t("sc_counter", shown=len(shown), after=counts.get("after_tier", 0), unique=counts.get("unique", 0),
                      tier=tier_label(values.get("min_tier", 0)), seconds=counts.get("seconds") or "?",
@@ -346,49 +509,54 @@ def _review(values: Dict, thread_id: str) -> None:
         st.info(t("sc_nothing_shown"))
     known = store.known_ids()
     kept = _kept(thread_id, rnd)
+    if history:   # a finished run: the shortlist itself is the truth (a removed paper is not kept)
+        active = {i["item_id"] for i in store.list_shortlist()}
+        for r in shown:
+            kept[r["openalex_id"]] = r["openalex_id"] in active
+    filtered = apply_filters(shown, _filters(thread_id, rnd, shown))
     more_key = f"sc_more_{thread_id}_{rnd}"
-    more = len(shown) > TOP_N and st.toggle(t("sc_show_more", n=len(shown) - TOP_N), key=more_key)
-    rows = shown if more else shown[:TOP_N]
+    more = len(filtered) > TOP_N and st.toggle(t("sc_show_more", n=len(filtered) - TOP_N), key=more_key)
+    rows = filtered if more else filtered[:TOP_N]
     sel_key = f"sc_sel_{thread_id}_{rnd}"
-    # the table's own selection: applied before the table is drawn, so the ▶ marker follows a click
-    picked = list(((st.session_state.get(f"sc_table_{thread_id}_{rnd}") or {}).get("selection") or {}).get("rows") or [])
-    prev_key = sel_key + "_table"
-    if picked and picked != st.session_state.get(prev_key):
-        st.session_state[sel_key] = picked[0]
-    st.session_state[prev_key] = picked
     if rows:
-        left, right = st.columns([0.56, 0.44])
-        with left:
-            sel_now = min(int(st.session_state.get(sel_key) or 0), len(rows) - 1)
-            st.dataframe(
-                _table(rows, kept, sel_now), key=f"sc_table_{thread_id}_{rnd}", on_select="rerun", selection_mode="single-row",
-                hide_index=True, height=38 + 35 * min(len(rows), TOP_N), width="stretch",
-                column_config={"keep": st.column_config.TextColumn("✓", width=40),
-                               "tier": st.column_config.TextColumn(t("sc_col_tier"), width=45),
-                               "year": st.column_config.NumberColumn(t("sc_col_year"), format="%d", width=55),
-                               "title": st.column_config.TextColumn(t("sc_col_title"), width="large"),
-                               "journal": st.column_config.TextColumn(t("sc_col_journal"), width="small"),
-                               "score": st.column_config.NumberColumn(t("sc_col_score"), width=55)})
-            missing = [r for r in shown if r.get("abstract") and not r.get("motivation")]
-            dj = st.session_state.get(DRAFT_JOB_KEY)
-            if dj:
-                job = bg_ui.monitor(dj, "draft")
-                if job and job["status"] != "running":
-                    st.session_state.pop(DRAFT_JOB_KEY, None)
-                    bg_ui.result_note(job)
-            elif missing and _ask() is not None:
-                if st.button(t("sc_draft_more", n=min(len(missing), sa.SHOW_N)), key=f"sc_draft_more_{thread_id}_{rnd}",
-                             help=t("sc_draft_more_help")):
-                    _start_drafts(values, thread_id, shown)
-                    st.rerun()
-        sel = min(int(st.session_state.get(sel_key) or 0), len(rows) - 1)
-        st.session_state[sel_key] = sel
-        with right:
-            _detail(rows[sel], thread_id, rnd, sel_key, len(rows), known)
-        if rnd == 2:      # full width under the table and card: the left column was too narrow for it
-            _citation_map(values, shown, thread_id, sel_key, more_key)
-    keep = {iid: {"curiosity": _curs(thread_id).get(iid, "")} for iid, on in kept.items()
-            if on and iid in {r["openalex_id"] for r in shown}}
+        st.caption(t("sc_click_hint"))
+        tkey = _table_key(thread_id, rnd)
+        st.dataframe(_table(rows, kept), key=tkey, on_select="rerun", selection_mode="single-cell", hide_index=True,
+                     height=38 + 35 * min(len(rows), TOP_N if not more else 15), width="stretch",
+                     column_config={"tier": st.column_config.TextColumn(t("sc_col_tier"), width=55),
+                                    "year": st.column_config.NumberColumn(t("sc_col_year"), format="%d", width=60),
+                                    "title": st.column_config.TextColumn(t("sc_col_title"), width="large"),
+                                    "journal": st.column_config.TextColumn(t("sc_col_journal"), width="medium")})
+        cells = list(((st.session_state.get(tkey) or {}).get("selection") or {}).get("cells") or [])
+        if cells:
+            pos = int(cells[0][0])
+            if 0 <= pos < len(rows) and not st.session_state.get(POP_KEY):
+                st.session_state[POP_KEY] = {"thread": thread_id, "rnd": rnd, "iid": rows[pos]["openalex_id"]}
+                st.session_state[sel_key] = pos
+    elif shown:
+        st.info(t("sc_f_empty"))
+    if shown:
+        _filter_box(thread_id, rnd, shown, len(filtered))
+    if not history:
+        missing = [r for r in shown if r.get("abstract") and not r.get("motivation")]
+        dj = st.session_state.get(DRAFT_JOB_KEY)
+        if dj:
+            job = bg_ui.monitor(dj, "draft")
+            if job and job["status"] != "running":
+                st.session_state.pop(DRAFT_JOB_KEY, None)
+                bg_ui.result_note(job)
+        elif missing and _ask() is not None:
+            if st.button(t("sc_draft_more", n=min(len(missing), sa.SHOW_N)), key=f"sc_draft_more_{thread_id}_{rnd}",
+                         help=t("sc_draft_more_help")):
+                _start_drafts(values, thread_id, shown)
+                st.rerun()
+    if rnd == 2 and rows:      # full width under the table
+        _citation_map(values, shown, thread_id, sel_key, more_key)
+    _popup({r["openalex_id"]: r for r in shown}, thread_id, rnd, history, known)
+    if history:
+        return
+    # FB-111: no curiosity note any more (the column stays for older notes)
+    keep = {iid: {} for iid, on in kept.items() if on and iid in {r["openalex_id"] for r in shown}}
     bar = st.container(horizontal=True, vertical_alignment="center", key=f"sc_savebar_{thread_id}_{rnd}")
     snow = False
     if rnd == 1:
@@ -465,6 +633,7 @@ def _chat_body() -> None:
             st.session_state[CHAT_KEY] = info
 
     live = info.get("mode") == "live"
+    chat.render_bubbles()             # FB-112: outside the fragment, so the bubbles keep floating between ticks
     st.fragment(body, run_every=CHAT_TICK if live else None)()
 
 
@@ -490,33 +659,34 @@ def _form() -> None:
         st.text_area(t("sc_idea_title"), key="sc_idea", height=130, max_chars=2000, placeholder=t("sc_idea_ph"),
                      label_visibility="collapsed")
         words = sa.idea_words(st.session_state.get("sc_idea") or "")
-        info = st.container(horizontal=True, vertical_alignment="center", key="sc_idea_info")
         over = words > sa.IDEA_MAX_WORDS
-        info.caption((":red[{}]" if over else "{}").format(t("sc_idea_words", n=words, max=sa.IDEA_MAX_WORDS)))
-        info.space("stretch")
-        for i, key in enumerate(EXAMPLES, 1):
-            info.button(t(f"sc_example_{i}"), key=f"sc_example_{i}", icon=":material/lightbulb:", type="tertiary",
-                        on_click=_fill_example, args=(key,))
-        st.caption(t("sc_team_title"))
-        chat.render_team()
-        with st.expander(t("sc_options"), key="sc_options_exp"):
-            c1, c2 = st.columns([0.55, 0.45])
-            c1.slider(t("sc_years"), 1990, this_year, (2015, this_year), key="sc_years")
-            if st.session_state.get("sc_min_tier") not in TIER_OPTIONS:
-                st.session_state["sc_min_tier"] = jt.DEFAULT_MIN_TIER
-            c2.segmented_control(t("sc_min_tier"), TIER_OPTIONS, key="sc_min_tier", format_func=tier_label,
-                                 help=t("sc_min_tier_help"))
+        st.caption((":red[{}]" if over else "{}").format(t("sc_idea_words", n=words, max=sa.IDEA_MAX_WORDS)))
+        # FB-98: the two samples sit in a closed "Chat guide" expander
+        with st.expander(t("sc_guide"), icon=":material/lightbulb:", key="sc_guide_exp"):
+            st.caption(t("sc_guide_help"))
+            guide = st.container(horizontal=True, key="sc_guide_row")
+            for i, key in enumerate(EXAMPLES, 1):
+                guide.button(t(f"sc_example_{i}"), key=f"sc_example_{i}", icon=":material/edit_note:",
+                             on_click=_fill_example, args=(key,))
         ready = bool(_openalex_key())
         if not ready:
             st.warning(t("sc_no_openalex"))
         if _ask() is None:
             st.caption(t("sc_no_llm_idea"))
-        # design review 05/12: one main action; the other ways to add papers sit on its right and open drawers
+        # FB-99: "Let's chat!" and "Search settings" above the team strip; other ways to add papers on the right
         from ui.v2 import pending_ui
         row = st.container(horizontal=True, vertical_alignment="center", key="sc_run_row")
         run_clicked = row.button(t("sc_run"), key="sc_run", type="primary", disabled=not ready)
+        with row.popover(t("sc_options"), icon=":material/tune:", key="sc_options_pop"):
+            st.slider(t("sc_years"), 1990, this_year, (2015, this_year), key="sc_years")
+            if st.session_state.get("sc_min_tier") not in TIER_OPTIONS:
+                st.session_state["sc_min_tier"] = jt.DEFAULT_MIN_TIER
+            st.segmented_control(t("sc_min_tier"), TIER_OPTIONS, key="sc_min_tier", format_func=tier_label,
+                                 help=t("sc_min_tier_help"))
         row.space("stretch")
         pending_ui.scout_buttons(row)
+        st.caption(t("sc_team_title"))
+        chat.render_team()
         if run_clicked:
             idea = (st.session_state.get("sc_idea") or "").strip()
             if words < sa.IDEA_MIN_WORDS:
@@ -529,35 +699,26 @@ def _form() -> None:
             tier = st.session_state.get("sc_min_tier")
             run = sa.new_run(idea, y0, y1, tier if tier in TIER_OPTIONS else jt.DEFAULT_MIN_TIER)
             st.session_state[THREAD_KEY] = run["thread_id"]
+            st.session_state.pop(HIST_KEY, None)
             _start_job(sa.start, run["thread_id"], RUN_STEPS, "intake", run)
             _open_chat("live", run["thread_id"], idea, st.session_state[JOB_KEY])
             st.rerun()
 
 
-def _pending_picker() -> None:
-    runs = sa.pending_runs()
-    if not runs or st.session_state.get(THREAD_KEY):
-        return
-    with st.container(border=True, key="sc_pending_box"):
-        st.markdown(t("sc_pending", n=len(runs)))
-        labels = {r["thread_id"]: f"{r['topic']} · {(r.get('created_at') or '')[:16]}" for r in runs}
-        pick = st.selectbox(t("sc_pending_pick"), list(labels), format_func=labels.get, key="sc_pending_pick")
-        if st.button(t("sc_pending_open"), key="sc_pending_open"):
-            st.session_state[THREAD_KEY] = pick
-            st.session_state.pop("sc_values", None)
-            st.rerun()
+def open_history(thread_id: str) -> None:
+    """FB-100: "Open history" in the chat-history drawer (a callback): show that run's review table."""
+    from ui.v2 import pending_ui
+    pending_ui.close_dialog()
+    st.session_state[THREAD_KEY] = thread_id
+    st.session_state[HIST_KEY] = thread_id
+    st.session_state.pop("sc_values", None)
+    st.session_state.pop(CHAT_KEY, None)
+    st.session_state.pop(POP_KEY, None)
 
 
-def _shortlist_strip() -> None:
-    items = store.list_shortlist()
-    if not items:
-        return
-    st.divider()
-    st.markdown(t("sc_shortlist_now", n=len(items), t1=sum(1 for i in items if i.get("tier") == 1),
-                  star=sum(1 for i in items if i.get("starred"))))
-    for it in items[:8]:
-        cur = f" · _{it['curiosity']}_" if it.get("curiosity") else ""
-        st.caption(f"{tier_badge(it)} {it.get('first_author')} ({it.get('year')}) · {it.get('title', '')[:90]}{cur}")
+def _new_search() -> None:
+    for k in (THREAD_KEY, "sc_values", HIST_KEY, POP_KEY):
+        st.session_state.pop(k, None)
 
 
 def _follow_job() -> bool:
@@ -610,20 +771,20 @@ def render() -> None:
             _open_chat("replay", thread, values.get("idea") or "")
             st.rerun()
         _review(values, thread)
-        if st.button(t("sc_new_search"), key="sc_new_search"):
-            st.session_state.pop(THREAD_KEY, None)
-            st.session_state.pop("sc_values", None)
-            st.rerun()
+        st.button(t("sc_new_search"), key="sc_new_search", on_click=_new_search)
         return
     if thread and values and not values.get("__next__"):
+        if st.session_state.get(HIST_KEY) == thread:       # FB-100: a finished run reopened from the history
+            if values.get("shown"):
+                _review(values, thread, history=True)
+            else:
+                st.info(t("pf_hist_missing"))
+            st.button(t("sc_hist_back"), key="sc_hist_back", on_click=_new_search, icon=":material/arrow_back:")
+            return
         _done(values)
-        if st.button(t("sc_new_search"), key="sc_new_search2"):
-            st.session_state.pop(THREAD_KEY, None)
-            st.session_state.pop("sc_values", None)
-            st.rerun()
-    _pending_picker()
-    _form()                          # its row holds "Import from Zotero" (FB-72) and "Check new" (FB-66)
+        st.button(t("sc_new_search"), key="sc_new_search2", on_click=_new_search)
+    _form()                          # its row holds "Import from Zotero" (FB-72) and "Chat history" (FB-100)
     from ui.v2 import pending_ui
-    pending_ui.new_check_monitor()   # job card of a running "Check new"
+    pending_ui.new_check_monitor()   # job card of a running "Check new" (opened from the history drawer)
     pending_ui.show_dialog("scout")  # the open drawer, if any
-    _shortlist_strip()
+    # FB-101: no shortlist strip (a Library screen is planned)

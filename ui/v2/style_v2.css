@@ -409,18 +409,24 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 }
 .st-key-page_head { box-shadow: 0 6px 18px rgba(15, 40, 30, 0.10); }
 
-/* FB-94: one help component everywhere: a 22 px forest circle with a white "?", centred on its line */
+/* FB-94 + FB-102 (Han 05/12): one help component everywhere: a 22 px lime circle like the step number dot,
+   with a dark "?" centred on its line (no inner chevron or padding pushes the mark off centre) */
 [class*="st-key-help_"] [data-testid="stPopoverButton"] {
   width: 22px; height: 22px; min-height: 22px; min-width: 22px; padding: 0; margin: 0;
   display: inline-flex; align-items: center; justify-content: center;
-  border-radius: 50%; border: none; background: var(--rez-forest);
-  box-shadow: 0 1px 3px rgba(15, 40, 30, 0.25);
+  border-radius: 50%; border: none; background: var(--rez-lime); gap: 0;
+  box-shadow: 0 0 0 1px rgba(15, 40, 30, 0.12);
 }
-[class*="st-key-help_"] [data-testid="stPopoverButton"] div { display: flex; align-items: center; justify-content: center; }
+[class*="st-key-help_"] [data-testid="stPopoverButton"] [data-testid="stMarkdownContainer"] {
+  display: flex; align-items: center; justify-content: center; width: 100%; height: 100%;
+}
+[class*="st-key-help_"] [data-testid="stPopoverButton"] div {
+  display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; margin: 0; padding: 0; gap: 0;
+}
 [class*="st-key-help_"] [data-testid="stPopoverButton"] p {
-  color: #FFFFFF; font-size: 0.8rem; font-weight: 800; line-height: 1; margin: 0; padding: 0;
+  color: var(--rez-on-lime); font-size: 0.8rem; font-weight: 800; line-height: 1; margin: 0; padding: 0; text-align: center;
 }
-[class*="st-key-help_"] [data-testid="stPopoverButton"]:hover { background: var(--rez-forest-light); }
+[class*="st-key-help_"] [data-testid="stPopoverButton"]:hover { background: var(--rez-lime); filter: brightness(0.94); }
 [class*="st-key-help_"] { display: flex; align-items: center; }
 [class*="st-key-help_"] [data-testid="stPopoverButton"] div:has([data-testid="stIconMaterial"]):not(:has(p)) { display: none; }
 [data-testid="stTooltipIcon"] svg, [data-testid="stTooltipHoverTarget"] svg {
@@ -478,3 +484,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 @keyframes rez-pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(30, 80, 50, 0.35); } 50% { box-shadow: 0 0 0 5px rgba(30, 80, 50, 0); } }
 @keyframes rez-pop { 0% { transform: scale(0.4); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
 @media (max-width: 900px) { .rez-team { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* FB-105: Tavily sources as links inside MiMi's bubble */
+.rez-links { margin: 6px 0 0 0; padding-left: 18px; white-space: normal; }
+.rez-links li { margin: 2px 0; overflow-wrap: anywhere; }
+.rez-links a { color: #1F5E9C; text-decoration: underline; }
