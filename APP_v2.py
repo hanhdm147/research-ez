@@ -38,6 +38,7 @@ from ui.v2.common import LANG_KEY, WORKFLOW, apply_pending_nav, lang, next_step_
 from ui.v2.i18n import LANG_NAMES, LANG_SHORT, ZH
 from ui.v2.jobs import job_monitor
 from ui.v2.bg_ui import sidebar as scout_jobs_sidebar  # noqa: E402
+from ui.v2.pending_ui import reading_line, track_page  # noqa: E402
 from ui.v2.progress import collect_stats, strong_gap_count
 from ui.v2.style_v2 import apply_v2_style
 
@@ -135,10 +136,12 @@ if _target in pages and pages[_target] is not nav:
 with st.sidebar:
     job_monitor("sidebar")
     scout_jobs_sidebar()   # Research EZ Scout background AI jobs (core/bg_jobs.py)
+    reading_line()         # FB-64: "You read 3/20 · AI read 3" + thin bar (streak cut 05/12)
     # FB-91 Spark: the VI | EN | 繁體 switch is the last item of the sidebar (lime pill = current language)
     st.segmented_control(t("ui_language"), LANG_NAMES, key="v2_lang_pick", on_change=_pick_lang,
                          format_func=lambda k: LANG_SHORT[k])
 
+track_page(nav.url_path)   # an open dialog closes when the user goes to another screen
 nav.run()
 # FB-54: one "Next step ->" button at the bottom of screens 1-3 (never locked)
 _current = next((k for k, p in pages.items() if p is nav), None)

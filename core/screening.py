@@ -664,9 +664,11 @@ def _reason(labels, code: str) -> str:
     return _lab(labels, key) if (labels and key in labels) or key in LABELS else code
 
 
-def diagram_boxes(counts: Dict, labels: Optional[Dict] = None) -> Dict[str, List[str]]:
+def diagram_boxes(counts: Dict, labels: Optional[Dict] = None, compact: bool = False) -> Dict[str, List[str]]:
     """The text lines of every box, by box id. Shared by the SVG and the Mermaid output.
-    Boxes of the "other methods" column appear only when that column has records."""
+    Boxes of the "other methods" column appear only when that column has records.
+    compact (on-screen version): lines whose count is 0 and that the template allows to omit (registers,
+    removed for other reasons) are left out, so the boxes stay short at small widths."""
     db_c, ot = counts["databases"], counts["other"]
     lines_id = [_lab(labels, "identified_from")]
     by_src = db_c["by_source"]
@@ -675,7 +677,8 @@ def diagram_boxes(counts: Dict, labels: Optional[Dict] = None) -> Dict[str, List
         lines_id += [f"  {_src(labels, k)} {_n(labels, v)}" for k, v in sorted(by_src.items())]
     else:
         lines_id.append(f"{_lab(labels, 'databases')} {_n(labels, 0)}")
-    lines_id.append(f"{_lab(labels, 'registers')} {_n(labels, db_c['registers'])}")
+    if db_c["registers"] or not compact:
+        lines_id.append(f"{_lab(labels, 'registers')} {_n(labels, db_c['registers'])}")
 
     def reasons(d: Dict) -> List[str]:
         return [f"  {_reason(labels, k)} {_n(labels, v)}" for k, v in sorted(d.items(), key=lambda kv: (-kv[1], kv[0]))]
@@ -684,8 +687,9 @@ def diagram_boxes(counts: Dict, labels: Optional[Dict] = None) -> Dict[str, List
         "db_identified": lines_id,
         "db_removed": [_lab(labels, "removed_before"),
                        f"{_lab(labels, 'removed_duplicates')} {_n(labels, db_c['removed_duplicates'])}",
-                       f"{_lab(labels, 'removed_automation')} {_n(labels, db_c['removed_automation'])}",
-                       f"{_lab(labels, 'removed_other')} {_n(labels, db_c['removed_other'])}"],
+                       f"{_lab(labels, 'removed_automation')} {_n(labels, db_c['removed_automation'])}"]
+                      + ([f"{_lab(labels, 'removed_other')} {_n(labels, db_c['removed_other'])}"]
+                         if db_c["removed_other"] or not compact else []),
         "db_screened": [f"{_lab(labels, 'records_screened')} {_n(labels, db_c['screened'])}"],
         "db_excluded": [f"{_lab(labels, 'records_excluded')} {_n(labels, db_c['excluded'])}"],
         "db_sought": [f"{_lab(labels, 'sought')} {_n(labels, db_c['sought'])}"],
@@ -746,12 +750,15 @@ def _wrap(line: str, width: int) -> List[str]:
     return out
 
 
-def prisma_svg(counts: Dict, labels: Optional[Dict] = None) -> str:
+def prisma_svg(counts: Dict, labels: Optional[Dict] = None, compact: bool = False) -> str:
     """The PRISMA 2020 flow diagram as a standalone SVG (no extra library; Streamlit can show it
-    with st.image or st.markdown, and it opens in any browser or Word)."""
-    boxes = diagram_boxes(counts, labels)
+    with st.image or st.markdown, and it opens in any browser or Word).
+    compact: same template, narrower boxes and gaps (about 990 px wide instead of 1230 with both columns), so the
+    12 px text stays near 11 px when the app scales it to a 1366 px laptop screen. Exports use the full version.
+    Without "other methods" records only the databases column is drawn (the template's database-only variant)."""
+    boxes = diagram_boxes(counts, labels, compact=compact)
     has_other = "ot_identified" in boxes
-    W_MAIN, W_SIDE, GAP, BAND, PAD = 250, 250, 40, 34, 20
+    W_MAIN, W_SIDE, GAP, BAND, PAD = (200, 200, 22, 28, 8) if compact else (250, 250, 40, 34, 20)
     LINE, CH = 16, 6.6                       # line height and average character width (12 px font)
     x_band = PAD
     x_db = x_band + BAND + GAP / 2

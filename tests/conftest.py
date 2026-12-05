@@ -13,7 +13,8 @@ import dotenv.main
 import pytest
 
 ENV_NAMES = ("OPENROUTER_API_KEY", "OPENROUTER_MODELS", "GEMINI_API_KEY", "GOOGLE_API_KEY", "GEMINI_USE_VERTEX",
-             "GEMINI_MODEL", "GEMINI_FALLBACK_MODEL", "OPENALEX_API_KEY", "PAPER_SOURCE_DIRS")
+             "GEMINI_MODEL", "GEMINI_FALLBACK_MODEL", "OPENALEX_API_KEY", "PAPER_SOURCE_DIRS", "ZOTERO_USER_ID",
+             "ZOTERO_API_KEY")
 LOCAL_HOSTS = {"localhost", "127.0.0.1", "::1"}
 BLOCKED = Counter()   # (test, host) -> number of blocked connections
 REAL = {}             # original functions, put back at the end of the session

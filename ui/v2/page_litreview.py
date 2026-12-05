@@ -14,6 +14,7 @@ import streamlit as st
 
 from core import framing
 from core import scout_store as store
+from ui.v2 import pending_ui
 from ui.v2.common import go, kpi_row, page_header, t
 from ui.v2.components import open_evidence
 from ui.v2.page_reader import VERIFY_STATUS, verify_badge
@@ -49,6 +50,7 @@ def _log_box() -> None:
                                  tier=t(f"sc_tier_{r.get('min_tier') or 0}"), returned=r.get("n_returned") or 0,
                                  kept=(r.get("n_kept") or 0) + (r.get("n_snow_kept") or 0),
                                  date=(r.get("created_at") or "")[:10]))
+        pending_ui.prisma_box()   # FB-71: PRISMA 2020 flow diagram of the same log
 
 
 def _table() -> None:
@@ -277,20 +279,22 @@ def _citing(cid: int, item_id: str) -> None:
 
 
 def _exports(row) -> None:
-    """Excel / BibTeX / advisor packet, drawn in the given row (the table title row)."""
+    """Export bar on the table title row (design review 05/12): Excel and the advisor packet first, then
+    "Other files" (.bib, Markdown .zip) and the Meeting (.ics) / Send to Zotero buttons that open dialogs."""
     row.download_button(t("lr_dl_xlsx"), framing.to_xlsx(_labels(), _log_labels()), file_name="lit_review.xlsx",
                         mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", key="lr_dl_xlsx")
-    row.download_button(t("lr_dl_bib"), framing.to_bib().encode("utf-8"), file_name="shortlist.bib",
-                        mime="application/x-bibtex", key="lr_dl_bib")
     runs = store.list_runs()
     topic = runs[0]["topic"] if runs else ""
-    row.download_button(t("lr_dl_packet"), framing.advisor_packet(_labels(), _log_labels(), topic).encode("utf-8"),
+    packet = framing.advisor_packet(_labels(), _log_labels(), topic, prisma_svg=pending_ui.prisma_svg())
+    row.download_button(t("lr_dl_packet"), packet.encode("utf-8"),
                         file_name="advisor_packet.html", mime="text/html", key="lr_dl_packet",
                         help=t("lr_dl_packet_help"))
+    pending_ui.export_buttons(row, framing.to_bib().encode("utf-8"))
 
 
 def render() -> None:
     page_header("🧭", "nav_litreview", "lr_caption", step=3, help_page="litreview")
+    pending_ui.show_dialog("litreview")   # PRISMA / meeting / Zotero dialog, when one is open
     if not store.list_shortlist():
         st.info(t("rd_empty"))
         if st.button(t("rd_go_scout"), key="lr_go_scout", type="primary"):

@@ -251,7 +251,7 @@ add("lr_log_n_snow_found", "Snowball tìm thấy", "Snowball found", "滾雪球�
 add("lr_log_n_snow_shown", "Snowball đã xem", "Snowball screened", "滾雪球已篩選")
 add("lr_log_n_snow_kept", "Snowball giữ lại", "Snowball kept", "滾雪球保留")
 add("lr_log_n_with_pdf", "Có PDF", "With PDF", "有 PDF")
-add("lr_log_n_read", "Đã đọc kỹ", "Read in full", "已精讀")
+add("lr_log_n_read", "Đã đọc bằng AI", "Read by AI", "已由 AI 閱讀")   # same count and words as kpi_read (05/12)
 add("lr_log_n_key", "Bài chính", "Key papers", "關鍵論文")
 add("lr_log_runs", "{n} lượt tìm", "{n} search runs", "{n} 次搜尋")
 add("lr_run_line", "{date} · {topic} · {queries} · {years} · {tier} · {returned} kết quả → giữ {kept}",

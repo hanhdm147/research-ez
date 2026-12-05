@@ -34,13 +34,12 @@ One row per module: `| module | reason |`. The test reads the first column.
 | queue_errors | Background extraction queue: error classes. Frozen with queue_worker. |
 | queue_store | Background extraction queue: state DB. Frozen with queue_worker. |
 | queue_worker | Background extraction queue: the worker itself. Frozen (see queue_config). |
-| screening | PRISMA 2020 flow from per-record screening decisions (cloud PR). Superseded in the Scout by the Search & Screening Log and the PRISMA-style summary on Screen 3 (core/framing.py). Backlog FB-71: reuse its diagram for the advisor packet. |
 | table_auditor | Counts how many relationships a results table should yield (extraction QA). Extraction of relationships is hidden in the Scout. Tests only. |
-| zotero_dedup | Zotero import (read-only, cloud PR). Never wired. Backlog FB-72: 'Import a Zotero collection into the shortlist' on Screen 1. |
-| zotero_local_api | Zotero import: local API reader. Frozen with zotero_sync (FB-72). |
-| zotero_models | Zotero import: shared data model. Frozen with zotero_sync (FB-72). |
-| zotero_snapshot | Zotero import: offline zotero.sqlite copy reader. Frozen with zotero_sync (FB-72). |
-| zotero_sync | Zotero import into the old paper library. Never wired. FB-72 plans to wire it into the Scout shortlist. |
+| zotero_sync | Zotero sync into the OLD relationship library (papers table, PDFs, citekey renames). That library was cut in the 2026-12-04 pivot; the Scout imports Zotero collections into the shortlist with core/scout_zotero.py instead (FB-72), which reuses zotero_local_api / zotero_snapshot / zotero_models / zotero_dedup. |
+
+Unfrozen on 2026-12-04 (pending-features batch, `docs/specs/pending-features.md`): `screening` (PRISMA 2020
+diagram on Screen 3 and in the advisor packet, FB-71, via `core/scout_prisma.py`), `zotero_local_api`,
+`zotero_snapshot`, `zotero_models`, `zotero_dedup` ("Import from Zotero" on Screen 1, FB-72).
 
 ## Wired only through the hidden classic pages
 

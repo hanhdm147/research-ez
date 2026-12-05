@@ -86,6 +86,9 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
   background-color: var(--rez-lime); border-color: var(--rez-lime); color: var(--rez-on-lime);
 }
 [data-testid="stSidebar"] [data-testid="stBaseButton-primary"] p { color: var(--rez-on-lime); }
+/* sidebar status lines (job progress, reading streak): Streamlit's caption grey was faint on the dark forest */
+[data-testid="stSidebar"] [data-testid="stCaptionContainer"],
+[data-testid="stSidebar"] [data-testid="stCaptionContainer"] p { color: var(--rez-sidebar-text); opacity: 1; }
 
 /* language switch VI | EN | 繁體, last item of the sidebar: lime pill = current language */
 .st-key-v2_lang_pick button {
@@ -265,12 +268,12 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
   color: var(--rez-btn-primary-text);
   box-shadow: 0 6px 16px rgba(5, 28, 18, 0.18);
 }
-[data-testid="stBaseButton-secondary"], [data-testid="stDownloadButton"] button {
+[data-testid="stBaseButton-secondary"], [data-testid="stDownloadButton"] button:not([data-testid="stBaseButton-primary"]) {
   background-color: var(--rez-btn-secondary-bg);
   border-color: var(--rez-border-soft);
   font-weight: 600;
 }
-[data-testid="stBaseButton-secondary"]:hover:not(:disabled), [data-testid="stDownloadButton"] button:hover:not(:disabled) {
+[data-testid="stBaseButton-secondary"]:hover:not(:disabled), [data-testid="stDownloadButton"] button:not([data-testid="stBaseButton-primary"]):hover:not(:disabled) {
   border-color: var(--rez-forest);
   color: var(--rez-heading);
   box-shadow: 0 4px 12px rgba(5, 28, 18, 0.08);

@@ -411,7 +411,13 @@ def _form() -> None:
             st.warning(t("sc_no_openalex"))
         if _ask() is None:
             st.caption(t("sc_no_llm"))
-        if st.button(t("sc_run"), key="sc_run", type="primary", disabled=not ready):
+        # design review 05/12: one main action; the other ways to add papers sit on its right and open drawers
+        from ui.v2 import pending_ui
+        row = st.container(horizontal=True, vertical_alignment="center", key="sc_run_row")
+        run_clicked = row.button(t("sc_run"), key="sc_run", type="primary", disabled=not ready)
+        row.space("stretch")
+        pending_ui.scout_buttons(row)
+        if run_clicked:
             topic = st.session_state.get("sc_topic", "")
             if not sa.topic_ok(topic):
                 st.warning(t("sc_topic_needed"))
@@ -510,5 +516,8 @@ def render() -> None:
             st.session_state.pop("sc_values", None)
             st.rerun()
     _pending_picker()
-    _form()
+    _form()                          # its row holds "Import from Zotero" (FB-72) and "Check new" (FB-66)
+    from ui.v2 import pending_ui
+    pending_ui.new_check_monitor()   # job card of a running "Check new"
+    pending_ui.show_dialog("scout")  # the open drawer, if any
     _shortlist_strip()

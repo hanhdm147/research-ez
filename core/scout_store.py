@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import json
 import re
-from datetime import datetime
+from datetime import date, datetime, timedelta
 from typing import Dict, Iterable, List, Optional
 
 import core.db as db
@@ -53,6 +53,9 @@ def ensure_tables(conn=None) -> None:
     conn.execute("""CREATE TABLE IF NOT EXISTS reader_cache (
         pdf_sha256 TEXT NOT NULL, prompt_version TEXT NOT NULL, model_id TEXT NOT NULL, fields TEXT,
         pages_sent TEXT, created_at TEXT, PRIMARY KEY (pdf_sha256, prompt_version, model_id))""")
+    # FB-64 reading streak: one row per (paper, status, day) when a paper is marked Skimmed / Read
+    conn.execute("CREATE TABLE IF NOT EXISTS read_log (item_id TEXT NOT NULL, status TEXT NOT NULL, day TEXT NOT NULL, "
+                 "PRIMARY KEY (item_id, status, day))")
     have_rf = {r[1] for r in conn.execute("PRAGMA table_info(reader_fields)")}
     for col in ("x", "y", "model_id"):      # hypothesis X / Y (lookup), the model that wrote the field
         if col not in have_rf:
@@ -241,6 +244,42 @@ def set_item(item_id: str, **fields) -> None:
     if fields:
         _exec(f"UPDATE shortlist SET {', '.join(f'{k} = ?' for k in fields)} WHERE item_id = ?",
               list(fields.values()) + [item_id])
+    if fields.get("read_status") in STREAK_STATUSES:
+        log_read(item_id, fields["read_status"])
+
+
+# ------------------------------------------------------------------ reading progress (FB-64)
+STREAK_STATUSES = ("skimmed", "read")
+
+
+def log_read(item_id: str, status: str, day: Optional[date] = None) -> None:
+    _exec("INSERT OR IGNORE INTO read_log (item_id, status, day) VALUES (?, ?, ?)",
+          (item_id, status, (day or date.today()).isoformat()))
+
+
+def streak_days(days: Iterable[str], today: Optional[date] = None) -> int:
+    """Consecutive days with at least one Skimmed / Read mark, ending today, or yesterday when nothing
+    was marked yet today (the streak does not drop before the first read of the day)."""
+    have = set(days)
+    cur = today or date.today()
+    if cur.isoformat() not in have:
+        cur -= timedelta(days=1)
+    n = 0
+    while cur.isoformat() in have:
+        n += 1
+        cur -= timedelta(days=1)
+    return n
+
+
+def reading_progress(today: Optional[date] = None) -> Dict[str, int]:
+    """{n_total, n_read (status Read), n_skimmed, n_ai (reader fields extracted, = screening_log n_read),
+    streak_days} over the current shortlist. The UI shows no streak since 05/12; read_log is kept as history."""
+    items = list_shortlist()
+    days = [r["day"] for r in _rows("SELECT DISTINCT day FROM read_log")]
+    return {"n_total": len(items), "n_read": sum(1 for i in items if i.get("read_status") == "read"),
+            "n_skimmed": sum(1 for i in items if i.get("read_status") == "skimmed"),
+            "n_ai": sum(1 for i in items if i.get("read_at")),
+            "streak_days": streak_days(days, today)}
 
 
 def known_ids() -> set:

@@ -1,0 +1,21 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "Research EZ Scout"
+abstract: >-
+  A local research workbench that turns a broad management / information systems topic into a
+  top-journal reading list and a page-verified Motivation - RQ - Hypotheses matrix, using a
+  LangGraph scout agent with human approval.
+type: software
+authors:
+  - family-names: "Huynh"
+    given-names: "Dang Minh Han"
+version: 0.1.0
+date-released: "2026-12-15"
+license: AGPL-3.0-only
+repository-code: "https://github.com/hanhdm147/research-ez"
+keywords:
+  - literature review
+  - research gap
+  - LangGraph
+  - OpenAlex
+  - Streamlit

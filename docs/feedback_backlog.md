@@ -12,28 +12,30 @@ Status: `open` (logged, not planned) · `planned` (in the next batch) · `done`.
 
 Logged on 2026-12-04 while the Scout pivot was built (Hân approved the pivot the same day). Done in the
 Scout batch: tiers, Key Paper Scout, reader, gap framing, OA PDF fetch, library proxy / DOI / Scholar
-links, APA 7 copy, advisor packet (see the Handoff, section 2g). Still open, all free and local:
+links, APA 7 copy, advisor packet (see the Handoff, section 2g). Pending-features batch (2026-12-04,
+spec `docs/specs/pending-features.md`): FB-64, 65, 66, 67, 68, 71, 72 done; FB-63 was already done.
+Remaining ideas, all free and local:
 
 - **FB-63** `open` – keyboard shortcuts on the review cards (`K` keep, `N` next). Checked 2026-12-04:
   `st.button` in Streamlit 1.67 has a `shortcut` parameter; reserved keys still to check in the docs.
-- **FB-64** `open` – reading streak in the sidebar ("4/8 read · 3-day streak") from `shortlist.read_status`
+- **FB-64** `done 2026-12-04, pending batch` – reading streak in the sidebar ("4/8 read · 3-day streak") from `shortlist.read_status`
   and a new read-date column.
-- **FB-65** `open` – Obsidian / Notion Markdown export: a .zip of one .md note per paper (YAML front
+- **FB-65** `done 2026-12-04, pending batch` – Obsidian / Notion Markdown export: a .zip of one .md note per paper (YAML front
   matter, `[[wikilinks]]`, page-cited quotes).
-- **FB-66** `open` – on-demand "new papers" check: re-run a saved topic with
+- **FB-66** `done 2026-12-04, pending batch` – on-demand "new papers" check: re-run a saved topic with
   `from_publication_date:<last run>` (OpenAlex filter to verify in the docs), list only newer hits.
-- **FB-67** `open` – advisor meeting `.ics` file (RFC 5545) with the shortlist and the draft RQ as agenda.
-- **FB-68** `open` – Zotero push of kept papers + curiosity notes (Web API v3 write; needs the user's
+- **FB-67** `done 2026-12-04, pending batch` – advisor meeting `.ics` file (RFC 5545) with the shortlist and the draft RQ as agenda.
+- **FB-68** `done 2026-12-04, pending batch` – Zotero push of kept papers + curiosity notes (Web API v3 write; needs the user's
   Zotero key; rate limits not verified). The local Zotero API is read-only.
-- **FB-69** `open` – optional `streamlit-pdf-viewer` single-page mode (native text selection) as a toggle
+- **FB-69** `after Dec 15` (Hân, 2026-12-04) – optional `streamlit-pdf-viewer` single-page mode (native text selection) as a toggle
   next to the PyMuPDF page images; its API (annotations, pages_to_render) must be checked first.
 - **FB-70** `open` – optional Elsevier Serial Title API (free key, 20,000 calls a week) for SJR / CiteScore:
   checked 2026-12-04, the docs show SJR, SNIP and CiteScore fields but no quartile or percentile field,
   a new key has no data access until an entitlement is verified, and the "Academic Research" use case
   forbids showing Scopus data outside a published work. Parked.
-- **FB-71** `open` – reuse `core/screening.py` (PRISMA 2020 diagram, frozen) to draw the flow in the
+- **FB-71** `done 2026-12-04, pending batch` – reuse `core/screening.py` (PRISMA 2020 diagram, frozen) to draw the flow in the
   advisor packet from the Search & Screening Log.
-- **FB-72** `open` – wire the frozen read-only Zotero import (`core/zotero_*.py`) into Screen 1:
+- **FB-72** `done 2026-12-04, pending batch` – wire the frozen read-only Zotero import (`core/zotero_*.py`) into Screen 1:
   "Import a Zotero collection into the shortlist". Found by the 2026-12-04 wiring check.
 - **FB-73** `rule` (Hân, 2026-12-04) – a feature is done only when it is reachable in the UI in 3
   languages and covered by an AppTest; `tests/test_feature_wiring.py` + `docs/feature_wiring.md`.
@@ -109,6 +111,7 @@ Design note for FB-01 and FB-05 to FB-08 (external AI proposal, adopt / change /
 
 ### FB-01 · Duplicate relationships in one paper (mediation hypotheses drawn as extra direct edges) · done (batch 1)
 - **FB-91** `done` (Hân 2026-12-04 night: redesign in the Spark Admin v1.0.0 look, detailed brief; spec `docs/specs/ui-spark.md`) – forest / lime palette with a dark sidebar in both themes, badge palette in `config.toml`, 4 stat cards with a dark featured card, step pills with a lime number, two-row Reader header with tier and step pills, result pills and `§` verified chips, serif quote frame, export buttons beside the review table title, language switch at the end of the sidebar. Contrast adjustments listed in the Handoff 2g.
+- **FB-92** `done 2026-12-05` (Hân pasted an external AI's answers to the four design questions of the pending-features walk) – (a) PRISMA: keep the official layout; compact on-screen SVG (narrower boxes, zero "registers" / "other reasons" lines left out, database-only variant without other-methods records), **Expand** opens a large dialog with the full diagram, exports keep the full version; (b) Screen 1: "Import from Zotero" and "Check new" are secondary buttons on the Run Scout row that open right-side drawers (`st.dialog(position="right")`), "Check new" hidden until a saved search exists; (c) Screen 3 export bar: Excel, Advisor packet, an "Other files" popover (.bib, Markdown .zip) and Meeting (.ics) / Send to Zotero buttons that open dialogs; (d) sidebar: reading streak cut, "You read x/N · AI read n" with a thin bar; the Screen 3 card "Read in full" renamed "Read by AI" (same count and words as the Screen 1 card).
 - **Logged:** 2026-12-03, from a screenshot of 2. Review › One at a time, paper `Chauhan_2025`.
 - **What the user sees:** the research model has many labels on the same edge, e.g.
   AI Anthropomorphism → Attitude carries H3, H11 (and H14/H16 are drawn on other segments),
@@ -484,8 +487,8 @@ must be checked in the official docs first.
   and ETA. (This batch: file cache in `eval/reextract_library.py`.)
 - **FB-45:** 429 handling: back off on per-minute limits, pause the batch on a daily cap.
 - **FB-46:** free-model fallback + provenance (actual model, prompt version, time) on papers and rows.
-- **FB-47:** SQLite WAL + busy timeout + indexes; cached reads for 50-100 papers.
-- **FB-48:** privacy: keys only in `.env`, password inputs, no key / PDF text in logs, Settings notice
+- **FB-47:** (WAL + busy timeout done 2026-12-04, pending batch) SQLite WAL + busy timeout + indexes; cached reads for 50-100 papers.
+- **FB-48:** (Settings privacy notice done 2026-12-04, pending batch) privacy: keys only in `.env`, password inputs, no key / PDF text in logs, Settings notice
   "PDF text is sent to your chosen LLM API".
 - **FB-49:** empty-library onboarding (demo DB without key: Launch group, FB-23).
 - **FB-50:** empty states with one action, plain-language API errors, `st.status` stages + timer (with FB-32).
@@ -542,7 +545,7 @@ model." Nothing here starts before FB-16 is done; the repository stays private u
 - A double-click `.command` next to `Research EZ v2.bat`, plus `pip` / `uv` install steps; tested on a Mac
   before it is announced.
 
-### FB-25 · Launch · LICENSE and CITATION.cff · LICENSE done, CITATION.cff open
+### FB-25 · Launch · LICENSE and CITATION.cff · done (CITATION.cff added 2026-12-04)
 - Hân chooses the licence (the advice names Apache-2.0 or MIT); `CITATION.cff` with title, author, version.
 - **Update 2026-12-04 (library review):** the app imports PyMuPDF, which is dual licensed: AGPL-3.0 or a
   paid Artifex commercial licence. Publishing the repository with PyMuPDF inside means the app itself must

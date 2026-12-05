@@ -1530,6 +1530,12 @@ from ui.v2.i18n_scout import SCOUT_TEXT as _SCOUT_TEXT  # noqa: E402
 for _lang, _table in _SCOUT_TEXT.items():
     V2_TEXT[_lang].update(_table)
 
+# pending-features batch (04/12): PRISMA diagram, reading streak, Markdown / .ics exports, new-since check, Zotero
+from ui.v2.i18n_pending import PENDING_TEXT as _PENDING_TEXT  # noqa: E402
+
+for _lang, _table in _PENDING_TEXT.items():
+    V2_TEXT[_lang].update(_table)
+
 
 # ------------------------------------------------------------------ label budget (docs/ui_v2.md)
 # Visual width units (WU): Latin letter / digit 1.0, Vietnamese letter with marks 1.05,

@@ -14,6 +14,7 @@ from __future__ import annotations
 import html
 import io
 import json
+import re
 from datetime import date
 from typing import Callable, Dict, List, Optional
 
@@ -290,9 +291,10 @@ def to_bib() -> str:
     return lit_export.papers_to_bibtex(papers)
 
 
-def advisor_packet(labels: Optional[Dict] = None, log_labels: Optional[Dict] = None, topic: str = "") -> str:
-    """One printable HTML page: screening counts, key papers with curiosity notes, gap framing cards
-    with page provenance. Print to PDF from the browser."""
+def advisor_packet(labels: Optional[Dict] = None, log_labels: Optional[Dict] = None, topic: str = "",
+                   prisma_svg: str = "") -> str:
+    """One printable HTML page: screening counts (+ the PRISMA 2020 diagram when given, FB-71), key papers
+    with curiosity notes, gap framing cards with page provenance. Print to PDF from the browser."""
     e = html.escape
     log = store.screening_log()
     rows = table_rows()
@@ -303,6 +305,8 @@ def advisor_packet(labels: Optional[Dict] = None, log_labels: Optional[Dict] = N
     for k in LOG_KEYS:
         parts.append(f"<tr><td>{e((log_labels or {}).get(k, k))}</td><td class='n'>{log.get(k, 0)}</td></tr>")
     parts.append("</table>")
+    if prisma_svg:   # made by core/screening.py, every text escaped there
+        parts.append(f"<div class='prisma'>{prisma_svg}</div>")
     parts.append(f"<h2>{e(_lab(labels, 'key'))}</h2><ul>")
     for r in key:
         cur = f"<br><i>{e(_lab(labels, 'curiosity'))}: {e(r['curiosity'])}</i>" if r["curiosity"] else ""
@@ -326,10 +330,160 @@ def advisor_packet(labels: Optional[Dict] = None, log_labels: Optional[Dict] = N
     css = ("body{font-family:Segoe UI,Arial,'Microsoft JhengHei',sans-serif;font-size:11px;max-width:780px;margin:auto}"
            "h1{font-size:18px;margin-bottom:0}h2{font-size:13px;border-bottom:1px solid #ccc;margin-top:12px}"
            ".sub{color:#666;margin-top:2px}table{border-collapse:collapse}td{padding:1px 8px}.n{text-align:right}"
-           ".warn{color:#a15c00}li{margin-bottom:3px}@media print{body{margin:0}}")
+           ".warn{color:#a15c00}li{margin-bottom:3px}.prisma svg{max-width:100%;height:auto;margin-top:8px}"
+           "@media print{body{margin:0}}")
     return (f"<!DOCTYPE html><html><head><meta charset='utf-8'><title>{e(_lab(labels, 'packet_title'))}</title>"
             f"<style>{css}</style></head><body>" + "".join(parts) + "</body></html>")
 
 
 def cards_json() -> str:
     return json.dumps(store.list_cards(), ensure_ascii=False, indent=1)
+
+
+# ------------------------------------------------------------------ Markdown / Obsidian notes (FB-65)
+MD_SECTIONS = (("motivation", "motivation"), ("rq", "rq"), ("method", "method"), ("hypothesis", "hypotheses"),
+               ("limitation", "limitations"), ("future", "future"))
+_UNSAFE = re.compile(r'[<>:"/\\|?*\x00-\x1f\[\]#^]')
+
+
+def safe_name(text: str, fallback: str = "note") -> str:
+    """A file name Windows, macOS and Obsidian accept (no reserved characters, no trailing dot)."""
+    name = _UNSAFE.sub("", text or "").strip().rstrip(". ")
+    return (name or fallback)[:80]
+
+
+def _yaml_str(v) -> str:
+    return json.dumps("" if v is None else str(v), ensure_ascii=False)   # a JSON string is valid YAML
+
+
+def note_name(item: Dict) -> str:
+    return safe_name(item.get("citekey") or f"{item.get('first_author') or 'Paper'}_{item.get('year') or 'nd'}")
+
+
+def paper_note(item: Dict, fields: List[Dict], labels: Optional[Dict] = None) -> str:
+    """One Markdown note: YAML front matter, the reader fields with their quotes and PDF pages, the note."""
+    front = ["---", f"title: {_yaml_str(item.get('title'))}", f"authors: {_yaml_str(item.get('authors'))}",
+             f"year: {_yaml_str(item.get('year'))}", f"journal: {_yaml_str(item.get('journal'))}",
+             f"doi: {_yaml_str(item.get('doi'))}", f"tier: {int(item.get('tier') or 0)}",
+             f"status: {_yaml_str(item.get('read_status') or 'unread')}",
+             f"key_paper: {'true' if item.get('starred') else 'false'}",
+             "tags: [research-ez]", "---", ""]
+    body = [f"# {citation(item)} {item.get('title') or ''}".rstrip(), ""]
+    if item.get("doi"):
+        body += [f"https://doi.org/{item['doi']}", ""]
+    if item.get("curiosity"):
+        body += [f"**{_lab(labels, 'curiosity')}:** {item['curiosity']}", ""]
+    for field, lab in MD_SECTIONS:
+        fs = [f for f in fields if f["field"] == field]
+        if not fs:
+            continue
+        body.append(f"## {_lab(labels, lab)}")
+        for f in fs:
+            head = f"{f.get('label') or ''} {RESULT_SIGN.get(f.get('result'), '') if field == 'hypothesis' else ''}"
+            body.append(f"- {(head.strip() + ' ') if head.strip() else ''}{f.get('text') or ''}")
+            if f.get("quote"):
+                page = f.get("verified_page") or f.get("page")
+                body.append(f"  > {f['quote']} (p.{page or '?'}, {f.get('verify') or '?'})")
+        body.append("")
+    if item.get("note"):
+        body += ["## Notes", item["note"], ""]
+    return "\n".join(front + body)
+
+
+def cards_note(labels: Optional[Dict] = None, names: Optional[Dict[str, str]] = None) -> str:
+    """All gap framing cards in one note; every quoted paper is a [[wikilink]] to its own note."""
+    names = names or {}
+    out = [f"# {_lab(labels, 'card')}", ""]
+    for c in store.list_cards():
+        out.append(f"## {c.get('title') or '#' + str(c['card_id'])}")
+        out.append(f"**{_lab(labels, 'known')}:** {c.get('known') or '—'}")
+        out.append(f"**{_lab(labels, 'observed')}:**")
+        for q in resolve_quotes(c["quotes"]):
+            link = names.get(q.get("item_id")) or q.get("citation")
+            out.append(f"- [[{link}]] \u201c{q.get('quote') or q.get('text')}\u201d (p.{q.get('page') or '?'})")
+        out.append(f"**{_lab(labels, 'rq_scope')}:** {c.get('rq_scope') or '—'}")
+        out.append(f"**{_lab(labels, 'contribution')}:** {c.get('contribution') or '—'}")
+        out.append("")
+    return "\n".join(out)
+
+
+def to_markdown_zip(labels: Optional[Dict] = None) -> bytes:
+    """A .zip for Obsidian / Notion / any Markdown editor: one note per shortlisted paper, Gap cards.md
+    and Index.md (links to every note)."""
+    import zipfile
+    items = store.list_shortlist()
+    by_item: Dict[str, List[Dict]] = {}
+    for f in store.reader_fields():
+        by_item.setdefault(f["item_id"], []).append(f)
+    names: Dict[str, str] = {}
+    taken: set = set()
+    for it in items:
+        base = name = note_name(it)
+        n = 2
+        while name.lower() in taken:
+            name = f"{base}_{n}"
+            n += 1
+        taken.add(name.lower())
+        names[it["item_id"]] = name
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
+        for it in items:
+            z.writestr(f"Research EZ/{names[it['item_id']]}.md", paper_note(it, by_item.get(it["item_id"], []), labels))
+        z.writestr("Research EZ/Gap cards.md", cards_note(labels, names))
+        index = ["# Research EZ", ""] + [f"- [[{names[i['item_id']]}]] {citation(i)} {i.get('title') or ''}"
+                                         for i in items] + ["", "- [[Gap cards]]"]
+        z.writestr("Research EZ/Index.md", "\n".join(index))
+    return buf.getvalue()
+
+
+# ------------------------------------------------------------------ advisor meeting calendar file (FB-67)
+def _ics_text(text: str) -> str:
+    """RFC 5545 section 3.3.11 TEXT escaping."""
+    return (text or "").replace("\\", "\\\\").replace(";", "\\;").replace(",", "\\,").replace("\r\n", "\\n") \
+        .replace("\n", "\\n")
+
+
+def _ics_fold(line: str) -> List[str]:
+    """RFC 5545 section 3.1: lines of at most 75 octets, continued with CRLF + one space."""
+    out, cur = [], ""
+    for ch in line:
+        limit = 75 if not out else 74          # a continuation line starts with one space
+        if len((cur + ch).encode("utf-8")) > limit:
+            out.append(cur)
+            cur = ch
+        else:
+            cur += ch
+    out.append(cur)
+    return [out[0]] + [" " + x for x in out[1:]]
+
+
+def meeting_agenda(labels: Optional[Dict] = None) -> str:
+    rows = table_rows()
+    key = [r for r in rows if r["starred"]] or rows[:6]
+    lines = [f"{_lab(labels, 'key')}:"]
+    lines += [f"- {r['citation']}: {r['rq'] or '—'}" + (f" (p.{r['rq_page']})" if r.get("rq_page") else "")
+              for r in key]
+    cards = store.list_cards()
+    if cards:
+        lines.append("")
+        lines.append(f"{_lab(labels, 'card')}:")
+        lines += [f"- {c.get('title') or '#' + str(c['card_id'])}: {c.get('rq_scope') or '—'}" for c in cards]
+    return "\n".join(lines)
+
+
+def to_ics(start, minutes: int = 60, title: str = "", labels: Optional[Dict] = None,
+           now: Optional[object] = None) -> str:
+    """One VEVENT (RFC 5545) for the advisor meeting; DTSTART / DTEND are floating local time (the
+    calendar app uses the user's own time zone). start: datetime."""
+    import uuid
+    from datetime import datetime, timedelta, timezone
+    end = start + timedelta(minutes=int(minutes))
+    stamp = (now or datetime.now(timezone.utc)).strftime("%Y%m%dT%H%M%SZ")
+    fmt = "%Y%m%dT%H%M%S"
+    raw = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Research EZ Scout//Advisor meeting//EN", "CALSCALE:GREGORIAN",
+           "METHOD:PUBLISH", "BEGIN:VEVENT", f"UID:{uuid.uuid4()}@research-ez.local", f"DTSTAMP:{stamp}",
+           f"DTSTART:{start.strftime(fmt)}", f"DTEND:{end.strftime(fmt)}",
+           f"SUMMARY:{_ics_text(title or _lab(labels, 'packet_title'))}",
+           f"DESCRIPTION:{_ics_text(meeting_agenda(labels))}", "END:VEVENT", "END:VCALENDAR"]
+    lines = [part for line in raw for part in _ics_fold(line)]
+    return "\r\n".join(lines) + "\r\n"

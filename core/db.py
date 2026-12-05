@@ -78,7 +78,15 @@ CONSTRUCT_EXTRA_COLUMNS = {
 
 
 def get_connection() -> sqlite3.Connection:
-    conn = sqlite3.connect(DB_PATH)
+    # FB-47: background AI jobs write while the page reads. busy_timeout waits up to 5 s for a lock instead
+    # of failing at once; WAL lets readers go on while one writer works (the mode is stored in the file, so
+    # setting it again is a no-op).
+    conn = sqlite3.connect(DB_PATH, timeout=5.0)
+    conn.execute("PRAGMA busy_timeout = 5000")
+    try:
+        conn.execute("PRAGMA journal_mode = WAL")
+    except sqlite3.OperationalError:   # another connection holds a lock: keep the current mode
+        pass
     conn.execute("PRAGMA foreign_keys = ON")
     return conn
 

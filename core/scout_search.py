@@ -120,12 +120,17 @@ def dedupe_titles(rows: List[Dict]) -> List[Dict]:
 
 
 # ------------------------------------------------------------------ calls
-def build_filter(year_from: Optional[int], year_to: Optional[int], source_ids: Sequence[str] = ()) -> str:
+def build_filter(year_from: Optional[int], year_to: Optional[int], source_ids: Sequence[str] = (),
+                 since: Optional[date] = None) -> str:
+    """OpenAlex filter string. since: `from_publication_date` (works published on or after that day,
+    docs.openalex.org "Filter works"; the date is the publisher's, not when OpenAlex added the work)."""
     parts = ["type:article|review", "primary_location.source.type:journal"]
     if year_from:
         parts.append(f"publication_year:>{int(year_from) - 1}")
     if year_to:
         parts.append(f"publication_year:<{int(year_to) + 1}")
+    if since:
+        parts.append(f"from_publication_date:{since.isoformat()}")
     if source_ids:
         parts.append("primary_location.source.id:" + "|".join(list(source_ids)[:100]))
     return ",".join(parts)
@@ -142,15 +147,15 @@ def _search(client: oa.Client, query: str, flt: str, per_page: int, qi: int) -> 
 
 def run_queries(client: oa.Client, queries: Sequence[str], year_from: Optional[int] = None,
                 year_to: Optional[int] = None, per_query: int = PER_QUERY, basket: bool = True,
-                on_status: StatusFn = None) -> Tuple[List[Dict], Dict]:
+                on_status: StatusFn = None, since: Optional[date] = None) -> Tuple[List[Dict], Dict]:
     """All searches in parallel. Returns (unique rows, counts {returned, unique, calls})."""
     queries = [q.strip() for q in queries if q and q.strip()][:MAX_QUERIES]
     if not queries:
         raise oa.OpenAlexError("empty_query")
-    jobs = [(q, build_filter(year_from, year_to), per_query, i) for i, q in enumerate(queries)]
+    jobs = [(q, build_filter(year_from, year_to, since=since), per_query, i) for i, q in enumerate(queries)]
     ids = list(jt.basket_ids())
     if basket and ids:
-        jobs.append((queries[0], build_filter(year_from, year_to, ids), 50, 0))
+        jobs.append((queries[0], build_filter(year_from, year_to, ids, since=since), 50, 0))
     with ThreadPoolExecutor(max_workers=min(6, len(jobs))) as pool:
         groups = list(pool.map(lambda j: _search(client, *j), jobs))
     returned = sum(len(g) for g in groups)
@@ -308,6 +313,42 @@ def search(api_key: str, queries: Sequence[str], year_from: Optional[int] = None
         emit(on_status, "sc_from_cache", saved=cached.get("saved", "?"))
         cached.update(from_cache=True, seconds=round(time.time() - t0, 2))
         return cached
+
+
+# ------------------------------------------------------------------ new papers since a saved search (FB-66)
+NEW_SHOW_N = 25
+
+
+def run_since(run: Dict) -> Optional[date]:
+    """The day a saved run was made (the "since" of a new check)."""
+    try:
+        return date.fromisoformat((run.get("created_at") or "")[:10])
+    except ValueError:
+        return None
+
+
+def new_since(client: oa.Client, run: Dict, exclude: Iterable[str] = (), since: Optional[date] = None,
+              on_status: StatusFn = None) -> Dict:
+    """Re-run the queries of a saved search with `from_publication_date:<day of that run>` and the same
+    year range and minimum tier. Returns {rows (new, ranked, at most NEW_SHOW_N), counts, calls, cost_usd};
+    papers already on the shortlist (`exclude`) are dropped."""
+    since = since or run_since(run)
+    queries = run.get("queries") or ([run["topic"]] if run.get("topic") else [])
+    rows, counts = run_queries(client, queries, run.get("year_from"), run.get("year_to"), on_status=on_status,
+                               since=since)
+    skip = set(exclude)
+    fresh = [r for r in rows if r.get("openalex_id") not in skip]
+    apply_tiers(fresh, client)
+    score(fresh, run.get("year_from"), run.get("year_to"))
+    kept = filter_tier(fresh, int(run.get("min_tier") or 0))
+    shown = kept[:NEW_SHOW_N]
+    fill_abstracts(shown, limit=NEW_SHOW_N, on_status=on_status)
+    for r in shown:
+        r["origin"] = "search"
+    counts = dict(counts, known=len(rows) - len(fresh), after_tier=len(kept), shown=len(shown),
+                  since=since.isoformat() if since else "")
+    emit(on_status, "pf_new_found", n=len(shown), since=counts["since"])
+    return {"rows": shown, "counts": counts, "calls": client.calls, "cost_usd": round(client.cost_usd, 4)}
 
 
 # ------------------------------------------------------------------ snowball overlap

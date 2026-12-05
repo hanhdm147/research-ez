@@ -110,7 +110,10 @@ def render() -> None:
     busy = st.session_state.get("job") is not None
     if busy:
         st.info(t("set_busy"))
+    st.caption(t("pf_privacy"))   # FB-48: what leaves this computer
     with st.container(border=True, key="set_api_box"):
         render_api_settings(API_TEXT.get(lang()) or API_TEXT[EN], busy)
     _sjr_box()      # Research EZ Scout: optional official SJR file, next to the API keys
     _proxy_box()    # Research EZ Scout: library proxy prefix for "Open via library"
+    from ui.v2.pending_ui import zotero_settings_box
+    zotero_settings_box()   # FB-68: Zotero user id + key for "Send to Zotero"

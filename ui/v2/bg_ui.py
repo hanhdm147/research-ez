@@ -17,7 +17,7 @@ from ui.v2.common import go, t
 
 POLL_SECONDS = 1.5
 # job kind -> page that shows the result
-JOB_PAGE = {"scout": "scout", "draft": "scout", "read": "reader"}
+JOB_PAGE = {"scout": "scout", "draft": "scout", "read": "reader", "newcheck": "scout"}
 
 
 def _fmt(secs: int) -> str:
