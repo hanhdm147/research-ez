@@ -65,7 +65,7 @@ def test_map_shown_in_snowball_round(tmp_db, monkeypatch):
     at = _app()
     at.session_state["v2_lang"] = EN
     at.run()
-    at.text_input(key="sc_topic").set_value("algorithm aversion")
+    at.text_area(key="sc_idea").set_value("algorithm aversion in hiring decisions")
     at.button(key="sc_run").click().run()
     thread = at.session_state["sc_thread"]
     at.button(key=f"sc_kbtn_{thread}_1").click().run()

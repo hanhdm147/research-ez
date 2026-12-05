@@ -14,6 +14,7 @@ import streamlit as st
 from dotenv import set_key, unset_key
 
 from core import openalex
+from core import scout_trends as trends
 from core import gemini_models as gm, openrouter_models as orm  # module calls: tests can patch them
 
 ENV_PATH = ".env"
@@ -40,6 +41,8 @@ API_TEXT = {
         "openalex_header": "📚 OpenAlex (tìm tài liệu)",
         "oa_budget": "💰 Ngân sách hôm nay còn: {b}",
         "oa_budget_fail": "Không đọc được ngân sách OpenAlex: {err}",
+        "tavily_header": "🌐 Tavily (MiMi tìm nguồn web, không bắt buộc)",
+        "tavily_hint": "Đăng ký miễn phí tại app.tavily.com (1.000 lượt/tháng, không cần thẻ), chép khóa bắt đầu bằng tvly- rồi dán vào đây. Mỗi lần chạy Scout dùng 1 lượt.",
     },
     "🇬🇧 English": {
         "sidebar_header": "⚙️ System Configuration",
@@ -62,6 +65,8 @@ API_TEXT = {
         "openalex_header": "📚 OpenAlex (find papers)",
         "oa_budget": "💰 Budget left today: {b}",
         "oa_budget_fail": "Could not read the OpenAlex budget: {err}",
+        "tavily_header": "🌐 Tavily (MiMi's web sources, optional)",
+        "tavily_hint": "Sign up free at app.tavily.com (1,000 credits a month, no card), copy the key that starts with tvly- and paste it here. Each Scout run uses 1 credit.",
     },
     "🇹🇼 繁體中文": {
         "sidebar_header": "⚙️ 系統設定",
@@ -84,6 +89,8 @@ API_TEXT = {
         "openalex_header": "📚 OpenAlex（尋找文獻）",
         "oa_budget": "💰 今日剩餘額度：{b}",
         "oa_budget_fail": "無法讀取 OpenAlex 額度：{err}",
+        "tavily_header": "🌐 Tavily（MiMi 搜尋網頁來源，選用）",
+        "tavily_hint": "到 app.tavily.com 免費註冊（每月 1,000 點，不需信用卡），複製以 tvly- 開頭的金鑰貼到這裡。每次執行 Scout 用 1 點。",
     },
 }
 
@@ -113,6 +120,17 @@ def fetch_openalex_budget(api_key: str):
 
 
 # ------------------------------------------------------------ one provider block
+class _NoCache:
+    """For a key with no cached lookup (Tavily): key_section calls .clear() after Save / Remove."""
+
+    @staticmethod
+    def clear() -> None:
+        return None
+
+
+_NO_CACHE = _NoCache()
+
+
 def key_section(text: Dict[str, str], env_name: str, header: str, checker, cache_to_clear, busy: bool) -> str:
     """Draw one provider block: status, key input, Save and Remove. Returns the current key."""
     st.subheader(header)
@@ -244,6 +262,10 @@ def render_api_settings(text: Dict[str, str], busy: bool) -> Dict:
                 st.caption(text["oa_budget"].format(b=openalex.budget_text(budget)))
         except Exception as e:
             st.caption(text["oa_budget_fail"].format(err=str(e)[:120]))
+
+    # ---- Tavily (optional web sources for MiMi, the Scout's trend finder, FB-95)
+    key_section(text, "TAVILY_API_KEY", text["tavily_header"], trends.check_tavily_key, _NO_CACHE, busy)
+    st.caption(text["tavily_hint"])
 
     return {"openrouter_key": openrouter_key, "openrouter_choice": openrouter_choice,
             "gemini_key": gemini_key, "gemini_choice": gemini_choice, "openalex_key": openalex_key}

@@ -60,6 +60,8 @@ def ensure_tables(conn=None) -> None:
     for col in ("x", "y", "model_id"):      # hypothesis X / Y (lookup), the model that wrote the field
         if col not in have_rf:
             conn.execute(f"ALTER TABLE reader_fields ADD COLUMN {col} TEXT")
+    if "idea" not in {r[1] for r in conn.execute("PRAGMA table_info(scout_runs)")}:   # FB-95: the user's idea
+        conn.execute("ALTER TABLE scout_runs ADD COLUMN idea TEXT")
     have = {r[1] for r in conn.execute("PRAGMA table_info(shortlist)")}
     for col, typ in (("read_status", "TEXT"), ("note", "TEXT")):   # reader: Unread / Skimmed / Read + margin note
         if col not in have:
@@ -87,10 +89,10 @@ def _exec(sql: str, params: Iterable = ()) -> None:
 
 
 # ------------------------------------------------------------------ runs (Search & Screening Log)
-def start_run(run_id: str, thread_id: str, topic: str, year_from, year_to, min_tier: int) -> None:
+def start_run(run_id: str, thread_id: str, topic: str, year_from, year_to, min_tier: int, idea: str = "") -> None:
     _exec("INSERT OR REPLACE INTO scout_runs (run_id, thread_id, topic, year_from, year_to, min_tier, status, "
-          "created_at, log) VALUES (?, ?, ?, ?, ?, ?, 'running', ?, '[]')",
-          (run_id, thread_id, topic, year_from, year_to, min_tier, _now()))
+          "created_at, log, idea) VALUES (?, ?, ?, ?, ?, ?, 'running', ?, '[]', ?)",
+          (run_id, thread_id, topic, year_from, year_to, min_tier, _now(), idea or topic))
 
 
 def update_run(run_id: str, **fields) -> None:

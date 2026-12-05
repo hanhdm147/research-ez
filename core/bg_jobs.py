@@ -54,6 +54,9 @@ def _update(job_id: str, **cols) -> None:
         conn.close()
 
 
+LOG_KEEP = 150   # events kept per job: the Scout chat of one run is about 30 (FB-96)
+
+
 class Job:
     """Handle given to the work function: progress, log, cancel check."""
 
@@ -67,7 +70,7 @@ class Job:
 
     def log(self, code: str, **params) -> None:
         self._log.append({"code": code, "params": params, "t": round(time.time(), 1)})
-        _update(self.id, log=json.dumps(self._log[-40:], ensure_ascii=False))
+        _update(self.id, log=json.dumps(self._log[-LOG_KEEP:], ensure_ascii=False))
 
     def cancelled(self) -> bool:
         row = get(self.id)

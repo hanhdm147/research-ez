@@ -26,7 +26,9 @@ def test_spark_rules():                                             # AC3, AC6
     assert "border-radius: 20px" in CSS and "border-radius: 18px" in CSS                   # cards, tables
     assert "rez-kpi-feature" in CSS and "var(--rez-feature-bg)" in CSS                    # featured card
     assert "st-key-v2_lang_pick" in CSS and 'button[aria-checked="true"]' in CSS              # language pills
-    assert "text-transform: none" in CSS and "uppercase" not in CSS.replace("ALL CAPS", "")
+    # FB-93 (05/12): no capitals by default, headings are the one exception (h1-h5, page title, dialog title)
+    assert "text-transform: none" in CSS and "text-transform: uppercase" in CSS
+    assert all(sel in CSS for sel in ('[data-testid="stMainBlockContainer"] h4', ".rez-title", '[role="dialog"] h2'))
     assert ">" not in CSS                                                                  # st.html keeps the block
 
 

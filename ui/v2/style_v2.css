@@ -27,7 +27,7 @@ html, body, [data-testid="stAppViewContainer"], [data-testid="stSidebar"], butto
 [data-testid="stCaptionContainer"], [data-testid="stCaptionContainer"] p { color: var(--rez-caption); }
 [data-testid="stCaptionContainer"] { opacity: 1; }   /* Streamlit fades captions to 0.6: that alone would drop them below 4.5:1 */
 
-/* no ALL CAPS anywhere (it piles up Vietnamese marks and does nothing for CJK) */
+/* no capitals by default (they pile up Vietnamese marks); FB-93 (05/12): headings are the one exception, see the end */
 [data-testid="stApp"] *, [data-testid="stSidebar"] * { text-transform: none !important; }
 
 /* keyboard focus: a clear 2 px ring (K / N shortcuts, tab order); forest on light, lime on dark */
@@ -50,7 +50,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 @media (min-width: 900px) {
   [data-testid="stSidebar"] { min-width: 260px; max-width: 260px; }
 }
-[data-testid="stMainBlockContainer"] { overflow-x: hidden; padding-top: 3.75rem; max-width: 1440px; }
+[data-testid="stMainBlockContainer"] { overflow-x: clip; padding-top: 3.75rem; max-width: 1440px; }
 
 /* ---------- 3. sidebar: dark forest, brand block (st.logo), lime bar on the active link ---------- */
 [data-testid="stSidebar"] { background-color: var(--rez-sidebar-bg); border-right: none; }
@@ -353,13 +353,6 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
   font-size: 0.85rem;
   border-radius: 999px;
 }
-[class*="st-key-help_"] [data-testid="stPopoverButton"] {
-    width: 1.65rem; height: 1.65rem; min-height: 1.65rem; padding: 0;
-    border-radius: 50%; border: 1.5px solid var(--rez-border);
-    background: var(--rez-card); font-weight: 700;
-}
-[class*="st-key-help_"] [data-testid="stPopoverButton"] p { font-size: 0.85rem; line-height: 1; color: var(--rez-caption); }
-[class*="st-key-help_"] [data-testid="stPopoverButton"]:hover { border-color: var(--rez-forest); }
 [class*="st-key-help_"] [data-testid="stPopoverButton"] [data-testid="stIconMaterial"] { display: none; }
 
 /* "open the PDF page" buttons beside gap leads / card quotes: small neutral pills */
@@ -387,3 +380,101 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 }
 [class*="st-key-rvl_"] button p { white-space: normal; line-height: 1.35; }
 .st-key-rv_card { border-left: 4px solid var(--rez-forest) !important; }
+
+/* ---------- FB-93 / FB-94 / FB-96 (Han 05/12): uppercase headings, sticky header, one help "?", agent chat ---------- */
+/* FB-93: section headings in capitals on every screen (replaces the 04/12 "no capitals" rule). A taller line and a
+   little tracking keep stacked Vietnamese marks clear; Chinese has no letter case and is not changed. */
+[data-testid="stApp"] [data-testid="stMainBlockContainer"] h1,
+[data-testid="stApp"] [data-testid="stMainBlockContainer"] h2,
+[data-testid="stApp"] [data-testid="stMainBlockContainer"] h3,
+[data-testid="stApp"] [data-testid="stMainBlockContainer"] h4,
+[data-testid="stApp"] [data-testid="stMainBlockContainer"] h5,
+[data-testid="stApp"] .rez-title,
+[data-testid="stApp"] [role="dialog"] h2 {
+  text-transform: uppercase !important; letter-spacing: 0.03em; line-height: 1.35;
+}
+[data-testid="stApp"] [data-testid="stMainBlockContainer"] h1 span,
+[data-testid="stApp"] [data-testid="stMainBlockContainer"] h2 span,
+[data-testid="stApp"] [data-testid="stMainBlockContainer"] h3 span,
+[data-testid="stApp"] [data-testid="stMainBlockContainer"] h4 span,
+[role="dialog"] h2, [role="dialog"] h2 *,
+[data-testid="stApp"] .st-key-rd_head_top [data-testid="stMarkdownContainer"] strong,
+[data-testid="stApp"] .st-key-lr_log_box [data-testid="stMarkdownContainer"] p strong { text-transform: uppercase !important; }   /* Screen 2 title, Screen 3 log title */
+.rez-title { padding-top: 0.12em; }
+
+/* FB-94: the header card stays at the top of the scroll area (overflow-x: clip above, not hidden, so sticky works) */
+[data-testid="stLayoutWrapper"]:has(.st-key-page_head), .st-key-page_head,
+[data-testid="stLayoutWrapper"]:has(.st-key-rd_head), .st-key-rd_head {
+  position: sticky; top: 3.4rem; z-index: 50;   /* below Streamlit's own top bar (menu), which covers the first 3.4rem */
+}
+.st-key-page_head { box-shadow: 0 6px 18px rgba(15, 40, 30, 0.10); }
+
+/* FB-94: one help component everywhere: a 22 px forest circle with a white "?", centred on its line */
+[class*="st-key-help_"] [data-testid="stPopoverButton"] {
+  width: 22px; height: 22px; min-height: 22px; min-width: 22px; padding: 0; margin: 0;
+  display: inline-flex; align-items: center; justify-content: center;
+  border-radius: 50%; border: none; background: var(--rez-forest);
+  box-shadow: 0 1px 3px rgba(15, 40, 30, 0.25);
+}
+[class*="st-key-help_"] [data-testid="stPopoverButton"] div { display: flex; align-items: center; justify-content: center; }
+[class*="st-key-help_"] [data-testid="stPopoverButton"] p {
+  color: #FFFFFF; font-size: 0.8rem; font-weight: 800; line-height: 1; margin: 0; padding: 0;
+}
+[class*="st-key-help_"] [data-testid="stPopoverButton"]:hover { background: var(--rez-forest-light); }
+[class*="st-key-help_"] { display: flex; align-items: center; }
+[class*="st-key-help_"] [data-testid="stPopoverButton"] div:has([data-testid="stIconMaterial"]):not(:has(p)) { display: none; }
+[data-testid="stTooltipIcon"] svg, [data-testid="stTooltipHoverTarget"] svg {
+  color: var(--rez-forest); fill: var(--rez-forest); width: 18px; height: 18px;
+}
+
+/* FB-96: the agent team strip and the chat with the agents (Fluent Emoji 3D avatars, MIT) */
+.rez-team { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 2px 0 6px 0; }
+.rez-agent { display: flex; gap: 10px; align-items: center; padding: 8px 10px; border-radius: 16px;
+  background: var(--rez-surface-subtle); border: 1px solid var(--rez-border-soft); }
+.rez-agent b { display: block; font-size: 0.92rem; color: var(--rez-heading); }
+.rez-agent span { display: block; font-size: 0.78rem; font-weight: 600; color: var(--rez-forest); }
+.rez-agent small { display: block; font-size: 0.74rem; color: var(--rez-caption); line-height: 1.35; }
+.rez-ava { width: 34px; height: 34px; border-radius: 50%; background: #FFFFFF; flex: 0 0 auto; object-fit: contain;
+  box-shadow: 0 1px 4px rgba(20, 40, 80, 0.15); }
+.rez-agent .rez-ava { width: 44px; height: 44px; }
+.rez-ava-emoji { display: inline-flex; align-items: center; justify-content: center; font-size: 1.3rem; }
+.rez-ava-gap { visibility: hidden; box-shadow: none; }
+.rez-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 8px; }
+.rez-node { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px 3px 4px; border-radius: 999px;
+  font-size: 0.8rem; border: 1px solid var(--rez-border-soft); background: var(--rez-card); color: var(--rez-caption); }
+.rez-node .rez-ava { width: 20px; height: 20px; box-shadow: none; }
+.rez-node small { font-size: 0.7rem; opacity: 0.85; margin-left: 2px; }
+.rez-layer { font-style: normal; font-size: 0.64rem; font-weight: 700; letter-spacing: 0.02em; margin-left: 4px;
+  padding: 1px 6px; border-radius: 999px; background: var(--rez-surface-subtle); color: var(--rez-heading); }
+.rez-node-on .rez-layer { background: rgba(255, 255, 255, 0.2); color: #FFFFFF; }
+.rez-node-done { color: var(--rez-heading); }
+.rez-node-on { background: var(--rez-forest); color: #FFFFFF; border-color: var(--rez-forest); font-weight: 600;
+  animation: rez-pulse 1.4s ease-in-out infinite; }
+.rez-arrow { color: var(--rez-caption); font-size: 0.8rem; }
+.st-key-sc_chat_scroll { border-radius: 18px; border: none;
+  background: radial-gradient(ellipse 120px 40px at 18% 14%, rgba(255, 255, 255, 0.85), transparent 70%),
+    radial-gradient(ellipse 160px 50px at 78% 46%, rgba(255, 255, 255, 0.75), transparent 70%),
+    radial-gradient(ellipse 140px 44px at 30% 82%, rgba(255, 255, 255, 0.7), transparent 70%),
+    linear-gradient(180deg, #BFE6F2 0%, #D9F1F7 55%, #EAF7FB 100%); }
+.rez-chat { display: flex; flex-direction: column; gap: 6px; padding: 10px 6px; }
+.rez-row { display: flex; align-items: flex-end; gap: 8px; }
+.rez-me { flex-direction: row-reverse; }
+.rez-col { display: flex; flex-direction: column; max-width: 78%; }
+.rez-me .rez-col { align-items: flex-end; }
+.rez-chat-name { font-size: 0.72rem; font-weight: 600; color: #3D4A5C; margin: 4px 0 2px 10px; }
+.rez-bubble { padding: 8px 14px; border-radius: 20px; font-size: 0.92rem; line-height: 1.5; color: #1F2430;
+  background: #FFFFFF; border-left: 4px solid var(--acc); box-shadow: 0 1px 2px rgba(20, 40, 80, 0.08);
+  white-space: pre-wrap; overflow-wrap: anywhere; }
+.rez-me .rez-bubble { background: #7C5CE0; color: #FFFFFF; border-left: none; border-bottom-right-radius: 6px; }
+.rez-bot .rez-bubble { border-bottom-left-radius: 6px; }
+.rez-sticker { font-size: 2.6rem; line-height: 1; margin: 2px 0 2px 46px; animation: rez-pop 0.5s ease-out; }
+.rez-typing { display: inline-flex; gap: 4px; align-items: center; }
+.rez-typing i { width: 7px; height: 7px; border-radius: 50%; background: #8A94A6; display: inline-block;
+  animation: rez-blink 1.2s infinite ease-in-out; }
+.rez-typing-note { font-size: 0.75rem; color: #4A5568; margin-left: 6px; }
+.rez-typing i:nth-child(2) { animation-delay: 0.2s; }
+.rez-typing i:nth-child(3) { animation-delay: 0.4s; }
+@keyframes rez-blink { 0%, 80%, 100% { opacity: 0.25; } 40% { opacity: 1; } }
+@keyframes rez-pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(30, 80, 50, 0.35); } 50% { box-shadow: 0 0 0 5px rgba(30, 80, 50, 0); } }
+@keyframes rez-pop { 0% { transform: scale(0.4); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+@media (max-width: 900px) { .rez-team { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

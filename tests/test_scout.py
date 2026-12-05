@@ -105,8 +105,10 @@ class FakeAsk:
 
     def __call__(self, prompt, schema):
         self.calls.append(schema.__name__)
-        if schema is sa.QueryPlan:
-            return sa.QueryPlan(queries=['"algorithm aversion"', '"algorithm appreciation"'])
+        if schema is sa.IdeaPlan:
+            return sa.IdeaPlan(title="Algorithm aversion", phenomenon="People avoid algorithms.",
+                               concepts=["algorithm aversion", "algorithm appreciation"],
+                               queries=['"algorithm aversion"', '"algorithm appreciation"'])
         if schema is sa.Drafts:
             import re
             ids = re.findall(r"\[(W\d+)\]", prompt)
@@ -204,14 +206,16 @@ def test_scout_graph_review_snowball_persist(tmp_db, monkeypatch):
     run = sa.new_run("algorithm aversion", 2015, 2026, 2)
     log = []
     st = sa.start(g, run, on_node=lambda n, u: log.append(n))
-    assert log == ["plan_queries", "search_openalex", "score_and_draft"]
+    # only 3 papers pass Tier 2+ (< MIN_FOUND): Leo broadens the queries once, then Bella ranks
+    assert log == ["intake", "coordinator", "trend_finder", "coordinator", "search_openalex", "coordinator",
+                   "search_openalex", "coordinator", "score_and_draft", "coordinator"]
     assert st["__pending__"]["round"] == 1 and len(st["shown"]) == 3          # Tier 2+ only
     assert all(r.get("rq") == "Why do they?" for r in st["shown"] if r.get("abstract"))
-    assert ask.calls == ["QueryPlan", "Drafts"]
+    assert ask.calls == ["IdeaPlan", "Drafts"]
     st = sa.resume(g, run["thread_id"], {"W1": {"curiosity": "why do experts avoid?"}, "W2": {}}, snowball=True)
     assert st["__pending__"]["round"] == 2
     assert {r["openalex_id"] for r in st["shown"]} == {"W20", "W21"}
-    assert ask.calls == ["QueryPlan", "Drafts", "Drafts"]                     # the review node never asks
+    assert ask.calls == ["IdeaPlan", "Drafts", "Drafts"]                     # the review node never asks
     st = sa.resume(g, run["thread_id"], {"W21": {}})
     assert st["__next__"] == []
     items = {i["item_id"]: i for i in store.list_shortlist()}
@@ -229,7 +233,7 @@ def test_scout_graph_without_llm_and_restart(tmp_db, monkeypatch):
     run = sa.new_run("algorithm aversion", None, None, 0)
     st = sa.start(g, run)
     assert st["queries"] == ['"algorithm aversion"'] and len(st["shown"]) == 5
-    assert any(e["code"] == "sc_queries_fallback" for e in st["log"])
+    assert any(e["code"] == "sc_intake_fallback" for e in st["log"])
     # a new graph object (app restart) resumes the same thread from the checkpoint file
     g2 = _graph(None)
     assert sa.snapshot(g2, run["thread_id"])["__pending__"]["round"] == 1
@@ -366,7 +370,7 @@ def test_scout_screen_review_and_save(tmp_db, monkeypatch):
     at = _app()
     at.session_state["v2_lang"] = EN
     at.run()
-    at.text_input(key="sc_topic").set_value("algorithm aversion")
+    at.text_area(key="sc_idea").set_value("algorithm aversion in hiring decisions")
     at.button(key="sc_run").click().run()
     assert not at.exception, [e.value for e in at.exception]
     thread = at.session_state["sc_thread"]

@@ -138,7 +138,7 @@ def test_review_top10_and_draft_more(tmp_db, monkeypatch):
     at = _app()
     at.session_state["v2_lang"] = EN
     at.run()
-    at.text_input(key="sc_topic").set_value("algorithm aversion")
+    at.text_area(key="sc_idea").set_value("algorithm aversion in hiring decisions")
     at.button(key="sc_run").click().run()
     assert not at.exception, [e.value for e in at.exception]
     thread = at.session_state["sc_thread"]
@@ -272,8 +272,8 @@ def test_weak_gap_citing_and_scout_phrase(tmp_db, monkeypatch):
     at.button(key=f"lr_ws_{cid}").click().run()
     assert not at.exception, [e.value for e in at.exception]
     first = framing.resolve_quotes(store.list_cards()[0]["quotes"])[0]
-    assert at.session_state["sc_topic"] == framing.phrase_keywords(first.get("quote") or first.get("text"))
-    assert at.text_input(key="sc_topic").value == at.session_state["sc_topic"]
+    assert at.session_state["sc_idea"] == framing.phrase_keywords(first.get("quote") or first.get("text"))
+    assert at.text_area(key="sc_idea").value == at.session_state["sc_idea"]
 
 
 def test_citing_papers_tier_filter(tmp_db, monkeypatch):

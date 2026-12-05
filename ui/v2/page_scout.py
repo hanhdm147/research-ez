@@ -1,7 +1,8 @@
 """Screen 1 of Research EZ Scout: Scout & Shortlist.
 
-Topic + year range + minimum journal tier -> the LangGraph "Key Paper Scout" (core/scout_agent.py) runs
-with a live step log, stops at the human review (interrupt) where the user ticks the papers to keep
+FB-95 / FB-96 (05/12): the user writes an idea in plain words -> "Let's chat!" -> the agent team of
+core/scout_agent.py (Alvin, MiMi, Leo, Bella; LangGraph supervisor) runs in a background job while a chat
+dialog shows each real step as a bubble (ui/v2/scout_chat.py); the run stops at the human review (interrupt) where the user ticks the papers to keep
 and may write "What makes you curious about this RQ?"; optional snowball round; kept papers go to the
 shortlist used by Screens 2 and 3. A pending review survives a restart (SQLite checkpointer).
 """
@@ -20,8 +21,10 @@ from core import journal_tiers as jt
 from core import scout_agent as sa
 from core import scout_search as ss
 from core import scout_store as store
+from core import scout_trends as trends
 from ui.v2 import bg_ui
-from ui.v2.common import go, page_header, t
+from ui.v2 import scout_chat as chat
+from ui.v2.common import go, page_header, section_title, t
 
 THREAD_KEY = "sc_thread"
 JOB_KEY = "sc_job"            # the running Scout job (search or save + snowball)
@@ -67,9 +70,18 @@ def _openalex_key() -> str:
     return os.getenv("OPENALEX_API_KEY", "")
 
 
+def _tavily_key() -> str:
+    from dotenv import load_dotenv
+    load_dotenv(override=True)
+    return os.getenv("TAVILY_API_KEY", "")
+
+
 def _graph(on_status=None):
     import core.db as db
-    return sa.build_graph(_openalex_key(), _ask(on_status), checkpointer=_checkpointer(db.DB_PATH))
+    key = _tavily_key()
+    web = functools.partial(trends.web_facts, api_key=key) if key else None
+    return sa.build_graph(_openalex_key(), _ask(on_status), checkpointer=_checkpointer(db.DB_PATH),
+                          news_fetch=trends.news_trend, web_fetch=web)
 
 
 def tier_label(tier: int) -> str:
@@ -111,8 +123,9 @@ def _log_line(ev: Dict) -> str:
     return t("ev_" + ev["code"], **(ev.get("params") or {}))
 
 
-NEXT_NODE = {"plan_queries": "search_openalex", "search_openalex": "score_and_draft",
-             "score_and_draft": "human_review", "snowball": "score_and_draft"}
+NEXT_NODE = {"intake": "coordinator", "trend_finder": "coordinator", "search_openalex": "coordinator",
+             "score_and_draft": "coordinator", "snowball": "coordinator", "human_review": "coordinator"}
+RUN_STEPS = 10                # intake + 4 coordinator turns + 4 workers (+1 when Leo broadens)
 
 
 class _Cancelled(Exception):
@@ -140,7 +153,8 @@ def _start_job(fn, thread_id: str, total: int, first: str, *args) -> None:
             job.log("node", node=node)
             for ev in update.get("log") or []:
                 job.log(ev["code"], **(ev.get("params") or {}))
-            job.step(min(count["n"], total), NEXT_NODE.get(node) or "")
+            nxt = (update or {}).get("next") if node == "coordinator" else NEXT_NODE.get(node)
+            job.step(min(count["n"], total), nxt or "")
             if job.cancelled():
                 raise _Cancelled()
 
@@ -380,8 +394,9 @@ def _review(values: Dict, thread_id: str) -> None:
     if rnd == 1:
         snow = bar.toggle(t("sc_snow_toggle"), key=f"sc_snow_{thread_id}", help=t("sc_snow_toggle_help"))
     if bar.button(t("sc_save_picks", n=len(keep)), key=f"sc_save_{thread_id}_{rnd}", type="primary"):
-        _start_job(sa.resume, thread_id, 3 if snow else 2, "snowball" if snow else "persist_library",
-                   thread_id, keep, snow)
+        _start_job(sa.resume, thread_id, 6 if snow else 3, "coordinator", thread_id, keep, snow)
+        if snow:
+            _open_chat("live", thread_id, "", st.session_state[JOB_KEY])
         st.rerun()
 
 
@@ -393,24 +408,109 @@ def _done(values: Dict) -> None:
         go("reader")
 
 
+# ------------------------------------------------------------------ chat dialog (FB-96)
+CHAT_KEY = "sc_chat"          # {"mode": "live"|"replay", "job": job_id, "thread": thread_id, "idea": str}
+CHAT_TICK = 0.8               # seconds between two reveals
+CHAT_STEP = 2                 # bubbles revealed per tick
+
+
+def _close_chat() -> None:
+    st.session_state.pop(CHAT_KEY, None)
+
+
+def _open_chat(mode: str, thread_id: str, idea: str, job_id: str = "") -> None:
+    st.session_state[CHAT_KEY] = {"mode": mode, "job": job_id, "thread": thread_id, "idea": idea, "shown": 0}
+
+
+def _chat_events(info: Dict) -> tuple:
+    """(events, running, current_node) of the chat: the live job log, or the graph state for a replay."""
+    if info.get("mode") == "live" and info.get("job"):
+        job = bg_jobs.get(info["job"]) or {}
+        return job.get("log") or [], job.get("status") == "running", job.get("current") or ""
+    values = st.session_state.get("sc_values") or {}
+    return values.get("log") or [], False, ""
+
+
+def _chat_body() -> None:
+    info = st.session_state.get(CHAT_KEY) or {}
+
+    def body():
+        events, running, current = _chat_events(info)
+        msgs = chat.chat_messages(events, info.get("idea") or "")
+        n = len(msgs) if info.get("mode") == "replay" else min(len(msgs), int(info.get("shown") or 0) + CHAT_STEP)
+        info["shown"] = n
+        backlog = n < len(msgs)
+        typing = sa.AGENT_OF.get(current) if running else None
+        if backlog:
+            typing = msgs[n]["who"]
+        done = chat.nodes_done(events)
+        note = chat.typing_note(events) if running and not backlog else ""
+        chat.render_chat(msgs[:n], typing, done, None if not (running or backlog) else (current or None), note)
+        row = st.container(horizontal=True, vertical_alignment="center", key="sc_chat_bar")
+        if running:
+            job = bg_jobs.get(info.get("job") or "") or {}
+            if job.get("cancel"):
+                row.caption(t("bg_cancelling"))
+            else:
+                row.button(t("sc_chat_cancel"), key="sc_chat_cancel", on_click=bg_jobs.cancel, args=(info["job"],))
+            row.caption(t("sc_chat_leave_ok"))
+        elif not backlog:
+            values = st.session_state.get("sc_values") or {}
+            n_rows = len(values.get("shown") or []) if values.get("__pending__") else 0
+            label = t("sc_chat_see", n=n_rows) if n_rows else t("sc_chat_close")
+            if row.button(label, key="sc_chat_see", type="primary"):
+                _close_chat()
+                st.rerun()
+        if running or backlog:
+            st.session_state[CHAT_KEY] = info
+
+    live = info.get("mode") == "live"
+    st.fragment(body, run_every=CHAT_TICK if live else None)()
+
+
+def _chat_dialog() -> None:
+    """Open the chat dialog while CHAT_KEY is set (called on every full rerun, so it stays open)."""
+    if not st.session_state.get(CHAT_KEY):
+        return
+    st.dialog(t("sc_chat_title"), width="large", on_dismiss=_close_chat)(_chat_body)()
+
+
 # ------------------------------------------------------------------ page
+EXAMPLES = ("sc_example_1_text", "sc_example_2_text")
+
+
+def _fill_example(key: str) -> None:
+    st.session_state["sc_idea"] = t(key)
+
+
 def _form() -> None:
     this_year = date.today().year
     with st.container(border=True, key="sc_form"):
-        st.text_input(t("sc_topic"), key="sc_topic", placeholder=t("sc_topic_ph"))
-        c1, c2 = st.columns([0.55, 0.45])
-        c1.slider(t("sc_years"), 1990, this_year, (2015, this_year), key="sc_years")
-        if st.session_state.get("sc_min_tier") not in TIER_OPTIONS:
-            st.session_state["sc_min_tier"] = jt.DEFAULT_MIN_TIER
-        c2.segmented_control(t("sc_min_tier"), TIER_OPTIONS, key="sc_min_tier", format_func=tier_label,
-                             help=t("sc_min_tier_help"))
-        with st.expander(t("sc_own_queries")):
-            st.text_area(t("sc_own_queries_label"), key="sc_queries", height=90, placeholder='"algorithm aversion"')
+        section_title(t("sc_idea_title"), "sc_idea_help", "sc_idea")
+        st.text_area(t("sc_idea_title"), key="sc_idea", height=130, max_chars=2000, placeholder=t("sc_idea_ph"),
+                     label_visibility="collapsed")
+        words = sa.idea_words(st.session_state.get("sc_idea") or "")
+        info = st.container(horizontal=True, vertical_alignment="center", key="sc_idea_info")
+        over = words > sa.IDEA_MAX_WORDS
+        info.caption((":red[{}]" if over else "{}").format(t("sc_idea_words", n=words, max=sa.IDEA_MAX_WORDS)))
+        info.space("stretch")
+        for i, key in enumerate(EXAMPLES, 1):
+            info.button(t(f"sc_example_{i}"), key=f"sc_example_{i}", icon=":material/lightbulb:", type="tertiary",
+                        on_click=_fill_example, args=(key,))
+        st.caption(t("sc_team_title"))
+        chat.render_team()
+        with st.expander(t("sc_options"), key="sc_options_exp"):
+            c1, c2 = st.columns([0.55, 0.45])
+            c1.slider(t("sc_years"), 1990, this_year, (2015, this_year), key="sc_years")
+            if st.session_state.get("sc_min_tier") not in TIER_OPTIONS:
+                st.session_state["sc_min_tier"] = jt.DEFAULT_MIN_TIER
+            c2.segmented_control(t("sc_min_tier"), TIER_OPTIONS, key="sc_min_tier", format_func=tier_label,
+                                 help=t("sc_min_tier_help"))
         ready = bool(_openalex_key())
         if not ready:
             st.warning(t("sc_no_openalex"))
         if _ask() is None:
-            st.caption(t("sc_no_llm"))
+            st.caption(t("sc_no_llm_idea"))
         # design review 05/12: one main action; the other ways to add papers sit on its right and open drawers
         from ui.v2 import pending_ui
         row = st.container(horizontal=True, vertical_alignment="center", key="sc_run_row")
@@ -418,18 +518,19 @@ def _form() -> None:
         row.space("stretch")
         pending_ui.scout_buttons(row)
         if run_clicked:
-            topic = st.session_state.get("sc_topic", "")
-            if not sa.topic_ok(topic):
-                st.warning(t("sc_topic_needed"))
+            idea = (st.session_state.get("sc_idea") or "").strip()
+            if words < sa.IDEA_MIN_WORDS:
+                st.warning(t("sc_idea_too_short", min=sa.IDEA_MIN_WORDS))
+                return
+            if over:
+                st.warning(t("sc_idea_too_long", max=sa.IDEA_MAX_WORDS))
                 return
             y0, y1 = st.session_state.get("sc_years", (2015, this_year))
             tier = st.session_state.get("sc_min_tier")
-            run = sa.new_run(topic, y0, y1, tier if tier in TIER_OPTIONS else jt.DEFAULT_MIN_TIER)
-            own = [q for q in (st.session_state.get("sc_queries") or "").splitlines() if q.strip()]
-            if own:
-                run["input"]["queries"] = own
+            run = sa.new_run(idea, y0, y1, tier if tier in TIER_OPTIONS else jt.DEFAULT_MIN_TIER)
             st.session_state[THREAD_KEY] = run["thread_id"]
-            _start_job(sa.start, run["thread_id"], 3, "plan_queries", run)
+            _start_job(sa.start, run["thread_id"], RUN_STEPS, "intake", run)
+            _open_chat("live", run["thread_id"], idea, st.session_state[JOB_KEY])
             st.rerun()
 
 
@@ -490,6 +591,7 @@ def _follow_job() -> bool:
 
 def render() -> None:
     page_header("🔭", "nav_scout", "sc_caption", step=1, help_page="scout")
+    _chat_dialog()
     if _follow_job():
         return
     thread = st.session_state.get(THREAD_KEY)
@@ -502,7 +604,11 @@ def render() -> None:
             st.session_state.pop(THREAD_KEY, None)
             values = None
     if thread and values and values.get("__pending__"):
-        st.caption(t("sc_topic_now", topic=values.get("topic", "")))
+        top = st.container(horizontal=True, vertical_alignment="center", key="sc_topic_row")
+        top.caption(t("sc_topic_now", topic=values.get("topic", "")))
+        if top.button(t("sc_chat_replay"), key="sc_chat_replay", icon=":material/forum:", type="tertiary"):
+            _open_chat("replay", thread, values.get("idea") or "")
+            st.rerun()
         _review(values, thread)
         if st.button(t("sc_new_search"), key="sc_new_search"):
             st.session_state.pop(THREAD_KEY, None)
