@@ -115,7 +115,7 @@ def apply_pending_nav() -> Optional[str]:
 
 
 def page_header(icon: str, title_key: str, caption_key: str, step: Optional[int] = None,
-                help_page: Optional[str] = None, embedded: bool = False) -> None:
+                help_page: Optional[str] = None, embedded: bool = False, show_kpi: bool = True) -> None:
     """Header card (FB-90, "Research Lab" look): breadcrumb, title, caption on the left; the step pills
     and the "?" that explains the whole page (text key help_page_<help_page>) on the right; then the KPI
     tiles of the Scout screens (or the classic status line). The large emoji H1 is gone; `icon` is kept
@@ -137,7 +137,7 @@ def page_header(icon: str, title_key: str, caption_key: str, step: Optional[int]
                     stepper(step)
                 if help_page:
                     help_tip("help_page_" + help_page, "page_" + help_page)
-    if step is not None:
+    if step is not None and show_kpi:
         scout_status_bar() if title_key in SCOUT_TITLES else status_bar()
 
 
@@ -147,10 +147,11 @@ def stepper(step: int) -> None:
     one rounded pill bar (style_v2.css .st-key-stepper). FB-91: the bold number is drawn as a dot (lime on the
     current, forest step)."""
     row = st.container(horizontal=True, key="stepper", gap=None, width="content")
+    on_sub = st.session_state.get("pf_dialog_page") in ("scout-history", "scout-zotero")
     for i, page in enumerate(WORKFLOW, start=1):
         label = f"**{i}** {t('step_short_' + page)}"
         if row.button(label, key=f"stepper_{page}", type="primary" if i == step else "tertiary",
-                      help=t("step_badge", n=i, total=STEPS)) and i != step:
+                      help=t("step_badge", n=i, total=STEPS)) and (i != step or on_sub):
             go(page)
 
 

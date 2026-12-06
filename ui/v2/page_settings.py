@@ -14,7 +14,7 @@ import os
 import streamlit as st
 
 import core.db as db
-from ui.api_settings import API_TEXT, render_api_settings
+from ui.api_settings import API_TEXT, OPEN_BACKUP_KEY, render_api_settings
 from ui.v2.common import lang, page_header, t
 from ui.v2.i18n import EN
 
@@ -100,7 +100,10 @@ def _view_prefs() -> None:
 
 def render() -> None:
     page_header("⚙️", "nav_settings", "set_caption", help_page="settings")
-    if st.session_state.get("v2_settings_view") not in VIEWS:
+    expand_backup = bool(st.session_state.get(OPEN_BACKUP_KEY))
+    if expand_backup:
+        st.session_state["v2_settings_view"] = "api"
+    elif st.session_state.get("v2_settings_view") not in VIEWS:
         st.session_state["v2_settings_view"] = "api"
     view = st.segmented_control(t("set_view"), VIEWS, key="v2_settings_view", label_visibility="collapsed",
                                 format_func=lambda v: t("set_view_" + v)) or "api"
@@ -112,7 +115,7 @@ def render() -> None:
         st.info(t("set_busy"))
     st.caption(t("pf_privacy"))   # FB-48: what leaves this computer
     with st.container(border=True, key="set_api_box"):
-        render_api_settings(API_TEXT.get(lang()) or API_TEXT[EN], busy)
+        render_api_settings(API_TEXT.get(lang()) or API_TEXT[EN], busy, expand_backup=expand_backup)
     _sjr_box()      # Research EZ Scout: optional official SJR file, next to the API keys
     _proxy_box()    # Research EZ Scout: library proxy prefix for "Open via library"
     from ui.v2.pending_ui import zotero_settings_box

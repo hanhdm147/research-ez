@@ -707,3 +707,15 @@ Batch 2 (2026-12-03):
   from the library (antecedents, outcomes, mediators, moderators, each backed by N papers), and lets
   the reviewer add suggestions / drop hypotheses and rebuild. Not done: a drag-and-drop canvas
   (the `streamlit-flow-component` API was not verified), figure export as SVG / PNG.
+
+## Screen 1 final polish (06/12)
+
+| ID | Feedback |
+| --- | --- |
+| FB-113 | Label the live chat dismissal Hide and restore reliable bubble hover. |
+| FB-114 | Freeze review and history filters and move search metadata below the results. |
+| FB-115 | Translate one paper within its dialog and reuse the SQLite translation. |
+| FB-116 | Match the 2025 SJR import by normalized ISSN and title, and cap estimated quartiles at T3. |
+| FB-117 | Compact the sidebar and remove repeated startup work when changing pages. |
+
+Specification: [Scout final polish](specs/scout-final-polish.md).

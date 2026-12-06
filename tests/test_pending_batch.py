@@ -225,16 +225,16 @@ def test_new_since_screen(tmp_db, monkeypatch):
     at.session_state["v2_lang"] = EN
     at.run()
     keys = {b.key for b in at.button}
-    assert "pf_zi_btn" in keys and "pf_new_btn" not in keys      # FB-100: the history button replaced it
+    # UX-3 (item 11): "Chat history" and "Import from Zotero" moved from the Run row to sidebar sub-pages
+    assert "pf_zi_btn" not in keys and "pf_hist_btn" not in keys and "pf_new_btn" not in keys
+    _goto(at, "scout-history")
+    assert "pf_new_check" not in {b.key for b in at.button}      # no saved search yet
     _fill_shortlist()
     monkeypatch.setattr(pending_ui, "_openalex_key", lambda: "k")
     monkeypatch.setattr(pending_ui, "_client", lambda: FakeClient())
     at = _app()
     at.session_state["v2_lang"] = EN
-    at.run()
-    assert "pf_new_check" not in {b.key for b in at.button}      # inside the drawer, closed
-    at.button(key="pf_hist_btn").click().run()                   # FB-100: "Check new" moved into the history drawer
-    at.button(key="pf_new_btn").click().run()
+    _goto(at, "scout-history")
     at.button(key="pf_new_check").click().run()
     assert not at.exception, [e.value for e in at.exception]
     res = at.session_state["pf_new_result"]
@@ -247,7 +247,6 @@ def test_new_since_screen(tmp_db, monkeypatch):
     at.button(key="pf_new_save").click().run()
     assert not at.exception, [e.value for e in at.exception]
     assert len(store.list_shortlist()) == before + 1
-    assert "pf_dialog" not in at.session_state                    # saving closes the drawer
     new_run = [r for r in store.list_runs() if r["run_id"].startswith("new_")][0]
     assert new_run["status"] == "done" and new_run["n_kept"] == 1
     assert screening.check_counts(scout_prisma.counts_from_log()) == []
@@ -307,8 +306,7 @@ def test_zotero_import_screen(tmp_db, monkeypatch, lang):
     monkeypatch.setattr(sz, "open_source", lambda *a, **k: (FakeReader(), sz.MODE_API, "zotero_ready_no_bbt"))
     at = _app()
     at.session_state["v2_lang"] = lang
-    at.run()
-    at.button(key="pf_zi_btn").click().run()
+    _goto(at, "scout-zotero")
     at.button(key="pf_zi_connect").click().run()
     at.button(key="pf_zi_preview").click().run()
     assert not at.exception, [e.value for e in at.exception]
@@ -323,8 +321,7 @@ def test_zotero_not_found_message(tmp_db, monkeypatch):
     monkeypatch.setattr(sz, "open_source", lambda *a, **k: (None, sz.MODE_NONE, "zotero_offline"))
     at = _app()
     at.session_state["v2_lang"] = EN
-    at.run()
-    at.button(key="pf_zi_btn").click().run()
+    _goto(at, "scout-zotero")
     at.button(key="pf_zi_connect").click().run()
     assert V2_TEXT[EN]["pf_zi_none"] in _all_text(at)
 

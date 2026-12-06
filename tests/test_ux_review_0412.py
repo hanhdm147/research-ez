@@ -126,7 +126,7 @@ def test_reader_reads_in_a_job_and_reads_all(tmp_db, monkeypatch):
     assert bg_jobs.running() == []
 
 
-# ------------------------------------------------------------------ 2. top 10 first + Draft the next
+# ------------------------------------------------------------------ 2. review table and single-paper motivation
 def test_review_top10_and_draft_more(tmp_db, monkeypatch):
     from ui.v2 import page_scout
     monkeypatch.setattr(jt, "estimate_quartiles", lambda client, sources: 0)
@@ -134,7 +134,7 @@ def test_review_top10_and_draft_more(tmp_db, monkeypatch):
     monkeypatch.setattr(page_scout, "TOP_N", 2)            # the toggle shows the rest
     monkeypatch.setattr(page_scout, "_graph", lambda *a, **k: _graph(FakeAsk()))
     monkeypatch.setattr(page_scout, "_openalex_key", lambda: "k")
-    monkeypatch.setattr(page_scout, "_ask", lambda on_status=None: FakeAsk())
+    monkeypatch.setattr(page_scout, "_ask", lambda **kwargs: FakeAsk())
     at = _app()
     at.session_state["v2_lang"] = EN
     at.run()
@@ -144,23 +144,23 @@ def test_review_top10_and_draft_more(tmp_db, monkeypatch):
     thread = at.session_state["sc_thread"]
     values = at.session_state["sc_values"]
     assert sum(1 for r in values["shown"] if r.get("motivation")) == 1
-    assert len(at.dataframe[0].value) == 2
+    assert sum((b.key or "").startswith("sc_open_") for b in at.button) == 2
     at.toggle(key=f"sc_more_{thread}_1").set_value(True).run()
-    assert len(at.dataframe[0].value) == len(values["shown"])
-    at.button(key=f"sc_draft_more_{thread}_1").click().run()
+    assert sum((b.key or "").startswith("sc_open_") for b in at.button) == len(values["shown"])
+    first = next(row["openalex_id"] for row in values["shown"] if row.get("abstract") and not row.get("motivation"))
+    at.session_state["sc_chat"] = None
+    at.run()
+    at.button(key=f"sc_open_{first}").click().run()
+    at.button(key=f"sc_draft_one_{first}").click().run()
     assert not at.exception, [e.value for e in at.exception]
     drafts = store.get_drafts(values["run_id"])
-    assert drafts and all(d["rq"] == "Why do they?" for d in drafts.values())
-    # the saved shortlist carries the later drafts
-    first = values["shown"][-1]["openalex_id"]
-    at.session_state["sc_chat"] = None                     # the user closed the chat
-    at.session_state["sc_pop"] = {"thread": thread, "rnd": 1, "iid": first}   # FB-109: row click -> popup
-    at.run()
+    assert set(drafts) == {first}
+    assert drafts[first]["motivation"] == "People avoid algorithms."
     at.button(key="sc_pop_keep").click().run()
     at.button(key=f"sc_save_{thread}_1").click().run()
     assert not at.exception, [e.value for e in at.exception]
     item = store.get_item(first)
-    assert item and (item.get("rq_draft") or "") in ("Why do they?", "")
+    assert item and item["motivation_draft"] == drafts[first]["motivation"]
 
 
 def test_draft_more_and_with_drafts(tmp_db):
@@ -171,7 +171,7 @@ def test_draft_more_and_with_drafts(tmp_db):
     assert set(drafts) == {"W2"}
     store.save_drafts("R9", drafts)
     merged = store.with_drafts("R9", rows)
-    assert merged[0]["motivation"] == "has" and merged[1]["rq"] == "Why do they?" and merged[2]["rq"] == ""
+    assert [row["motivation"] for row in merged] == ["has", "People avoid algorithms.", ""]
 
 
 # ------------------------------------------------------------------ 3. reader header

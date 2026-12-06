@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import re
 import sys
+from html import escape
 from pathlib import Path
 
 import pytest
@@ -68,7 +69,7 @@ def test_2_intake_fallback(tmp_db, no_quartiles, ask):
 
 def test_3_idea_word_count():
     assert not sa.idea_ok("two words") and sa.idea_ok("three words here")
-    assert sa.idea_ok(" ".join(["w"] * 200)) and not sa.idea_ok(" ".join(["w"] * 201))
+    assert sa.idea_ok(" ".join(["w"] * 200)) and not sa.idea_ok("x" * (sa.IDEA_MAX_CHARS + 1))
     assert sa.idea_words(IDEA_VI) == len(IDEA_VI.split())
     assert sa.idea_words("我想了解年輕人的動機") == 5          # CJK: 2 characters = 1 word
     assert sa.idea_words("AI 銷售") == 2
@@ -137,8 +138,8 @@ def test_7_node_order(tmp_db, no_quartiles):
     g = _graph(FakeAsk(), TrendClient())
     order = []
     sa.start(g, sa.new_run(IDEA_VI, None, None, 0), on_node=lambda n, u: order.append(n))   # 5 papers: no broaden
-    assert order == ["intake", "coordinator", "trend_finder", "coordinator", "search_openalex", "coordinator",
-                     "score_and_draft", "coordinator"]
+    assert order == ["intake", "confirm_keywords", "coordinator", "trend_finder", "coordinator",
+                     "search_openalex", "coordinator", "score_and_draft", "coordinator"]
 
 
 def test_8_broaden_once(tmp_db, no_quartiles):
@@ -179,7 +180,7 @@ ALL_CODES = ["sc_idea_received", "sc_intake_done", "sc_intake_fallback", "sc_que
              "sc_trend_level_new", "sc_trend_news", "sc_trend_news_flat", "sc_trend_news_skip", "sc_trend_web",
              "sc_trend_web_skip", "sc_search_broaden", "sc_search_done", "sc_abstracts_filled", "sc_drafts_done",
              "sc_drafts_failed", "sc_drafts_skipped", "sc_rank_done", "sc_review_done", "sc_snowball_done", "sc_saved",
-             "sc_topic_low"]
+             "sc_topic_low", "sc_keywords_ask", "sc_keywords_chosen"]
 
 
 def test_12_every_code_translated_and_has_a_speaker():
@@ -205,19 +206,24 @@ def test_13_chat_messages(monkeypatch):
               {"code": "node", "params": {"node": "coordinator"}},
               {"code": "sc_hand_off", "params": {"to": "mimi", "term": '"a"'}},
               {"node": "trend_finder", "code": "sc_trend_level_rising", "params": {"term": "a"}},
+              {"node": "score_and_draft", "code": "sc_abstracts_filled", "params": {"found": 0}},
               {"node": "score_and_draft", "code": "sc_rank_done", "params": {"n": 5, "t1": 1, "t2": 2, "t3": 2, "top": ""}},
               {"node": "human_review", "code": "sc_review_done", "params": {"round": 1, "kept": 2, "shown": 5}},
               {"node": "trend_finder", "code": "sc_not_a_code", "params": {}}]
     msgs = chat.chat_messages(events, "my idea")
     assert [m["who"] for m in msgs] == ["user", "alvin", "alvin", "mimi", "bella", "user"]
     assert msgs[0]["text"] == "my idea" and "MiMi" in msgs[2]["text"]
-    assert msgs[3]["sticker"] == "📈" and msgs[4]["sticker"] == "🎉"
+    assert all(m["sticker"] == "" and m.get("trace") for m in msgs)     # Section 12: no detached stickers, Tier 2 trace always present
     assert not any("sc_" in m["text"] or "llm_try" in m["text"] for m in msgs)
     html = chat.chat_html(msgs, typing="leo")
     assert html.count('class="rez-row rez-me"') == 2 and "rez-typing" in html and "data:image/png;base64," in html
+    assert "rez-trace" in html and "rez-sticker" not in html
     assert chat.nodes_done(events)[:3] == ["intake", "coordinator", "trend_finder"]
-    strip = chat.graph_strip_html(["intake"], "trend_finder")     # the 5-layer labels (Han 05/12)
+    strip = chat.graph_strip_html(["intake"], "trend_finder")           # Section 12: 5 compact pills on 1 row, no arrows
     assert all(V2_TEXT[EN]["sc_layer_" + n] in strip for n, _ in chat.STRIP)
+    assert "rez-arrow" not in strip and "Editor" in strip
+    assert "rez-node-hitl" in chat.graph_strip_html(["intake"], None, hitl="keywords")
+    assert "rez-node-hitl" in chat.graph_strip_html(["intake", "trend_finder"], None, hitl="review")
 
 
 # ------------------------------------------------------------------ UI 14-20 (AppTest)
@@ -235,7 +241,7 @@ def test_14_idea_box_in_three_languages(tmp_db, lang, monkeypatch):
     assert at.button(key="sc_example_1") and at.button(key="sc_example_2")
     html = " ".join(str(getattr(e, "proto", "")) for e in at.get("html"))
     assert all(name in html for name in ("Alvin", "MiMi", "Leo", "Bella"))
-    assert V2_TEXT[lang]["sc_idea_words"].format(n=0, max=200) in _all_text(at)
+    assert V2_TEXT[lang]["sc_idea_words"].format(n=0, max=sa.IDEA_MAX_CHARS) in _all_text(at)
 
 
 def test_15_example_and_word_limit(tmp_db, monkeypatch):
@@ -246,9 +252,9 @@ def test_15_example_and_word_limit(tmp_db, monkeypatch):
     at.run()
     at.button(key="sc_example_2").click().run()
     assert at.text_area(key="sc_idea").value == V2_TEXT[EN]["sc_example_2_text"]
-    at.text_area(key="sc_idea").set_value(" ".join(["word"] * 250)).run()
+    at.text_area(key="sc_idea").set_value("two words").run()
     at.button(key="sc_run").click().run()
-    assert V2_TEXT[EN]["sc_idea_too_long"].format(max=200) in _all_text(at)
+    assert V2_TEXT[EN]["sc_idea_too_short"].format(min=sa.IDEA_MIN_WORDS) in _all_text(at)
     assert not at.session_state["sc_thread"] if "sc_thread" in at.session_state else True
 
 
@@ -313,10 +319,12 @@ def test_21_persona_lines_complete_and_format(tmp_db, no_quartiles, monkeypatch)
     sa.start(g, run)
     st = sa.resume(g, run["thread_id"], {"W1": {}}, snowball=True)
     log = st["log"]
-    events = [e for e in log if e["code"].startswith("sc_") and e["code"] != "sc_idea_received"]
+    events = [e for e in log if e["code"].startswith("sc_") and e["code"] != "sc_idea_received"
+              and not (e["code"] == "sc_abstracts_filled" and int((e.get("params") or {}).get("found") or 0) <= 0)]
     bubbles = sc.chat_messages(log, IDEA_VI)
     assert len(bubbles) == len(events) + 1
-    assert any("Context" in b["text"] for b in bubbles)
+    assert all(b.get("trace") for b in bubbles)
+    assert not any("RQ" in b["text"] for b in bubbles if b["who"] == "bella")
 
 
 @pytest.mark.parametrize("lang", LANG_NAMES)
@@ -349,3 +357,165 @@ def test_23_tavily_key_check():
     assert tr._check_tavily("tvly-bad", session=S(401))[0] is False
     assert tr._check_tavily("")[0] is False
 
+# ------------------------------------------------------------------ Section 12 (HITL #1 + 5-pill strip + 2-tier chat)
+class KeywordAsk(FakeAsk):
+    def __call__(self, prompt, schema):
+        if schema is sa.IdeaPlan:
+            self.calls.append("IdeaPlan")
+            return sa.IdeaPlan(
+                anchor="quiet quitting",
+                synonyms=["work disengagement"],
+                facets=["young employees", "Vietnam"],
+                title="Quiet quitting among young workers",
+                phenomenon="Young employees do the minimum without leaving.",
+                concepts=["quiet quitting", "work motivation"],
+                queries=['"quiet quitting"', '"quiet quitting" "young employees"'],
+                keyword_options=["quiet quitting", "young employees", "work motivation",
+                                 "work disengagement", "hospitality industry"],
+            )
+        return super().__call__(prompt, schema)
+
+
+def test_24_section12_intake_keyword_options_and_hitl1_graph(tmp_db, no_quartiles):
+    """HITL #1 pauses at confirm_keywords with 5 English options; 1 or 2 keywords rebuild anchored queries."""
+    from core import scout_relevance as sr
+    prompt = sa.intake_prompt("Tôi muốn tìm hiểu quiet quitting ở nhân viên trẻ")
+    assert "keyword_options" in prompt and "5" in prompt
+    ckpt = sa.open_checkpointer()
+    g = sa.build_graph("k", KeywordAsk(), client=TrendClient(), checkpointer=ckpt,
+                       abstract_fetch=lambda doi: "", confirm_keywords=True)
+    run = sa.new_run(IDEA_VI, 2018, 2026, 2)
+    order = []
+    st1 = sa.start(g, run, on_node=lambda n, u: order.append(n))
+    assert order == ["intake"]
+    pend = st1["__pending__"]
+    assert pend["kind"] == "keywords" and len(pend["options"]) == 5 and pend["min"] == 1 and pend["max"] == 2
+    assert "sc_keywords_ask" in _codes(st1)
+
+    # Resume from a fresh graph on the same SQLite checkpointer with 2 keywords -> pair anchor
+    g2 = sa.build_graph("k", KeywordAsk(), client=TrendClient(), checkpointer=sa.open_checkpointer(),
+                        abstract_fetch=lambda doi: "", confirm_keywords=True)
+    st2 = sa.resume_keywords(g2, run["thread_id"], ["quiet quitting", "young employees"],
+                             on_node=lambda n, u: order.append(n))
+    assert "confirm_keywords" in order and "trend_finder" in order and "search_openalex" in order and "score_and_draft" in order
+    assert st2["anchor"] == "quiet quitting + young employees"
+    assert st2["queries"][0] == '"quiet quitting" "young employees"'
+    assert "sc_keywords_chosen" in _codes(st2)
+    assert st2["__pending__"]["kind"] == "review"
+
+    # Pair topic_match prioritizes matching BOTH keywords; broaden never drops to a single wide keyword
+    both = sr.compute_topic_match("Quiet quitting among young employees", "", st2["anchor"])
+    one = sr.compute_topic_match("Quiet quitting in general", "", st2["anchor"])
+    assert both["topic_match"] > one["topic_match"] > 0
+    wider = sr.build_broadened_queries(st2["anchor"], [], ["Vietnam"], st2["queries"])
+    assert all("quiet quitting" in q.lower() and "young employees" in q.lower() for q in wider)
+
+    # Caller-supplied queries bypass HITL #1 cleanly
+    run_q = sa.new_run("custom", None, None, 0)
+    run_q["input"]["queries"] = ['"algorithm aversion"']
+    st_q = sa.start(g, run_q)
+    assert st_q["__pending__"]["kind"] == "review"
+
+
+@pytest.mark.parametrize("lang", LANG_NAMES)
+def test_25_section12_ui_hitl1_validation_resume_and_reopen(tmp_db, no_quartiles, lang, monkeypatch):
+    """UI chat pauses at HITL #1 in all 3 languages: 0 or >2 keywords locks confirm, 1-2 resumes to HITL #2."""
+    from ui.v2 import page_scout
+    monkeypatch.setattr(page_scout, "_openalex_key", lambda: "k")
+    monkeypatch.setattr(page_scout, "_graph", lambda *a, **k: sa.build_graph(
+        "k", KeywordAsk(), client=TrendClient(), checkpointer=sa.open_checkpointer(),
+        abstract_fetch=lambda doi: "", confirm_keywords=True))
+    at = _app()
+    at.session_state["v2_lang"] = lang
+    at.run()
+    at.text_area(key="sc_idea").set_value(IDEA_VI)
+    at.button(key="sc_run").click().run()
+    assert not at.exception, [e.value for e in at.exception]
+    thread = at.session_state["sc_thread"]
+    pills_key = f"sc_kw_pills_{thread}"
+    custom_key = f"sc_kw_custom_{thread}"
+
+    # Default 1 keyword selected -> Confirm enabled; strip highlights Alvin (HITL #1) and shows 5 labels
+    assert at.button(key="sc_kw_confirm").disabled is False
+    html = " ".join(str(getattr(e, "proto", "")) for e in at.get("html"))
+    assert "State · HITL #1" in html and "Tool Node" in html and "Conditional Loop" in html
+    assert "HITL #2 · interrupt()" in html
+    for who in ("alvin", "mimi", "leo", "bella", "user"):
+        assert f'<small>{escape(V2_TEXT[lang]["sc_role_" + who])}</small>' in html
+    assert V2_TEXT[lang]["sc_chat_bubble_hint"] not in _all_text(at)
+    assert "rez-trace" in html and "rez-arrow" not in html
+
+    # 0 keywords -> disabled + reminder
+    at.session_state[pills_key] = []
+    at.run()
+    assert at.button(key="sc_kw_confirm").disabled is True
+    assert V2_TEXT[lang]["sc_kw_need_one"] in _all_text(at)
+
+    # 3 keywords (2 pills + 1 custom) -> disabled + warning
+    opts = at.session_state["sc_values"]["__pending__"]["options"]
+    at.session_state[pills_key] = opts[:2]
+    at.text_input(key=custom_key).set_value("extra topic").run()
+    assert at.button(key="sc_kw_confirm").disabled is True
+    assert V2_TEXT[lang]["sc_kw_too_many"].format(n=3, max=2) in _all_text(at)
+
+    # Close chat while paused at HITL #1 -> Screen 1 banner lets user reopen HITL #1
+    at.button(key="sc_kw_later").click().run()
+    assert "sc_chat" not in at.session_state
+    assert any(b.key == "sc_kw_reopen" for b in at.button)
+    at.button(key="sc_kw_reopen").click().run()
+    assert "sc_chat" in at.session_state
+
+    # Pick valid 2 keywords (1 pill + 1 custom) and confirm -> frog bubble + MiMi -> Leo -> Bella -> HITL #2
+    at.session_state[pills_key] = [opts[0]]
+    at.text_input(key=custom_key).set_value("Vietnam").run()
+    assert at.button(key="sc_kw_confirm").disabled is False
+    at.button(key="sc_kw_confirm").click().run()
+    for _ in range(20):
+        at.run()
+        if any(getattr(b, "key", None) == "sc_chat_see" for b in at.button):
+            break
+    html2 = " ".join(str(getattr(e, "proto", "")) for e in at.get("html"))
+    assert "Vietnam" in html2 and "rez-node-hitl" in html2
+    at.button(key="sc_chat_see").click().run()
+    assert V2_TEXT[lang]["sc_review_title_main"] in _all_text(at)
+
+
+def test_26_section12_css_single_row_strip_and_trace():
+    css = (ROOT / "ui" / "v2" / "style_v2.css").read_text(encoding="utf-8")
+    strip = css.split(".rez-strip {", 1)[1].split("}", 1)[0]
+    assert "grid-template-columns: repeat(5," in strip
+    assert "overflow-x: auto" in strip
+    stage = css.split(".st-key-sc_chat_scroll {", 1)[1].split("}", 1)[0]
+    assert "overflow-y: auto" in stage
+    assert ".rez-node-hitl" in css and ".rez-trace" in css
+
+
+
+@pytest.mark.parametrize("lang", LANG_NAMES)
+def test_chat_invites_bubble_play_while_waiting_for_intake(lang, monkeypatch):
+    from streamlit.testing.v1 import AppTest
+
+    from ui.v2 import page_scout
+
+    current = ""
+    monkeypatch.setattr(page_scout, "_chat_events", lambda _: ([], True, current, {}))
+    monkeypatch.setattr(page_scout.bg_jobs, "get", lambda _: {})
+    at = AppTest.from_string(
+        "from ui.v2.page_scout import _chat_dialog\n"
+        "_chat_dialog()\n"
+    )
+    at.session_state["v2_lang"] = lang
+    at.session_state["sc_chat"] = {"mode": "live", "job": "test-job", "idea": IDEA_VI}
+    at.run()
+    assert not at.exception
+    hint = V2_TEXT[lang]["sc_chat_bubble_hint"]
+    assert hint in _all_text(at)
+
+    current = "intake"
+    at.run()
+    assert hint in _all_text(at)
+
+    current = "trend_finder"
+    at.run()
+    assert not at.exception
+    assert hint not in _all_text(at)

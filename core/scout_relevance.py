@@ -11,6 +11,9 @@ exports/external_ai_search_relevance.md), integrated and tested here:
    never trusted from the LLM); query 1 = the anchor alone (also used by the Tier-1 basket call);
 3. compute_topic_match(): title / abstract matching with a light stemmer and tight phrase windows; a row
    with no anchor / synonym hit is off-topic and ranked after every on-topic row (scout_search.score).
+4. HITL #1 (Section 12): the student picks 1 or 2 of five English keywords. One keyword is the anchor; two
+   keywords make a PAIR anchor "k1 + k2" (PAIR_SEP): queries hold both words, the topic match prefers rows
+   holding both words, and broadening never falls back to one of them alone (too wide).
 """
 
 from __future__ import annotations
@@ -63,6 +66,9 @@ _DOUBLE_CONSONANTS = frozenset("bdglmnprt")
 _ECOMM_RE = re.compile(r"\be[\s\-]+commerce\b", re.I)
 _TOKEN_RE = re.compile(r"[a-z0-9]+", re.I)
 _BOOL_NOT_RE = re.compile(r"\bNOT\b")
+PAIR_SEP = " + "          # two chosen keywords travel as one anchor string "k1 + k2"
+MAX_KEYWORDS = 2
+KEYWORD_OPTIONS = 5
 
 
 def normalize_text(text: str) -> str:
@@ -115,6 +121,37 @@ def is_meta_term(term: str) -> bool:
     """True for a request word ("new research directions", "keywords"), not a research subject."""
     t = clean_term(term).lower()
     return not t or t in _META_PHRASES
+
+
+def split_anchor(anchor: str) -> List[str]:
+    """[k1, k2] for a pair anchor "k1 + k2", else [anchor] ([] when empty)."""
+    parts = [clean_term(p) for p in str(anchor or "").split(PAIR_SEP)]
+    parts = [p for p in parts if p]
+    return parts[:2] if len(parts) >= 2 else parts
+
+
+def pair_anchor(first: str, second: str) -> str:
+    return f"{clean_term(first, 30)}{PAIR_SEP}{clean_term(second, 30)}"
+
+
+def anchor_query(anchor: str) -> str:
+    """The OpenAlex query of an anchor: a pair becomes '"k1" "k2"' (both words), else the quoted term."""
+    parts = split_anchor(anchor)
+    if len(parts) == 2:
+        return f"{quote_term(parts[0])} {quote_term(parts[1])}"
+    return quote_term(anchor)
+
+
+def clean_keywords(raw: Iterable[str], limit: int = MAX_KEYWORDS) -> List[str]:
+    """Keywords typed or picked by the student: no quotes / plus signs, no request words, no duplicates."""
+    cleaned = [clean_term(str(x).replace("+", " "), 30) for x in raw or ()]
+    return dedupe_terms(cleaned, limit=limit)
+
+
+def normalize_keyword_options(raw: Iterable[str], fallback: Iterable[str] = (), limit: int = KEYWORD_OPTIONS) -> List[str]:
+    """Up to five distinct English keyword options (the LLM's, then the anchor / synonyms / facets / concepts)."""
+    first = clean_keywords(raw, limit=limit)
+    return dedupe_terms([*first, *[clean_term(str(x).replace("+", " "), 30) for x in fallback or ()]], limit=limit)
 
 
 def quote_term(term: str) -> str:
@@ -192,9 +229,31 @@ def _adder(out: List[str], seen: set, max_queries: int):
     return add
 
 
+def _pair_queries(pair: Sequence[str], facets: Sequence[str], llm_queries: Sequence[str], max_queries: int) -> List[str]:
+    """Queries of two chosen keywords: every query holds BOTH (OpenAlex ANDs the words)."""
+    k1, k2 = pair
+    facs = dedupe_terms(facets, exclude=[k1, k2], limit=3)
+    out: List[str] = []
+    add = _adder(out, set(), max_queries)
+    both = f"{quote_term(k1)} {quote_term(k2)}"
+    add(both)                                        # 1. the exact pair
+    add(f"{k1} {k2}")                                # 2. the same words unquoted (ANDed, order free)
+    for f in facs:                                   # 3. the pair + one facet
+        add(f"{both} {quote_term(f)}")
+    for raw_q in llm_queries or ():                  # 4. the LLM's queries that hold both
+        vq = _ensure_anchored_query(raw_q, [k1])
+        vq = _ensure_anchored_query(vq, [k2]) if vq else ""
+        if vq:
+            add(vq)
+    return out[:max_queries]
+
+
 def build_anchored_queries(anchor: str, synonyms: Sequence[str] = (), facets: Sequence[str] = (),
                            llm_queries: Sequence[str] = (), max_queries: int = 5) -> List[str]:
     """OpenAlex queries where every query holds the anchor or a synonym. Query 1 = the anchor alone."""
+    pair = split_anchor(anchor)
+    if len(pair) == 2:
+        return _pair_queries(pair, facets, llm_queries, max_queries)
     a = clean_term(anchor)
     syns = dedupe_terms(synonyms, exclude=[a], limit=4)
     facs = dedupe_terms(facets, exclude=[a, *syns], limit=3)
@@ -221,13 +280,27 @@ def build_broadened_queries(anchor: str, synonyms: Sequence[str], facets: Sequen
                             max_queries: int = 5) -> List[str]:
     """Wider queries that still hold the anchor or a synonym. In OpenAlex words without operators are
     combined with AND, so broadening = fewer facets or unquoted phrases, never extra unanchored concepts."""
+    pair = split_anchor(anchor)
+    if len(pair) == 2:
+        k1, k2 = pair
+        out: List[str] = []
+        add = _adder(out, {" ".join(str(u).split()).lower() for u in used or ()}, max_queries)
+        add(f"{k1} {k2}")                            # words ANDed in any order
+        if " " in k1:
+            add(f"{quote_term(k1)} {k2}")
+        if " " in k2:
+            add(f"{k1} {quote_term(k2)}")
+        for q in used or ():                         # earlier pair queries without the quotes
+            if _find_anchor_match(q, [k1]) and _find_anchor_match(q, [k2]):
+                add(" ".join(str(q).replace('"', " ").split()))
+        return out[:max_queries]                     # never one keyword alone: too wide
     a = clean_term(anchor)
     syns = dedupe_terms(synonyms, exclude=[a], limit=4)
     facs = dedupe_terms(facets, exclude=[a, *syns], limit=3)
     anchor_terms = [t for t in [a, *syns] if t]
     if not anchor_terms:
         return []
-    out: List[str] = []
+    out = []
     add = _adder(out, {" ".join(str(u).split()).lower() for u in used or ()}, max_queries)
     for s in syns:                                   # 1. unused synonyms alone
         add(quote_term(s))
@@ -276,6 +349,9 @@ def compute_topic_match(title: str, abstract: str, anchor: str, synonyms: Sequen
                         facets: Sequence[str] = ()) -> Dict[str, object]:
     """{topic_match 0..1, on_topic, matched_terms}. Title hits weigh more than abstract hits; the anchor
     weighs 0.70 and the facets 0.30 when there are facets."""
+    pair = split_anchor(anchor)
+    if len(pair) == 2:
+        return _pair_topic_match(title, abstract, pair, facets)
     a = clean_term(anchor)
     syns = dedupe_terms(synonyms, exclude=[a], limit=4)
     facs = dedupe_terms(facets, exclude=[a, *syns], limit=3)
@@ -303,6 +379,21 @@ def compute_topic_match(title: str, abstract: str, anchor: str, synonyms: Sequen
         anchor_score = min(0.90, abs_best + (0.10 if abs_hits >= 2 else 0.0))
     else:
         anchor_score = 0.0
+    return _blend_facets(title_toks, abs_toks, anchor_score, matched, facs)
+
+
+def _pair_topic_match(title: str, abstract: str, pair: Sequence[str], facets: Sequence[str]) -> Dict[str, object]:
+    """Two keywords: a row holding BOTH scores the average of the two; a row holding one scores half of it."""
+    parts = [compute_topic_match(title, abstract, k) for k in pair]
+    s1, s2 = float(parts[0]["topic_match"]), float(parts[1]["topic_match"])
+    anchor_score = (s1 + s2) / 2 if s1 > 0 and s2 > 0 else 0.5 * max(s1, s2)
+    matched = [m for p in parts for m in p["matched_terms"]]
+    facs = dedupe_terms(facets, exclude=list(pair), limit=3)
+    return _blend_facets(tokenize_stemmed(title), tokenize_stemmed(abstract), anchor_score, matched, facs)
+
+
+def _blend_facets(title_toks: Sequence[str], abs_toks: Sequence[str], anchor_score: float, matched: List[str],
+                  facs: Sequence[str]) -> Dict[str, object]:
     on_topic = anchor_score > 0.0
     facet_scores: List[float] = []
     for f in facs:

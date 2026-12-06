@@ -25,25 +25,44 @@ All processing comes from core/; UI text is in ui/v2/i18n.py in the same 3 langu
 APP.py. Design and limits: docs/ui_v2.md, docs/ui_unified_plan.md.
 """
 
-import os
 from pathlib import Path
 
 import streamlit as st
 
-import core.db as db
-from ui.style import apply_style
-from ui.v2 import (page_evidence, page_fix, page_gaps, page_gapwork, page_library, page_litreview, page_model,
-                   page_normalize, page_reader, page_review, page_scout, page_settings)
+st.set_page_config(page_title="Research EZ Scout", page_icon="🔭", layout="wide")
+
+from ui.style import CSS_FILE as BASE_CSS_FILE
+from ui.v2.style_v2 import CSS_FILE, CJK_CSS, FONT_IMPORT, active_theme
+from ui.v2.theme_tokens import css_vars
+
+
+@st.cache_data(show_spinner=False, max_entries=4)
+def _styles(path: Path, mtime_ns: int) -> str:
+    return path.read_text(encoding="utf-8") if mtime_ns else ""
+
+
+def _stylesheet(path: Path) -> str:
+    return _styles(path, path.stat().st_mtime_ns if path.is_file() else 0)
+
+
 from ui.v2.common import LANG_KEY, WORKFLOW, apply_pending_nav, lang, next_step_button, register_pages, t
 from ui.v2.i18n import LANG_NAMES, LANG_SHORT, ZH
-from ui.v2.jobs import job_monitor
-from ui.v2.bg_ui import sidebar as scout_jobs_sidebar  # noqa: E402
-from ui.v2.pending_ui import reading_line, track_page  # noqa: E402
-from ui.v2.progress import collect_stats, strong_gap_count
-from ui.v2.style_v2 import apply_v2_style
 
-st.set_page_config(page_title="Research EZ Scout", page_icon="🔭", layout="wide")
-db.init_db()   # creates missing tables / columns, like APP.py does
+if st.session_state.get(LANG_KEY) not in LANG_NAMES:
+    st.session_state[LANG_KEY] = LANG_NAMES[0]
+
+st.html(f"<style>{_stylesheet(BASE_CSS_FILE)}</style>")
+st.html(f"<style>{FONT_IMPORT}{css_vars(active_theme())}{_stylesheet(CSS_FILE)}"
+        f"{CJK_CSS if lang() == ZH else ''}</style>")
+
+import core.db as db
+from ui.v2.jobs import job_monitor
+from ui.v2.bg_ui import sidebar as scout_jobs_sidebar
+from ui.v2.pending_ui import reading_line, track_page
+
+if st.session_state.get("_v2_initialized_db") != db.DB_PATH:
+    db.init_db()
+    st.session_state["_v2_initialized_db"] = db.DB_PATH
 # Saved keys and models (.env) are loaded on every run: opening Settings first showed "no key" for
 # keys that were saved (browser walk 04/12). Tests replace load_dotenv with a no-op (tests/conftest.py).
 from dotenv import load_dotenv  # noqa: E402
@@ -57,75 +76,127 @@ if not st.session_state.get("_auto_rule_done"):   # FB-57: rows saved before the
     st.session_state["_auto_rule_done"] = True
 
 # ---- interface language: [VI | EN | 繁體] (a segmented control can be clicked off: keep the last choice)
-if st.session_state.get(LANG_KEY) not in LANG_NAMES:
-    st.session_state[LANG_KEY] = LANG_NAMES[0]
-
-
 def _pick_lang():
     if st.session_state.get("v2_lang_pick") in LANG_NAMES:
         st.session_state[LANG_KEY] = st.session_state["v2_lang_pick"]
 
 
 st.session_state["v2_lang_pick"] = st.session_state[LANG_KEY]
-apply_style()
-apply_v2_style(cjk=lang() == ZH)
-# FB-90: brand mark above the menu (st.navigation draws the menu first, so st.sidebar content would sit
-# below it; st.logo sits on top). FB-91 Spark: the sidebar is dark forest in both themes, so both SVG files
-# carry the same white-on-forest brand block (research_ez_logo_dark.svg is kept for old links).
+# The sidebar is dark in both themes, so use the white-on-forest brand mark above the menu.
 _LOGO = Path(__file__).resolve().parent / "assets" / "research_ez_logo.svg"
 if _LOGO.is_file():
     st.logo(str(_LOGO), size="large")
 
 
-@st.cache_data(show_spinner=False, max_entries=8)
-def _strong_gaps(db_path: str, mtime: float) -> int:   # mtime: recompute only after a DB change
-    try:
-        return strong_gap_count()
-    except Exception:
-        return 0
+def _scout():
+    from ui.v2 import page_scout
+
+    page_scout.render()
 
 
-# ---- to-do counts next to the menu items (only from data that exists today)
-stats = collect_stats()
-_mtime = os.path.getmtime(db.DB_PATH) if os.path.exists(db.DB_PATH) else 0.0
-n_gaps = _strong_gaps(db.DB_PATH, _mtime) if stats["n_tests"] else 0
+def _history():
+    from ui.v2 import page_scout
+
+    page_scout.render_history()
 
 
-def _flags() -> int:
-    """Rows waiting for a check: the SAME number as the status bar and the Screen 2 view bar (FB-59;
-    the menu used to add the open variables, which showed 269 next to a status bar of 256)."""
-    return stats["counts"]["flags"]
+def _zotero():
+    from ui.v2 import page_scout
+
+    page_scout.render_zotero()
 
 
-def _title(key: str, n: int) -> str:
-    return f"{t(key)} ({n})" if n else t(key)
+def _reader():
+    from ui.v2 import page_reader
+
+    page_reader.render()
+
+
+def _litreview():
+    from ui.v2 import page_litreview
+
+    page_litreview.render()
+
+
+def _library():
+    from ui.v2 import page_library
+
+    page_library.render()
+
+
+def _fix():
+    from ui.v2 import page_fix
+
+    page_fix.render()
+
+
+def _evidence():
+    from ui.v2 import page_evidence
+
+    page_evidence.render()
+
+
+def _model():
+    from ui.v2 import page_model
+
+    page_model.render()
+
+
+def _review():
+    from ui.v2 import page_review
+
+    page_review.render()
+
+
+def _normalize():
+    from ui.v2 import page_normalize
+
+    page_normalize.render()
+
+
+def _gaps():
+    from ui.v2 import page_gaps
+
+    page_gaps.render()
+
+
+def _gapwork():
+    from ui.v2 import page_gapwork
+
+    page_gapwork.render()
+
+
+def _settings():
+    from ui.v2 import page_settings
+
+    page_settings.render()
 
 
 pages = {
-    # Research EZ Scout (12/2026): three linear screens
-    "scout": st.Page(page_scout.render, title=t("nav_scout"), icon="🔭", url_path="scout", default=True),
-    "reader": st.Page(page_reader.render, title=t("nav_reader"), icon="📖", url_path="reader"),
-    "litreview": st.Page(page_litreview.render, title=t("nav_litreview"), icon="🧭", url_path="litreview"),
+    # Research EZ Scout (12/2026): three linear screens + Screen 1 sub-pages (always registered for switch_page/reload)
+    "scout": st.Page(_scout, title=t("nav_scout"), icon="🔭", url_path="scout", default=True),
+    "scout_history": st.Page(_history, title=t("nav_scout_history"), icon="🕘",
+                             url_path="scout-history"),
+    "scout_zotero": st.Page(_zotero, title=t("nav_scout_zotero"), icon="📥",
+                            url_path="scout-zotero"),
+    "reader": st.Page(_reader, title=t("nav_reader"), icon="📖", url_path="reader"),
+    "litreview": st.Page(_litreview, title=t("nav_litreview"), icon="🧭", url_path="litreview"),
     # the screens of redesign batches 1-3: hidden, still reachable by their links (code kept)
-    "library": st.Page(page_library.render, title=_title("nav_library", stats["stages"]["no_text"]
-                                                         + stats["stages"]["to_analyze"]),
+    "library": st.Page(_library, title=t("nav_library"),
                        icon="📚", url_path="library", visibility="hidden"),
-    "fix": st.Page(page_fix.render, title=_title("nav_fix", _flags()), icon="🧹", url_path="fix", visibility="hidden"),
-    "evidence": st.Page(page_evidence.render, title=_title("nav_evidence", n_gaps), icon="🧭", url_path="evidence",
+    "fix": st.Page(_fix, title=t("nav_fix"), icon="🧹", url_path="fix", visibility="hidden"),
+    "evidence": st.Page(_evidence, title=t("nav_evidence"), icon="🧭", url_path="evidence",
                         visibility="hidden"),
-    "model": st.Page(page_model.render, title=t("nav_model"), icon="🏗️", url_path="model", visibility="hidden"),
-    "review": st.Page(page_review.render, title=t("nav_review"), icon="🔬", url_path="review", visibility="hidden"),
-    "normalize": st.Page(page_normalize.render, title=t("nav_normalize"), icon="🔀", url_path="normalize",
+    "model": st.Page(_model, title=t("nav_model"), icon="🏗️", url_path="model", visibility="hidden"),
+    "review": st.Page(_review, title=t("nav_review"), icon="🔬", url_path="review", visibility="hidden"),
+    "normalize": st.Page(_normalize, title=t("nav_normalize"), icon="🔀", url_path="normalize",
                          visibility="hidden"),
-    "map": st.Page(page_gaps.render, title=t("nav_map"), icon="🗺️", url_path="map", visibility="hidden"),
-    "gaps": st.Page(page_gapwork.render, title=t("nav_gaps"), icon="💡", url_path="gaps", visibility="hidden"),
-    "settings": st.Page(page_settings.render, title=t("nav_settings"), icon="⚙️", url_path="settings"),
+    "map": st.Page(_gaps, title=t("nav_map"), icon="🗺️", url_path="map", visibility="hidden"),
+    "gaps": st.Page(_gapwork, title=t("nav_gaps"), icon="💡", url_path="gaps", visibility="hidden"),
+    "settings": st.Page(_settings, title=t("nav_settings"), icon="⚙️", url_path="settings"),
 }
 register_pages(pages)
-nav = st.navigation({t("nav_section_workspace"): [pages[k] for k in ("scout", "reader", "litreview", "library", "fix",
-                                                                       "evidence", "model", "review", "normalize",
-                                                                       "map", "gaps")],
-                     t("nav_section_system"): [pages["settings"]]})
+nav = st.navigation(list(pages.values()), position="hidden")
 
 # A request to open a page on given views (a deep link from a callback, or the job monitor):
 # the views are set here, before any widget of the page exists.
@@ -133,7 +204,34 @@ _target = apply_pending_nav()
 if _target in pages and pages[_target] is not nav:
     st.switch_page(pages[_target])
 
+
+def _sidebar_link(page):
+    with st.container(key=f"sidebar_link_{page.url_path or 'scout'}{'_active' if page is nav else ''}", gap=None):
+        st.page_link(page, width="stretch")
+
+
 with st.sidebar:
+    scout_children = (pages["scout_history"], pages["scout_zotero"])
+    if nav in scout_children and st.session_state.get("_nav_last_path") != nav.url_path:
+        st.session_state["scout_nav_open"] = True
+    st.session_state["_nav_last_path"] = nav.url_path
+    scout_nav_open = st.session_state.get("scout_nav_open", False)
+    with st.container(key="sidebar_nav", gap=None):
+        st.caption(t("nav_section_workspace"))
+        with st.container(horizontal=True, vertical_alignment="center", gap=None, key="scout_nav_row"):
+            _sidebar_link(pages["scout"])
+            if st.button("▾" if scout_nav_open else "▸", key="scout_nav_toggle", type="tertiary",
+                         help=t("sc_nav_collapse" if scout_nav_open else "sc_nav_expand")):
+                st.session_state["scout_nav_open"] = not scout_nav_open
+                st.rerun()
+        if scout_nav_open:
+            with st.container(key="scout_nav_children", gap=None):
+                for page in scout_children:
+                    _sidebar_link(page)
+        for key in ("reader", "litreview"):
+            _sidebar_link(pages[key])
+        st.caption(t("nav_section_system"))
+        _sidebar_link(pages["settings"])
     job_monitor("sidebar")
     scout_jobs_sidebar()   # Research EZ Scout background AI jobs (core/bg_jobs.py)
     reading_line()         # FB-64: "You read 3/20 · AI read 3" + thin bar (streak cut 05/12)

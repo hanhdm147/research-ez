@@ -25,7 +25,6 @@ from typing import Dict, List
 import streamlit as st
 
 from core import bg_jobs
-from core import framing
 from core import scout_prisma
 from core import scout_store as store
 from core import screening
@@ -80,8 +79,9 @@ def reading_line() -> None:
         return
     if not p["n_total"]:
         return
-    st.caption(t("pf_read_line", read=p["n_read"], total=p["n_total"], ai=p["n_ai"]), help=t("pf_read_help"))
-    st.progress(min(1.0, p["n_read"] / p["n_total"]))
+    with st.container(key="sc_sidebar_reading", gap="xxsmall"):
+        st.caption(t("pf_read_line", read=p["n_read"], total=p["n_total"], ai=p["n_ai"]), help=t("pf_read_help"))
+        st.progress(min(1.0, p["n_read"] / p["n_total"]))
 
 
 # ------------------------------------------------------------------ FB-71 PRISMA 2020
@@ -128,6 +128,8 @@ def _prisma_dialog() -> None:
 
 # ------------------------------------------------------------------ Screen 3 export bar
 def _labels() -> Dict[str, str]:
+    from core import framing
+
     return {k: t("lr_col_" + k) for k in framing.DEFAULT_LABELS}
 
 
@@ -183,6 +185,8 @@ def _zotero_push_dialog() -> None:
 
 
 def _ics_dialog() -> None:
+    from core import framing
+
     st.caption(t("pf_ics_help"))
     c1, c2 = st.columns(2)
     day = c1.date_input(t("pf_ics_date"), value=date.today() + timedelta(days=7), key="pf_ics_date")
@@ -199,6 +203,8 @@ def _ics_dialog() -> None:
 
 def export_buttons(row, bib: bytes) -> None:
     """Drawn in the export row of Screen 3, after Excel and the advisor packet."""
+    from core import framing
+
     with row.popover(t("pf_other_files"), help=t("pf_other_files_help"), icon=":material/folder_zip:",
                      key="pf_other_files"):
         st.download_button(t("lr_dl_bib"), bib, file_name="shortlist.bib", mime="application/x-bibtex",
@@ -292,7 +298,7 @@ def new_check_monitor() -> None:
             st.session_state[NEW_RESULT_KEY] = job.get("result") or {}
 
 
-def _new_since_dialog() -> None:
+def _new_since_body(in_dialog: bool = True) -> None:
     runs = _saved_runs()
     if not runs:
         st.caption(t("pf_prisma_empty"))
@@ -314,7 +320,7 @@ def _new_since_dialog() -> None:
         st.caption(t("sc_no_openalex"))
     if st.button(t("pf_new_check"), key="pf_new_check", disabled=not ready, icon=":material/refresh:"):
         _start_check(run, since)
-        st.rerun()      # full rerun: the job card appears on the page, the drawer stays open by name
+        st.rerun()      # full rerun: the job card appears on the page
     result = st.session_state.get(NEW_RESULT_KEY)
     if not result or result.get("run_id") != rid:
         return
@@ -331,7 +337,14 @@ def _new_since_dialog() -> None:
         n = _save_new(result, picked)
         st.session_state.pop(NEW_RESULT_KEY, None)
         st.toast(t("pf_new_saved", n=n))
-        _close_and_rerun()
+        if in_dialog:
+            _close_and_rerun()
+        else:
+            st.rerun()
+
+
+def _new_since_dialog() -> None:
+    _new_since_body(in_dialog=True)
 
 
 # ------------------------------------------------------------------ FB-72 Zotero import
@@ -372,7 +385,7 @@ def _zi_preview(collection_key: str) -> None:
     st.session_state[ZI_ROWS_KEY] = {"collection": collection_key, "rows": rows, "matched": matched}
 
 
-def _zotero_import_dialog() -> None:
+def _zotero_import_body(in_dialog: bool = True) -> None:
     st.caption(t("pf_zi_help"))
     st.button(t("pf_zi_connect"), key="pf_zi_connect", on_click=_zi_connect, icon=":material/link:")
     info = st.session_state.get(ZI_KEY)
@@ -406,7 +419,20 @@ def _zotero_import_dialog() -> None:
         n = sz.import_rows(rows)
         st.session_state.pop(ZI_ROWS_KEY, None)
         st.toast(t("pf_zi_added", n=n))
-        _close_and_rerun()
+        if in_dialog:
+            _close_and_rerun()
+        else:
+            st.rerun()
+
+
+def _zotero_import_dialog() -> None:
+    _zotero_import_body(in_dialog=True)
+
+
+def zotero_page() -> None:
+    """UX-3 (item 11): full-width sidebar sub-page for Zotero import."""
+    with st.container(border=True, key="pf_zi_box"):
+        _zotero_import_body(in_dialog=False)
 
 
 def scout_buttons(row) -> None:
@@ -423,10 +449,14 @@ def scout_buttons(row) -> None:
 HIST_DAYS = 30
 
 
+def _is_history_run(run: Dict) -> bool:
+    return bool(run.get("thread_id")) and run.get("status") in ("running", "done") and not str(
+        run.get("run_id")).startswith(("new_", "zotero"))
+
+
 def history_runs() -> List[Dict]:
-    """Agent-team runs (not Zotero imports or new-since checks), newest first."""
-    return [r for r in store.list_runs() if r.get("thread_id") and r.get("status") in ("running", "done")
-            and not str(r.get("run_id")).startswith(("new_", "zotero"))]
+    """Agent-team runs, newest first."""
+    return [r for r in store.list_runs() if _is_history_run(r)]
 
 
 def history_name(run: Dict) -> str:
@@ -438,36 +468,60 @@ def history_name(run: Dict) -> str:
              kw=store.run_keywords(run) or "…")
 
 
-def _history_dialog() -> None:
-    st.caption(t("pf_hist_help"))
+def _history_list() -> List[Dict]:
     today = date.today()
-    rng = st.date_input(t("pf_hist_range"), value=(today - timedelta(days=HIST_DAYS), today), max_value=today,
-                        key="pf_hist_range")
+    with st.container(key="pf_hist_dates", gap=None):
+        rng = st.date_input(t("pf_hist_range"), value=(today - timedelta(days=HIST_DAYS), today),
+                            max_value=today, key="pf_hist_range")
     start, end = (rng if isinstance(rng, (tuple, list)) and len(rng) == 2
                   else ((rng[0], rng[0]) if isinstance(rng, (tuple, list)) and rng else (None, None)))
-    ids = {r["run_id"] for r in history_runs()}
-    runs = [r for r in store.runs_between(start, end) if r["run_id"] in ids]
+    return [r for r in store.runs_between(start, end) if _is_history_run(r)]
+
+
+def _history_dialog() -> None:
+    st.caption(t("pf_hist_help"))
+    runs = _history_list()
     if not runs:
         st.info(t("pf_hist_none"))
     else:
-        _history_rows(runs)
+        _history_rows(runs, switch_to_scout=False)
     if _saved_runs():   # FB-66 kept: the new-since check now opens from here (one drawer at a time)
         if st.button(t("pf_new_btn"), key="pf_new_btn", type="tertiary", icon=":material/update:"):
             open_dialog("new_since")
             st.rerun()          # full rerun: one drawer closes, the other opens
 
 
-def _history_rows(runs: List[Dict]) -> None:
+def history_page() -> None:
+    """UX-3 (item 11): full-width sidebar sub-page for Chat history and Check new papers."""
+    new_check_monitor()
+    with st.container(height=480, border=True, key="pf_hist_box"):
+        st.caption(t("pf_hist_help"))
+        runs = _history_list()
+        if not runs:
+            st.info(t("pf_hist_none"))
+        else:
+            _history_rows(runs, switch_to_scout=True)
+    if _saved_runs():
+        with st.container(border=True, key="pf_new_box"):
+            st.subheader(t("pf_new_title"))
+            _new_since_body(in_dialog=False)
+
+
+def _history_rows(runs: List[Dict], switch_to_scout: bool = False) -> None:
     from ui.v2 import page_scout
+    from ui.v2.common import go
     for r in runs:
         with st.container(border=True, key=f"pf_hist_{r['run_id']}"):
             row = st.container(horizontal=True, vertical_alignment="center")
             row.markdown(f"**{history_name(r)}**")
             row.space("stretch")
-            # a dialog is a fragment: a callback alone reruns only the dialog, so close it with a full rerun
+            # on the history sub-page, switch to Screen 1; inside a dialog, close it with a full rerun
             if row.button(t("pf_hist_open"), key=f"pf_hist_open_{r['run_id']}", icon=":material/table_view:"):
                 page_scout.open_history(r["thread_id"])
-                st.rerun()
+                if switch_to_scout:
+                    go("scout")
+                else:
+                    st.rerun()
             state = t("pf_hist_running") if r.get("status") == "running" else t("pf_hist_done")
             idea = " ".join(str(r.get("idea") or r.get("topic") or "").split())
             st.caption(f"{state} · " + t("pf_hist_counts", shown=r.get("n_shown") or 0,

@@ -13,11 +13,12 @@ from typing import Dict, List
 import streamlit as st
 from dotenv import set_key, unset_key
 
-from core import openalex
+from core import llm, openalex
 from core import scout_trends as trends
 from core import gemini_models as gm, openrouter_models as orm  # module calls: tests can patch them
 
 ENV_PATH = ".env"
+OPEN_BACKUP_KEY = "set_open_backup"
 
 API_TEXT = {
     "🇻🇳 Tiếng Việt": {
@@ -43,6 +44,22 @@ API_TEXT = {
         "oa_budget_fail": "Không đọc được ngân sách OpenAlex: {err}",
         "tavily_header": "🌐 Tavily (MiMi tìm nguồn web, không bắt buộc)",
         "tavily_hint": "Đăng ký miễn phí tại app.tavily.com (1.000 lượt/tháng, không cần thẻ), chép khóa bắt đầu bằng tvly- rồi dán vào đây. Mỗi lần chạy Scout dùng 1 lượt.",
+        "llm_main_header": "🔑 Khóa AI chính",
+        "llm_main_provider": "Nhà cung cấp chính:",
+        "llm_backup_header": "🛡️ Khóa AI dự phòng (tùy chọn)",
+        "llm_backup_provider": "Nhà cung cấp dự phòng:",
+        "llm_prov_gemini": "Google Gemini",
+        "llm_prov_openrouter": "OpenRouter",
+        "llm_prov_openai": "OpenAI (ChatGPT)",
+        "llm_prov_anthropic": "Anthropic (Claude)",
+        "llm_prov_groq": "Groq",
+        "llm_prov_custom": "Khác (chuẩn OpenAI)",
+        "btn_check_key": "🔍 Kiểm tra khóa",
+        "key_check_ok": "✅ Khóa hợp lệ ({detail})",
+        "llm_custom_url": "Base URL:",
+        "llm_custom_model": "Tên model:",
+        "llm_paid_note": "💡 Lưu ý: Key của OpenAI, Anthropic hoặc nhà cung cấp khác là API key trả theo lượt (tách biệt với gói ChatGPT Plus / Claude Pro trên web). App chỉ gọi Khóa dự phòng khi Khóa chính hết lượt hoặc lỗi; OpenRouter luôn chỉ dùng model miễn phí (:free).",
+        "llm_one_key_hint": "💡 Bạn đang dùng 1 khóa AI duy nhất — vẫn chạy bình thường, nhưng nếu hết hạn mức miễn phí theo phút/ngày thì việc dịch hoặc tóm tắt sẽ tạm dừng. Bạn có thể thêm Khóa dự phòng bên dưới bất cứ lúc nào.",
     },
     "🇬🇧 English": {
         "sidebar_header": "⚙️ System Configuration",
@@ -67,6 +84,22 @@ API_TEXT = {
         "oa_budget_fail": "Could not read the OpenAlex budget: {err}",
         "tavily_header": "🌐 Tavily (MiMi's web sources, optional)",
         "tavily_hint": "Sign up free at app.tavily.com (1,000 credits a month, no card), copy the key that starts with tvly- and paste it here. Each Scout run uses 1 credit.",
+        "llm_main_header": "🔑 Main AI key",
+        "llm_main_provider": "Main provider:",
+        "llm_backup_header": "🛡️ Backup AI key (optional)",
+        "llm_backup_provider": "Backup provider:",
+        "llm_prov_gemini": "Google Gemini",
+        "llm_prov_openrouter": "OpenRouter",
+        "llm_prov_openai": "OpenAI (ChatGPT)",
+        "llm_prov_anthropic": "Anthropic (Claude)",
+        "llm_prov_groq": "Groq",
+        "llm_prov_custom": "Other (OpenAI-compatible)",
+        "btn_check_key": "🔍 Check key",
+        "key_check_ok": "✅ Valid key ({detail})",
+        "llm_custom_url": "Base URL:",
+        "llm_custom_model": "Model name:",
+        "llm_paid_note": "💡 Note: OpenAI, Anthropic, or custom API keys are pay-per-use (separate from ChatGPT Plus / Claude Pro web plans). The backup key is only called if the main key fails or hits a limit; OpenRouter only ever uses :free models.",
+        "llm_one_key_hint": "💡 You currently have 1 AI key — the app works smoothly on its own, though hitting a per-minute or daily limit will pause translations or summaries. You can add a backup key below anytime.",
     },
     "🇹🇼 繁體中文": {
         "sidebar_header": "⚙️ 系統設定",
@@ -91,6 +124,22 @@ API_TEXT = {
         "oa_budget_fail": "無法讀取 OpenAlex 額度：{err}",
         "tavily_header": "🌐 Tavily（MiMi 搜尋網頁來源，選用）",
         "tavily_hint": "到 app.tavily.com 免費註冊（每月 1,000 點，不需信用卡），複製以 tvly- 開頭的金鑰貼到這裡。每次執行 Scout 用 1 點。",
+        "llm_main_header": "🔑 主要 AI 金鑰",
+        "llm_main_provider": "主要提供者：",
+        "llm_backup_header": "🛡️ 備用 AI 金鑰（選用）",
+        "llm_backup_provider": "備用提供者：",
+        "llm_prov_gemini": "Google Gemini",
+        "llm_prov_openrouter": "OpenRouter",
+        "llm_prov_openai": "OpenAI (ChatGPT)",
+        "llm_prov_anthropic": "Anthropic (Claude)",
+        "llm_prov_groq": "Groq",
+        "llm_prov_custom": "其他（OpenAI 相容）",
+        "btn_check_key": "🔍 測試金鑰",
+        "key_check_ok": "✅ 金鑰有效（{detail}）",
+        "llm_custom_url": "Base URL：",
+        "llm_custom_model": "模型名稱：",
+        "llm_paid_note": "💡 提示：OpenAI、Anthropic 或其他提供者的 API 金鑰皆採按量計費（與網頁版 ChatGPT Plus / Claude Pro 訂閱分開）。只有在主要金鑰失敗或額度用盡時才會改用備用金鑰；OpenRouter 僅使用免費模型（:free）。",
+        "llm_one_key_hint": "💡 目前僅設定 1 組 AI 金鑰——應用程式仍可順利執行，但若達每分鐘或每日上限，翻譯與摘要將暫時無法使用。您可隨時在下方新增備用金鑰。",
     },
 }
 
@@ -141,7 +190,7 @@ def key_section(text: Dict[str, str], env_name: str, header: str, checker, cache
                             disabled=busy)
     col_save, col_remove = st.columns(2)
 
-    if col_save.button(text["btn_save_key"], key=f"save_{env_name}", use_container_width=True,
+    if col_save.button(text["btn_save_key"], key=f"save_{env_name}", width="stretch",
                        disabled=busy):
         new_key = new_key.strip()
         result = checker(new_key) if new_key else (False, "empty key")
@@ -160,7 +209,7 @@ def key_section(text: Dict[str, str], env_name: str, header: str, checker, cache
             with st.expander("Details"):
                 st.code(detail, language=None)  # the real error from the provider
 
-    if col_remove.button(text["btn_remove_key"], key=f"rm_{env_name}", use_container_width=True,
+    if col_remove.button(text["btn_remove_key"], key=f"rm_{env_name}", width="stretch",
                          disabled=busy or not current):
         unset_key(ENV_PATH, env_name)
         os.environ.pop(env_name, None)
@@ -180,75 +229,177 @@ def remember_model(env_name: str, state_key: str):
         os.environ[env_name] = value
 
 
-# ------------------------------------------------------------ the whole block
-def render_api_settings(text: Dict[str, str], busy: bool) -> Dict:
-    """OpenRouter, Gemini and OpenAlex blocks. Returns the keys and the chosen models:
-    {openrouter_key, openrouter_choice, gemini_key, gemini_choice, openalex_key}."""
-    if not os.path.exists(ENV_PATH):
-        open(ENV_PATH, "a").close()  # set_key needs the file to exist
+def _prov_label(text: Dict[str, str], prov: str) -> str:
+    return text.get(f"llm_prov_{prov}", llm.LABELS.get(prov, prov))
 
-    # ---- OpenRouter (main): free models only
-    openrouter_key = key_section(text, "OPENROUTER_API_KEY", text["openrouter_header"],
-                                 orm.check_openrouter_key, fetch_openrouter_models, busy)
-    openrouter_choice: List[str] = []
-    if openrouter_key:
-        saved = [m.strip() for m in os.getenv("OPENROUTER_MODELS", "").split(",") if m.strip()]
-        try:
-            free_models = fetch_openrouter_models(openrouter_key)
-        except Exception as e:
-            free_models = []
-            st.error(f"OpenRouter: {e}")
-        if free_models:
-            openrouter_choice = st.multiselect(
-                text["openrouter_models"], free_models,
-                default=[m for m in saved if m in free_models], max_selections=3, key="or_models",
-                disabled=busy)
+
+def _default_main_provider() -> str:
+    saved = (os.getenv("LLM_PRIMARY_PROVIDER") or "").strip().lower()
+    if saved in llm.MAIN_PROVIDERS:
+        return saved
+    if os.getenv("OPENROUTER_API_KEY") and not (os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY")):
+        return "openrouter"
+    return "gemini"
+
+
+def _save_main_provider() -> None:
+    prov = st.session_state.get("llm_main_provider")
+    if prov in llm.MAIN_PROVIDERS:
+        if not os.path.exists(ENV_PATH):
+            open(ENV_PATH, "a").close()
+        set_key(ENV_PATH, "LLM_PRIMARY_PROVIDER", prov)
+        os.environ["LLM_PRIMARY_PROVIDER"] = prov
+
+
+def _render_main_llm(text: Dict[str, str], busy: bool) -> None:
+    """Main AI key: Google Gemini (default) or OpenRouter + 1 key input + Check / Save / Remove.
+    Model name inputs are hidden: core/llm.py selects models automatically by task."""
+    st.subheader(text["llm_main_header"])
+    default_prov = _default_main_provider()
+    prov = st.selectbox(
+        text["llm_main_provider"],
+        list(llm.MAIN_PROVIDERS),
+        index=list(llm.MAIN_PROVIDERS).index(default_prov),
+        format_func=lambda p: _prov_label(text, p),
+        key="llm_main_provider",
+        on_change=_save_main_provider,
+        disabled=busy,
+    )
+
+    env_name = "GEMINI_API_KEY" if prov == "gemini" else "OPENROUTER_API_KEY"
+    cache_to_clear = fetch_gemini_models if prov == "gemini" else fetch_openrouter_models
+    current = os.getenv(env_name, "")
+    st.caption(text["key_status_ok"] if current else text["key_status_missing"])
+
+    new_key = st.text_input(text["key_label"], value=current, type="password", key=f"in_{env_name}",
+                            disabled=busy)
+    c_check, c_save, c_rm = st.columns(3)
+    if c_check.button(text["btn_check_key"], key="llm_main_check", width="stretch", disabled=busy):
+        ok, detail = llm.check_provider_key(prov, new_key.strip())
+        if ok:
+            st.success(text["key_check_ok"].format(detail=detail))
         else:
-            typed_models = st.text_input(text["openrouter_type"], value=", ".join(saved), key="or_typed",
-                                         disabled=busy)
-            openrouter_choice = [m.strip() for m in typed_models.split(",") if m.strip()]
-        if openrouter_choice != saved:  # remember the choice (order matters) for next time
-            set_key(ENV_PATH, "OPENROUTER_MODELS", ",".join(openrouter_choice))
-            os.environ["OPENROUTER_MODELS"] = ",".join(openrouter_choice)
-        quota = orm.free_quota(openrouter_key)
+            st.error(text["key_invalid"])
+            with st.expander("Details", key="llm_main_check_det"):
+                st.code(detail, language=None)
+
+    if c_save.button(text["btn_save_key"], key=f"save_{env_name}", width="stretch", disabled=busy):
+        cleaned = new_key.strip()
+        ok, detail = llm.check_provider_key(prov, cleaned)
+        if ok:
+            set_key(ENV_PATH, "LLM_PRIMARY_PROVIDER", prov)
+            os.environ["LLM_PRIMARY_PROVIDER"] = prov
+            set_key(ENV_PATH, env_name, cleaned)
+            if env_name == "GEMINI_API_KEY":
+                set_key(ENV_PATH, "GEMINI_USE_VERTEX", os.environ.get("GEMINI_USE_VERTEX", "0"))
+            os.environ[env_name] = cleaned
+            cache_to_clear.clear()
+            st.success(f"{text['key_saved']} ({detail})")
+            st.rerun()
+        else:
+            st.error(text["key_invalid"])
+            with st.expander("Details", key="llm_main_save_det"):
+                st.code(detail, language=None)
+
+    if c_rm.button(text["btn_remove_key"], key=f"rm_{env_name}", width="stretch",
+                   disabled=busy or not current):
+        unset_key(ENV_PATH, env_name)
+        os.environ.pop(env_name, None)
+        cache_to_clear.clear()
+        st.session_state.pop(f"in_{env_name}", None)
+        st.success(text["key_removed"])
+        st.rerun()
+
+    if prov == "openrouter" and current:
+        quota = orm.free_quota(current)
         if quota:
             st.caption(text["openrouter_quota"].format(remaining=quota.get("remaining"),
                                                        limit=quota.get("limit")))
+    if llm.configured_count() == 1:
+        st.caption(text["llm_one_key_hint"])
 
-    st.divider()
 
-    # ---- Gemini (backup)
-    gemini_key = key_section(text, "GEMINI_API_KEY", text["gemini_header"], gm.check_gemini_key,
-                             fetch_gemini_models, busy)
-    gemini_choice: List[str] = []
-    if gemini_key:
-        try:
-            gemini_models = fetch_gemini_models(gemini_key)
-        except Exception as e:
-            gemini_models = []
-            st.error(f"Gemini: {e}")
-        if gemini_models:
-            def default_index(env_name: str, fallback: int) -> int:
-                saved = os.getenv(env_name, "")
-                return gemini_models.index(saved) if saved in gemini_models else min(fallback, len(gemini_models) - 1)
+def _render_backup_llm(text: Dict[str, str], busy: bool, expanded: bool = False) -> None:
+    """Optional backup AI key inside a collapsed expander (auto-expanded when opened from an error alert).
+    Supports 6 providers; Base URL + Model name are shown ONLY for Custom (OpenAI-compatible)."""
+    cfg = llm.backup_config()
+    saved_prov = cfg["provider"] or "openai"
+    with st.expander(text["llm_backup_header"], expanded=bool(expanded), key="llm_backup_exp"):
+        st.caption(text["llm_paid_note"])
+        prov = st.selectbox(
+            text["llm_backup_provider"],
+            list(llm.BACKUP_PROVIDERS),
+            index=list(llm.BACKUP_PROVIDERS).index(saved_prov) if saved_prov in llm.BACKUP_PROVIDERS else 0,
+            format_func=lambda p: _prov_label(text, p),
+            key="llm_backup_provider",
+            disabled=busy,
+        )
+        current = os.getenv("LLM_BACKUP_API_KEY", "")
+        st.caption(text["key_status_ok"] if (current and cfg["provider"]) else text["key_status_missing"])
+        b_key = st.text_input(text["key_label"], value=current, type="password",
+                              key="in_LLM_BACKUP_API_KEY", disabled=busy)
+        b_url, b_model = "", ""
+        if prov == "custom":
+            b_url = st.text_input(text["llm_custom_url"], value=os.getenv("CUSTOM_LLM_BASE_URL", ""),
+                                  placeholder="https://api.example.com/v1",
+                                  key="in_CUSTOM_LLM_BASE_URL", disabled=busy)
+            b_model = st.text_input(text["llm_custom_model"], value=os.getenv("CUSTOM_LLM_MODEL", ""),
+                                    placeholder="gpt-4o-mini",
+                                    key="in_CUSTOM_LLM_MODEL", disabled=busy)
+        c_check, c_save, c_rm = st.columns(3)
+        if c_check.button(text["btn_check_key"], key="llm_backup_check", width="stretch", disabled=busy):
+            ok, detail = llm.check_provider_key(prov, b_key.strip(), b_url.strip(), b_model.strip())
+            if ok:
+                st.success(text["key_check_ok"].format(detail=detail))
+            else:
+                st.error(text["key_invalid"])
+                with st.expander("Details", key="llm_backup_check_det"):
+                    st.code(detail, language=None)
 
-            primary = st.selectbox(text["gemini_primary"], gemini_models,
-                                   index=default_index("GEMINI_MODEL", 0), key="gm_primary",
-                                   on_change=remember_model, args=("GEMINI_MODEL", "gm_primary"), disabled=busy)
-            backup = st.selectbox(text["gemini_fallback"], gemini_models,
-                                  index=default_index("GEMINI_FALLBACK_MODEL", 1), key="gm_backup",
-                                  on_change=remember_model, args=("GEMINI_FALLBACK_MODEL", "gm_backup"), disabled=busy)
-            gemini_choice = [primary, backup]
-        else:
-            # Listing is not allowed for some keys (e.g. Vertex express): type names instead.
-            st.caption(text["no_models"])
-            primary = st.text_input(text["gemini_primary"], value=os.getenv("GEMINI_MODEL", ""),
-                                    key="gm_primary", on_change=remember_model,
-                                    args=("GEMINI_MODEL", "gm_primary"), disabled=busy)
-            backup = st.text_input(text["gemini_fallback"], value=os.getenv("GEMINI_FALLBACK_MODEL", ""),
-                                   key="gm_backup", on_change=remember_model,
-                                   args=("GEMINI_FALLBACK_MODEL", "gm_backup"), disabled=busy)
-            gemini_choice = [m.strip() for m in (primary, backup) if m.strip()]
+        if c_save.button(text["btn_save_key"], key="save_LLM_BACKUP_API_KEY", width="stretch", disabled=busy):
+            cleaned = b_key.strip()
+            ok, detail = llm.check_provider_key(prov, cleaned, b_url.strip(), b_model.strip())
+            if ok:
+                set_key(ENV_PATH, "LLM_BACKUP_PROVIDER", prov)
+                set_key(ENV_PATH, "LLM_BACKUP_API_KEY", cleaned)
+                os.environ["LLM_BACKUP_PROVIDER"] = prov
+                os.environ["LLM_BACKUP_API_KEY"] = cleaned
+                if prov == "custom":
+                    set_key(ENV_PATH, "CUSTOM_LLM_BASE_URL", b_url.strip())
+                    set_key(ENV_PATH, "CUSTOM_LLM_MODEL", b_model.strip())
+                    os.environ["CUSTOM_LLM_BASE_URL"] = b_url.strip()
+                    os.environ["CUSTOM_LLM_MODEL"] = b_model.strip()
+                else:
+                    unset_key(ENV_PATH, "CUSTOM_LLM_BASE_URL")
+                    unset_key(ENV_PATH, "CUSTOM_LLM_MODEL")
+                    os.environ.pop("CUSTOM_LLM_BASE_URL", None)
+                    os.environ.pop("CUSTOM_LLM_MODEL", None)
+                st.success(f"{text['key_saved']} ({detail})")
+                st.rerun()
+            else:
+                st.error(text["key_invalid"])
+                with st.expander("Details", key="llm_backup_save_det"):
+                    st.code(detail, language=None)
+
+        if c_rm.button(text["btn_remove_key"], key="rm_LLM_BACKUP_API_KEY", width="stretch",
+                       disabled=busy or not current):
+            for k in ("LLM_BACKUP_PROVIDER", "LLM_BACKUP_API_KEY", "CUSTOM_LLM_BASE_URL", "CUSTOM_LLM_MODEL"):
+                unset_key(ENV_PATH, k)
+                os.environ.pop(k, None)
+            st.session_state.pop("in_LLM_BACKUP_API_KEY", None)
+            st.success(text["key_removed"])
+            st.rerun()
+
+
+# ------------------------------------------------------------ the whole block
+def render_api_settings(text: Dict[str, str], busy: bool, expand_backup: bool = False) -> Dict:
+    """Main AI key (Gemini / OpenRouter), optional Backup AI key (6 providers), OpenAlex and Tavily.
+    Returns {openrouter_key, openrouter_choice, gemini_key, gemini_choice, openalex_key, ...}."""
+    if not os.path.exists(ENV_PATH):
+        open(ENV_PATH, "a").close()  # set_key needs the file to exist
+
+    _render_main_llm(text, busy)
+    _render_backup_llm(text, busy, expanded=expand_backup)
 
     st.divider()
 
@@ -267,18 +418,21 @@ def render_api_settings(text: Dict[str, str], busy: bool) -> Dict:
     key_section(text, "TAVILY_API_KEY", text["tavily_header"], trends.check_tavily_key, _NO_CACHE, busy)
     st.caption(text["tavily_hint"])
 
-    return {"openrouter_key": openrouter_key, "openrouter_choice": openrouter_choice,
-            "gemini_key": gemini_key, "gemini_choice": gemini_choice, "openalex_key": openalex_key}
+    return current_api_settings()
 
 
 def current_api_settings() -> Dict:
     """The saved keys and models, read from the environment (.env) without drawing anything.
     Used when a classic section is shown inside the new interface (no sidebar there)."""
     openrouter_key = os.getenv("OPENROUTER_API_KEY", "")
-    gemini_key = os.getenv("GEMINI_API_KEY", "")
+    gemini_key = os.getenv("GEMINI_API_KEY", "") or os.getenv("GOOGLE_API_KEY", "")
     gemini_choice = [m for m in (os.getenv("GEMINI_MODEL", ""), os.getenv("GEMINI_FALLBACK_MODEL", "")) if m]
+    bcfg = llm.backup_config()
     return {"openrouter_key": openrouter_key,
             "openrouter_choice": [m.strip() for m in os.getenv("OPENROUTER_MODELS", "").split(",")
                                   if m.strip()] if openrouter_key else [],
             "gemini_key": gemini_key, "gemini_choice": gemini_choice if gemini_key else [],
-            "openalex_key": os.getenv("OPENALEX_API_KEY", "")}
+            "openalex_key": os.getenv("OPENALEX_API_KEY", ""),
+            "primary_provider": llm.main_provider() or _default_main_provider(),
+            "backup_provider": bcfg["provider"],
+            "backup_key": bcfg["key"]}

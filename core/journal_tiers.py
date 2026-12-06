@@ -7,10 +7,9 @@ checked on 2026-12-04 against the live OpenAlex API (a work's primary_location.s
   Tier 1  elite business / IS lists: FT50 (2026 revision), UTD24, AIS Senior Scholars' basket.
           From OpenAlex listed_in ("ft50", "utd24") and the curated names of core/journal_rank.py.
   Tier 2  field-leading: Norwegian register level 2 ("norway-2"), ABDC A* / A ("abdc-a-star",
-          "abdc-a"), an official SJR Q1 (only from a SCImago CSV the user puts in data/sjr/, never
-          committed), or "Q1 (est.)": an ESTIMATE from OpenAlex, see estimate_quartile().
+          "abdc-a"), or an official SJR Q1 from a local SCImago CSV.
   Tier 3  vetted peer-reviewed: Norwegian level 1, ABDC B / C, CWTS core ("is_core"), DOAJ,
-          official SJR Q2, "Q2 (est.)".
+          official SJR Q2 and OpenAlex estimates Q1/Q2.
 
 Quartile estimate (not SJR): the journal's 2-year mean citedness is ranked among the CWTS core
 journals of the OpenAlex subfield of its main topic (two /sources count calls, $0.0001 each, cached
@@ -30,9 +29,13 @@ import csv
 import io
 import json
 import re
+import unicodedata
+from functools import lru_cache
 from datetime import datetime
 from pathlib import Path
-from typing import Dict, Iterable, List, Optional, Tuple
+from typing import Dict, Iterable, List, Mapping, Optional, Tuple
+
+from streamlit import cache_resource
 
 import core.db as db
 from core.journal_rank import AIS_BASKET, FT50, UTD24, _names, norm
@@ -41,6 +44,7 @@ TIER_WEIGHT = {1: 1.0, 2: 0.67, 3: 0.33, 0: 0.0}
 MIN_TIER_CHOICES = (1, 2, 3, 0)   # filter: Tier 1 only, Tier 2+, Tier 3+, all (0)
 DEFAULT_MIN_TIER = 2
 BASKET_FILE = Path("data/journal_ranks.json")   # built once by scripts/build_journal_ranks.py
+SJR_IMPORT_VERSION = 2
 SJR_DIR = Path("data/sjr")                      # optional official SCImago CSV, local only (git-ignored)
 ESTIMATE_DAYS = 30
 ESTIMATE_THREADS = 16   # free key: 30 requests per second
@@ -53,8 +57,8 @@ LISTED_IN = {
     "norway-2": (2, "NO-2"), "abdc-a-star": (2, "ABDC A*"), "abdc-a": (2, "ABDC A"),
     "norway-1": (3, "NO-1"), "abdc-b": (3, "ABDC B"), "abdc-c": (3, "ABDC C"), "cwts-core": (3, "Core"),
 }
-USER_LIST_TIER = {("sjr", "Q1"): (2, "SJR Q1"), ("sjr", "Q2"): (3, "SJR Q2")}
-EST_TIER = {"Q1": (2, "Q1 (est.)"), "Q2": (3, "Q2 (est.)")}
+SJR_TIER = {"Q1": 2, "Q2": 3, "Q3": 0, "Q4": 0}
+EST_TIER = {"Q1": (3, "Q1 (est.)"), "Q2": (3, "Q2 (est.)")}
 
 
 # ------------------------------------------------------------------ tables
@@ -72,8 +76,10 @@ def ensure_tables(conn=None) -> None:
     conn.execute("""CREATE TABLE IF NOT EXISTS subfield_counts (
         subfield_id TEXT PRIMARY KEY, n INTEGER, fetched_at TEXT)""")
     conn.execute("""CREATE TABLE IF NOT EXISTS sjr_files (name TEXT PRIMARY KEY, mtime REAL, n INTEGER)""")
-    if "year" not in {r[1] for r in conn.execute("PRAGMA table_info(sjr_files)")}:
-        conn.execute("ALTER TABLE sjr_files ADD COLUMN year INTEGER")
+    sjr_columns = {r[1] for r in conn.execute("PRAGMA table_info(sjr_files)")}
+    for column in ("year", "import_version"):
+        if column not in sjr_columns:
+            conn.execute(f"ALTER TABLE sjr_files ADD COLUMN {column} INTEGER")
     conn.execute("""CREATE TABLE IF NOT EXISTS journal_lists (
         issn TEXT NOT NULL, list TEXT NOT NULL, value TEXT, title TEXT,
         PRIMARY KEY (issn, list))""")
@@ -241,6 +247,23 @@ def _issn_key(value: str) -> str:
     return f"{v[:4]}-{v[4:]}" if len(v) == 8 else ""
 
 
+def _issn_keys(values: Iterable[str]) -> set[str]:
+    if isinstance(values, str):
+        values = [values]
+    return {key for value in values for part in re.split(r"[,;]", value)
+            if (key := _issn_key(part))}
+
+
+def _sjr_title(value: str) -> str:
+    value = unicodedata.normalize("NFKC", value or "").casefold().replace("&", " and ")
+    return " ".join(re.findall(r"[^\W_]+", value))
+
+
+def _csv_delimiter(text: str) -> str:
+    header = text.split("\n", 1)[0]
+    return ";" if header.count(";") >= header.count(",") else ","
+
+
 SJR_PAGE = "https://www.scimagojr.com/journalrank.php"            # the ranking page ("Download data")
 SJR_DOWNLOAD = "https://www.scimagojr.com/journalrank.php?out=xls"  # the same file the button downloads
 
@@ -259,7 +282,7 @@ def sjr_year(text: str, filename: str = "") -> Optional[int]:
 def check_scimago_csv(text: str) -> Dict:
     """{ok, year, n_journals, error} without saving: used by the Settings uploader."""
     text = (text or "").lstrip("﻿")
-    delim = ";" if text[:2000].count(";") >= text[:2000].count(",") else ","
+    delim = _csv_delimiter(text)
     reader = csv.DictReader(io.StringIO(text), delimiter=delim)
     cols = {(c or "").strip().lower() for c in (reader.fieldnames or [])}
     if "issn" not in cols or not any("quartile" in c for c in cols):
@@ -313,66 +336,79 @@ def remove_sjr_file() -> None:
     conn.execute("DELETE FROM sjr_files")
     conn.commit()
     conn.close()
+    _sjr_titles.cache_clear()
 
 
-def import_scimago_csv(text: str) -> int:
-    """Import a SCImago journal-rank CSV the user downloaded (scimagojr.com, ';'-separated, columns
-    'Title', 'Issn' (comma-separated, no hyphen) and 'SJR Best Quartile'). Kept in the local DB only.
-    Returns the number of ISSNs saved. Raises ValueError when the columns are not found."""
-    text = (text or "").lstrip("﻿")
-    delim = ";" if text[:2000].count(";") >= text[:2000].count(",") else ","
-    reader = csv.DictReader(io.StringIO(text), delimiter=delim)
+def _sjr_rows(text: str) -> Tuple[Tuple[str, str, str], ...]:
+    text = (text or "").lstrip("\ufeff")
+    reader = csv.DictReader(io.StringIO(text), delimiter=_csv_delimiter(text))
     cols = {(c or "").strip().lower(): c for c in (reader.fieldnames or [])}
     c_issn = cols.get("issn")
     c_q = next((v for k, v in cols.items() if "quartile" in k), None)
     c_title = cols.get("title")
     if not c_issn or not c_q:
         raise ValueError("scimago_columns")
+    ranks = []
+    for row in reader:
+        quartile = (row.get(c_q) or "").strip().upper()
+        if quartile in SJR_TIER:
+            title = (row.get(c_title) or "")[:200] if c_title else ""
+            ranks.extend((key, quartile, title) for key in _issn_keys(row.get(c_issn) or ""))
+    return tuple(ranks)
+
+
+def _replace_sjr(rows, file_info=None) -> int:
     ensure_tables()
     conn = db.get_connection()
-    conn.execute("DELETE FROM journal_lists WHERE list = 'sjr'")
-    n = 0
-    for row in reader:
-        q = (row.get(c_q) or "").strip().upper()
-        if q not in ("Q1", "Q2", "Q3", "Q4"):
-            continue
-        for raw in (row.get(c_issn) or "").split(","):
-            key = _issn_key(raw)
-            if key:
-                conn.execute("INSERT OR REPLACE INTO journal_lists VALUES (?, 'sjr', ?, ?)",
-                             (key, q, (row.get(c_title) or "")[:200] if c_title else ""))
-                n += 1
-    conn.commit()
-    conn.close()
-    return n
+    try:
+        with conn:
+            conn.execute("DELETE FROM journal_lists WHERE list = 'sjr'")
+            conn.executemany("INSERT OR REPLACE INTO journal_lists VALUES (?, 'sjr', ?, ?)", rows)
+            conn.execute("DELETE FROM sjr_files")
+            if file_info:
+                conn.execute("INSERT INTO sjr_files (name, mtime, n, year, import_version) VALUES (?, ?, ?, ?, ?)",
+                             (*file_info, SJR_IMPORT_VERSION))
+    finally:
+        conn.close()
+    _sjr_titles.cache_clear()
+    return len(rows)
+
+
+def import_scimago_csv(text: str) -> int:
+    """Import SCImago ISSNs and quartiles into the local database."""
+    return _replace_sjr(_sjr_rows(text))
+
+
+@cache_resource(show_spinner=False, max_entries=2)
+def _sjr_file(path: Path, mtime_ns: int):
+    text = path.read_text(encoding="utf-8", errors="replace")
+    return _sjr_rows(text), sjr_year(text, path.name)
 
 
 def load_local_sjr(folder: Optional[Path] = None) -> int:
-    """Read data/sjr/*.csv (the official SCImago file the user placed there) into the local DB when a
-    file is new or changed. Returns the number of ISSNs loaded now (0 = nothing new). Never uploads."""
+    """Import the latest modified local CSV once per modification or importer revision."""
     folder = folder or SJR_DIR
-    files = sorted(folder.glob("*.csv")) if folder.is_dir() else []
+    files = [(path.stat().st_mtime_ns, path) for path in folder.glob("*.csv")] if folder.is_dir() else []
     if not files:
         return 0
+    mtime_ns, newest = max(files)
+    mtime = mtime_ns / 1_000_000_000
     ensure_tables()
     conn = db.get_connection()
-    known = {r[0]: r[1] for r in conn.execute("SELECT name, mtime FROM sjr_files")}
-    conn.close()
-    newest = files[-1]
-    if known.get(newest.name) == newest.stat().st_mtime:
-        return 0
-    text = newest.read_text(encoding="utf-8", errors="replace")
     try:
-        n = import_scimago_csv(text)
-    except ValueError:
+        known = conn.execute("SELECT mtime FROM sjr_files WHERE name = ? AND import_version = ?",
+                             (newest.name, SJR_IMPORT_VERSION)).fetchone()
+    finally:
+        conn.close()
+    if known and known[0] == mtime:
         return 0
-    conn = db.get_connection()
-    conn.execute("DELETE FROM sjr_files")
-    conn.execute("INSERT OR REPLACE INTO sjr_files (name, mtime, n, year) VALUES (?, ?, ?, ?)",
-                 (newest.name, newest.stat().st_mtime, n, sjr_year(text, newest.name)))
-    conn.commit()
-    conn.close()
-    return n
+    try:
+        ranks, year = _sjr_file(newest.resolve(), mtime_ns)
+        if newest.stat().st_mtime_ns != mtime_ns:
+            return 0
+    except (OSError, ValueError):
+        return 0
+    return _replace_sjr(ranks, (newest.name, mtime, len(ranks), year))
 
 
 def user_list_counts() -> Dict[str, int]:
@@ -383,10 +419,26 @@ def user_list_counts() -> Dict[str, int]:
     return out
 
 
-def user_lists_for(issns: Iterable[str]) -> Dict[Tuple[str, str], str]:
-    """{(issn, list): value} for the given ISSNs (one query)."""
-    keys = [k for k in {_issn_key(i) for i in issns} if k]
-    if not keys:
+@lru_cache(maxsize=8)
+def _sjr_titles(db_path: str) -> Dict[Tuple[str, str], str]:
+    conn = db.get_connection()
+    try:
+        out = {}
+        for title, q in conn.execute(
+            "SELECT title, value FROM journal_lists WHERE list = 'sjr' ORDER BY value DESC"
+        ):
+            if name := _sjr_title(title):
+                out[(name, "sjr_title")] = q
+        return out
+    finally:
+        conn.close()
+
+
+def user_lists_for(issns: Iterable[str], titles: Iterable[str] = ()) -> Dict[Tuple[str, str], str]:
+    """Match the requested ISSNs and provide a normalized title fallback for SJR."""
+    keys = sorted(_issn_keys(issns))
+    names = {_sjr_title(title) for title in titles if title}
+    if not (keys or names):
         return {}
     ensure_tables()
     conn = db.get_connection()
@@ -397,6 +449,12 @@ def user_lists_for(issns: Iterable[str]) -> Dict[Tuple[str, str], str]:
                                            f"({','.join('?' * len(part))})", part):
             out[(issn, lst)] = val
     conn.close()
+    if names:
+        index = _sjr_titles(str(Path(db.DB_PATH).resolve()))
+        for name in names:
+            key = (name, "sjr_title")
+            if key in index:
+                out[key] = index[key]
     return out
 
 
@@ -404,7 +462,17 @@ def user_lists_for(issns: Iterable[str]) -> Dict[Tuple[str, str], str]:
 def basket_ids() -> Dict[str, List[str]]:
     """{OpenAlex source id: [list names]} from data/journal_ranks.json (empty when not built)."""
     try:
-        data = json.loads(BASKET_FILE.read_text(encoding="utf-8"))
+        path = BASKET_FILE.resolve()
+        cached = _basket_ids(path, path.stat().st_mtime_ns)
+    except OSError:
+        return {}
+    return {source: list(lists) for source, lists in cached.items()}
+
+
+@cache_resource(show_spinner=False, max_entries=2)
+def _basket_ids(path: Path, mtime_ns: int) -> Dict[str, List[str]]:
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return {}
     out: Dict[str, List[str]] = {}
@@ -417,7 +485,7 @@ def basket_ids() -> Dict[str, List[str]]:
     return out
 
 
-def signals(source: Dict, user_lists: Optional[Dict] = None,
+def signals(source: Dict, user_lists: Optional[Mapping[Tuple[str, str], str]] = None,
             baskets: Optional[Dict[str, List[str]]] = None) -> List[Tuple[int, str]]:
     """Every (tier, badge) that applies to a source, best first, without duplicates."""
     out: List[Tuple[int, str]] = []
@@ -438,22 +506,24 @@ def signals(source: Dict, user_lists: Optional[Dict] = None,
         out.append((3, "Core"))
     if source.get("is_in_doaj"):
         out.append((3, "DOAJ"))
-    for issn in source.get("issn") or []:
-        q = (user_lists or {}).get((_issn_key(issn), "sjr"))
-        if q and ("sjr", q) in USER_LIST_TIER:
-            out.append(USER_LIST_TIER[("sjr", q)])
-            break
-    if source.get("q_est") in EST_TIER:
+    lists = user_lists if user_lists is not None else {}
+    official = {lists.get((issn, "sjr")) for issn in _issn_keys(source.get("issn") or [])}
+    quartile = next((q for q in SJR_TIER if q in official), None)
+    if quartile is None:
+        quartile = lists.get((_sjr_title(source.get("display_name")), "sjr_title"))
+    if quartile:
+        out.append((SJR_TIER[quartile], f"SJR {quartile}"))
+    elif source.get("q_est") in EST_TIER:
         out.append(EST_TIER[source["q_est"]])
     seen, uniq = set(), []
-    for tier, badge in sorted(out, key=lambda x: x[0]):
+    for tier, badge in sorted(out, key=lambda x: x[0] or 4):
         if badge not in seen:
             seen.add(badge)
             uniq.append((tier, badge))
     return uniq
 
 
-def tier_of(source: Dict, user_lists: Optional[Dict] = None,
+def tier_of(source: Dict, user_lists: Optional[Mapping[Tuple[str, str], str]] = None,
             baskets: Optional[Dict[str, List[str]]] = None) -> Dict:
     """{"tier": 1 | 2 | 3 | 0, "badge": the winning badge or "", "signals": [badges]}. Highest tier wins."""
     sig = signals(source, user_lists, baskets)
@@ -462,6 +532,15 @@ def tier_of(source: Dict, user_lists: Optional[Dict] = None,
     return {"tier": sig[0][0], "badge": sig[0][1], "signals": [b for _, b in sig]}
 
 
-def passes(tier: int, min_tier: int) -> bool:
-    """min_tier 0 = all; else tier must be 1..min_tier (unranked 0 fails)."""
-    return True if not min_tier else (tier != 0 and tier <= min_tier)
+def passes(tier: Optional[int], min_tier: Optional[int]) -> bool:
+    """Cumulative minimum-tier check:
+    min_tier=1 -> T1 only; min_tier=2 -> T1..T2; min_tier=3 -> T1..T3; min_tier=0 -> all (incl. unranked 0)."""
+    try:
+        t_val = int(tier or 0)
+    except (TypeError, ValueError):
+        t_val = 0
+    try:
+        m_val = int(min_tier or 0)
+    except (TypeError, ValueError):
+        m_val = 0
+    return True if m_val <= 0 else (1 <= t_val <= m_val)

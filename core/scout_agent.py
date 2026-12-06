@@ -3,17 +3,23 @@
 FB-95 / FB-96 (Hân 2026-12-05, spec docs/specs/scout-chat.md): the user writes an idea in plain words; four
 named agents work on it and the UI shows their work as a chat.
 
-    START -> intake (Alvin) -> coordinator (Alvin) --route()--> trend_finder (MiMi)     --+
-                                    ^                      +--> search_openalex (Leo)   --+  every worker returns
-                                    |                      +--> score_and_draft (Bella) --+  to the coordinator
-                                    +----------------------+--> human_review (You: interrupt()) --+
-                                                           +--> snowball (Leo) ----------------------+
-                                                           +--> persist_library (Alvin) -> END
+    START -> intake (Alvin) -> confirm_keywords (You: HITL #1) -> coordinator (Alvin)
+                                    --route()--> trend_finder (MiMi)     --+
+                                    ^            search_openalex (Leo)   --+  every worker returns
+                                    |            score_and_draft (Bella) --+  to the coordinator
+                                    +------------human_review (You: HITL #2, interrupt()) --+
+                                                 snowball (Leo) ----------------------------+
+                                                 persist_library (Alvin) -> END
 
 - route() is plain Python over the state (never the LLM): trend -> search -> (one broadened search when
   fewer than MIN_FOUND papers pass the tier filter) -> rank -> review -> snowball round or save.
 - The LLM makes 2 calls per run: intake (idea -> title, phenomenon, concepts, queries) and the batched
   one-line Motivation + RQ drafts. Search, trends, tiers, ranking, snowball overlap and saving are Python.
+- confirm_keywords (Section 12, HITL #1) is a pure interrupt() node right after intake: the student picks 1 or 2
+  of the five English `keyword_options`; Command(resume={"keywords": [...]}) rebuilds the queries with
+  scout_relevance.build_anchored_queries (1 keyword = the anchor, 2 = a pair anchor "k1 + k2"). It is skipped
+  when the caller gives `queries`, when the intake has no options (no LLM) or when the graph is built with
+  confirm_keywords=False (the default; the Scout page turns it on).
 - human_review is a pure interrupt() node: LangGraph re-runs an interrupted node from its start when it
   resumes (docs.langchain.com, "Interrupts", checked 2026-12-04), so every API / LLM call is upstream.
 - Pending reviews survive a restart: SQLite checkpointer in its own file (scout_checkpoints.db next to
@@ -30,36 +36,39 @@ import re
 import sqlite3
 import uuid
 from pathlib import Path
-from typing import Annotated, Callable, Dict, List, Optional, Sequence, TypedDict
+from typing import TYPE_CHECKING, Annotated, Callable, Dict, List, Optional, Sequence, TypedDict
 
-from langgraph.checkpoint.sqlite import SqliteSaver
-from langgraph.graph import END, START, StateGraph
-from langgraph.types import Command, interrupt
 from pydantic import BaseModel, Field
 
 import core.db as db
+from core import llm_errors
 from core import openalex as oa
 from core import scout_relevance as sr
 from core import scout_search as ss
 from core import scout_store as store
 from core import scout_trends as tr
 
+if TYPE_CHECKING:
+    from langgraph.checkpoint.sqlite import SqliteSaver
+
 CHECKPOINT_NAME = "scout_checkpoints.db"
 SHOW_N = 25            # papers shown for review in round 1
 SNOW_SHOW_N = 15       # papers shown in the snowball round
-DRAFT_FIRST = 10       # one-line drafts made before the review opens; the rest on request (UX review 04/12)
+DRAFT_FIRST = 10       # Motivation drafts made before the review opens; the rest on request (UX review 04/12)
 DRAFT_ABSTRACT_CHARS = 1400
-MAX_WORDS = 30
+MAX_WORDS = 70
 MIN_FOUND = 5          # fewer papers after the tier filter -> Leo broadens the queries once
+MAX_KEYWORDS = sr.MAX_KEYWORDS      # HITL #1: the student picks at least 1 and at most 2 keywords
 IDEA_MIN_WORDS, IDEA_MAX_WORDS = 3, 200
+IDEA_MAX_CHARS = 2000  # UX-3: character limit (2000 chars); 200-word cap removed
 Ask = Callable[[str, type], BaseModel]   # ask(prompt, schema) -> parsed answer; raises on failure
 Fetch = Callable[..., object]
 
 # who works in which node (the UI maps these ids to names, avatars and roles)
-AGENT_OF = {"intake": "alvin", "coordinator": "alvin", "trend_finder": "mimi", "search_openalex": "leo",
+AGENT_OF = {"intake": "alvin", "confirm_keywords": "user", "coordinator": "alvin", "trend_finder": "mimi", "search_openalex": "leo",
             "snowball": "leo", "score_and_draft": "bella", "human_review": "user", "persist_library": "alvin",
             "plan_queries": "alvin"}
-NODES = ("intake", "coordinator", "trend_finder", "search_openalex", "score_and_draft", "human_review",
+NODES = ("intake", "confirm_keywords", "coordinator", "trend_finder", "search_openalex", "score_and_draft", "human_review",
          "snowball", "persist_library")
 
 
@@ -72,6 +81,7 @@ class IdeaPlan(BaseModel):
     phenomenon: str = ""
     concepts: List[str] = Field(default_factory=list)
     queries: List[str] = Field(default_factory=list)
+    keyword_options: List[str] = Field(default_factory=list)   # Section 12: 5 English keywords to choose from
 
 
 class QueryPlan(BaseModel):          # kept for callers of the older graph
@@ -81,7 +91,6 @@ class QueryPlan(BaseModel):          # kept for callers of the older graph
 class DraftItem(BaseModel):
     id: str
     motivation: str = ""
-    rq: str = ""
 
 
 class Drafts(BaseModel):
@@ -102,7 +111,7 @@ def intake_prompt(idea: str) -> str:
         "'top journals', 'keywords').\n"
         "3. If the student describes a behaviour without naming it (e.g. workers doing the bare minimum without "
         "quitting), name that exact phenomenon (e.g. 'quiet quitting').\n\n"
-        "Answer in ENGLISH as JSON with seven fields:\n"
+        "Answer in ENGLISH as JSON with eight fields:\n"
         "- anchor: the core subject of the idea in 1 to 3 English words, staying with the student's subject "
         "(e.g. 'spiritual tourism', 'product return', 'quiet quitting'). It must be an established phrase that "
         "often appears in journal article titles. NEVER join two concepts into one anchor: when the idea combines "
@@ -117,9 +126,13 @@ def intake_prompt(idea: str) -> str:
         "- concepts: 2 to 4 academic terms for the idea; the FIRST item must be the anchor;\n"
         "- queries: 3 to 5 OpenAlex search queries (at most 8 words each); EVERY query must contain the anchor "
         "or one synonym (in double quotes if multi-word); no years, no journal names, no boolean NOT.\n"
+        "- keyword_options: exactly 5 distinct English keywords the student can choose from, each 1 to 3 words; "
+        "cover BOTH the context (setting, population, industry, place) and the concepts (phenomenon, construct) "
+        "of the idea; the anchor is one of them; no request words, no invented angles.\n"
         "Do not invent numbers or findings.\n"
         'Answer as JSON: {"anchor": "...", "synonyms": ["..."], "facets": ["..."], '
-        '"title": "...", "phenomenon": "...", "concepts": ["..."], "queries": ["..."]}')
+        '"title": "...", "phenomenon": "...", "concepts": ["..."], "queries": ["..."], '
+        '"keyword_options": ["..."]}')
 
 
 def plan_prompt(topic: str) -> str:   # older graph; kept for reference and old tests
@@ -129,38 +142,35 @@ def plan_prompt(topic: str) -> str:   # older graph; kept for reference and old 
 def draft_prompt(items: List[Dict]) -> str:
     lines = [f"[{r['openalex_id']}] {r['title']}\n{(r.get('abstract') or '')[:DRAFT_ABSTRACT_CHARS]}" for r in items]
     return (
-        "For each abstract below write two short lines, using ONLY that abstract:\n"
-        "- motivation: why the authors did this study (the problem or tension they start from), at most 25 words;\n"
-        "- rq: the research question the study answers, written as a question, at most 25 words.\n"
-        "If the abstract does not say it, write an empty string. Do not invent findings, theories or numbers.\n"
-        'Answer as JSON: {"items": [{"id": "W...", "motivation": "...", "rq": "...?"}]}\n\n' + "\n\n".join(lines))
+        "For each paper, write its Motivation using only the abstract below. Use 2–3 complete sentences "
+        "and aim for 45–70 words. Explain the context or problem, the research gap, and the study objective. "
+        "Omit details the abstract does not support. Return an empty string if there is no evidence of motivation.\n"
+        'Answer as JSON: {"items": [{"id": "W...", "motivation": "..."}]}\n\n' + "\n\n".join(lines))
 
 
 class Translation(BaseModel):
     motivation: str = ""
-    rq: str = ""
+    abstract: str = ""
 
 
 TRANSLATE_TO = {"vi": "Vietnamese", "zh-TW": "Traditional Chinese (Taiwan)"}
 
 
-def translate_prompt(motivation: str, rq: str, lang_code: str) -> str:
-    """FB-108: the English Motivation / research-question drafts in the UI language (vi or zh-TW)."""
+def translate_prompt(motivation: str, abstract: str, lang_code: str) -> str:
+    """FB-108 / UX-3: translate both Motivation and Abstract into the UI language (vi or zh-TW) in one call."""
     return (
-        f"Translate the two English lines below into {TRANSLATE_TO[lang_code]}. Keep the meaning exactly, keep "
-        "technical terms and construct names readable (you may keep the English term in brackets), do not add "
-        "anything. Keep the research question as a question.\n"
-        f"motivation: <<<{motivation or ''}>>>\nrq: <<<{rq or ''}>>>\n"
-        'Answer as JSON: {"motivation": "...", "rq": "..."}')
+        f"Translate into {TRANSLATE_TO[lang_code]}. Preserve all sentences and technical terms. Leave empty fields empty.\n"
+        f"motivation: <<<{motivation or ''}>>>\nabstract: <<<{(abstract or '')[:4500]}>>>\n"
+        'Answer as JSON: {"motivation": "...", "abstract": "..."}')
 
 
-def translate_drafts(motivation: str, rq: str, lang_code: str, ask: Ask) -> Dict[str, str]:
-    """One LLM call; raises on failure (the page shows the error and keeps the English text)."""
+def translate_drafts(motivation: str, abstract: str, lang_code: str, ask: Ask) -> Dict[str, str]:
+    """One LLM call translating both Motivation and Abstract; raises on failure."""
     if lang_code not in TRANSLATE_TO:
-        return {"motivation": motivation or "", "rq": rq or ""}
-    ans = ask(translate_prompt(motivation, rq, lang_code), Translation)
-    return {"motivation": " ".join((ans.motivation or "").split())[:400],
-            "rq": " ".join((ans.rq or "").split())[:400]}
+        return {"motivation": motivation or "", "abstract": abstract or ""}
+    ans = ask(translate_prompt(motivation, abstract, lang_code), Translation)
+    return {"motivation": " ".join((ans.motivation or "").split())[:1000],
+            "abstract": " ".join((ans.abstract or "").split())[:5000]}
 
 
 def _quote(term: str) -> str:
@@ -201,8 +211,13 @@ def idea_words(idea: str) -> int:
     return len(rest.split()) + (cjk + 1) // 2
 
 
+def idea_chars(idea: str) -> int:
+    """Character count of an idea (UX-3: 0 / 2000 limit)."""
+    return len(idea or "")
+
+
 def idea_ok(idea: str) -> bool:
-    return IDEA_MIN_WORDS <= idea_words(idea) <= IDEA_MAX_WORDS
+    return idea_words(idea) >= IDEA_MIN_WORDS and idea_chars((idea or "").strip()) <= IDEA_MAX_CHARS
 
 
 def topic_ok(topic: str) -> bool:       # older callers
@@ -222,7 +237,7 @@ def check_drafts(answer: Drafts, known: set) -> Dict[str, Dict]:
     out = {}
     for it in answer.items:
         if it.id in known:
-            out[it.id] = {"motivation": _short(it.motivation), "rq": _short(it.rq)}
+            out[it.id] = {"motivation": _short(it.motivation)}
     return out
 
 
@@ -240,6 +255,9 @@ class ScoutState(TypedDict, total=False):
     year_to: Optional[int]
     min_tier: int
     queries: List[str]
+    keyword_options: List[str]   # HITL #1: the five English keywords offered
+    keywords: List[str]          # HITL #1: the 1-2 keywords the student picked
+    keywords_done: bool
     trend: Dict
     trend_done: bool
     searches: int
@@ -251,6 +269,7 @@ class ScoutState(TypedDict, total=False):
     shown: List[Dict]            # rows of the current review round
     counts: Dict
     decisions: Dict[str, Dict]   # item_id -> {curiosity, why_keep}
+    discarded_ids: List[str]     # UX-3: papers discarded during review (persisted on Save)
     kept_rows: List[Dict]
     want_snowball: bool
     log: Annotated[List[Dict], operator.add]
@@ -273,6 +292,33 @@ def _slim(r: Dict) -> Dict:
 def _anchor(state: ScoutState) -> str:
     """The run's anchor (older runs: concepts[0], else the title)."""
     return state.get("anchor") or (state.get("concepts") or [state.get("topic") or ""])[0]
+
+
+def apply_keywords(state: ScoutState, picked: Sequence[str]) -> Dict:
+    """HITL #1: the anchor, synonyms, facets, concepts and queries of a run after the student picked 1 or 2
+    keywords. One keyword = the anchor; two = the pair anchor "k1 + k2" (every query holds both)."""
+    old_anchor = _anchor(state)
+    syns, facets = list(state.get("synonyms") or []), list(state.get("facets") or [])
+    picked = list(picked)[:MAX_KEYWORDS]
+    low = lambda x: sr.clean_term(x).lower()  # noqa: E731
+    if len(picked) == 2:
+        anchor = sr.pair_anchor(picked[0], picked[1])
+        synonyms = []
+        facets = sr.dedupe_terms(facets, exclude=picked, limit=3)
+    else:
+        anchor = picked[0]
+        if low(anchor) == low(old_anchor):
+            synonyms, facets = sr.dedupe_terms(syns, exclude=[anchor], limit=4), sr.dedupe_terms(facets, exclude=[anchor], limit=3)
+        elif any(low(anchor) == low(x) for x in syns):
+            synonyms = sr.dedupe_terms([old_anchor, *syns], exclude=[anchor], limit=4)
+            facets = sr.dedupe_terms(facets, exclude=[anchor, *synonyms], limit=3)
+        else:    # a context word: the old subject stays as a facet so it still counts in the topic match
+            synonyms = []
+            facets = sr.dedupe_terms([old_anchor, *facets], exclude=[anchor], limit=3)
+    queries = clean_queries(anchor, state.get("queries") or [], synonyms=synonyms, facets=facets)
+    concepts = sr.dedupe_terms([*picked, *(state.get("concepts") or [])], limit=4)
+    return {"anchor": anchor, "synonyms": synonyms, "facets": facets, "concepts": concepts or [anchor],
+            "queries": queries, "keywords": picked, "keywords_done": True}
 
 
 def route(state: ScoutState) -> str:
@@ -299,10 +345,16 @@ def route(state: ScoutState) -> str:
 # ------------------------------------------------------------------ graph
 def build_graph(api_key: str, ask: Optional[Ask] = None, client: Optional[oa.Client] = None,
                 checkpointer=None, abstract_fetch: Callable[[str], str] = ss.crossref_abstract,
-                news_fetch: Optional[Fetch] = None, web_fetch: Optional[Fetch] = None):
+                news_fetch: Optional[Fetch] = None, web_fetch: Optional[Fetch] = None,
+                ask_fast: Optional[Ask] = None, confirm_keywords: bool = False):
     """The compiled agent graph. `ask` = LLM call (None = no LLM); `client` = OpenAlex client (tests pass a fake).
     news_fetch(term) / web_fetch(term): optional trend sources (None = skipped; the page passes
-    scout_trends.news_trend and, with a Tavily key, a web_facts partial)."""
+    scout_trends.news_trend and, with a Tavily key, a web_facts partial).
+    confirm_keywords: HITL #1 after the intake (the Scout page turns it on; the default keeps older callers and
+    tests on the straight path)."""
+
+    from langgraph.graph import END, START, StateGraph
+    from langgraph.types import interrupt
 
     def _client() -> oa.Client:
         return client or oa.Client(api_key)
@@ -312,7 +364,7 @@ def build_graph(api_key: str, ask: Optional[Ask] = None, client: Optional[oa.Cli
         logs = [_ev("intake", "sc_idea_received", words=idea_words(idea))]
         fb = fallback_title(idea)
         anchor, synonyms, facets = fb, [], []
-        title, phenomenon, concepts, queries = fb, "", [], []
+        title, phenomenon, concepts, queries, options = fb, "", [], [], []
         if state.get("queries"):                                     # queries given by a caller: used as they are
             concepts = [fb]
             queries = clean_queries("", state["queries"])
@@ -325,11 +377,13 @@ def build_graph(api_key: str, ask: Optional[Ask] = None, client: Optional[oa.Cli
                 concepts, title = list(norm["concepts"]), str(norm["title"])
                 phenomenon = " ".join((plan.phenomenon or "").split())[:300]
                 queries = clean_queries(anchor, plan.queries, synonyms=synonyms, facets=facets)
+                options = sr.normalize_keyword_options(plan.keyword_options, [anchor, *synonyms, *facets, *concepts])
                 logs.append(_ev("intake", "sc_intake_done", title=title, anchor=anchor, concepts="; ".join(concepts),
                                 n_concepts=len(concepts), n_queries=len(queries)))
                 store.update_run(state["run_id"], llm_used="yes")
             except Exception as e:  # noqa: BLE001 - any LLM problem: work on the raw idea
-                logs.append(_ev("intake", "sc_intake_fallback", err=str(e)[:120]))
+                logs.append(_ev("intake", "sc_intake_fallback", err=str(e)[:120],
+                                llm_code=llm_errors.classify_error(e)))
         else:
             logs.append(_ev("intake", "sc_intake_fallback", err=""))
         if not queries:
@@ -338,8 +392,26 @@ def build_graph(api_key: str, ask: Optional[Ask] = None, client: Optional[oa.Cli
             queries = clean_queries(anchor, [])
             logs[-1]["params"]["n_queries"] = len(queries)
         store.update_run(state["run_id"], topic=title, queries=queries, anchor=anchor)
+        if not (confirm_keywords and options):
+            options = []                                            # HITL #1 is skipped
+        else:
+            logs.append(_ev("intake", "sc_keywords_ask", n=len(options), options=" · ".join(options)))
         return {"idea": idea, "topic": title, "anchor": anchor, "synonyms": synonyms, "facets": facets,
-                "phenomenon": phenomenon, "concepts": concepts or [anchor], "queries": queries, "log": logs}
+                "phenomenon": phenomenon, "concepts": concepts or [anchor], "queries": queries,
+                "keyword_options": options, "log": logs}
+
+    def keywords_node(state: ScoutState):
+        # HITL #1: a pure interrupt node (nothing is called above the interrupt, so a re-run on resume is free)
+        options = list(state.get("keyword_options") or [])
+        if not (confirm_keywords and options) or state.get("keywords_done"):
+            return {"log": []}
+        answer = interrupt({"kind": "keywords", "options": options, "min": 1, "max": MAX_KEYWORDS})
+        picked = sr.clean_keywords((answer or {}).get("keywords") or [], limit=MAX_KEYWORDS) or [_anchor(state)]
+        upd = apply_keywords(state, picked)
+        store.update_run(state["run_id"], queries=upd["queries"], anchor=upd["anchor"])
+        upd["log"] = [_ev("confirm_keywords", "sc_keywords_chosen", keywords=sr.PAIR_SEP.join(upd["keywords"]),
+                          n=len(upd["keywords"]), n_queries=len(upd["queries"]))]
+        return upd
 
     def coordinator(state: ScoutState):
         nxt = route(state)
@@ -347,7 +419,8 @@ def build_graph(api_key: str, ask: Optional[Ask] = None, client: Optional[oa.Cli
         if nxt == "trend_finder":
             ev = _ev("coordinator", "sc_hand_off", to="mimi", term=_anchor(state))
         elif nxt == "search_openalex" and state.get("searches"):
-            ev = _ev("coordinator", "sc_hand_off_broaden", to="leo", n=(state.get("counts") or {}).get("after_tier", 0))
+            ev = _ev("coordinator", "sc_hand_off_broaden", to="leo", n=(state.get("counts") or {}).get("after_tier", 0),
+                     min_found=MIN_FOUND)
         elif nxt == "search_openalex":
             ev = _ev("coordinator", "sc_hand_off", to="leo", term=_anchor(state),
                      n=len(state.get("queries") or []))
@@ -364,7 +437,7 @@ def build_graph(api_key: str, ask: Optional[Ask] = None, client: Optional[oa.Cli
         return {"next": nxt, "broaden": nxt == "search_openalex" and bool(state.get("searches")), "log": [ev]}
 
     def trend_finder(state: ScoutState):
-        term = _quote(_anchor(state))
+        term = sr.anchor_query(_anchor(state))
         logs, trend = [], {}
         try:
             trend = tr.paper_trend(_client(), term)
@@ -419,7 +492,7 @@ def build_graph(api_key: str, ask: Optional[Ask] = None, client: Optional[oa.Cli
         out = ss.search(api_key, queries, state.get("year_from"), state.get("year_to"), client=c, abstracts=False,
                         anchor=_anchor(state), synonyms=state.get("synonyms") or [], facets=state.get("facets") or [])
         rows = out["rows"]
-        kept = ss.filter_tier(rows, state.get("min_tier", 0))
+        kept = ss.filter_tier(rows, int(state.get("min_tier") or 0))
         on_topic = sum(1 for r in kept if r.get("on_topic", True))
         shown = [_slim(dict(r, origin="search")) for r in kept[:SHOW_N]]
         counts = dict(out["counts"], after_tier=len(kept), on_topic=on_topic, shown=len(shown), calls=out.get("calls", 0),
@@ -427,10 +500,15 @@ def build_graph(api_key: str, ask: Optional[Ask] = None, client: Optional[oa.Cli
         store.update_run(state["run_id"], n_returned=counts["returned"], n_unique=counts["unique"],
                          n_after_tier=counts["after_tier"], n_shown=counts["shown"], calls=counts["calls"],
                          cost_usd=counts["cost_usd"])
+        enough = counts["after_tier"] >= MIN_FOUND
+        again = (not enough and not state.get("broaden")
+                 and bool(broaden_queries(state.get("concepts") or [], queries, anchor=_anchor(state),
+                                          synonyms=state.get("synonyms") or [], facets=state.get("facets") or [])))
         logs.append(_ev("search_openalex", "sc_search_done", returned=counts["returned"], unique=counts["unique"],
                         after_tier=counts["after_tier"], on_topic=on_topic, shown=counts["shown"],
                         seconds=counts["seconds"],
-                        cost=counts["cost_usd"], cache=bool(counts["from_cache"])))
+                        cost=counts["cost_usd"], cache=bool(counts["from_cache"]),
+                        min_found=MIN_FOUND, enough=enough, again=again, broad=bool(state.get("broaden"))))
         on_shown = sum(1 for r in shown if r.get("on_topic", True))
         if shown and on_shown < len(shown):      # FB-97: say it when fewer papers match the subject than are shown
             logs.append(_ev("search_openalex", "sc_topic_low", on_topic=on_shown, shown=len(shown),
@@ -451,15 +529,17 @@ def build_graph(api_key: str, ask: Optional[Ask] = None, client: Optional[oa.Cli
                 r["badges"] = [b for b in r["badges"] if b != "no_abstract"]
         logs = [_ev("score_and_draft", "sc_abstracts_filled", found=found)]
         todo = [r for r in shown if r.get("abstract") and not r.get("motivation")][:DRAFT_FIRST]
-        if todo and ask is not None:
+        draft_ask = ask_fast or ask
+        if todo and draft_ask is not None:
             try:
-                drafts = check_drafts(ask(draft_prompt(todo), Drafts), {r["openalex_id"] for r in todo})
+                drafts = check_drafts(draft_ask(draft_prompt(todo), Drafts), {r["openalex_id"] for r in todo})
                 for r in shown:
                     r.update(drafts.get(r["openalex_id"], {}))
                 logs.append(_ev("score_and_draft", "sc_drafts_done", n=len(drafts), of=len(todo)))
                 store.update_run(state["run_id"], llm_used="yes")
             except Exception as e:  # noqa: BLE001 - drafts are optional: the review still works
-                logs.append(_ev("score_and_draft", "sc_drafts_failed", err=str(e)[:120]))
+                logs.append(_ev("score_and_draft", "sc_drafts_failed", err=str(e)[:120],
+                                llm_code=llm_errors.classify_error(e)))
         elif todo:
             logs.append(_ev("score_and_draft", "sc_drafts_skipped", n=len(todo)))
         tiers = [r.get("tier_tier") or 0 for r in shown]
@@ -474,14 +554,16 @@ def build_graph(api_key: str, ask: Optional[Ask] = None, client: Optional[oa.Cli
         keep = {k: (v or {}) for k, v in ((answer or {}).get("keep") or {}).items()}
         shown_ids = {r["openalex_id"] for r in state.get("shown") or []}
         keep = {k: v for k, v in keep.items() if k in shown_ids}
+        disc_in = [iid for iid in ((answer or {}).get("discard") or []) if iid in shown_ids and iid not in keep]
+        discarded_ids = sorted(set(state.get("discarded_ids") or []) | set(disc_in))
         decisions = dict(state.get("decisions") or {})
         decisions.update(keep)
         kept_rows = list(state.get("kept_rows") or []) + [r for r in state.get("shown") or [] if r["openalex_id"] in keep]
         want = bool((answer or {}).get("snowball")) and rnd == 1 and bool(kept_rows)
         # every earlier stage counts as done (also for a review left pending by the older graph)
-        return {"decisions": decisions, "kept_rows": kept_rows, "want_snowball": want, "round": rnd,
-                "reviewed_round": rnd, "ranked_round": max(rnd, state.get("ranked_round") or 0), "trend_done": True,
-                "searches": max(1, state.get("searches") or 0),
+        return {"decisions": decisions, "discarded_ids": discarded_ids, "kept_rows": kept_rows, "want_snowball": want,
+                "round": rnd, "reviewed_round": rnd, "ranked_round": max(rnd, state.get("ranked_round") or 0),
+                "trend_done": True, "searches": max(1, state.get("searches") or 0),
                 "log": [_ev("human_review", "sc_review_done", round=rnd, kept=len(keep), shown=len(shown_ids))]}
 
     def snowball(state: ScoutState):
@@ -493,7 +575,7 @@ def build_graph(api_key: str, ask: Optional[Ask] = None, client: Optional[oa.Cli
         ss.score(rows, state.get("year_from"), state.get("year_to"))
         need = min(2, len(seeds))
         linked = [r for r in rows if (r.get("cited_by_picks") or 0) >= need or (r.get("cites_picks") or 0) >= need]
-        linked = ss.filter_tier(linked, state.get("min_tier", 0))
+        linked = ss.filter_tier(linked, int(state.get("min_tier") or 0))
         linked.sort(key=lambda r: (-(max(r.get("cited_by_picks") or 0, r.get("cites_picks") or 0)), -r["score"]))
         shown = [_slim(r) for r in linked[:SNOW_SHOW_N]]
         store.update_run(state["run_id"], n_snow_found=len(rows), n_snow_shown=len(shown))
@@ -504,20 +586,24 @@ def build_graph(api_key: str, ask: Optional[Ask] = None, client: Optional[oa.Cli
     def persist_library(state: ScoutState):
         decisions = state.get("decisions") or {}
         rows = state.get("kept_rows") or []
-        rows = store.with_drafts(state["run_id"], rows)   # drafts made later ("Draft the next 15")
+        rows = store.with_drafts(state["run_id"], rows)   # drafts made after opening the review
         n = store.save_kept(state["run_id"], rows, decisions)
+        disc = [iid for iid in (state.get("discarded_ids") or []) if iid not in decisions]
+        if disc:
+            store.save_discarded(state["run_id"], disc)
         n_search = sum(1 for r in rows if r.get("origin") != "snowball")
         store.update_run(state["run_id"], n_kept=n_search, n_snow_kept=len(rows) - n_search, status="done",
                          finished_at=store._now())
         return {"log": [_ev("persist_library", "sc_saved", n=n)]}
 
     g = StateGraph(ScoutState)
-    for name, fn in (("intake", intake), ("coordinator", coordinator), ("trend_finder", trend_finder),
+    for name, fn in (("intake", intake), ("confirm_keywords", keywords_node), ("coordinator", coordinator), ("trend_finder", trend_finder),
                      ("search_openalex", search_openalex), ("score_and_draft", score_and_draft),
                      ("human_review", human_review), ("snowball", snowball), ("persist_library", persist_library)):
         g.add_node(name, fn)
     g.add_edge(START, "intake")
-    g.add_edge("intake", "coordinator")
+    g.add_edge("intake", "confirm_keywords")
+    g.add_edge("confirm_keywords", "coordinator")
     workers = ["trend_finder", "search_openalex", "score_and_draft", "human_review", "snowball", "persist_library"]
     g.add_conditional_edges("coordinator", lambda s: s.get("next") or route(s), workers)
     for w in workers[:-1]:
@@ -527,7 +613,7 @@ def build_graph(api_key: str, ask: Optional[Ask] = None, client: Optional[oa.Cli
 
 
 def draft_more(rows: List[Dict], ask: Ask, limit: int = SHOW_N) -> Dict[str, Dict]:
-    """{item_id: {motivation, rq}} for rows with an abstract and no draft yet (one LLM call)."""
+    """{item_id: {motivation}} for rows with an abstract and no draft yet (one LLM call)."""
     todo = [r for r in rows if r.get("abstract") and not r.get("motivation")][:limit]
     if not todo:
         return {}
@@ -537,6 +623,8 @@ def draft_more(rows: List[Dict], ask: Ask, limit: int = SHOW_N) -> Dict[str, Dic
 # ------------------------------------------------------------------ running it
 def open_checkpointer(path: Optional[str] = None) -> SqliteSaver:
     path = path or str(Path(db.DB_PATH).with_name(CHECKPOINT_NAME))
+    from langgraph.checkpoint.sqlite import SqliteSaver
+
     return SqliteSaver(sqlite3.connect(path, check_same_thread=False))
 
 
@@ -571,8 +659,19 @@ def start(graph, run: Dict, on_node=None) -> Dict:
     return stream(graph, run["input"], run["thread_id"], on_node)
 
 
-def resume(graph, thread_id: str, keep: Dict[str, Dict], snowball: bool = False, on_node=None) -> Dict:
-    return stream(graph, Command(resume={"keep": keep, "snowball": bool(snowball)}), thread_id, on_node)
+def resume(graph, thread_id: str, keep: Dict[str, Dict], snowball: bool = False, on_node=None,
+           discard: Optional[Sequence[str]] = None) -> Dict:
+    from langgraph.types import Command
+
+    return stream(graph, Command(resume={"keep": keep, "snowball": bool(snowball),
+                                         "discard": list(discard or [])}), thread_id, on_node)
+
+
+def resume_keywords(graph, thread_id: str, keywords: Sequence[str], on_node=None) -> Dict:
+    """HITL #1: the student's 1-2 keywords; the run goes on with MiMi, Leo, Bella up to the review."""
+    from langgraph.types import Command
+
+    return stream(graph, Command(resume={"keywords": list(keywords or [])}), thread_id, on_node)
 
 
 def snapshot(graph, thread_id: str) -> Dict:

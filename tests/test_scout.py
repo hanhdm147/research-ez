@@ -112,8 +112,8 @@ class FakeAsk:
         if schema is sa.Drafts:
             import re
             ids = re.findall(r"\[(W\d+)\]", prompt)
-            return sa.Drafts(items=[sa.DraftItem(id=i, motivation="People avoid algorithms.", rq="Why do they?")
-                                    for i in ids] + [sa.DraftItem(id="W999", motivation="x", rq="y")])
+            return sa.Drafts(items=[sa.DraftItem(id=i, motivation="People avoid algorithms.")
+                                    for i in ids] + [sa.DraftItem(id="W999", motivation="x")])
         if schema is framing.Known:
             return framing.Known(sentences=["People avoid algorithms (Smith, 2016).", "Second.", "Third."])
         raise AssertionError(schema)
@@ -128,12 +128,12 @@ def test_tier_signals_highest_wins(tmp_db):
     assert jt.tier_of({"id": "S2", "display_name": "X", "listed_in": ["norway-2"]})["tier"] == 2
     assert jt.tier_of({"id": "S3", "display_name": "X", "listed_in": ["norway-1"]})["tier"] == 3
     est = jt.tier_of({"id": "S4", "display_name": "X", "is_core": True, "q_est": "Q1"})
-    assert est["tier"] == 2 and est["badge"] == "Q1 (est.)"
+    assert est["tier"] == 3 and "Q1 (est.)" in est["signals"]
     assert jt.tier_of({"id": "S5", "display_name": "Nobody Journal"}) == {"tier": 0, "badge": "", "signals": []}
     # official SJR file wins over the estimate badge order (same tier, both listed)
     user = {("1234-5678", "sjr"): "Q1"}
     r = jt.tier_of({"id": "S6", "display_name": "X", "issn": ["12345678"], "q_est": "Q2", "is_core": True}, user)
-    assert r["tier"] == 2 and r["badge"] == "SJR Q1" and "Q2 (est.)" in r["signals"]
+    assert r["tier"] == 2 and r["badge"] == "SJR Q1" and "Q2 (est.)" not in r["signals"]
     assert jt.passes(1, 2) and jt.passes(2, 2) and not jt.passes(3, 2) and not jt.passes(0, 3) and jt.passes(0, 0)
 
 
@@ -207,10 +207,12 @@ def test_scout_graph_review_snowball_persist(tmp_db, monkeypatch):
     log = []
     st = sa.start(g, run, on_node=lambda n, u: log.append(n))
     # only 3 papers pass Tier 2+ (< MIN_FOUND): Leo broadens the queries once, then Bella ranks
-    assert log == ["intake", "coordinator", "trend_finder", "coordinator", "search_openalex", "coordinator",
-                   "search_openalex", "coordinator", "score_and_draft", "coordinator"]
+    assert log == ["intake", "confirm_keywords", "coordinator", "trend_finder", "coordinator",
+                   "search_openalex", "coordinator", "search_openalex", "coordinator", "score_and_draft",
+                   "coordinator"]
     assert st["__pending__"]["round"] == 1 and len(st["shown"]) == 3          # Tier 2+ only
-    assert all(r.get("rq") == "Why do they?" for r in st["shown"] if r.get("abstract"))
+    assert all(r.get("motivation") == "People avoid algorithms." and "rq" not in r
+               for r in st["shown"] if r.get("abstract"))
     assert ask.calls == ["IdeaPlan", "Drafts"]
     st = sa.resume(g, run["thread_id"], {"W1": {"curiosity": "why do experts avoid?"}, "W2": {}}, snowball=True)
     assert st["__pending__"]["round"] == 2
@@ -374,9 +376,9 @@ def test_scout_screen_review_and_save(tmp_db, monkeypatch):
     at.button(key="sc_run").click().run()
     assert not at.exception, [e.value for e in at.exception]
     thread = at.session_state["sc_thread"]
-    assert V2_TEXT[EN]["sc_review_title_main"] in _all_text(at)
     # FB-109 (05/12): a click on a row opens a popup with Keep and Close; Keep closes it and greys the row
     first = at.session_state["sc_values"]["shown"][0]["openalex_id"]
+    assert not at.button(key=f"sc_open_{first}").disabled
     at.session_state["sc_pop"] = {"thread": thread, "rnd": 1, "iid": first}   # what a click on row 1 sets
     at.run()
     assert not any(b.key == "sc_pop_keep" for b in at.button)                # waits while the chat is open
@@ -387,8 +389,8 @@ def test_scout_screen_review_and_save(tmp_db, monkeypatch):
     assert not at.exception, [e.value for e in at.exception]
     assert at.session_state[f"sc_kept_{thread}_1"] == {first: True}
     assert "sc_pop" not in at.session_state or not at.session_state["sc_pop"]   # the popup closed
-    assert at.dataframe[0].value["title"].tolist()[0].startswith("✓ ")       # kept row marked
-    assert "keep" not in at.dataframe[0].value.columns                       # no tick column
+    assert not at.dataframe                                                     # UX-3: wrapping st.columns table
+    assert at.button(key=f"sc_open_{first}").label.startswith("✓ ")             # kept row marked
     at.button(key=f"sc_save_{thread}_1").click().run()
     assert not at.exception, [e.value for e in at.exception]
     items = store.list_shortlist()

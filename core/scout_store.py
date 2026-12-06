@@ -65,9 +65,15 @@ def ensure_tables(conn=None) -> None:
         conn.execute("ALTER TABLE scout_runs ADD COLUMN idea TEXT")
     if "anchor" not in have_runs:  # FB-97 / FB-100: the run's subject, the keywords of its history name
         conn.execute("ALTER TABLE scout_runs ADD COLUMN anchor TEXT")
-    # FB-108: Motivation / RQ drafts translated from English (one row per paper and UI language)
+    # FB-108 / UX-3: Motivation + Abstract translated from English (one row per paper and UI language)
     conn.execute("CREATE TABLE IF NOT EXISTS scout_translations (item_id TEXT NOT NULL, lang TEXT NOT NULL, "
-                 "motivation TEXT, rq TEXT, created_at TEXT, PRIMARY KEY (item_id, lang))")
+                 "motivation TEXT, rq TEXT, abstract TEXT, created_at TEXT, PRIMARY KEY (item_id, lang))")
+    have_tr = {r[1] for r in conn.execute("PRAGMA table_info(scout_translations)")}
+    if "abstract" not in have_tr:   # safe migration for DBs created before UX-3
+        conn.execute("ALTER TABLE scout_translations ADD COLUMN abstract TEXT")
+    # UX-3 (Item 8): papers explicitly discarded during review / history review (per run)
+    conn.execute("CREATE TABLE IF NOT EXISTS scout_discarded (run_id TEXT NOT NULL, item_id TEXT NOT NULL, "
+                 "created_at TEXT, PRIMARY KEY (run_id, item_id))")
     have = {r[1] for r in conn.execute("PRAGMA table_info(shortlist)")}
     for col, typ in (("read_status", "TEXT"), ("note", "TEXT")):   # reader: Unread / Skimmed / Read + margin note
         if col not in have:
@@ -459,14 +465,50 @@ def runs_between(start: Optional[date], end: Optional[date]) -> List[Dict]:
     return out
 
 
-# ------------------------------------------------------------------ translations (FB-108)
+# ------------------------------------------------------------------ translations (FB-108 / UX-3)
 def get_translation(item_id: str, lang: str) -> Optional[Dict]:
     ensure_tables()
-    rows = _rows("SELECT motivation, rq FROM scout_translations WHERE item_id = ? AND lang = ?", (item_id, lang))
+    rows = _rows("SELECT motivation, rq, abstract FROM scout_translations WHERE item_id = ? AND lang = ?", (item_id, lang))
     return rows[0] if rows else None
 
 
-def save_translation(item_id: str, lang: str, motivation: str, rq: str) -> None:
+def save_translation(item_id: str, lang: str, motivation: str, abstract: str = "", rq: str = "") -> None:
     ensure_tables()
-    _exec("INSERT OR REPLACE INTO scout_translations (item_id, lang, motivation, rq, created_at) VALUES (?, ?, ?, ?, ?)",
-          (item_id, lang, motivation or "", rq or "", _now()))
+    _exec("INSERT OR REPLACE INTO scout_translations (item_id, lang, motivation, rq, abstract, created_at) "
+          "VALUES (?, ?, ?, ?, ?, ?)",
+          (item_id, lang, motivation or "", rq or "", abstract or "", _now()))
+
+
+# ------------------------------------------------------------------ discarded papers per run (UX-3, Item 8)
+def list_discarded(run_id: str) -> set:
+    if not run_id:
+        return set()
+    return {r["item_id"] for r in _rows("SELECT item_id FROM scout_discarded WHERE run_id = ?", (run_id,))}
+
+
+def set_discarded(run_id: str, item_id: str, discarded: bool) -> None:
+    if not run_id or not item_id:
+        return
+    if discarded:
+        _exec("INSERT OR REPLACE INTO scout_discarded (run_id, item_id, created_at) VALUES (?, ?, ?)",
+              (run_id, item_id, _now()))
+    else:
+        _exec("DELETE FROM scout_discarded WHERE run_id = ? AND item_id = ?", (run_id, item_id))
+
+
+def save_discarded(run_id: str, item_ids: Iterable[str]) -> int:
+    """Persist a set of discarded paper IDs for a run (used on Save from pending review)."""
+    if not run_id:
+        return 0
+    ensure_tables()
+    conn = db.get_connection()
+    n = 0
+    now = _now()
+    for iid in item_ids or ():
+        if iid:
+            conn.execute("INSERT OR REPLACE INTO scout_discarded (run_id, item_id, created_at) VALUES (?, ?, ?)",
+                         (run_id, iid, now))
+            n += 1
+    conn.commit()
+    conn.close()
+    return n

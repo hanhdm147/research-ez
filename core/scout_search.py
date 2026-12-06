@@ -210,11 +210,11 @@ def fill_abstracts(rows: List[Dict], limit: int = CROSSREF_MAX, fetch: Callable[
 # ------------------------------------------------------------------ tiers, score, badges
 def apply_tiers(rows: List[Dict], client: Optional[oa.Client] = None, estimate_top: int = 80) -> None:
     """Tier of every row. The quartile estimate (two count calls per journal the first time, then
-    cached) is only asked for journals that no list puts in Tier 1 or 2, among the `estimate_top`
-    most relevant rows: it can only lift those."""
+    cached) is only asked for journals below Tier 2 without official SJR, among the `estimate_top` most relevant rows."""
     jt.load_local_sjr()
-    issns = [i for r in rows for i in ((r.get("source") or {}).get("issn") or [])]
-    user = jt.user_lists_for(issns)
+    sources = [r.get("source") or {} for r in rows]
+    issns = [i for source in sources for i in (source.get("issn") or [])]
+    user = jt.user_lists_for(issns, (source.get("display_name") for source in sources))
     baskets = jt.basket_ids()
 
     def tiers():
@@ -223,7 +223,8 @@ def apply_tiers(rows: List[Dict], client: Optional[oa.Client] = None, estimate_t
     tiers()
     if client is not None:
         top = sorted(rows, key=lambda r: -(r.get("relevance") or 0))[:estimate_top]
-        want = {(r.get("source") or {}).get("id") for r in top if r.get("tier_tier") in (0, 3)}
+        want = {(r.get("source") or {}).get("id") for r in top if r.get("tier_tier") in (0, 3)
+                and not any(b.startswith("SJR ") for b in r["tier_signals"])}
         try:
             jt.enrich_sources(client, [r["source"] for r in rows if r.get("source")], want - {None, ""})
         except oa.OpenAlexError:
@@ -280,8 +281,12 @@ def score(rows: List[Dict], year_from: Optional[int] = None, year_to: Optional[i
     return rows
 
 
-def filter_tier(rows: List[Dict], min_tier: int) -> List[Dict]:
-    return [r for r in rows if jt.passes(r.get("tier_tier", 0), min_tier)]
+def filter_tier(rows: List[Dict], min_tier: Optional[int]) -> List[Dict]:
+    """Cumulative tier filter: 1 -> T1, 2 -> T1+T2, 3 -> T1+T2+T3, 0 -> all (including unranked)."""
+    def _row_tier(r: Dict):
+        val = r.get("tier_tier")
+        return val if val is not None else r.get("tier", 0)
+    return [r for r in rows if jt.passes(_row_tier(r), min_tier)]
 
 
 # ------------------------------------------------------------------ cache (offline demo)
@@ -332,6 +337,7 @@ def search(api_key: str, queries: Sequence[str], year_from: Optional[int] = None
         if cached is None or e.code not in ("network", "http", "budget"):
             raise
         emit(on_status, "sc_from_cache", saved=cached.get("saved", "?"))
+        apply_tiers(cached["rows"])
         score(cached["rows"], year_from, year_to, **topic)
         cached.update(from_cache=True, seconds=round(time.time() - t0, 2))
         return cached

@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import base64
 import functools
+import json
 from html import escape
 from pathlib import Path
 from typing import Dict, Iterable, List, Optional
@@ -42,9 +43,8 @@ STRIP = (("intake", "alvin"), ("trend_finder", "mimi"), ("search_openalex", "leo
 # harness; evals are the tests (tests/test_scout_chat.py checks the order of the trace)
 # keys sc_layer_<node> in ui/v2/i18n_scout.py
 
-# a big emoji "sticker" after some bubbles (Hân's reference image, 05/12)
-STICKERS = {"sc_trend_level_rising": "📈", "sc_hand_off_broaden": "🤔", "sc_rank_done": "🎉", "sc_saved": "✅",
-            "sc_ask_user": "👀"}
+# Section 12: no detached emoji stickers; each bubble shows Tier 1 plain speech + Tier 2 LangGraph trace tag
+STICKERS: Dict[str, str] = {}
 
 
 def name_of(who: str) -> str:
@@ -73,10 +73,46 @@ def _key(code: str, params: Dict) -> Optional[str]:
     if code == "sc_hand_off":
         key = f"chat_sc_hand_off_{params.get('to', '')}"
         return key if _has(key) else ("ev_sc_hand_off" if _has("ev_sc_hand_off") else None)
+    if code == "sc_search_done":
+        if params.get("broad") and _has("chat_sc_search_done_broad"):
+            return "chat_sc_search_done_broad"
+        if params.get("again") and _has("chat_sc_search_done_low"):
+            return "chat_sc_search_done_low"
+        if params.get("enough") is False and _has("chat_sc_search_done_stop"):
+            return "chat_sc_search_done_stop"
     for key in ("chat_" + code, "ev_" + code):
         if _has(key):
             return key
     return None
+
+
+def _trace_key(code: str, raw_to: str = "") -> str:
+    if code == "idea":
+        return "trace_idea"
+    if code == "sc_hand_off":
+        return f"trace_sc_hand_off_{raw_to}"
+    if code.startswith("sc_trend_papers"):
+        return "trace_sc_trend_papers"
+    if code.startswith("sc_trend_level_"):
+        return "trace_sc_trend_level"
+    if code.startswith("sc_trend_news"):
+        return "trace_sc_trend_news"
+    if code.startswith("sc_trend_web"):
+        return "trace_sc_trend_web"
+    if code.startswith("sc_drafts_"):
+        return "trace_sc_drafts"
+    return "trace_" + code
+
+
+def trace_for(code: str, params: Optional[Dict] = None, raw_to: str = "") -> str:
+    """Tier 2 LangGraph trace badge text (always shown under every chat bubble by default)."""
+    p = dict(params or {})
+    if code == "sc_hand_off_broaden":
+        p.setdefault("min_found", 5)
+    tk = _trace_key(code, raw_to)
+    if _has(tk):
+        return t(tk, **p)
+    return f"LangGraph · {code}"
 
 
 def chat_messages(events: Iterable[Dict], idea: str = "") -> List[Dict]:
@@ -86,7 +122,8 @@ def chat_messages(events: Iterable[Dict], idea: str = "") -> List[Dict]:
     (LLM provider switches, unknown codes) are dropped, never shown raw."""
     out: List[Dict] = []
     if idea and idea.strip():
-        out.append({"who": "user", "text": idea.strip(), "sticker": "", "code": "idea"})
+        out.append({"who": "user", "text": idea.strip(), "sticker": "", "code": "idea",
+                    "trace": trace_for("idea")})
     node = None
     for ev in events or []:
         code = ev.get("code") or ""
@@ -96,12 +133,20 @@ def chat_messages(events: Iterable[Dict], idea: str = "") -> List[Dict]:
             continue
         if not code.startswith("sc_") or code == "sc_idea_received":
             continue
+        if code == "sc_abstracts_filled" and int(params.get("found") or 0) <= 0:
+            continue                     # Section 12: omit "filled 0 missing abstracts"
+        if code == "sc_hand_off_broaden":
+            params.setdefault("min_found", 5)
+        if code == "sc_search_done":
+            params.setdefault("min_found", 5)
+        raw_to = str(params.get("to") or "")
         key = _key(code, params)
         if code.startswith("sc_hand_off") and params.get("to"):
             params["to"] = name_of(str(params["to"]).split("_")[0])
         if key is None:
             continue
-        who = "user" if code == "sc_review_done" else AGENT_OF.get(ev.get("node") or node or "", "alvin")
+        who = ("user" if code in ("sc_review_done", "sc_keywords_chosen")
+               else AGENT_OF.get(ev.get("node") or node or "", "alvin"))
         try:
             text = t(key, **params)
         except Exception:  # noqa: BLE001
@@ -110,7 +155,8 @@ def chat_messages(events: Iterable[Dict], idea: str = "") -> List[Dict]:
                  and str(lk.get("url") or "").startswith(("https://", "http://"))]
         if code == "sc_trend_web" and not links and params.get("titles"):   # runs before FB-105: titles only
             text = f"{text} {params['titles']}"
-        out.append({"who": who, "text": text, "sticker": STICKERS.get(code, ""), "code": code, "links": links})
+        out.append({"who": who, "text": text, "sticker": "", "code": code, "links": links,
+                    "trace": trace_for(code, params, raw_to)})
     return out
 
 
@@ -165,10 +211,11 @@ def chat_html(messages: List[Dict], typing: Optional[str] = None, note: str = ""
         links = "".join(f'<li><a href="{escape(lk["url"], quote=True)}" target="_blank" rel="noopener noreferrer">'
                         f'{escape(str(lk.get("title") or lk["url"]))}</a></li>' for lk in m.get("links") or [])
         links = f'<ul class="rez-links">{links}</ul>' if links else ""
+        trace_txt = m.get("trace") or trace_for(m.get("code") or "")
+        trace_html = f'<div class="rez-trace">{escape(trace_txt)}</div>' if trace_txt else ""
         parts.append(f'<div class="rez-row rez-{side}" style="--acc:{PERSONAS[who]["accent"]}">{ava}'
-                     f'<div class="rez-col">{head}<div class="rez-bubble">{escape(m["text"])}{links}</div></div></div>')
-        if m.get("sticker"):
-            parts.append(f'<div class="rez-sticker">{m["sticker"]}</div>')
+                     f'<div class="rez-col">{head}<div class="rez-bubble">{escape(m["text"])}{links}</div>'
+                     f'{trace_html}</div></div>')
         prev = who
     if typing and typing in PERSONAS and typing != "user":
         parts.append(f'<div class="rez-row rez-bot" style="--acc:{PERSONAS[typing]["accent"]}">{_avatar(typing)}'
@@ -180,16 +227,37 @@ def chat_html(messages: List[Dict], typing: Optional[str] = None, note: str = ""
     return "".join(parts)
 
 
-def graph_strip_html(done: List[str], current: Optional[str]) -> str:
-    """LangGraph nodes as pills: done ✓, running highlighted (the real order of the stream)."""
+def _strip_target(current: Optional[str], hitl: Optional[str] = None) -> Optional[str]:
+    """Map current worker / HITL interrupt to one of the 5 strip pills."""
+    if hitl == "keywords" or current in ("intake", "confirm_keywords"):
+        return "intake"
+    if hitl == "review" or current == "human_review":
+        return "human_review"
+    if current == "snowball":
+        return "search_openalex"
+    return current
+
+
+def graph_strip_html(done: List[str], current: Optional[str], hitl: Optional[str] = None) -> str:
+    """Section 12: 5 compact pills on a single row (no '→'), highlighting HITL #1 on Alvin and HITL #2 on You."""
+    active = _strip_target(current, hitl)
     pills = []
     for node, who in STRIP:
-        cls = "on" if node == current else ("done" if node in done else "todo")
+        is_hitl = (node == "intake" and hitl == "keywords") or (node == "human_review" and hitl == "review")
+        if node == active:
+            cls = "on rez-node-hitl" if is_hitl else "on"
+        elif node == "intake" and "intake" in done and ("confirm_keywords" in done or hitl != "keywords"):
+            cls = "done"
+        elif node in done:
+            cls = "done"
+        else:
+            cls = "todo"
         mark = "✓ " if cls == "done" else ""
-        pills.append(f'<span class="rez-node rez-node-{cls}">{_avatar(who, 20)}{mark}{escape(name_of(who))}'
+        pills.append(f'<span class="rez-node rez-node-{cls}">{_avatar(who, 18)}'
+                     f'<span class="rez-node-txt"><b>{mark}{escape(name_of(who))}</b>'
                      f'<small>{escape(role_of(who))}</small>'
-                     f'<em class="rez-layer">{escape(t("sc_layer_" + node))}</em></span>')
-    return '<div class="rez-strip">' + '<span class="rez-arrow">→</span>'.join(pills) + "</div>"
+                     f'<em class="rez-layer">{escape(t("sc_layer_" + node))}</em></span></span>')
+    return '<div class="rez-strip">' + "".join(pills) + "</div>"
 
 
 def team_html() -> str:
@@ -204,22 +272,18 @@ def render_team() -> None:
     st.html(team_html())
 
 
-def render_chat(messages: List[Dict], typing: Optional[str], done: List[str], current: Optional[str],
-                note: str = "") -> None:
-    st.html(graph_strip_html(done, current))
-    with st.container(height=430, key="sc_chat_scroll", autoscroll=True):
-        st.html(chat_html(messages, typing, note))
-
-
 # ------------------------------------------------------------------ FB-112 soap bubbles (Hân 05/12)
 BUBBLE_EMOJI = ("❤", "🤣", "🎉", "😍", "👏", "✨", "🫧", "🙌")
 BUBBLE_MAX = 6          # at most this many at a time
 BUBBLE_SIZE = (28, 56)  # px
 BUBBLE_RISE = (9, 15)   # seconds from bottom to top
 BUBBLE_OPACITY = (0.25, 0.35)
+BUBBLE_RIGHT_PROB = 2 / 3        # UX-3 (Item 4): 2x as many bubbles on the right half (away from agent text)
+BUBBLE_LEFT_X = (5, 48)
+BUBBLE_RIGHT_X = (52, 95)
 
 
-def bubbles_html() -> str:
+def bubbles_html(hide_label: str = "") -> str:
     """Soap bubbles that float up behind the chat bubbles; a mouse sweep pops one and shows "+1 <emoji>"
     (no score). Behind the text (z-index), small, slow and faint; off under prefers-reduced-motion. The
     layer lives in the chat dialog, outside the 0.8 s chat fragment, so the animation does not restart."""
@@ -233,7 +297,12 @@ def bubbles_html() -> str:
 .st-key-sc_chat_scroll .rez-chat {{ position: relative; z-index: 1; }}
 /* the chat's wrapper blocks would catch the mouse first: only the text bubbles (select, links) and the soap
    bubbles take it; the scroll box itself still scrolls */
-.st-key-sc_chat_scroll * {{ pointer-events: none; }}
+.st-key-sc_chat_scroll [data-testid="stLayoutWrapper"],
+.st-key-sc_chat_scroll [data-testid="stElementContainer"],
+.st-key-sc_chat_scroll .rez-chat, .st-key-sc_chat_scroll .rez-chat * {{ pointer-events: none; }}
+.st-key-sc_chat_scroll button, .st-key-sc_chat_scroll input,
+.st-key-sc_chat_scroll textarea, .st-key-sc_chat_scroll label,
+.st-key-sc_chat_scroll [role="button"] {{ pointer-events: auto; }}
 .st-key-sc_chat_scroll .rez-bubble, .st-key-sc_chat_scroll .rez-bubble * {{ pointer-events: auto; }}
 .st-key-sc_chat_scroll .rez-bub {{ position: absolute; bottom: -64px; border-radius: 50%; pointer-events: auto;
   cursor: pointer;
@@ -249,6 +318,16 @@ def bubbles_html() -> str:
 </style>
 <script>
 (function () {{
+  var script = document.currentScript;
+  var dialog = script && script.closest('[role="dialog"]');
+  var hideLabel = {json.dumps(hide_label)};
+  if (dialog && hideLabel) {{
+    var close = dialog.querySelector('button[aria-label="Close"]');
+    if (close) {{
+      close.setAttribute("aria-label", hideLabel);
+      close.dataset.rezHide = hideLabel;
+    }}
+  }}
   if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   if (window.__rezBubbles) return;
   window.__rezBubbles = true;
@@ -278,12 +357,14 @@ def bubbles_html() -> str:
     var b = document.createElement("span"), s = rnd({BUBBLE_SIZE[0]}, {BUBBLE_SIZE[1]});
     b.className = "rez-bub";
     b.style.width = s + "px"; b.style.height = s + "px";
-    b.style.left = rnd(3, 92) + "%";
+    var x = Math.random() < {BUBBLE_RIGHT_PROB:.4f} ? rnd({BUBBLE_RIGHT_X[0]}, {BUBBLE_RIGHT_X[1]}) : rnd({BUBBLE_LEFT_X[0]}, {BUBBLE_LEFT_X[1]});
+    b.style.left = x.toFixed(1) + "%";
+    b.style.marginLeft = (-s / 2).toFixed(0) + "px";
     b.style.opacity = rnd({BUBBLE_OPACITY[0]}, {BUBBLE_OPACITY[1]}).toFixed(2);
     b.style.setProperty("--dx", rnd(-30, 30).toFixed(0) + "px");
     b.style.setProperty("--rise", (-(l.clientHeight + 70)) + "px");
     b.style.animationDuration = rnd({BUBBLE_RISE[0]}, {BUBBLE_RISE[1]}).toFixed(1) + "s";
-    b.addEventListener("mouseenter", function () {{ pop(b, l); }});
+    b.addEventListener("pointerenter", function () {{ pop(b, l); }}, {{ once: true }});
     b.addEventListener("animationend", function () {{ b.remove(); }});
     l.appendChild(b);
   }}, 1500);
@@ -291,5 +372,5 @@ def bubbles_html() -> str:
 </script>"""
 
 
-def render_bubbles() -> None:
-    st.html(bubbles_html(), unsafe_allow_javascript=True)
+def render_bubbles(hide_label: str) -> None:
+    st.html(bubbles_html(hide_label), unsafe_allow_javascript=True)

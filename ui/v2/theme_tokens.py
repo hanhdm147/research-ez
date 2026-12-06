@@ -85,6 +85,8 @@ LIGHT = {
     "btnPrimaryText": "#FFFFFF",
     "btnPrimaryHover": "#051C12",
     "btnSecondaryBg": "#F8FAF9",
+    "tierOnBg": "#DCE3DF",
+    "tierOnBorder": "#94A39C",
 }
 
 DARK = {
@@ -141,6 +143,8 @@ DARK = {
     "btnPrimaryText": "#051C12",
     "btnPrimaryHover": "#C1F824",
     "btnSecondaryBg": "#152D23",
+    "tierOnBg": "#254537",
+    "tierOnBorder": "#3D6B56",
 }
 
 THEMES = {"light": LIGHT, "dark": DARK}
@@ -169,6 +173,7 @@ TEXT_PAIRS = [
     ("btnPrimaryText", "btnPrimaryBg"),
     ("btnPrimaryText", "btnPrimaryHover"),
     ("textColor", "btnSecondaryBg"),
+    ("textColor", "tierOnBg"),
     # sidebar
     ("sidebarTextColor", "sidebarBackgroundColor"),
     ("sidebarMuted", "sidebarBackgroundColor"),
@@ -191,6 +196,7 @@ TEXT_PAIRS = [
 
 # CSS variable name -> token
 CSS_VARS = {
+    "--rez-bg": "backgroundColor",
     "--rez-card": "card",
     "--rez-card-shadow": "cardShadow",
     "--rez-card-shadow-hover": "cardShadowHover",
@@ -234,6 +240,8 @@ CSS_VARS = {
     "--rez-btn-secondary-bg": "btnSecondaryBg",
     "--rez-verified-bg": "badge_blue_bg",
     "--rez-verified-text": "badge_blue_text",
+    "--rez-tier-on-bg": "tierOnBg",
+    "--rez-tier-on-border": "tierOnBorder",
 }
 
 

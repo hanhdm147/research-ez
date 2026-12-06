@@ -527,4 +527,26 @@ def test_settings_show_the_api_block(empty_db):
     _goto(at, "settings")
     assert not at.exception, [e.value for e in at.exception]
     from ui.api_settings import API_TEXT
-    assert API_TEXT[EN]["openrouter_header"] in "\n".join(str(h.value) for h in at.subheader)
+    assert API_TEXT[EN]["llm_main_header"] in "\n".join(str(h.value) for h in at.subheader)
+
+
+@pytest.mark.parametrize(("url_path", "show_children"), [
+    ("", False), ("scout-history", True), ("scout-zotero", True),
+    ("reader", False), ("litreview", False), ("settings", False),
+])
+def test_scout_sidebar_subpages_default_and_toggle(empty_db, url_path, show_children):
+    at = _app()
+    if url_path:
+        _goto(at, url_path)
+    else:
+        at.run()
+    assert not at.exception, [e.value for e in at.exception]
+    text = V2_TEXT[at.session_state["v2_lang"]]
+    children = {text["nav_scout_history"], text["nav_scout_zotero"]}
+    for is_open in (show_children, not show_children, show_children):
+        labels = {link.proto.label for link in at.sidebar.get("page_link")}
+        assert labels & children == (children if is_open else set())
+        toggle = at.sidebar.button(key="scout_nav_toggle")
+        assert toggle.label == ("▾" if is_open else "▸")
+        toggle.click().run()
+        assert not at.exception, [e.value for e in at.exception]

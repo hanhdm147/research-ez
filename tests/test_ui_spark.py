@@ -29,7 +29,7 @@ def test_spark_rules():                                             # AC3, AC6
     # FB-93 (05/12): no capitals by default, headings are the one exception (h1-h5, page title, dialog title)
     assert "text-transform: none" in CSS and "text-transform: uppercase" in CSS
     assert all(sel in CSS for sel in ('[data-testid="stMainBlockContainer"] h4', ".rez-title", '[role="dialog"] h2'))
-    assert ">" not in CSS                                                                  # st.html keeps the block
+    assert "<style" not in CSS and "</" not in CSS
 
 
 def test_lime_never_text_on_light():                                # AC2

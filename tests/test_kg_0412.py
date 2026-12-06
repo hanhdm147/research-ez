@@ -62,19 +62,17 @@ def test_map_shown_in_snowball_round(tmp_db, monkeypatch):
     monkeypatch.setattr(page_scout, "_graph", lambda *a, **k: _graph(FakeAsk()))
     monkeypatch.setattr(page_scout, "_openalex_key", lambda: "k")
     monkeypatch.setattr(page_scout, "_ask", lambda on_status=None, grounded=False: FakeAsk())
+    graph = _graph(FakeAsk())
+    run = sa.new_run("algorithm aversion in hiring decisions", None, None, jt.DEFAULT_MIN_TIER)
+    thread = run["thread_id"]
+    first_round = sa.start(graph, run)
+    keep = {row["openalex_id"]: {} for row in first_round["shown"][:2]}
+    sa.resume(graph, thread, keep, snowball=True)
+
     at = _app()
     at.session_state["v2_lang"] = EN
+    at.session_state["sc_thread"] = thread
     at.run()
-    at.text_area(key="sc_idea").set_value("algorithm aversion in hiring decisions")
-    at.button(key="sc_run").click().run()
-    thread = at.session_state["sc_thread"]
-    at.session_state["sc_chat"] = None                     # the user closed the chat
-    for r in at.session_state["sc_values"]["shown"][:2]:   # FB-109: a row click opens the popup; Keep there
-        at.session_state["sc_pop"] = {"thread": thread, "rnd": 1, "iid": r["openalex_id"]}
-        at.run()
-        at.button(key="sc_pop_keep").click().run()
-    at.toggle(key=f"sc_snow_{thread}").set_value(True).run()
-    at.button(key=f"sc_save_{thread}_1").click().run()
     assert not at.exception, [e.value for e in at.exception]
     assert at.session_state["sc_values"]["__pending__"]["round"] == 2
     labels = [e.label for e in at.expander]

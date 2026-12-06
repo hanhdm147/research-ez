@@ -57,7 +57,7 @@ def test_css_vars_cover_css():
 
 def test_css_has_rules():                                           # AC3-AC6
     assert "st-key-sc_form" in CSS and "var(--rez-card)" in CSS            # AC3 cards
-    assert 'aria-current="page"' in CSS and "var(--rez-lime)" in CSS        # AC4 sidebar: lime bar (FB-91)
+    assert '[class*="_active"] a::before' in CSS and "var(--rez-lime)" in CSS  # AC4 sidebar: active lime bar
     assert ":focus-visible" in CSS and "var(--rez-focus)" in CSS            # AC5 focus ring
     assert "72ch" in CSS and "st-key-rd_left_" in CSS                      # AC6 reading width (v2: 72ch)
     assert "opacity: 1" in CSS                                            # AC2 captions not faded
@@ -104,7 +104,13 @@ def test_v2_rules():                                                # AC10-AC13
     assert ".rez-kpi-grid" in CSS and ".rez-kpi-value" in CSS                                 # AC11 KPI tiles
     assert 'st-key-rd_pills_' in CSS and "999px" in CSS                                      # AC12 pills
     assert 'st-key-rd_bar_' in CSS and ".st-key-rd_head" in CSS                               # AC13 toolbar strip
-    assert ">" not in CSS                                     # no child combinator: st.html keeps the block
+    assert ':has(> .st-key-sc_table_sticky)' in CSS
+    assert ':has(> .st-key-pf_hist_dates)' in CSS
+    assert "height: clamp(410px, 56vh, 470px)" in CSS
+    css_without_comments = re.sub(r"/\*.*?\*/", "", CSS, flags=re.S)
+    for selector, rule in re.findall(r"([^{}]+)\{([^{}]*)\}", css_without_comments):
+        if ".st-key-page_head" in selector:
+            assert "position: sticky" not in rule
 
 
 def test_font_import_first():                                       # v2.1 fonts
@@ -135,6 +141,7 @@ def test_tier_badge_has_icon():                                     # AC12: neve
 @pytest.mark.parametrize("lang_name", ["🇻🇳 Tiếng Việt", "🇬🇧 English", "🇹🇼 繁體中文"])
 def test_header_and_kpis_in_app(lang_name, tmp_path, monkeypatch):   # AC10, AC11 in 3 languages
     from streamlit.testing.v1 import AppTest
+    from streamlit.util import calc_hash
 
     import core.db as db
 
@@ -145,9 +152,14 @@ def test_header_and_kpis_in_app(lang_name, tmp_path, monkeypatch):   # AC10, AC1
     assert not at.exception
     bodies = [h.proto.body for h in at.get("html")]
     assert any('class="rez-title"' in b for b in bodies)                                      # header card
-    kpis = [b for b in bodies if "rez-kpi-grid" in b]
-    assert kpis and len(re.findall(r'<div class="rez-kpi( rez-kpi-feature)?">', kpis[0])) == 4                               # FB-91: 4 stat cards
-    assert kpis[0].count("rez-kpi-feature") == 1 and "rez-kpi-badge" in kpis[0]               # 1 featured card
-    assert not at.title                                                                     # no emoji H1
+    assert not [b for b in bodies if 'class="rez-kpi-grid"' in b]                             # UX-3: no KPIs on Screen 1
+    assert not at.title                                                                       # no emoji H1
     assert {b.key for b in at.button if b.key and b.key.startswith("stepper_")} == {
         "stepper_scout", "stepper_reader", "stepper_litreview"}
+    # Screen 3 still renders the 4 Spark KPI stat cards with 1 featured card
+    at._page_hash = calc_hash("litreview")
+    at.run()
+    assert not at.exception
+    kpis = [h.proto.body for h in at.get("html") if 'class="rez-kpi-grid"' in h.proto.body]
+    assert kpis and len(re.findall(r'<div class="rez-kpi( rez-kpi-feature)?">', kpis[0])) == 4   # FB-91: 4 stat cards
+    assert kpis[0].count("rez-kpi-feature") == 1 and "rez-kpi-badge" in kpis[0]               # 1 featured card
