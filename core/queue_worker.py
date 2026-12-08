@@ -106,7 +106,7 @@ class PidLock:
                 return
             except FileExistsError:
                 try:
-                    pid = int(self.path.read_text().strip() or 0)
+                    pid = int(self.path.read_text(encoding="utf-8").strip() or 0)
                 except (OSError, ValueError):
                     pid = 0
                 if self._alive(pid) and pid != os.getpid():

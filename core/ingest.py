@@ -11,7 +11,7 @@ except ImportError:
 from core.db import get_connection
 
 
-def ingest_pdf(pdf_path: str, citekey: str) -> int:
+def ingest_pdf(pdf_path: str, citekey: str, *, preserve_paper: bool = False) -> int:
     """Read a PDF and save its text page by page. Returns the number of pages."""
     pdf_file = Path(pdf_path)
     if not pdf_file.exists():
@@ -28,10 +28,15 @@ def ingest_pdf(pdf_path: str, citekey: str) -> int:
         page_count = len(doc)
 
         # Save paper record
-        c.execute(
-            "INSERT OR REPLACE INTO papers (citekey, pdf_filename) VALUES (?, ?)",
-            (citekey, filename),
-        )
+        if preserve_paper:
+            c.execute(
+                """INSERT INTO papers (citekey, pdf_filename) VALUES (?, ?)
+                   ON CONFLICT(citekey) DO UPDATE SET pdf_filename = excluded.pdf_filename""",
+                (citekey, filename),
+            )
+        else:
+            c.execute("INSERT OR REPLACE INTO papers (citekey, pdf_filename) VALUES (?, ?)",
+                      (citekey, filename))
 
         # FIX: remove old pages of this paper first. In the old schema the pages
         # table had no key, so "INSERT OR REPLACE" never replaced anything and every

@@ -1,34 +1,57 @@
 # AGENTS.md - Research EZ Scout
 
-Rules for any AI coding agent working in this repository. Full state: `Research_Gap_Copilot_Handoff.md`
-(read section 2i and section 7 first). Order of trust: code > handoff > guidebook > proposal.
+The one rule file for every coding agent. Local Streamlit app on Windows (`.venv`, Python 3.14) for PhD
+students doing a literature review. Course project: working and measurable beats perfect.
+Before working, read `Research_Gap_Copilot_Handoff.md` (section 7 = next steps).
+Order of trust: code > handoff > guidebook > proposal.
+Only when needed: `docs/handoff_history.md`, `docs/feedback_archive.md` (finished work).
 
-## Run
+## Run (PowerShell)
 
 ```powershell
 cd C:\Users\hanhd\research-gap-copilot
 .\.venv\Scripts\Activate.ps1
-python -m pytest tests eval -q        # 874 tests, about 7 min; must stay green before handing over
-streamlit run APP_v2.py               # the app (3 screens: Scout, Reader, Lit Review)
-python eval/scout_relevance.py        # real-API search relevance check (uses .env keys, costs cents)
+python -m pytest tests/test_repo_guards.py -q   # repo rules, seconds
+python -m pytest tests eval -q                  # all tests; green before handing over
+python eval/run_eval.py                         # extraction accuracy against eval/gold/
+python smoke_test_langgraph.py                  # LangGraph interrupt/resume, no API
+streamlit run APP_v2.py                         # APP.py = classic tools, embedded by APP_v2
 ```
 
-## Rules
+## Product decisions (change only if Hân says so)
 
-- **Three UI languages** (Vietnamese, English, Traditional Chinese). Every UI string lives in the i18n dicts
-  (`ui/v2/i18n.py`, `ui/v2/i18n_scout.py`, `ui/v2/i18n_pending.py`, added with `add(key, vi, en, zh)`).
-  `tests/test_app_v2.py` fails on a missing key.
-- **No UI text in `core/`**: core code emits event codes + numbers (`ev_<code>` / `chat_<code>` keys translate them).
-- **Done = wired in the UI + covered by a Streamlit AppTest.** `tests/test_feature_wiring.py` fails when a
-  `core/*.py` module is neither imported by the app nor listed as FROZEN in `docs/feature_wiring.md`.
-- **Every widget has a `key`.** Inside `st.dialog` (a fragment) use `if st.button(...): ...; st.rerun()`,
-  not an `on_click` callback, to close or switch a dialog. Only one dialog may open per script run.
-- **CRLF line endings** in every existing file (shell tools like `sed -i` may silently convert to LF).
-- **Never commit** `.env`, `*.db`, PDFs or `exports/` (screenshots). Never print `.env`. Stage files by name,
-  not `git add .`.
-- **English** in the repository (code, comments, docs, commit messages). The user (Hân) reads Vietnamese in chat.
-- **No invented model names, prices or APIs**; models come from `.env` via the Settings page.
-- **Scope**: change only the files of the screen you work on; log user remarks in `docs/feedback_backlog.md`
-  (FB-xx) and build them in one batch with a spec in `docs/specs/`.
-- After each batch: update the handoff, run the full test suite, walk the real app on a throw-away DB.
-- Post-Dec-15 ideas only (do not build now): `docs/roadmap_multidomain.md`.
+- Core flow, three screens: Scout & Shortlist, Key Paper Reader, Lit Review & Gaps.
+- Agent flows use LangGraph; human approval before anything is accepted.
+- Search stays broad; journal tiers rank and badge results (`core/journal_tiers.py`).
+- The official SCImago (SJR) file is never committed or redistributed.
+- The LLM reads and writes text; gaps come from Python over `approved = 1` rows and confirmed variables.
+- Page numbers are PDF page numbers. Prefer a better prompt to more manual steps for the user.
+
+## Code rules
+
+- Every UI text exists in Vietnamese, English and Traditional Chinese.
+- No UI text in `core/`: emit event codes + numbers, the UI translates them.
+- Every widget has a `key`. In `st.dialog` close with `if st.button(...): ...; st.rerun()`; one dialog per run.
+- `st.tabs` keeps its `key` (`main_tab`); keep the layout stable while a job runs.
+- Done = reachable in the UI + covered by a Streamlit AppTest, else FROZEN in `docs/feature_wiring.md`.
+- No invented model names, prices or APIs (check official docs); models come from `.env` via Settings.
+- Never print `.env` or copy its content anywhere; never commit `.env`, `*.db`, PDFs or `exports/`.
+- Everything in the repository is in English. Chat with Hân in Vietnamese, technical terms in English.
+
+## Working with Hân (PhD student, basic Python)
+
+- A new chat with no task yet: read the handoff, compare it with the code, summarize the state in 5 lines,
+  propose the first item of section 7; no code in that message.
+- One small step: state it and its completion criteria, wait for approval, then code.
+- UI / accuracy remarks go to `docs/feedback_backlog.md` (FB-xx), built later as one batch with a spec in
+  `docs/specs/`; Hân approves spec and test list together before coding.
+- Change only what the task needs. One agent writes in this folder at a time.
+- Test on a temporary DB (`db.DB_PATH`); say what was not tried with real APIs. For errors, explain the
+  cause in plain words first.
+- After each milestone and at the end of a batch: walk the real app in a browser on a throw-away DB as a
+  first-time PhD student (topic, shortlist, read, table, gap card, export) and fix the obvious issues.
+- After a step or batch: update the handoff, report files NEW / REPLACED and "wired vs frozen".
+- Real UI design questions: give Hân a ready-to-paste prompt for an external AI, screenshots in `exports/`.
+- Post-Dec-15 ideas are not built now: `docs/roadmap_multidomain.md`.
+- One commit per finished step or batch, English message. Give PowerShell commands (start with the `cd`
+  above); stage files by name, never `git add .`.

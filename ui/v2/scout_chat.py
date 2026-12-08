@@ -70,9 +70,15 @@ def _has(key: str) -> bool:
 
 
 def _key(code: str, params: Dict) -> Optional[str]:
+    if code == "sc_field_start" and not params.get("journals"):
+        return "chat_sc_field_start_estimated"
     if code == "sc_hand_off":
+        if params.get("search"):
+            return "chat_sc_hand_off_search"
         key = f"chat_sc_hand_off_{params.get('to', '')}"
         return key if _has(key) else ("ev_sc_hand_off" if _has("ev_sc_hand_off") else None)
+    if code == "sc_dynamic_concepts" and not params.get("concepts"):
+        return "chat_sc_dynamic_empty"
     if code == "sc_search_done":
         if params.get("broad") and _has("chat_sc_search_done_broad"):
             return "chat_sc_search_done_broad"
@@ -109,7 +115,7 @@ def trace_for(code: str, params: Optional[Dict] = None, raw_to: str = "") -> str
     p = dict(params or {})
     if code == "sc_hand_off_broaden":
         p.setdefault("min_found", 5)
-    tk = _trace_key(code, raw_to)
+    tk = "trace_sc_hand_off_search" if code == "sc_hand_off" and p.get("search") else _trace_key(code, raw_to)
     if _has(tk):
         return t(tk, **p)
     return f"LangGraph · {code}"
@@ -139,13 +145,17 @@ def chat_messages(events: Iterable[Dict], idea: str = "") -> List[Dict]:
             params.setdefault("min_found", 5)
         if code == "sc_search_done":
             params.setdefault("min_found", 5)
+        if code == "sc_field_start":
+            params["mode"] = t("sc_field_" + params["mode"])
+            params["fields"] = params.get("fields") or t("sc_f_all")
         raw_to = str(params.get("to") or "")
         key = _key(code, params)
         if code.startswith("sc_hand_off") and params.get("to"):
             params["to"] = name_of(str(params["to"]).split("_")[0])
         if key is None:
             continue
-        who = ("user" if code in ("sc_review_done", "sc_keywords_chosen")
+        who = ("mimi" if params.get("search_agent") == "mimi" else
+               "user" if code in ("sc_review_done", "sc_keywords_chosen", "sc_field_start")
                else AGENT_OF.get(ev.get("node") or node or "", "alvin"))
         try:
             text = t(key, **params)
@@ -165,6 +175,8 @@ def typing_note(events: List[Dict]) -> str:
     wait for a free model is visible (walk 05/12: Bella waited 40 s with no sign of life). "" otherwise."""
     for ev in reversed(list(events or [])):
         code = ev.get("code") or ""
+        if code == "speed_stage":
+            return t("sc_speed_" + ev["params"]["stage"])
         if code in ("llm_try", "llm_switch"):
             p = dict(ev.get("params") or {})
             p["model"] = str(p.get("model") or "").split(",")[0][:48]
@@ -195,7 +207,8 @@ def _avatar(who: str, size: int = 34) -> str:
     return f'<span class="rez-ava rez-ava-emoji">{PERSONAS[who]["emoji"]}</span>'
 
 
-def chat_html(messages: List[Dict], typing: Optional[str] = None, note: str = "") -> str:
+def chat_html(messages: List[Dict], typing: Optional[str] = None, note: str = "",
+              *, typing_key: str = "sc_chat_typing") -> str:
     """The chat body: bubbles (user right, agents left), stickers, an optional "… is typing" bubble."""
     parts = ['<div class="rez-chat">']
     prev = None
@@ -219,10 +232,11 @@ def chat_html(messages: List[Dict], typing: Optional[str] = None, note: str = ""
         prev = who
     if typing and typing in PERSONAS and typing != "user":
         parts.append(f'<div class="rez-row rez-bot" style="--acc:{PERSONAS[typing]["accent"]}">{_avatar(typing)}'
-                     f'<div class="rez-col"><div class="rez-chat-name">{escape(t("sc_chat_typing", name=name_of(typing)))}'
-                     f'</div><div class="rez-bubble rez-typing"><i></i><i></i><i></i>'
-                     + (f'<span class="rez-typing-note">{escape(note)}</span>' if note else "")
-                     + '</div></div></div>')
+                     f'<div class="rez-col"><div class="rez-chat-name">{escape(t(typing_key, name=name_of(typing)))}'
+                     '</div><div class="rez-bubble rez-typing" style="align-self:flex-start">'
+                     '<i></i><i></i><i></i></div>'
+                     + (f'<small class="rez-typing-note">{escape(note)}</small>' if note else "")
+                     + '</div></div>')
     parts.append("</div>")
     return "".join(parts)
 

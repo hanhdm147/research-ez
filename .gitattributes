@@ -1,3 +1,6 @@
+# Every text file is checked out with CRLF (guarded by tests/test_repo_guards.py).
+* text=auto eol=crlf
+
 # Windows batch files must keep CRLF line endings, or cmd.exe can misread them.
 *.bat text eol=crlf
 *.cmd text eol=crlf

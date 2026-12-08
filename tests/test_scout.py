@@ -206,10 +206,10 @@ def test_scout_graph_review_snowball_persist(tmp_db, monkeypatch):
     run = sa.new_run("algorithm aversion", 2015, 2026, 2)
     log = []
     st = sa.start(g, run, on_node=lambda n, u: log.append(n))
-    # only 3 papers pass Tier 2+ (< MIN_FOUND): Leo broadens the queries once, then Bella ranks
-    assert log == ["intake", "confirm_keywords", "coordinator", "trend_finder", "coordinator",
-                   "search_openalex", "coordinator", "search_openalex", "coordinator", "score_and_draft",
-                   "coordinator"]
+    assert log == ["intake"] and st["__pending__"]["kind"] == "keywords"
+    st = sa.resume_keywords(g, run["thread_id"], st["__pending__"]["options"], on_node=lambda n, u: log.append(n))
+    assert log == ["intake", "confirm_keywords", "coordinator", "search_openalex", "coordinator",
+                   "trend_finder", "coordinator", "score_and_draft", "coordinator"]
     assert st["__pending__"]["round"] == 1 and len(st["shown"]) == 3          # Tier 2+ only
     assert all(r.get("motivation") == "People avoid algorithms." and "rq" not in r
                for r in st["shown"] if r.get("abstract"))
@@ -234,11 +234,14 @@ def test_scout_graph_without_llm_and_restart(tmp_db, monkeypatch):
     g = _graph(None)
     run = sa.new_run("algorithm aversion", None, None, 0)
     st = sa.start(g, run)
-    assert st["queries"] == ['"algorithm aversion"'] and len(st["shown"]) == 5
+    assert st["__pending__"]["options"] == ["algorithm aversion"]
+    assert "shown" not in st
     assert any(e["code"] == "sc_intake_fallback" for e in st["log"])
     # a new graph object (app restart) resumes the same thread from the checkpoint file
     g2 = _graph(None)
-    assert sa.snapshot(g2, run["thread_id"])["__pending__"]["round"] == 1
+    assert sa.snapshot(g2, run["thread_id"])["__pending__"]["kind"] == "keywords"
+    st = sa.resume_keywords(g2, run["thread_id"], ["algorithm aversion"])
+    assert st["__pending__"]["round"] == 1 and len(st["shown"]) == 5
     assert [r["thread_id"] for r in sa.pending_runs()] == [run["thread_id"]]
     st = sa.resume(g2, run["thread_id"], {})
     assert st["__next__"] == [] and store.list_shortlist() == []
@@ -344,6 +347,17 @@ def _goto(at, url_path):
     return at.run()
 
 
+def _confirm_search(at, custom_query=None):
+    assert not at.exception, [e.value for e in at.exception]
+    assert at.session_state["sc_values"]["__pending__"]["kind"] == "keywords"
+    if custom_query is not None:
+        thread = at.session_state["sc_thread"]
+        at.text_area(key=f"sc_query_custom_{thread}").set_value(custom_query)
+    at.button(key="sc_kw_confirm").click().run()
+    assert not at.exception, [e.value for e in at.exception]
+    assert at.session_state["sc_values"]["__pending__"]["kind"] == "review"
+
+
 def _all_text(at):
     parts = []
     for kind in ("markdown", "caption", "title", "subheader", "info", "warning", "success", "error"):
@@ -371,9 +385,10 @@ def test_scout_screen_review_and_save(tmp_db, monkeypatch):
     monkeypatch.setattr(page_scout, "_openalex_key", lambda: "k")
     at = _app()
     at.session_state["v2_lang"] = EN
-    at.run()
+    _goto(at, "scout-idea")
     at.text_area(key="sc_idea").set_value("algorithm aversion in hiring decisions")
     at.button(key="sc_run").click().run()
+    _confirm_search(at)
     assert not at.exception, [e.value for e in at.exception]
     thread = at.session_state["sc_thread"]
     # FB-109 (05/12): a click on a row opens a popup with Keep and Close; Keep closes it and greys the row
@@ -399,7 +414,10 @@ def test_scout_screen_review_and_save(tmp_db, monkeypatch):
 
 def test_reader_drawer_adds_verified_field(tmp_db, monkeypatch):
     import pymupdf
+    from core import library_storage as library, reader_matrix_store as mstore
     _fill_shortlist()
+    proj = library.create_project("Algorithm Study", base_dir=tmp_db / "projects")
+    library.assign_papers_to_project(["W1"], proj["id"], base_dir=tmp_db / "projects")
     pdf = pymupdf.open()
     page = pdf.new_page()
     page.insert_text((72, 72), "Our results hold only for students in one country.")
@@ -412,17 +430,19 @@ def test_reader_drawer_adds_verified_field(tmp_db, monkeypatch):
     from core.ingest import ingest_pdf
     ingest_pdf(str(papers / "Smith_2016.pdf"), "Smith_2016")
     store.set_item("W1", citekey="Smith_2016")
+    tid = mstore.create_matrix_table(proj["id"], "Table 1", [{"name": "Limitations"}])
+    col_id = mstore.get_matrix_table(tid)["columns"][0]["id"]
     at = _app()
     at.session_state["v2_lang"] = EN
     _goto(at, "reader")
     assert not at.exception, [e.value for e in at.exception]
-    at.text_area(key="rd_paste_W1_1").set_value("Our results hold only for students in one country.")
-    at.selectbox(key="rd_addf_W1_1").set_value(V2_TEXT[EN]["rd_f_limitation"])
-    at.button(key="rd_add_W1_1").click().run()
+    at.text_area(key=f"rm_qf_txt_{tid}_{col_id}_W1").set_value("Our results hold only for students in one country.")
+    at.button(key=f"rm_qf_save_{tid}_{col_id}_W1").click().run()
     assert not at.exception, [e.value for e in at.exception]
-    added = [f for f in store.reader_fields("W1", ["limitation"]) if f["edited"]]
-    assert added and added[0]["verify"] == "verified" and added[0]["page"] == 1
-    at.text_input(key="rd_search_W1").set_value("students").run()
+    grid = mstore.get_matrix_grid(tid, proj["id"], papers_dir=papers)
+    cell = grid["rows"][0]["cells"][col_id]
+    assert "Our results hold only for students" in cell["content"] and cell["page_refs"] == [1]
+    assert len(at.get("bidi_component")) == 1
     assert not at.exception, [e.value for e in at.exception]
 
 

@@ -246,7 +246,7 @@ def _save_main_provider() -> None:
     prov = st.session_state.get("llm_main_provider")
     if prov in llm.MAIN_PROVIDERS:
         if not os.path.exists(ENV_PATH):
-            open(ENV_PATH, "a").close()
+            open(ENV_PATH, "a", encoding="utf-8").close()
         set_key(ENV_PATH, "LLM_PRIMARY_PROVIDER", prov)
         os.environ["LLM_PRIMARY_PROVIDER"] = prov
 
@@ -396,7 +396,7 @@ def render_api_settings(text: Dict[str, str], busy: bool, expand_backup: bool = 
     """Main AI key (Gemini / OpenRouter), optional Backup AI key (6 providers), OpenAlex and Tavily.
     Returns {openrouter_key, openrouter_choice, gemini_key, gemini_choice, openalex_key, ...}."""
     if not os.path.exists(ENV_PATH):
-        open(ENV_PATH, "a").close()  # set_key needs the file to exist
+        open(ENV_PATH, "a", encoding="utf-8").close()  # set_key needs the file to exist
 
     _render_main_llm(text, busy)
     _render_backup_llm(text, busy, expanded=expand_backup)

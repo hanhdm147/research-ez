@@ -65,14 +65,16 @@ def test_map_shown_in_snowball_round(tmp_db, monkeypatch):
     graph = _graph(FakeAsk())
     run = sa.new_run("algorithm aversion in hiring decisions", None, None, jt.DEFAULT_MIN_TIER)
     thread = run["thread_id"]
-    first_round = sa.start(graph, run)
+    pending = sa.start(graph, run)["__pending__"]
+    assert pending["kind"] == "keywords"
+    first_round = sa.resume_keywords(graph, thread, pending["options"])
     keep = {row["openalex_id"]: {} for row in first_round["shown"][:2]}
     sa.resume(graph, thread, keep, snowball=True)
 
     at = _app()
     at.session_state["v2_lang"] = EN
     at.session_state["sc_thread"] = thread
-    at.run()
+    _goto(at, "scout-idea")
     assert not at.exception, [e.value for e in at.exception]
     assert at.session_state["sc_values"]["__pending__"]["round"] == 2
     labels = [e.label for e in at.expander]

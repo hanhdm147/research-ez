@@ -469,10 +469,11 @@ def test_stepper_and_next_step_button(full_db):
     at = _app().run()
     at.session_state["v2_lang"] = EN
     at.run()
-    assert V2_TEXT[EN]["sc_caption"] in _texts(at)
-    at.button(key="next_step_btn").click().run()                   # -> 2. Key Paper Reader
+    assert V2_TEXT[EN]["sc_hub_caption"] in _texts(at)
+    at.button(key="next_step_btn").click().run()                   # -> 3. Key Paper Reader
     assert not at.exception, [e.value for e in at.exception]
-    assert V2_TEXT[EN]["rd_caption"] in _texts(at)
+    assert V2_TEXT[EN]["nav_reader"] in _texts(at)
+    _goto(at, "scout")
     at.button(key="stepper_litreview").click().run()               # jump to step 3, nothing is locked
     assert not at.exception, [e.value for e in at.exception]
     assert V2_TEXT[EN]["lr_caption"] in _texts(at)
@@ -531,8 +532,8 @@ def test_settings_show_the_api_block(empty_db):
 
 
 @pytest.mark.parametrize(("url_path", "show_children"), [
-    ("", False), ("scout-history", True), ("scout-zotero", True),
-    ("reader", False), ("litreview", False), ("settings", False),
+    ("", True), ("scout-history", True), ("scout-idea", True), ("scout-field", True),
+    ("reader", True), ("litreview", True), ("settings", True),
 ])
 def test_scout_sidebar_subpages_default_and_toggle(empty_db, url_path, show_children):
     at = _app()
@@ -542,10 +543,11 @@ def test_scout_sidebar_subpages_default_and_toggle(empty_db, url_path, show_chil
         at.run()
     assert not at.exception, [e.value for e in at.exception]
     text = V2_TEXT[at.session_state["v2_lang"]]
-    children = {text["nav_scout_history"], text["nav_scout_zotero"]}
+    children = [text[key] for key in ("sc_hub_idea", "sc_hub_field_search", "nav_scout_history", "sc_hub_locked")]
     for is_open in (show_children, not show_children, show_children):
-        labels = {link.proto.label for link in at.sidebar.get("page_link")}
-        assert labels & children == (children if is_open else set())
+        labels = [link.proto.label for link in at.sidebar.get("page_link")]
+        assert [label for label in labels if label in children] == (children if is_open else [])
+        assert text["nav_scout_zotero"] not in labels
         toggle = at.sidebar.button(key="scout_nav_toggle")
         assert toggle.label == ("▾" if is_open else "▸")
         toggle.click().run()

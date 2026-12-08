@@ -508,10 +508,10 @@ def test_pid_lock_refuses_second_worker_and_takes_over_stale_lock(tmp_path):
     lock = PidLock(tmp_path / "data" / ".worker.lock")
     lock.acquire()
     other = PidLock(tmp_path / "data" / ".worker.lock")
-    (tmp_path / "data" / ".worker.lock").write_text(str(os.getppid()))  # parent process: alive on any OS (PID 1 does not exist on Windows)
+    (tmp_path / "data" / ".worker.lock").write_text(str(os.getppid()), encoding="utf-8")  # parent process: alive on any OS (PID 1 does not exist on Windows)
     with pytest.raises(RuntimeError, match="another worker"):
         other.acquire()
-    (tmp_path / "data" / ".worker.lock").write_text("999999999")   # dead PID: stale
+    (tmp_path / "data" / ".worker.lock").write_text("999999999", encoding="utf-8")   # dead PID: stale
     other.acquire()
     assert other.held
     other.release()

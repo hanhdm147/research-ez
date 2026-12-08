@@ -7,10 +7,13 @@ from __future__ import annotations
 
 import json
 import re
+from contextlib import closing
 from datetime import date, datetime, timedelta
 from typing import Dict, Iterable, List, Optional
 
 import core.db as db
+from core.openalex import normalize_doi
+from core.screening import normalize_title
 
 READER_FIELDS = ("motivation", "rq", "method", "hypothesis", "limitation", "future")
 GAP_FIELDS = ("limitation", "future")
@@ -23,8 +26,31 @@ def _now() -> str:
 
 
 def ensure_tables(conn=None) -> None:
-    own = conn is None
-    conn = conn or db.get_connection()
+    if conn is None:
+        with closing(db.get_connection()) as connection:
+            # Regular reads should avoid a write lock after the schema is installed.
+            installed = (
+                connection.execute(
+                    "SELECT 1 FROM sqlite_master WHERE name = 'shortlist_default_read_status'"
+                ).fetchone()
+                and connection.execute(
+                    "SELECT 1 FROM pragma_table_info('scout_runs') WHERE name = 'mode'"
+                ).fetchone()
+                and connection.execute(
+                    "SELECT 1 FROM sqlite_master WHERE name = 'pdf_annotations'"
+                ).fetchone()
+            )
+            if not installed:
+                ensure_tables(connection)
+        return
+    # An explicit connection requests migration even if a Scout table was restored separately.
+    with conn:
+        if not conn.in_transaction:
+            conn.execute("BEGIN IMMEDIATE")
+        _ensure_tables(conn)
+
+
+def _ensure_tables(conn) -> None:
     conn.execute("""CREATE TABLE IF NOT EXISTS scout_runs (
         run_id TEXT PRIMARY KEY, thread_id TEXT, topic TEXT, queries TEXT, year_from INTEGER, year_to INTEGER,
         min_tier INTEGER, n_returned INTEGER, n_unique INTEGER, n_after_tier INTEGER, n_shown INTEGER,
@@ -61,6 +87,8 @@ def ensure_tables(conn=None) -> None:
         if col not in have_rf:
             conn.execute(f"ALTER TABLE reader_fields ADD COLUMN {col} TEXT")
     have_runs = {r[1] for r in conn.execute("PRAGMA table_info(scout_runs)")}
+    if "mode" not in have_runs:
+        conn.execute("ALTER TABLE scout_runs ADD COLUMN mode TEXT NOT NULL DEFAULT 'idea'")
     if "idea" not in have_runs:   # FB-95: the user's idea
         conn.execute("ALTER TABLE scout_runs ADD COLUMN idea TEXT")
     if "anchor" not in have_runs:  # FB-97 / FB-100: the run's subject, the keywords of its history name
@@ -75,12 +103,72 @@ def ensure_tables(conn=None) -> None:
     conn.execute("CREATE TABLE IF NOT EXISTS scout_discarded (run_id TEXT NOT NULL, item_id TEXT NOT NULL, "
                  "created_at TEXT, PRIMARY KEY (run_id, item_id))")
     have = {r[1] for r in conn.execute("PRAGMA table_info(shortlist)")}
-    for col, typ in (("read_status", "TEXT"), ("note", "TEXT")):   # reader: Unread / Skimmed / Read + margin note
+    conn.execute("""CREATE TABLE IF NOT EXISTS projects (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL UNIQUE, folder_name TEXT NOT NULL,
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL)""")
+    for col, typ in (
+        ("read_status", "TEXT DEFAULT 'unread'"), ("note", "TEXT"),
+        ("project_id", "INTEGER REFERENCES projects(id) ON DELETE SET NULL"),
+        ("pdf_path", "TEXT"), ("pdf_sha256", "TEXT"),
+        ("project_note", "TEXT NOT NULL DEFAULT ''"),
+        ("source_type", "TEXT NOT NULL DEFAULT 'scout' CHECK (source_type IN ('scout', 'snowball', 'manual'))"),
+    ):
         if col not in have:
             conn.execute(f"ALTER TABLE shortlist ADD COLUMN {col} {typ}")
-    conn.commit()
-    if own:
-        conn.close()
+    if "source_type" not in have:
+        conn.execute("UPDATE shortlist SET source_type = origin WHERE origin IN ('snowball', 'manual')")
+    # The original Reader added read_status without a default. Preserve its stored values.
+    conn.execute("""CREATE TRIGGER IF NOT EXISTS shortlist_default_read_status
+        AFTER INSERT ON shortlist WHEN NEW.read_status IS NULL BEGIN
+            UPDATE shortlist SET read_status = 'unread' WHERE item_id = NEW.item_id;
+        END""")
+    conn.execute("CREATE INDEX IF NOT EXISTS shortlist_project ON shortlist(project_id)")
+    conn.execute("CREATE INDEX IF NOT EXISTS shortlist_pdf_hash ON shortlist(pdf_sha256)")
+    # Package C1/C2/C3 (Screen 3: Key Paper Reader matrix tables & PDF annotations)
+    conn.execute("""CREATE TABLE IF NOT EXISTS project_matrix_tables (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        project_id INTEGER NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+        name TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL)""")
+    conn.execute("""CREATE TABLE IF NOT EXISTS project_matrix_columns (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        table_id INTEGER NOT NULL REFERENCES project_matrix_tables(id) ON DELETE CASCADE,
+        col_order INTEGER NOT NULL CHECK (col_order BETWEEN 5 AND 20),
+        name TEXT NOT NULL,
+        ai_hint TEXT DEFAULT '',
+        color_hex TEXT NOT NULL,
+        created_at TEXT NOT NULL)""")
+    conn.execute("""CREATE TABLE IF NOT EXISTS project_matrix_cells (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        table_id INTEGER NOT NULL REFERENCES project_matrix_tables(id) ON DELETE CASCADE,
+        column_id INTEGER NOT NULL REFERENCES project_matrix_columns(id) ON DELETE CASCADE,
+        paper_id TEXT NOT NULL REFERENCES shortlist(item_id) ON DELETE CASCADE,
+        content TEXT NOT NULL DEFAULT '',
+        source TEXT NOT NULL DEFAULT 'manual' CHECK (source IN ('manual', 'ai_approved')),
+        page_refs TEXT NOT NULL DEFAULT '[]',
+        updated_at TEXT NOT NULL,
+        UNIQUE(table_id, column_id, paper_id))""")
+    conn.execute("""CREATE TABLE IF NOT EXISTS pdf_annotations (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        project_id INTEGER NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+        paper_id TEXT NOT NULL REFERENCES shortlist(item_id) ON DELETE CASCADE,
+        table_id INTEGER NULL REFERENCES project_matrix_tables(id) ON DELETE SET NULL,
+        column_id INTEGER NULL REFERENCES project_matrix_columns(id) ON DELETE SET NULL,
+        kind TEXT NOT NULL CHECK (kind IN ('highlight', 'translation')),
+        page_num INTEGER NOT NULL,
+        quote_text TEXT NOT NULL,
+        quote_hash TEXT NOT NULL,
+        color_hex TEXT NOT NULL DEFAULT '#FEF08A',
+        translation_text TEXT DEFAULT '',
+        rects_json TEXT NOT NULL DEFAULT '[]',
+        is_collapsed INTEGER NOT NULL DEFAULT 0,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL)""")
+    conn.execute("CREATE INDEX IF NOT EXISTS matrix_tables_project ON project_matrix_tables(project_id)")
+    conn.execute("CREATE INDEX IF NOT EXISTS matrix_columns_table ON project_matrix_columns(table_id, col_order)")
+    conn.execute("CREATE INDEX IF NOT EXISTS matrix_cells_table_paper ON project_matrix_cells(table_id, paper_id)")
+    conn.execute("CREATE INDEX IF NOT EXISTS pdf_annotations_paper ON pdf_annotations(project_id, paper_id, page_num)")
 
 
 def _rows(sql: str, params: Iterable = ()) -> List[Dict]:
@@ -196,41 +284,61 @@ def with_drafts(run_id: str, rows: List[Dict]) -> List[Dict]:
     return out
 
 
+def duplicate_paper(conn, item_id, doi, title, year):
+    """Return (item_id, title) for an active duplicate, allowing legacy rows to coexist."""
+    doi = normalize_doi(doi or "")
+    title = normalize_title(title)
+    for other in conn.execute(
+        "SELECT item_id, title, doi, year FROM shortlist WHERE removed = 0 AND item_id != ?",
+        (item_id,),
+    ):
+        other_doi = normalize_doi(other[2] or "")
+        if doi and other_doi:
+            if doi == other_doi:
+                return other[:2]
+        elif title and year is not None and year == other[3] and title == normalize_title(other[1]):
+            return other[:2]
+    return None
+
+
 def save_kept(run_id: str, rows: List[Dict], decisions: Dict[str, Dict]) -> int:
     """Insert or update the kept rows (decisions: {item_id: {curiosity, why_keep}}); a paper kept
     again later keeps the user's earlier note unless a new one is given."""
     ensure_tables()
-    conn = db.get_connection()
-    n = 0
-    for r in rows:
-        iid = r.get("openalex_id")
-        if iid not in decisions:
-            continue
-        d = decisions[iid] or {}
-        vals = {"item_id": iid, "run_id": run_id, "origin": r.get("origin") or "search", "doi": r.get("doi") or "",
-                "title": r.get("title") or "", "authors": r.get("authors") or "",
-                "first_author": r.get("first_author") or "", "year": r.get("year"), "journal": r.get("journal") or "",
-                "volume": r.get("volume") or "", "issue": r.get("issue") or "", "pages": r.get("pages") or "",
-                "tier": r.get("tier_tier", 0), "tier_badges": json.dumps(r.get("tier_signals") or []),
-                "badges": json.dumps(r.get("badges") or []), "cited_by_count": r.get("cited_by_count") or 0,
-                "score": r.get("score"), "abstract": r.get("abstract") or "",
-                "abstract_source": r.get("abstract_source") or "", "motivation_draft": r.get("motivation") or "",
-                "rq_draft": r.get("rq") or "", "why_keep": (d.get("why_keep") or "").strip(),
-                "curiosity": (d.get("curiosity") or "").strip(), "oa_pdf_url": r.get("oa_pdf_url") or "",
-                "added_at": _now()}
-        old = conn.execute("SELECT curiosity, why_keep FROM shortlist WHERE item_id = ?", (iid,)).fetchone()
-        if old:
-            vals["curiosity"] = vals["curiosity"] or old[0] or ""
-            vals["why_keep"] = vals["why_keep"] or old[1] or ""
-            sets = ", ".join(f"{k} = ?" for k in SHORT_COLS if k not in ("item_id", "added_at"))
-            conn.execute(f"UPDATE shortlist SET {sets}, removed = 0 WHERE item_id = ?",
-                         [vals[k] for k in SHORT_COLS if k not in ("item_id", "added_at")] + [iid])
-        else:
-            conn.execute(f"INSERT INTO shortlist ({', '.join(SHORT_COLS)}) VALUES ({', '.join('?' * len(SHORT_COLS))})",
-                         [vals[k] for k in SHORT_COLS])
-        n += 1
-    conn.commit()
-    conn.close()
+    with closing(db.get_connection()) as conn, conn:
+        conn.execute("BEGIN IMMEDIATE")
+        n = 0
+        for r in rows:
+            iid = r.get("openalex_id")
+            if iid not in decisions:
+                continue
+            d = decisions[iid] or {}
+            vals = {"item_id": iid, "run_id": run_id, "origin": r.get("origin") or "search", "doi": r.get("doi") or "",
+                    "title": r.get("title") or "", "authors": r.get("authors") or "",
+                    "first_author": r.get("first_author") or "", "year": r.get("year"), "journal": r.get("journal") or "",
+                    "volume": r.get("volume") or "", "issue": r.get("issue") or "", "pages": r.get("pages") or "",
+                    "tier": r.get("tier_tier", 0), "tier_badges": json.dumps(r.get("tier_signals") or []),
+                    "badges": json.dumps(r.get("badges") or []), "cited_by_count": r.get("cited_by_count") or 0,
+                    "score": r.get("score"), "abstract": r.get("abstract") or "",
+                    "abstract_source": r.get("abstract_source") or "", "motivation_draft": r.get("motivation") or "",
+                    "rq_draft": r.get("rq") or "", "why_keep": (d.get("why_keep") or "").strip(),
+                    "curiosity": (d.get("curiosity") or "").strip(), "oa_pdf_url": r.get("oa_pdf_url") or "",
+                    "added_at": _now()}
+            old = conn.execute("SELECT curiosity, why_keep FROM shortlist WHERE item_id = ?", (iid,)).fetchone()
+            if duplicate_paper(conn, iid, vals["doi"], vals["title"], vals["year"]):
+                continue
+            if old:
+                vals["curiosity"] = vals["curiosity"] or old[0] or ""
+                vals["why_keep"] = vals["why_keep"] or old[1] or ""
+                sets = ", ".join(f"{k} = ?" for k in SHORT_COLS if k not in ("item_id", "added_at"))
+                conn.execute(f"UPDATE shortlist SET {sets}, removed = 0 WHERE item_id = ?",
+                             [vals[k] for k in SHORT_COLS if k not in ("item_id", "added_at")] + [iid])
+            else:
+                source = vals["origin"] if vals["origin"] in ("snowball", "manual") else "scout"
+                values = [vals[k] for k in SHORT_COLS] + [source]
+                conn.execute(f"INSERT INTO shortlist ({', '.join(SHORT_COLS)}, source_type) "
+                             f"VALUES ({', '.join('?' * len(values))})", values)
+            n += 1
     return n
 
 
@@ -238,6 +346,8 @@ def list_shortlist(include_removed: bool = False) -> List[Dict]:
     sql = "SELECT * FROM shortlist" + ("" if include_removed else " WHERE removed = 0")
     out = _rows(sql + " ORDER BY starred DESC, tier = 0, tier, score DESC")
     for r in out:
+        if r.get("read_status") in ("reading", "skimming"):
+            r["read_status"] = "skimmed"  # The existing Reader uses the legacy label.
         for k in ("tier_badges", "badges", "read_pages"):
             try:
                 r[k] = json.loads(r.get(k) or "[]")

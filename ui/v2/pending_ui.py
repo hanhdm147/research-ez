@@ -2,7 +2,6 @@
 screens, Settings and the sidebar. Layout changed after the design review of 2026-12-05 (dialogs instead of
 expanders / one mixed popover):
 
-  reading_line()          sidebar: "You read 3/20 · AI read 3" + thin progress bar (FB-64; streak cut 05/12)
   prisma_box()            Screen 3: compact PRISMA 2020 diagram + Expand (large dialog) + .svg download (FB-71)
   export_buttons(row)     Screen 3: "Other files" popover (.bib, Markdown .zip, FB-65) + Meeting (.ics, FB-67) and
                           Send to Zotero (FB-68) buttons that open dialogs
@@ -69,19 +68,6 @@ def show_dialog(page: str) -> None:
 def _close_and_rerun() -> None:
     close_dialog()
     st.rerun()
-
-
-# ------------------------------------------------------------------ FB-64 sidebar line
-def reading_line() -> None:
-    try:
-        p = store.reading_progress()
-    except Exception:  # noqa: BLE001 - the sidebar must never break a page
-        return
-    if not p["n_total"]:
-        return
-    with st.container(key="sc_sidebar_reading", gap="xxsmall"):
-        st.caption(t("pf_read_line", read=p["n_read"], total=p["n_total"], ai=p["n_ai"]), help=t("pf_read_help"))
-        st.progress(min(1.0, p["n_read"] / p["n_total"]))
 
 
 # ------------------------------------------------------------------ FB-71 PRISMA 2020
@@ -278,7 +264,7 @@ def _row_table(rows: List[Dict], status: bool = False):
 
 
 def _saved_runs() -> List[Dict]:
-    return [r for r in store.list_runs() if r.get("status") == "done" and r.get("topic")
+    return [r for r in store.list_runs() if r.get("status") == "done" and r.get("topic") and r.get("mode") != "field_radar"
             and not str(r.get("run_id")).startswith(("new_", "zotero"))]
 
 
@@ -479,7 +465,8 @@ def _history_list() -> List[Dict]:
 
 
 def _history_dialog() -> None:
-    st.caption(t("pf_hist_help"))
+    with st.container(horizontal=True, vertical_alignment="center", key="pf_hist_intro_dlg"):
+        st.caption(t("pf_hist_help"))
     runs = _history_list()
     if not runs:
         st.info(t("pf_hist_none"))
@@ -495,7 +482,8 @@ def history_page() -> None:
     """UX-3 (item 11): full-width sidebar sub-page for Chat history and Check new papers."""
     new_check_monitor()
     with st.container(height=480, border=True, key="pf_hist_box"):
-        st.caption(t("pf_hist_help"))
+        with st.container(horizontal=True, vertical_alignment="center", key="pf_hist_intro"):
+            st.caption(t("pf_hist_help"))
         runs = _history_list()
         if not runs:
             st.info(t("pf_hist_none"))
@@ -511,22 +499,23 @@ def _history_rows(runs: List[Dict], switch_to_scout: bool = False) -> None:
     from ui.v2 import page_scout
     from ui.v2.common import go
     for r in runs:
-        with st.container(border=True, key=f"pf_hist_{r['run_id']}"):
-            row = st.container(horizontal=True, vertical_alignment="center")
-            row.markdown(f"**{history_name(r)}**")
-            row.space("stretch")
+        with st.container(border=True, horizontal=True, horizontal_alignment="distribute",
+                          vertical_alignment="center", key=f"pf_hist_card_{r['run_id']}"):
+            with st.container(width="content", gap="xxsmall", key=f"pf_hist_meta_{r['run_id']}"):
+                st.markdown(f"**{history_name(r)}**")
+                state = t("pf_hist_running") if r.get("status") == "running" else t("pf_hist_done")
+                idea = " ".join(str(r.get("idea") or r.get("topic") or "").split())
+                mode = t("sc_hub_field" if r.get("mode") == "field_radar" else "sc_hub_idea_short")
+                st.caption(f"{mode} · {state} · " + t("pf_hist_counts", shown=r.get("n_shown") or 0,
+                                             kept=(r.get("n_kept") or 0) + (r.get("n_snow_kept") or 0))
+                           + (f" · _{idea[:110]}{'…' if len(idea) > 110 else ''}_" if idea else ""))
             # on the history sub-page, switch to Screen 1; inside a dialog, close it with a full rerun
-            if row.button(t("pf_hist_open"), key=f"pf_hist_open_{r['run_id']}", icon=":material/table_view:"):
+            if st.button(t("pf_hist_open"), key=f"pf_hist_open_{r['run_id']}", icon=":material/table_view:"):
                 page_scout.open_history(r["thread_id"])
                 if switch_to_scout:
-                    go("scout")
+                    go("scout_field" if r.get("mode") == "field_radar" else "scout_idea")
                 else:
                     st.rerun()
-            state = t("pf_hist_running") if r.get("status") == "running" else t("pf_hist_done")
-            idea = " ".join(str(r.get("idea") or r.get("topic") or "").split())
-            st.caption(f"{state} · " + t("pf_hist_counts", shown=r.get("n_shown") or 0,
-                                         kept=(r.get("n_kept") or 0) + (r.get("n_snow_kept") or 0))
-                       + (f" · _{idea[:110]}{'…' if len(idea) > 110 else ''}_" if idea else ""))
 
 
 DIALOGS: Dict[str, Dict] = {
@@ -565,7 +554,7 @@ def zotero_settings_box() -> None:
                 return
             import dotenv
             if not os.path.exists(ENV_PATH):
-                open(ENV_PATH, "a").close()
+                open(ENV_PATH, "a", encoding="utf-8").close()
             dotenv.set_key(ENV_PATH, "ZOTERO_USER_ID", uid)
             dotenv.set_key(ENV_PATH, "ZOTERO_API_KEY", new_key)
             os.environ["ZOTERO_USER_ID"], os.environ["ZOTERO_API_KEY"] = uid, new_key

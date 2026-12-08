@@ -27,8 +27,9 @@ import requests
 
 BASE = "https://api.openalex.org"
 SELECT = ("id,doi,title,display_name,publication_year,cited_by_count,type,primary_location,"
-          "best_oa_location,open_access,abstract_inverted_index")
+          "best_oa_location,open_access,abstract_inverted_index,authorships")
 SEED_SELECT = SELECT + ",referenced_works"
+SNOWBALL_SELECT = SELECT + ",topics,keywords"
 IDS_PER_CALL = 50          # OR filter allows up to 100 values; 50 keeps URLs short
 PER_PAGE = 100
 DEFAULT_MAX_FORWARD = 500
@@ -79,25 +80,28 @@ class Client:
     """Thin wrapper: adds the key, retries 429/5xx, counts calls and cost."""
 
     def __init__(self, api_key: str, session: Optional[requests.Session] = None, timeout: int = 30,
-                 sleep: Callable[[float], None] = time.sleep):
-        if not api_key:
+                 sleep: Callable[[float], None] = time.sleep, *, attempts: int = 4, allow_keyless: bool = False):
+        if not api_key and not allow_keyless:
             raise OpenAlexError("no_key")
         self.api_key = api_key
         self.session = session or requests.Session()
         self.timeout = timeout
         self.sleep = sleep
+        self.attempts = attempts
         self.calls = 0
         self.cost_usd = 0.0
 
     def get(self, path: str, params: Optional[dict] = None) -> Optional[dict]:
         """JSON of GET BASE+path, or None for 404. Raises OpenAlexError for other problems."""
-        params = dict(params or {}, api_key=self.api_key)
+        params = dict(params or {})
+        if self.api_key:
+            params["api_key"] = self.api_key
         delay = 1.0
-        for attempt in range(4):
+        for attempt in range(self.attempts):
             try:
                 r = self.session.get(BASE + path, params=params, timeout=self.timeout)
             except requests.RequestException as e:
-                if attempt == 3:
+                if attempt == self.attempts - 1:
                     raise OpenAlexError("network", str(e)[:200])
                 self.sleep(delay)
                 delay *= 2
@@ -116,7 +120,7 @@ class Client:
                 continue
             if r.status_code in (401, 403):
                 raise OpenAlexError("bad_key", r.text[:200])
-            if r.status_code in RETRY_STATUS and attempt < 3:
+            if r.status_code in RETRY_STATUS and attempt + 1 < self.attempts:
                 self.sleep(delay)
                 delay *= 2
                 continue
@@ -222,10 +226,14 @@ def to_candidate(work: dict, direction: str) -> dict:
         "cited_by_count": work.get("cited_by_count") or 0,
         "work_type": work.get("type") or "",
         "abstract": abstract_text(work.get("abstract_inverted_index")),
+        **{key: work[key] for key in ("concepts", "topics", "keywords") if work.get(key)},
         "oa_pdf_url": best.get("pdf_url") or "",
         "oa_url": oa.get("oa_url") or best.get("landing_page_url") or "",
         "is_oa": bool(oa.get("is_oa")),
         "direction": direction,
+        "authors": ", ".join(name for authorship in work.get("authorships") or []
+                             if (name := (authorship.get("author") or {}).get("display_name"))),
+        "source": source,
         # FB-33: journal ranking (ABDC from OpenAlex listed_in + the curated list of core/journal_rank.py)
         "issn_l": source.get("issn_l") or "",
         "rank": _rank(source.get("display_name"), source.get("listed_in")),
@@ -290,19 +298,19 @@ def snowball(api_key: str, doi: str, backward: bool = True, forward: bool = True
              client: Optional[Client] = None) -> dict:
     """Whole 1b run. Returns {seed, candidates, refs_total, citing_total, calls, cost_usd}."""
     client = client or Client(api_key)
-    seed = get_work(client, doi)
+    seed = get_work(client, doi, select=SNOWBALL_SELECT + ",referenced_works")
     if not seed:
         raise OpenAlexError("not_found", doi)
     seed_id = short_id(seed.get("id"))
     rows: Dict[str, dict] = {}
     refs = seed.get("referenced_works") or []
     if backward and refs:
-        for w in fetch_by_ids(client, refs):
+        for w in fetch_by_ids(client, refs, select=SNOWBALL_SELECT):
             c = to_candidate(w, "backward")
             rows[c["openalex_id"]] = c
     citing_total = 0
     if forward:
-        citing, citing_total = fetch_citing(client, seed_id, limit=max_forward)
+        citing, citing_total = fetch_citing(client, seed_id, limit=max_forward, select=SNOWBALL_SELECT)
         for w in citing:
             c = to_candidate(w, "forward")
             if c["openalex_id"] in rows:

@@ -77,10 +77,10 @@ def test_every_bordered_container_is_a_card():                       # AC3
     assert not missing, missing
 
 
-def test_reader_split_unchanged():                                  # AC6
+def test_reader_split_unchanged():                                  # AC6 (C2-Wire: 100%-width PDF annotator)
     src = (ROOT / "ui" / "v2" / "page_reader.py").read_text(encoding="utf-8")
     assert "PANE_H = 680" in src
-    assert "st.columns([split, 1 - split])" in src
+    assert "render_pdf_annotator(" in src and "height=620" in src
 
 
 def test_style_block_has_vars():                                    # AC8
@@ -106,6 +106,14 @@ def test_v2_rules():                                                # AC10-AC13
     assert 'st-key-rd_bar_' in CSS and ".st-key-rd_head" in CSS                               # AC13 toolbar strip
     assert ':has(> .st-key-sc_table_sticky)' in CSS
     assert ':has(> .st-key-pf_hist_dates)' in CSS
+    assert '[class*="st-key-pf_hist_card_"]' in CSS and "justify-content: space-between" in CSS
+    assert '[class*="st-key-pf_hist_meta_"]' in CSS and "flex-direction: column" in CSS and "gap: 4px" in CSS
+    assert "flex-shrink: 0" in CSS and "margin-left: auto" in CSS
+    assert '[role="dialog"] button[data-rez-hide]' in CSS and ".st-key-sc_chat_header_note" in CSS
+    assert "var(--rez-btn-primary-bg)" in CSS and "var(--rez-btn-primary-hover)" in CSS
+    assert '[class*="st-key-sec_head_"]' in CSS and ".st-key-page_head_tools" in CSS
+    assert '[data-testid="stMainBlockContainer"]:has([class*="st-key-sc_rtable_"])' in CSS
+    assert "#rez-page-scroll" in CSS
     assert "height: clamp(410px, 56vh, 470px)" in CSS
     css_without_comments = re.sub(r"/\*.*?\*/", "", CSS, flags=re.S)
     for selector, rule in re.findall(r"([^{}]+)\{([^{}]*)\}", css_without_comments):
@@ -151,6 +159,13 @@ def test_header_and_kpis_in_app(lang_name, tmp_path, monkeypatch):   # AC10, AC1
     at.run()
     assert not at.exception
     bodies = [h.proto.body for h in at.get("html")]
+    from html import escape
+    from ui.v2.i18n import translate
+
+    controls = next(body for body in bodies if 'id="rez-page-scroll"' in body)
+    for key in ("scroll_to_top", "scroll_to_bottom"):
+        label = escape(translate(lang_name, key))
+        assert f'title="{label}" aria-label="{label}" hidden' in controls
     assert any('class="rez-title"' in b for b in bodies)                                      # header card
     assert not [b for b in bodies if 'class="rez-kpi-grid"' in b]                             # UX-3: no KPIs on Screen 1
     assert not at.title                                                                       # no emoji H1

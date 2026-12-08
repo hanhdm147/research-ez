@@ -60,8 +60,15 @@ def no_quartiles(monkeypatch):
     monkeypatch.setattr(jt, "estimate_quartiles", lambda client, sources: 0)
 
 
-def _run(idea, ask, client):
-    return sa.start(_graph(ask, client), sa.new_run(idea, 2015, 2026, 0))
+def _run(idea, ask, client, *, confirm=False, selected=None):
+    graph = _graph(ask, client)
+    run = sa.new_run(idea, 2015, 2026, 0)
+    state = sa.start(graph, run)
+    assert state["__pending__"]["kind"] == "keywords"
+    assert not client.log
+    if confirm:
+        return sa.resume_keywords(graph, run["thread_id"], selected or state["__pending__"]["options"])
+    return state
 
 
 def _searches(client):
@@ -70,7 +77,7 @@ def _searches(client):
 
 def test_t1_every_openalex_query_is_anchored_basket_included(tmp_db, no_quartiles):
     client = FakeClient()
-    st = _run(IDEA_VI, FailingRunAsk(), client)
+    st = _run(IDEA_VI, FailingRunAsk(), client, confirm=True)
     calls = _searches(client)
     assert calls
     for params in calls:
@@ -121,16 +128,19 @@ def test_t3_anchor_survives_drifting_concepts_and_feeds_mimi(tmp_db, no_quartile
         raise RuntimeError("offline")          # trends are optional: the run goes on
 
     monkeypatch.setattr(sa.tr, "paper_trend", fake_trend)
-    st = _run(IDEA_VI, FailingRunAsk(), FakeClient())
+    st = _run(
+        IDEA_VI, FailingRunAsk(), FakeClient(), confirm=True,
+        selected=['"spiritual tourism"', '"spiritual tourism" "digital transformation"'],
+    )
     assert st["anchor"] == "spiritual tourism" and st["concepts"][0] == "spiritual tourism"
-    assert terms and terms[0] == '"spiritual tourism"'
+    assert terms and terms[0] == "spiritual tourism digital transformation"
     hand_off = [e for e in st["log"] if e["code"] == "sc_hand_off" and e["params"].get("to") == "mimi"]
     assert hand_off[0]["params"]["term"] == "spiritual tourism"
 
 
-def test_t4_no_llm_keeps_the_quoted_idea(tmp_db, no_quartiles):
+def test_t4_no_llm_proposes_the_idea_for_confirmation(tmp_db, no_quartiles):
     st = _run("algorithm aversion in hiring", None, FakeClient())
-    assert st["queries"] == ['"algorithm aversion in hiring"']
+    assert st["queries"] == ["algorithm aversion in hiring"]
     assert st["anchor"] == "algorithm aversion in hiring" and st["concepts"] == ["algorithm aversion in hiring"]
 
 

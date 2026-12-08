@@ -33,6 +33,7 @@ import unicodedata
 from functools import lru_cache
 from datetime import datetime
 from pathlib import Path
+from unicodedata import normalize
 from typing import Dict, Iterable, List, Mapping, Optional, Tuple
 
 from streamlit import cache_resource
@@ -544,3 +545,40 @@ def passes(tier: Optional[int], min_tier: Optional[int]) -> bool:
     except (TypeError, ValueError):
         m_val = 0
     return True if m_val <= 0 else (1 <= t_val <= m_val)
+
+
+def category_key(value: str) -> str:
+    """Normalize case and spacing without merging distinct SJR categories."""
+    return " ".join(normalize("NFKC", value).casefold().split())
+
+
+def radar_catalog() -> List[Dict]:
+    """Read fields from the latest locally supplied SCImago export."""
+    files = list(SJR_DIR.glob("*.csv"))
+    if not files:
+        return []
+    try:
+        path = max(files, key=lambda f: (f.stat().st_mtime_ns, f.name))
+        with path.open(encoding="utf-8-sig", newline="") as stream:
+            sample = stream.read(4096)
+            stream.seek(0)
+            reader = csv.DictReader(stream, delimiter=_csv_delimiter(sample))
+            catalog = []
+            for raw in reader:
+                row = {(key or "").strip().lower(): value or "" for key, value in raw.items()}
+                quartile = next((value for key, value in row.items() if "quartile" in key), "")
+                issns = sorted(_issn_keys(row.get("issn", "")))
+                if issns:
+                    try:
+                        sjr = float(row.get("sjr", "").replace(",", "."))
+                    except ValueError:
+                        sjr = 0.0
+                    catalog.append({"title": row.get("title", ""), "issns": issns,
+                                    "tier": tier_of({"display_name": row.get("title", "")})["tier"]
+                                    or SJR_TIER.get(quartile.strip().upper(), 0),
+                                    "sjr": sjr,
+                                    "fields": [re.sub(r"\s*\(Q[1-4]\)\s*$", "", field).strip()
+                                               for field in row.get("categories", "").split(";") if field.strip()]})
+            return catalog
+    except (OSError, UnicodeError, csv.Error):
+        return []

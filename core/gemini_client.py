@@ -21,11 +21,15 @@ def use_vertex() -> bool:
     return os.getenv("GEMINI_USE_VERTEX", "0").strip() == "1"
 
 
-def make_client(api_key: str, timeout_ms: int = 120000, vertex: Optional[bool] = None) -> genai.Client:
+def make_client(api_key: str, timeout_ms: int = 120000, vertex: Optional[bool] = None,
+                *, attempts: Optional[int] = None) -> genai.Client:
     vertex = use_vertex() if vertex is None else vertex
+    options = {"timeout": timeout_ms}
+    if attempts is not None:
+        options["retry_options"] = {"attempts": attempts}
     if vertex:
-        return genai.Client(vertexai=True, api_key=api_key, http_options={"timeout": timeout_ms})
-    return genai.Client(api_key=api_key, http_options={"timeout": timeout_ms})
+        return genai.Client(vertexai=True, api_key=api_key, http_options=options)
+    return genai.Client(api_key=api_key, http_options=options)
 
 
 def _short(e: Exception) -> str:
@@ -75,4 +79,4 @@ def is_daily_quota(error: Exception) -> bool:
 
 def short_name(name: str) -> str:
     """'models/gemini-x' or 'publishers/google/models/gemini-x' -> 'gemini-x'."""
-    return name.split("/")[-1]
+    return name.split("/")[-1]

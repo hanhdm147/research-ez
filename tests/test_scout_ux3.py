@@ -17,7 +17,7 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from core import journal_tiers as jt, llm, llm_errors, scout_agent as sa  # noqa: E402
-from test_scout import FakeAsk, FakeClient, _all_text, _app, _goto, tmp_db  # noqa: E402,F401
+from test_scout import FakeAsk, FakeClient, _all_text, _app, _confirm_search, _goto, tmp_db  # noqa: E402,F401
 from ui.api_settings import API_TEXT, OPEN_BACKUP_KEY  # noqa: E402
 from ui.v2.i18n import EN, LANG_NAMES, V2_TEXT, VI, ZH  # noqa: E402
 
@@ -269,9 +269,10 @@ def test_scout_llm_failure_keeps_table_and_jumps_to_backup_settings(tmp_db, monk
 
     at = _app()
     at.session_state["v2_lang"] = VI
-    at.run()
+    _goto(at, "scout-idea")
     at.text_area(key="sc_idea").set_value("algorithm aversion in hiring decisions")
     at.button(key="sc_run").click().run()
+    _confirm_search(at, "algorithm aversion in hiring decisions")
     assert not at.exception, [e.value for e in at.exception]
     at.session_state["sc_chat"] = None
     at.run()
@@ -320,9 +321,10 @@ def test_translate_failure_keeps_popup_open_retries_and_opens_backup(tmp_db, mon
 
     at = _app()
     at.session_state["v2_lang"] = VI
-    at.run()
+    _goto(at, "scout-idea")
     at.text_area(key="sc_idea").set_value("algorithm aversion in hiring decisions")
     at.button(key="sc_run").click().run()
+    _confirm_search(at)
     at.session_state["sc_chat"] = None
     at.run()
 
