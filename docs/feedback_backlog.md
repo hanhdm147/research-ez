@@ -10,6 +10,73 @@ Finished items are in [feedback_archive.md](feedback_archive.md).
 
 ## Open
 
+### UI Spark sync and UX walk (2026-12-08): screens 1-3, Settings, sidebar
+
+Plan: [plans/ui_spark_sync.md](plans/ui_spark_sync.md). Flow map and test matrix: [ux/flow_map.md](ux/flow_map.md).
+Screen 4 "Review & gaps" is out of scope. Nothing below is fixed yet. "Walk" = reproduced in the real app
+or in AppTest on a throw-away database with a fake OpenAlex client and no API keys; "code" = read in the
+code only. Priority: **P0** breaks or blocks the demo, **P1** wrong behaviour, **P2** polish.
+
+Reported by Hân:
+
+- **FB-134** `open` P1 – While the Field search table is showing and no paper is picked yet, an idea search
+  can still be started; it fails because it cannot replace the table, the failure notice has no close button
+  and the paper table becomes very small. The exact notice was **not reproduced** (a screenshot of the notice
+  from Hân is needed). Related defects found: FB-139, FB-140.
+- **FB-135** `open` P1 – The PDF reader has too many buttons, and "next page" exists only at the top.
+  Walk (1366 x 768): about 20 controls in five rows above the page, the page starts near y = 325, and after
+  scrolling down no page button is visible.
+- **FB-136** `open` P1 – Idea chat merges keywords, so the search returns too few results. Code: OpenAlex
+  ANDs the words of one query; a pair anchor "k1 + k2" puts both in every query
+  (`core/scout_relevance.py` `_pair_queries`); confirmed queries set `exact_queries`, which switches off the
+  automatic broadening (`core/scout_agent.py`). Not measured with the real OpenAlex API.
+- **FB-137** `open` P1 – The UI is inconsistent and ugly. Walk: the sidebar numbers four steps but the page
+  header shows three; the Reader is titled "3." with the pill "2/3"; "Next step" on screen 1 jumps to the
+  Reader and skips the Library; Library headers differ from the other screens; emoji and Material icons are
+  mixed; hex colours are hard-coded outside `ui/v2/theme_tokens.py`.
+
+Found in the walk:
+
+- **FB-138** `open` P0 – "Download open-access copy" that fails (for example HTTP 403) crashes the paper
+  dialog with a traceback: `st.warning(..., help=)` does not exist (`ui/v2/page_scout_library.py:345`). Walk.
+- **FB-139** `open` P1 – "Save 0 picks" is enabled; it reports success, saves nothing and closes the review
+  table. Walk.
+- **FB-140** `open` P1 – Opening Idea chat while a Field search table waits for review (or the reverse)
+  silently drops the table and its ticks (`_render_run` in `ui/v2/page_scout.py`). Walk. By code, a job of
+  the other mode is also no longer followed, so a second search can start while one is running.
+- **FB-141** `open` P0 – Disabled primary buttons are unreadable: white label on a white surface in light
+  (keyword confirm button in Idea chat; "Read N ready papers" in the Library); in dark the disabled Library
+  button looks enabled. Walk.
+- **FB-142** `open` P1 – Idea chat without an AI key: an English sentence gave 0 suggested queries; a
+  Vietnamese idea gave the single word "employees" and asked for the meaning of "AI". The box says "choose
+  1-2 keywords" while up to 5 queries are accepted. Walk.
+- **FB-143** `open` P2 – The progress card shows the raw key `sc_node_confirm_keywords` (no text in any
+  language). Walk.
+- **FB-144** `open` P1 – When OpenAlex fails, the chat popup says nothing; the page behind it shows the raw
+  English exception, and the entered criteria are reset. Walk.
+- **FB-145** `open` P1 – Field search asks for the criteria twice (the form, then the same form inside the
+  popup); the banner talks about "1-2 English keywords"; a second input (chat box) sits below the fold. Walk.
+- **FB-146** `open` P2 – Duplicate controls: the popup and a progress card show the same job; the Reader
+  team dialog has both "Hide" and "x". Walk.
+- **FB-147** `open` P2 – At 1366 x 768 the review table scrolls inside a 430 px box and shows about two
+  papers; the Save button is below it. Walk.
+- **FB-148** `open` P1 – Reader team without an AI key: the fallback copies the first sentence of page 1 into
+  the "Theory" cell and marks it "verified p.1"; the skip button says "already filled by hand" although the
+  cell is empty. Walk. Accuracy risk.
+- **FB-149** `open` P2 – Synthesis table: column "2. Paper title" comes before "1. No."; the internal name
+  "Package C2" is visible; the hint refers to a "Read with AI" button that the screen does not show. Walk.
+- **FB-150** `open` P2 – English Streamlit defaults inside VI / zh-TW screens ("Choose options", "Upload",
+  "200MB per file"). Walk.
+- **FB-151** `open` P2 – Settings: "Save" / "Check key" are enabled on empty fields and answer "Invalid key".
+  Walk.
+- **FB-152** `open` P2 – Library project view: filter labels are cut off at 1366 px ("PDF: ...",
+  "Key only..."); in dark the selected tab has low contrast. Walk.
+- **FB-153** `open` P1 – Dark theme: inside the Scout chat popup the criteria form sits on the light-blue chat
+  background, so its field labels are practically invisible. Walk.
+- **FB-154** `open` P2 – Agent cards: role titles do not match the duties under them (MiMi "Searcher" checks the
+  trend, Leo "Ranker" searches OpenAlex, Bella "Editor" ranks). Strings `sc_role_*` / `sc_does_*`. Seen in Hân's
+  screenshot, confirmed in code.
+
 ### Research EZ Scout (2026-12-04): ideas from Hân's external reviews, after Dec 15
 
 Logged on 2026-12-04 while the Scout pivot was built (Hân approved the pivot the same day). Done in the
