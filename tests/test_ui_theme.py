@@ -170,7 +170,7 @@ def test_header_and_kpis_in_app(lang_name, tmp_path, monkeypatch):   # AC10, AC1
     assert not [b for b in bodies if 'class="rez-kpi-grid"' in b]                             # UX-3: no KPIs on Screen 1
     assert not at.title                                                                       # no emoji H1
     assert {b.key for b in at.button if b.key and b.key.startswith("stepper_")} == {
-        "stepper_scout", "stepper_reader", "stepper_litreview"}
+        "stepper_scout", "stepper_scout_library", "stepper_reader", "stepper_litreview"}
     # Screen 3 still renders the 4 Spark KPI stat cards with 1 featured card
     at._page_hash = calc_hash("litreview")
     at.run()
