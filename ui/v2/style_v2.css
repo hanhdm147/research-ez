@@ -303,6 +303,15 @@ body:has([data-testid="stDialog"]) #rez-page-scroll { display: none; }
   color: var(--rez-btn-primary-text);
   box-shadow: 0 6px 16px rgba(5, 28, 18, 0.18);
 }
+/* disabled primary (FB-141): the label colour above must not stay on a faded background.
+   Screen 4 (keys "lr_...") is out of scope of this fix and keeps its look. */
+[data-testid="stBaseButton-primary"]:disabled:not([class*="st-key-lr_"] button) {
+  background-color: var(--rez-btn-disabled-bg);
+  border-color: var(--rez-btn-disabled-border);
+  color: var(--rez-btn-disabled-text);
+  opacity: 1;
+}
+[data-testid="stBaseButton-primary"]:disabled:not([class*="st-key-lr_"] button) p { color: var(--rez-btn-disabled-text); }
 [data-testid="stBaseButton-secondary"], [data-testid="stDownloadButton"] button:not([data-testid="stBaseButton-primary"]) {
   background-color: var(--rez-btn-secondary-bg);
   border-color: var(--rez-border-soft);
@@ -938,12 +947,6 @@ body:has([data-testid="stDialog"]) #rez-page-scroll { display: none; }
   background: #0B3D2E;
   border-color: #0B3D2E;
   color: #fff;
-}
-.st-key-ls_read_ready button:disabled {
-  background: #F1F5F9;
-  border: 1px solid #CBD5E1;
-  color: #475569;
-  opacity: 1;
 }
 .st-key-ls_map_header { margin-top: 8px; }
 .rez-ls-map-legend {

@@ -85,6 +85,9 @@ LIGHT = {
     "btnPrimaryText": "#FFFFFF",
     "btnPrimaryHover": "#051C12",
     "btnSecondaryBg": "#F8FAF9",
+    "btnDisabledBg": "#E4ECE8",
+    "btnDisabledText": "#4F6359",
+    "btnDisabledBorder": "#CBD5D0",
     "tierOnBg": "#DCE3DF",
     "tierOnBorder": "#94A39C",
 }
@@ -143,6 +146,9 @@ DARK = {
     "btnPrimaryText": "#051C12",
     "btnPrimaryHover": "#C1F824",
     "btnSecondaryBg": "#152D23",
+    "btnDisabledBg": "#1F3A2E",
+    "btnDisabledText": "#9DB2A8",
+    "btnDisabledBorder": "#2A4A3C",
     "tierOnBg": "#254537",
     "tierOnBorder": "#3D6B56",
 }
@@ -173,6 +179,7 @@ TEXT_PAIRS = [
     ("btnPrimaryText", "btnPrimaryBg"),
     ("btnPrimaryText", "btnPrimaryHover"),
     ("textColor", "btnSecondaryBg"),
+    ("btnDisabledText", "btnDisabledBg"),
     ("textColor", "tierOnBg"),
     # sidebar
     ("sidebarTextColor", "sidebarBackgroundColor"),
@@ -238,6 +245,9 @@ CSS_VARS = {
     "--rez-btn-primary-text": "btnPrimaryText",
     "--rez-btn-primary-hover": "btnPrimaryHover",
     "--rez-btn-secondary-bg": "btnSecondaryBg",
+    "--rez-btn-disabled-bg": "btnDisabledBg",
+    "--rez-btn-disabled-text": "btnDisabledText",
+    "--rez-btn-disabled-border": "btnDisabledBorder",
     "--rez-verified-bg": "badge_blue_bg",
     "--rez-verified-text": "badge_blue_text",
     "--rez-tier-on-bg": "tierOnBg",

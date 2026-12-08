@@ -564,3 +564,27 @@ def test_snowball_paginates_845_results_and_supports_inline_actions(library_ui):
     assert at.button(key=f"ls_sb_save_{row}").disabled
     assert rows()[0].label.startswith("✓ ")
     assert len(storage.list_library_papers(project_id=project["id"], source_type="snowball")) == 1
+
+
+@pytest.mark.parametrize("language", LANG_NAMES)
+def test_refused_oa_download_warns_without_crash(library_ui, monkeypatch, language):    # FB-138
+    from core import discovery
+    from ui.v2 import page_reader
+
+    project = storage.create_project("Thesis")
+    scout_store.save_kept("fixture", [
+        {"openalex_id": "W43", "title": "Refused paper", "year": 2025, "journal": "MIS Quarterly",
+         "doi": "10.1234/refused", "oa_pdf_url": "https://example.org/refused.pdf"},
+    ], {"W43": {}})
+    storage.assign_papers_to_project(["W43"], project["id"])
+    monkeypatch.setattr(page_reader, "_oa_locations", lambda paper: [])
+    monkeypatch.setattr(discovery, "download_pdf", lambda *args, **kwargs: {"ok": False, "error": "HTTP 403"})
+    at = _open(language)
+    at.button(key=f"ls_open_project_{project['id']}").click().run()
+    at.button(key="ls_title_W43").click().run()
+    at.button(key="ls_fetch_oa_W43").click().run()
+    assert not at.exception
+    labels = V2_TEXT[language]
+    assert labels["rd_blocked"] in [w.value for w in at.warning]
+    assert labels["rd_blocked_help"].format(error="HTTP 403") in [c.value for c in at.caption]
+    assert scout_store.get_item("W43")["pdf_path"] in (None, "")

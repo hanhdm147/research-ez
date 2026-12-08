@@ -655,6 +655,7 @@ add("sc_layer_search_openalex", "Conditional Loop", "Conditional Loop", "Conditi
 add("sc_layer_score_and_draft", "Context · 10 abstract", "Context · 10 abstracts", "Context · 10 篇摘要")
 add("sc_layer_human_review", "HITL #2 · interrupt()", "HITL #2 · interrupt()", "HITL #2 · interrupt()")
 add("sc_node_intake", "Alvin đọc ý tưởng", "Alvin reads the idea", "Alvin 閱讀想法")
+add("sc_node_confirm_keywords", "Ghi nhận lựa chọn của bạn", "Apply your choices", "套用您的選擇")
 add("sc_node_coordinator", "Alvin điều phối", "Alvin coordinates", "Alvin 協調")
 add("sc_node_trend_finder", "MiMi bắt xu hướng", "MiMi checks the trend", "MiMi 檢查趨勢")
 add("ev_sc_idea_received", "Nhận ý tưởng ({words} chữ)", "Idea received ({words} words)", "收到想法（{words} 字）")

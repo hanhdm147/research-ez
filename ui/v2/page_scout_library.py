@@ -342,7 +342,8 @@ def _dialog_pdf(paper, base_dir):
             with st.spinner(t("rd_fetch_oa")):
                 data, error = page_reader.download_oa(paper)
             if error:
-                st.warning(t("rd_blocked"), help=t("rd_blocked_help", error=error))
+                st.warning(t("rd_blocked"))
+                st.caption(t("rd_blocked_help", error=error))
             else:
                 _save_attachment(paper, data, base_dir)
         page_reader.pdf_browser_links(st.container(horizontal=True, gap="xsmall"), paper)
