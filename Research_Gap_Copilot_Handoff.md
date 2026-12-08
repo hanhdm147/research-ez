@@ -81,6 +81,8 @@ Product rules shared by all agents are in `AGENTS.md`. Further decisions:
 
 ## 7. Next steps (in order)
 
+**FB-148 / FB-151:** Wired in Reader and Settings with AppTest coverage. Reader labels local fallback excerpts as unverified and records skipping an empty cell as a skip. Settings disables key actions for blank inputs.
+
 1. **UI Spark sync, then UX fixes** (screens 1-3, Settings, sidebar): `docs/plans/ui_spark_sync.md`, proposed 08/12, waiting for Hân's approval; no app code changed yet. Findings FB-134 to FB-154; flow map and test matrix in `docs/ux/flow_map.md`. Demo blockers: FB-138 (crash), FB-141 (invisible buttons). Remarks from new walks go to `docs/feedback_backlog.md`.
 2. Open checks: sector radar labels and two-column fit at 1366 × 768 (FB-133); a real Tavily key; "Send to Zotero" with a real write key on a test collection; `pip install pysbd` (not installed on 08/12, a regex splitter is used).
 3. Evaluation (FB-16): Hân writes the 10 questions and the answer key first (reference: `eval/reference/thesis_table_2_1.csv`), then run them with the Vector RAG baseline. The "Time Machine" was dropped for this library (03/12).

@@ -33,6 +33,52 @@ ROOT = Path(__file__).resolve().parent.parent
 MARK = MISSING.split("{")[0]
 
 
+@pytest.mark.parametrize(("language", "badge"), [
+    (VI, "Đoạn trích chưa xác minh"),
+    (EN, "Unverified excerpt"),
+    (ZH, "未驗證的摘錄"),
+])
+def test_reader_team_marks_no_key_fallback_as_unverified(matrix_env, monkeypatch, language, badge):
+    at, _, _ = _open_reader_fallback(monkeypatch, language)
+    assert any(element.value == f":orange-badge[{badge}]" for element in at.markdown)
+    assert any(badge in element.proto.body for element in at.get("html"))
+
+
+def test_reader_team_skips_empty_cell_without_claiming_manual_entry(matrix_env, monkeypatch):
+    at, tid, iid = _open_reader_fallback(monkeypatch, EN)
+    skip = next(button for button in at.button if button.key and button.key.endswith(":skip"))
+    assert skip.label == "Skip empty cell"
+    skip.click().run()
+    assert not at.exception
+    chat = " ".join(element.proto.body for element in at.get("html"))
+    assert "Skipped Theory." in chat
+    assert "Keeping your manual entry in Theory." not in chat
+    assert not mstore.get_paper_matrix_cells(tid, iid)
+
+
+def _open_reader_fallback(monkeypatch, language):
+    from streamlit.testing.v1 import AppTest
+    from streamlit.util import calc_hash
+
+    for name in ("GEMINI_API_KEY", "GOOGLE_API_KEY", "OPENROUTER_API_KEY", "LLM_BACKUP_API_KEY"):
+        monkeypatch.delenv(name, raising=False)
+    pid = library.create_project("Reader fallback")["id"]
+    iid = library.save_library_paper("Fallback paper")["item_id"]
+    library.assign_papers_to_project([iid], pid)
+    sentence = "The participants completed an online survey."
+    library.attach_pdf(iid, _make_pdf_bytes(sentence))
+    tid = mstore.create_matrix_table(pid, "Synthesis", [{"name": "Theory"}])
+
+    at = AppTest.from_file(str(ROOT / "APP_v2.py"), default_timeout=60)
+    at.session_state["v2_lang"] = language
+    at._page_hash = calc_hash("reader")
+    at.run()
+    at.segmented_control(key="rm_read_mode").set_value("team").run()
+    assert not at.exception, [e.value for e in at.exception]
+    assert any(field.value == f"{sentence} (p.1)" for field in at.text_area)
+    return at, tid, iid
+
+
 def _make_pdf_bytes(text: str = "Sample academic paper text on page 1.") -> bytes:
     doc = pymupdf.open()
     doc.new_page().insert_text((72, 72), text)

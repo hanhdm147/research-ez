@@ -1189,8 +1189,14 @@ def _render_reader_team(pid, tid, item, path, cols, thread_id, focus_key) -> Non
         waiting = bool(pending and state["status"] == "awaiting_review")
         st.session_state[pending_key] = pending["col_order"] if waiting else None
         _render_reader_team_strip(messages, waiting)
+        fallback = bool(waiting and pending.get("is_fast_fallback"))
         chat = scout_chat.chat_html([
-            {"who": msg["agent"], "text": msg["text"], "trace": t("rm_team_node", node=msg["node_meta"])}
+            {"who": msg["agent"],
+             "text": t(msg["text_key"]) if msg.get("text_key") else (
+                 t("rm_team_unverified_excerpt")
+                 if fallback and msg is messages[-1] and msg["node_meta"] == "verify_quote" else msg["text"]
+             ),
+             "trace": t("rm_team_node", node=msg["node_meta"])}
             for msg in messages
         ])
         # The shared chat renderer uses Scout's agent roles for its author headings.
@@ -1212,8 +1218,10 @@ def _render_reader_team(pid, tid, item, path, cols, thread_id, focus_key) -> Non
         with st.container(border=True, key="rm_team_review", gap="xxsmall"):
             top = st.container(horizontal=True, vertical_alignment="center")
             top.markdown(f"**{escape(t('rm_team_column', order=order, name=draft['column_name']))}**")
-            top.badge(t("rm_team_verified", page=page) if draft["verified"] else t("rm_team_unverified"),
-                      color="green" if draft["verified"] else "orange")
+            verified = draft["verified"] and not fallback
+            badge_key = ("rm_team_unverified_excerpt" if fallback else
+                         "rm_team_verified" if verified else "rm_team_unverified")
+            top.badge(t(badge_key, page=page), color="green" if verified else "orange")
             if page and top.button(t("rm_team_view_pdf", page=page), key=f"{draft_key}:pdf"):
                 _collapse_reader_team(thread_id, order, focus_key, draft)
                 st.rerun()
@@ -1249,7 +1257,7 @@ def _render_reader_team(pid, tid, item, path, cols, thread_id, focus_key) -> Non
                             st.session_state[save_key] = (cid, approved, page)
                             save_approved_cell()
                 elif skip:
-                    team.submit_skip_manual(graph, config, already_filled=True)
+                    team.submit_skip_manual(graph, config, already_filled=False)
                 else:
                     team.submit_refine_note(graph, config, note)
         except Exception:
