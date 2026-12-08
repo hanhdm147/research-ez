@@ -489,3 +489,4 @@ Verification: all 87 focused tests passed. The full suite passed 1,032 tests and
 - Repository rules are enforced by `tests/test_repo_guards.py` and `.gitattributes` (CRLF). Its allowlists record existing debt, mainly Vietnamese / Chinese messages in `core/llm_speed_guard.py`.
 - The handoff was cut to the current state (build notes moved to this file) and finished feedback items moved to `docs/feedback_archive.md`.
 - Verification: 1086 tests passed before the documentation split; the guard and wiring tests passed after it.
+- Codex review (08/12), all four findings applied: scans use `git ls-files -z` and assert anchor files; exceptions are exact lines, imports or strings (`tests/repo_guard_debt.json`); forbidden files are matched case-insensitively; status calls may not carry sentences; `AGENTS.md` got back the browser walk, `.env` copy ban, commit-per-step and new-chat start rules.

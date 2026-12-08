@@ -1,35 +1,41 @@
 """Repository guards: rules that used to be prose in AGENTS.md / CLAUDE.md.
 
 Fast and offline. Run: python -m pytest tests/test_repo_guards.py -q
-Allowlists record debt that existed on 2026-12-08: shrink them, do not grow them.
+Exceptions name one exact line, import or string (debt of 2026-12-08): remove them, never add.
+Every scan checks that it still sees known files, so it cannot pass on an empty list.
 Not repeated here: ui/v2 i18n completeness (test_app_v2.py), feature wiring (test_feature_wiring.py).
 """
 
 from __future__ import annotations
 
 import ast
+import hashlib
+import json
 import re
 import subprocess
+from collections import Counter
 from functools import lru_cache
 from pathlib import Path
+
+import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
 
 TEXT_SUFFIXES = {".py", ".md", ".css", ".js", ".html", ".yaml", ".yml", ".json", ".toml",
                  ".txt", ".csv", ".bat", ".cmd", ".cff", ".svg"}
+DEBT = json.loads((ROOT / "tests" / "repo_guard_debt.json").read_text(encoding="utf-8"))
 
 
-def _git(*args: str) -> list[str]:
-    out = subprocess.run(["git", "-c", "core.quotepath=off", *args], cwd=ROOT, check=True,
-                         capture_output=True, text=True, encoding="utf-8")
-    return out.stdout.splitlines()
+def _git_files(*args: str) -> list[str]:
+    """NUL separated, so git never quotes or escapes a path."""
+    out = subprocess.run(["git", "ls-files", "-z", *args], cwd=ROOT, check=True, capture_output=True)
+    return [n for n in out.stdout.decode("utf-8").split("\0") if n]
 
 
 @lru_cache(maxsize=None)
 def repo_files() -> tuple[str, ...]:
     """Tracked files plus new files that are not ignored (they are about to be committed)."""
-    names = _git("ls-files", "--cached", "--others", "--exclude-standard")
-    return tuple(n for n in names if (ROOT / n).is_file())
+    return tuple(n for n in _git_files("--cached", "--others", "--exclude-standard") if (ROOT / n).is_file())
 
 
 @lru_cache(maxsize=None)
@@ -37,20 +43,55 @@ def tree(name: str) -> ast.Module:
     return ast.parse((ROOT / name).read_text(encoding="utf-8-sig"))
 
 
-def py_files(*prefixes: str) -> list[str]:
-    return [n for n in repo_files() if n.endswith(".py") and (not prefixes or n.startswith(prefixes))]
+def anchored(names: list[str], *anchors: str) -> list[str]:
+    """The scanned list must contain these files: a broken or empty scan fails here."""
+    lost = sorted(set(anchors) - set(names))
+    assert not lost, f"the guard no longer scans {lost} (update the anchors if a file was renamed)"
+    return names
 
 
-def over_budget(found: dict[str, list], allowed: dict[str, int]) -> dict[str, list]:
-    return {name: hits for name, hits in found.items() if len(hits) > allowed.get(name, 0)}
+def text_files() -> list[str]:
+    names = [n for n in repo_files() if Path(n).suffix.lower() in TEXT_SUFFIXES]
+    return anchored(names, "AGENTS.md", "APP_v2.py", "core/db.py", "docs/handoff_history.md",
+                    "ui/v2/style_v2.css", "tests/test_repo_guards.py")
+
+
+def py_files() -> list[str]:
+    return anchored([n for n in repo_files() if n.endswith(".py")],
+                    "APP.py", "core/db.py", "ui/v2/common.py", "tests/test_repo_guards.py")
+
+
+def processing_files() -> list[str]:
+    return anchored([n for n in py_files() if n.startswith(("core/", "services/"))],
+                    "core/db.py", "core/scout_agent.py", "services/reader_team_graph.py")
+
+
+def fingerprint(text: str) -> str:
+    return hashlib.sha1(text.encode("utf-8")).hexdigest()[:12]
 
 
 # ------------------------------------------------------------------ 1. secrets and data
-FORBIDDEN = re.compile(r"(^|/)\.env$|\.(db|db-wal|db-shm|pdf|bak)$|\.db\.bak|^exports/|^data/(sjr|papers)/")
+# Case-insensitive: Windows treats Paper.PDF and Exports/ like paper.pdf and exports/.
+FORBIDDEN = re.compile(
+    r"(^|/)\.env(\.(?!example$)[^/]*)?$|\.(db|db-wal|db-shm|pdf)$|\.bak[0-9_a-z]*$|\.db\.bak"
+    r"|^exports/|^data/(sjr|papers)/", re.IGNORECASE)
+
+
+@pytest.mark.parametrize("name", [".env", "sub/.ENV", ".env.local", "a/Paper.PDF", "research.DB", "x.db-WAL",
+                                  "research_gap.db.bak_before_x", "APP.py.BAK16", "Exports/shot.png",
+                                  "data/SJR/rank.csv", "Data/Papers/a.txt"])
+def test_forbidden_pattern_catches(name):
+    assert FORBIDDEN.search(name)
+
+
+@pytest.mark.parametrize("name", [".env.example", "core/db.py", "docs/exports.md", "data/journal_ranks.json"])
+def test_forbidden_pattern_allows(name):
+    assert not FORBIDDEN.search(name)
 
 
 def test_no_secrets_or_local_data_in_git():
-    bad = [n for n in _git("ls-files") if FORBIDDEN.search(n)]
+    tracked = anchored(_git_files(), "AGENTS.md", ".gitignore", ".env.example", "core/db.py")
+    bad = [n for n in tracked if FORBIDDEN.search(n)]
     assert not bad, f"never commit these (see .gitignore): {bad}"
 
 
@@ -59,11 +100,10 @@ def test_text_files_use_crlf():
     attrs = (ROOT / ".gitattributes").read_text(encoding="utf-8")
     assert "* text=auto eol=crlf" in attrs
     bad = []
-    for name in repo_files():
-        if Path(name).suffix.lower() in TEXT_SUFFIXES:
-            data = (ROOT / name).read_bytes()
-            if data.count(b"\n") != data.count(b"\r\n"):
-                bad.append(name)
+    for name in text_files():
+        data = (ROOT / name).read_bytes()
+        if data.count(b"\n") != data.count(b"\r\n"):
+            bad.append(name)
     assert not bad, f"LF line endings (convert to CRLF): {bad}"
 
 
@@ -77,31 +117,34 @@ MOJIBAKE = re.compile("|".join([
     chr(0x00E1) + chr(0x00BB),
     chr(0x00EF) + chr(0x00BB) + chr(0x00BF),
 ]))
-MOJIBAKE_ON_PURPOSE = {   # these files describe or detect broken characters
-    "docs/handoff_history.md", "core/db.py", "core/extract_openrouter.py", "eval/run_eval.py",
-}
+# One exact line per entry (fingerprint of the stripped line): these describe or detect broken characters.
+MOJIBAKE_ON_PURPOSE = {name: set(prints) for name, prints in DEBT["mojibake_lines"].items()}
+
+
+def broken_lines(name: str, text: str) -> list[int]:
+    allowed = MOJIBAKE_ON_PURPOSE.get(name, set())
+    return [i for i, line in enumerate(text.split("\n"), 1)
+            if MOJIBAKE.search(line) and fingerprint(line.strip()) not in allowed]
+
+
+def test_mojibake_detector_catches():
+    broken = "gi\u00e1 tr\u1ecb".encode("utf-8").decode("latin-1")
+    assert broken_lines("core/db.py", broken) == [1]
 
 
 def test_text_files_are_clean_utf8():
     bad = []
-    for name in repo_files():
-        if Path(name).suffix.lower() not in TEXT_SUFFIXES:
-            continue
+    for name in text_files():
         try:
             text = (ROOT / name).read_bytes().decode("utf-8-sig")
         except UnicodeDecodeError:
             bad.append(f"{name}: not UTF-8")
             continue
-        if name not in MOJIBAKE_ON_PURPOSE and MOJIBAKE.search(text):
-            line = text[:MOJIBAKE.search(text).start()].count("\n") + 1
-            bad.append(f"{name}:{line}: broken characters")
+        bad += [f"{name}:{i}: broken characters" for i in broken_lines(name, text)]
     assert not bad, bad
 
 
 # ------------------------------------------------------------------ 4. explicit encoding
-ENCODING_DEBT = {"ui/v2/pending_ui.py": 1}
-
-
 def _lacks_encoding(call: ast.Call) -> bool:
     if any(k.arg == "encoding" for k in call.keywords):
         return False
@@ -118,57 +161,80 @@ def _lacks_encoding(call: ast.Call) -> bool:
     return False
 
 
+def test_encoding_detector_catches():
+    calls = [n for n in ast.walk(ast.parse("open(p)\np.read_text()\np.write_text(s)\nopen(p, 'a')"))
+             if isinstance(n, ast.Call)]
+    assert len(calls) == 4 and all(_lacks_encoding(c) for c in calls)
+
+
 def test_text_io_names_its_encoding():
-    found = {}
-    for name in py_files():
-        hits = [n.lineno for n in ast.walk(tree(name)) if isinstance(n, ast.Call) and _lacks_encoding(n)]
-        if hits:
-            found[name] = hits
-    bad = over_budget(found, ENCODING_DEBT)
+    bad = [f"{name}:{n.lineno}" for name in py_files() for n in ast.walk(tree(name))
+           if isinstance(n, ast.Call) and _lacks_encoding(n)]
     assert not bad, f'add encoding="utf-8" (Windows defaults to cp1252): {bad}'
 
 
 # ------------------------------------------------------------------ 5. layering
 UI_MODULES = {"streamlit", "ui", "APP", "APP_v2"}
-UI_IMPORT_DEBT = {"core/journal_tiers.py": 1}   # st.cache_resource
+UI_IMPORT_DEBT = {("core/journal_tiers.py", "streamlit.cache_resource")}
 
 
 def test_processing_code_does_not_import_the_ui():
-    found = {}
-    for name in py_files("core/", "services/"):
-        hits = []
+    bad = []
+    for name in processing_files():
         for n in ast.walk(tree(name)):
+            found = []
             if isinstance(n, ast.Import):
-                hits += [a.name for a in n.names if a.name.split(".")[0] in UI_MODULES]
+                found = [a.name for a in n.names if a.name.split(".")[0] in UI_MODULES]
             elif isinstance(n, ast.ImportFrom) and n.level == 0 and (n.module or "").split(".")[0] in UI_MODULES:
-                hits.append(n.module)
-        if hits:
-            found[name] = hits
-    bad = over_budget(found, UI_IMPORT_DEBT)
+                found = [f"{n.module}.{a.name}" for a in n.names]
+            bad += [(name, m) for m in found if (name, m) not in UI_IMPORT_DEBT]
     assert not bad, f"core/ and services/ send event codes; the UI imports them, not the reverse: {bad}"
 
 
 # ------------------------------------------------------------------ 6. no UI text in processing code
-VI_OR_CJK = re.compile("[ăđơưĂĐƠƯẠ-ỹ㐀-鿿]")
-# String literals with Vietnamese / Chinese text: prompts, keyword lists and parsers are legitimate,
-# user-facing messages are not (core/llm_speed_guard.py still has some: known debt).
-TEXT_DEBT = {
-    "core/citation_gate.py": 3, "core/db.py": 1, "core/effect_rules.py": 1, "core/flags.py": 1,
-    "core/llm_speed_guard.py": 98, "core/paper_id.py": 3, "core/roles.py": 1, "core/scope.py": 1,
-    "core/scout_agent.py": 2, "core/scout_field.py": 24, "core/scout_relevance.py": 1,
-    "core/scout_store.py": 1, "core/zotero_models.py": 1, "services/reader_team_graph.py": 33,
-}
+VI_OR_CJK = re.compile("[\u0103\u0111\u01a1\u01b0\u0102\u0110\u01a0\u01af\u1ea0-\u1ef9\u3400-\u9fff]")
+STATUS_CALLS = {"emit", "_emit", "on_status"}
 
 
 def test_no_new_translated_text_in_processing_code():
-    found = {}
-    for name in py_files("core/", "services/"):
-        hits = [n.lineno for n in ast.walk(tree(name))
-                if isinstance(n, ast.Constant) and isinstance(n.value, str) and VI_OR_CJK.search(n.value)]
-        if hits:
-            found[name] = hits
-    bad = over_budget(found, TEXT_DEBT)
+    """Vietnamese / Chinese literals: only the exact strings listed in repo_guard_debt.json (prompts,
+    keyword lists, and the known messages of core/llm_speed_guard.py)."""
+    bad = []
+    for name in processing_files():
+        left = Counter(DEBT["translated_strings"].get(name, []))
+        for n in ast.walk(tree(name)):
+            if isinstance(n, ast.Constant) and isinstance(n.value, str) and VI_OR_CJK.search(n.value):
+                key = fingerprint(n.value)
+                if left[key]:
+                    left[key] -= 1
+                else:
+                    bad.append(f"{name}:{n.lineno}")
     assert not bad, f'use emit(on_status, "code", **params) and translate in the UI: {bad}'
+
+
+def sentences_in_status_call(call: ast.Call) -> list[str]:
+    if (getattr(call.func, "id", None) or getattr(call.func, "attr", None)) not in STATUS_CALLS:
+        return []
+    values = list(call.args) + [k.value for k in call.keywords]
+    return [c.value for v in values for c in ast.walk(v)
+            if isinstance(c, ast.Constant) and isinstance(c.value, str) and " " in c.value.strip()]
+
+
+def test_status_detector_catches():
+    call = ast.parse('emit(on_status, "Searching the library", n=1)').body[0].value
+    assert sentences_in_status_call(call) == ["Searching the library"]
+
+
+def test_status_calls_send_codes_not_sentences():
+    """Any language, English included."""
+    calls, bad = 0, []
+    for name in processing_files():
+        for n in ast.walk(tree(name)):
+            if isinstance(n, ast.Call):
+                calls += (getattr(n.func, "id", None) or getattr(n.func, "attr", None)) in STATUS_CALLS
+                bad += [f"{name}:{n.lineno}: {text!r}" for text in sentences_in_status_call(n)]
+    assert calls >= 30, f"only {calls} status calls found: was emit() renamed?"
+    assert not bad, f"send an event code and numbers, translate in the UI: {bad}"
 
 
 # ------------------------------------------------------------------ 7. APP.py i18n

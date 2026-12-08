@@ -12,7 +12,7 @@ Local Streamlit app on Windows (`C:\Users\hanhd\research-gap-copilot`, `.venv`, 
 
 Since the 04/12 pivot the product is **Research EZ Scout**: a broad management / IS topic becomes a top-journal reading list and a page-verified Motivation / RQ / Hypotheses matrix, using a LangGraph scout agent with human approval. Core flow: Scout & Shortlist → Key Paper Reader → Lit Review & Gaps, with a Library workspace between Scout and Reader. The older relationship pipeline (X → Y extraction, normalization, knowledge graph, gap agent, research model) is kept on hidden pages.
 
-**Last full check (08/12):** `python -m pytest tests eval -q` → 1086 passed.
+**Last full check (08/12, evening, laptop on low battery):** `python -m pytest tests eval -q` → 1103 passed, 2 timing failures; `test_agent_tab.py` passed when run again, `test_zotero_sync.py::test_100_items_under_5_seconds` still took about 7 s (limit 5 s). Re-run it on mains power.
 **License:** AGPL-3.0 (PyMuPDF); free app, no commercial plans.
 
 ---
@@ -27,7 +27,7 @@ Since the 04/12 pivot the product is **Research EZ Scout**: a broad management /
 - **Lit Review:** `core/framing.py`, `scout_prisma.py`, `screening.py`.
 - **LLM:** `core/llm.py`, `llm_speed_guard.py`.
 - **Older pipeline:** `core/extract*.py`, `verify.py`, `normalize.py`, `norm_*.py`, `graph.py`, `gap_map.py`, `gaps*.py`, `agent.py`, `novelty.py`, `research_model.py`.
-- **Eval and tests:** `eval/` (harness, answer keys in `eval/gold/`, results), `tests/` (`test_repo_guards.py` holds the repository rules).
+- **Eval and tests:** `eval/` (harness, answer keys in `eval/gold/`, results), `tests/` (`test_repo_guards.py` holds the repository rules; its known exceptions are in `repo_guard_debt.json`, remove entries, never add). The guards do not detect English UI messages that `core/` returns or raises outside `emit()` / `on_status()`.
 - Modules not reachable from the UI are listed with a reason in `docs/feature_wiring.md`.
 
 **Not yet described in the build notes (committed 08/12, "library screen work in progress"):** the Reader team graph, synthesis matrix and PDF annotator, `scout_field.py` and `llm_speed_guard.py`. Read the code and `docs/specs/` before changing them.

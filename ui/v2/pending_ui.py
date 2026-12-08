@@ -554,7 +554,7 @@ def zotero_settings_box() -> None:
                 return
             import dotenv
             if not os.path.exists(ENV_PATH):
-                open(ENV_PATH, "a").close()
+                open(ENV_PATH, "a", encoding="utf-8").close()
             dotenv.set_key(ENV_PATH, "ZOTERO_USER_ID", uid)
             dotenv.set_key(ENV_PATH, "ZOTERO_API_KEY", new_key)
             os.environ["ZOTERO_USER_ID"], os.environ["ZOTERO_API_KEY"] = uid, new_key
