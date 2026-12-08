@@ -270,9 +270,10 @@ def help_tip(text_key: str, key: str, **params) -> None:
 
 def section_title(title: str, help_key: str, key: str, level: int = 4, **params) -> None:
     """A section heading with its "?" explanation on the right."""
-    c1, c2 = st.columns([0.92, 0.08], vertical_alignment="center")
-    c1.markdown(f"{'#' * level} {title}")
-    with c2:
+    row = st.container(horizontal=True, horizontal_alignment="distribute", vertical_alignment="center",
+                       wrap=False, key=f"sec_head_{key}")
+    row.markdown(f"{'#' * level} {title}")
+    with row:
         help_tip(help_key, key, **params)
 
 

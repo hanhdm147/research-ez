@@ -253,7 +253,7 @@ def _weak_actions(cid: int, qs: List[Dict]) -> None:
             for k in (THREAD_KEY, "sc_values", DRAFT_JOB_KEY):   # open the empty search form, not a pending review
                 st.session_state.pop(k, None)
             st.session_state["sc_idea"] = topic   # FB-95: the idea box replaced the topic input
-            go("scout")
+            go("scout_idea")
         found = st.session_state.get(f"lr_citing_{cid}")
         if found is not None:
             if not found:

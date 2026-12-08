@@ -32,7 +32,7 @@ import streamlit as st
 st.set_page_config(page_title="Research EZ Scout", page_icon="🔭", layout="wide")
 
 from ui.style import CSS_FILE as BASE_CSS_FILE
-from ui.v2.style_v2 import CSS_FILE, CJK_CSS, FONT_IMPORT, active_theme
+from ui.v2.style_v2 import CSS_FILE, CJK_CSS, FONT_IMPORT, active_theme, page_scroll_controls
 from ui.v2.theme_tokens import css_vars
 
 
@@ -58,7 +58,7 @@ st.html(f"<style>{FONT_IMPORT}{css_vars(active_theme())}{_stylesheet(CSS_FILE)}"
 import core.db as db
 from ui.v2.jobs import job_monitor
 from ui.v2.bg_ui import sidebar as scout_jobs_sidebar
-from ui.v2.pending_ui import reading_line, track_page
+from ui.v2.pending_ui import track_page
 
 if st.session_state.get("_v2_initialized_db") != db.DB_PATH:
     db.init_db()
@@ -100,10 +100,22 @@ def _history():
     page_scout.render_history()
 
 
-def _zotero():
+def _scout_idea():
     from ui.v2 import page_scout
 
-    page_scout.render_zotero()
+    page_scout.render_idea()
+
+
+def _scout_field():
+    from ui.v2 import page_scout
+
+    page_scout.render_field()
+
+
+def _scout_locked():
+    from ui.v2 import page_scout
+
+    page_scout.render_locked()
 
 
 def _reader():
@@ -116,6 +128,12 @@ def _litreview():
     from ui.v2 import page_litreview
 
     page_litreview.render()
+
+
+def _scout_library():
+    from ui.v2 import page_scout_library
+
+    page_scout_library.render()
 
 
 def _library():
@@ -177,8 +195,11 @@ pages = {
     "scout": st.Page(_scout, title=t("nav_scout"), icon="🔭", url_path="scout", default=True),
     "scout_history": st.Page(_history, title=t("nav_scout_history"), icon="🕘",
                              url_path="scout-history"),
-    "scout_zotero": st.Page(_zotero, title=t("nav_scout_zotero"), icon="📥",
-                            url_path="scout-zotero"),
+    "scout_idea": st.Page(_scout_idea, title=t("sc_hub_idea"), url_path="scout-idea", icon=":material/forum:"),
+    "scout_field": st.Page(_scout_field, title=t("sc_hub_field_search"), url_path="scout-field", icon=":material/radar:"),
+    "scout_locked": st.Page(_scout_locked, title=t("sc_hub_locked"), url_path="scout-locked", icon=":material/lock:"),
+    "scout_library": st.Page(_scout_library, title=t("nav_scout_library"),
+                             icon=":material/library_books:", url_path="scout-library"),
     "reader": st.Page(_reader, title=t("nav_reader"), icon="📖", url_path="reader"),
     "litreview": st.Page(_litreview, title=t("nav_litreview"), icon="🧭", url_path="litreview"),
     # the screens of redesign batches 1-3: hidden, still reachable by their links (code kept)
@@ -211,11 +232,11 @@ def _sidebar_link(page):
 
 
 with st.sidebar:
-    scout_children = (pages["scout_history"], pages["scout_zotero"])
+    scout_children = tuple(pages[key] for key in ("scout_idea", "scout_field", "scout_history", "scout_locked"))
     if nav in scout_children and st.session_state.get("_nav_last_path") != nav.url_path:
         st.session_state["scout_nav_open"] = True
     st.session_state["_nav_last_path"] = nav.url_path
-    scout_nav_open = st.session_state.get("scout_nav_open", False)
+    scout_nav_open = st.session_state.get("scout_nav_open", True)
     with st.container(key="sidebar_nav", gap=None):
         st.caption(t("nav_section_workspace"))
         with st.container(horizontal=True, vertical_alignment="center", gap=None, key="scout_nav_row"):
@@ -228,13 +249,12 @@ with st.sidebar:
             with st.container(key="scout_nav_children", gap=None):
                 for page in scout_children:
                     _sidebar_link(page)
-        for key in ("reader", "litreview"):
+        for key in ("scout_library", "reader", "litreview"):
             _sidebar_link(pages[key])
         st.caption(t("nav_section_system"))
         _sidebar_link(pages["settings"])
     job_monitor("sidebar")
     scout_jobs_sidebar()   # Research EZ Scout background AI jobs (core/bg_jobs.py)
-    reading_line()         # FB-64: "You read 3/20 · AI read 3" + thin bar (streak cut 05/12)
     # FB-91 Spark: the VI | EN | 繁體 switch is the last item of the sidebar (lime pill = current language)
     st.segmented_control(t("ui_language"), LANG_NAMES, key="v2_lang_pick", on_change=_pick_lang,
                          format_func=lambda k: LANG_SHORT[k])
@@ -245,3 +265,5 @@ nav.run()
 _current = next((k for k, p in pages.items() if p is nav), None)
 if _current in WORKFLOW:
     next_step_button(_current)
+
+page_scroll_controls(t("scroll_to_top"), t("scroll_to_bottom"))

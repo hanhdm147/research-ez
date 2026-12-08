@@ -10,6 +10,7 @@ CJK characters do not touch button borders (label-budget rules, docs/ui_v2.md).
 
 from __future__ import annotations
 
+from html import escape
 from pathlib import Path
 
 from ui.style import load_css, style_block
@@ -49,3 +50,70 @@ def apply_v2_style(cjk: bool = False) -> None:
     block = style_block(v2_css(cjk, active_theme()))
     if block:
         st.html(block)
+
+
+def page_scroll_controls(top_label: str, bottom_label: str) -> None:
+    """Render client-side shortcuts for the page scroll area."""
+    import streamlit as st
+
+    top, bottom = escape(top_label), escape(bottom_label)
+    st.html(
+        f"""<div id="rez-page-scroll">
+          <button type="button" title="{top}" aria-label="{top}" hidden>&#8593;</button>
+          <button type="button" title="{bottom}" aria-label="{bottom}" hidden>&#8595;</button>
+        </div>"""
+        + """
+        <script>
+        (() => {
+          const controls = document.getElementById("rez-page-scroll");
+          const block = controls?.closest('[data-testid="stMainBlockContainer"]');
+          if (!block) return;
+          const [up, down] = controls.querySelectorAll("button");
+          const threshold = 28;
+
+          function scrollArea() {
+            for (let parent = block.parentElement; parent; parent = parent.parentElement) {
+              if (parent === document.scrollingElement) break;
+              const scrollable = /^(auto|scroll)$/.test(getComputedStyle(parent).overflowY);
+              if (scrollable && parent.scrollHeight > parent.clientHeight) return parent;
+            }
+            return document.scrollingElement;
+          }
+
+          function update() {
+            if (!controls.isConnected) return;
+            const area = scrollArea();
+            const remaining = area.scrollHeight - area.clientHeight - area.scrollTop;
+            const focused = document.activeElement;
+            up.hidden = area.scrollTop <= threshold;
+            down.hidden = remaining <= threshold;
+            if (focused === up && up.hidden && !down.hidden) down.focus({preventScroll: true});
+            if (focused === down && down.hidden && !up.hidden) up.focus({preventScroll: true});
+          }
+
+          function jump(toBottom) {
+            const area = scrollArea();
+            const target = area === document.scrollingElement ? window : area;
+            const behavior = matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth";
+            target.scrollTo({top: toBottom ? area.scrollHeight : 0, behavior});
+          }
+
+          window.rezDisposePageScroll?.();
+          const listeners = new AbortController();
+          const options = {passive: true, signal: listeners.signal};
+          up.addEventListener("click", () => jump(false), options);
+          down.addEventListener("click", () => jump(true), options);
+          window.addEventListener("scroll", update, {...options, capture: true});
+          window.addEventListener("resize", update, options);
+          const resize = new ResizeObserver(update);
+          resize.observe(block);
+          window.rezDisposePageScroll = () => {
+            listeners.abort();
+            resize.disconnect();
+          };
+          update();
+        })();
+        </script>
+        """,
+        unsafe_allow_javascript=True,
+    )

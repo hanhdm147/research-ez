@@ -169,14 +169,17 @@ def test_grounded_call_retries_then_next_model(fake_models, monkeypatch):
     assert all("models" not in b for b in sent)                                # one pinned model per request
 
 
-# ------------------------------------------------------------------ cache + Re-extract (AppTest)
+# ------------------------------------------------------------------ cache + zero auto AI on Reader open
 def test_reader_cache_and_reextract(tmp_db, monkeypatch):
     import pymupdf
 
+    from core import library_storage as library
     from core.ingest import ingest_pdf
     from ui.v2 import components, page_reader
     _fill_shortlist()
     store.set_item("W1", read_at=None)
+    proj = library.create_project("Grounding Project", base_dir=tmp_db / "projects")
+    library.assign_papers_to_project(["W1"], proj["id"], base_dir=tmp_db / "projects")
     papers = tmp_db / "papers"
     papers.mkdir()
     pdf = pymupdf.open()
@@ -189,29 +192,23 @@ def test_reader_cache_and_reextract(tmp_db, monkeypatch):
     monkeypatch.setattr(page_reader, "PAPERS_DIR", papers)
     calls = []
 
-    def fake_read(pages, title, ask, toc, curiosity):
+    def fake_read(*args, **kwargs):
         calls.append(1)
         return {"fields": [{"field": "rq", "text": "Why?", "page": 1, "quote": "We ask why.", "verify": "verified",
                             "verified_page": 1}], "pages_sent": [1], "model": "fake/model:free"}
     monkeypatch.setattr(page_reader.reader, "read_paper", fake_read)
     monkeypatch.setattr(page_reader, "_ask", lambda on_status=None, grounded=False: (lambda p, s: None))
+    # Package C1: opening Screen 3 must trigger 0 automatic AI calls
     at = _app()
     at.session_state["v2_lang"] = EN
     at.session_state["rd_current"] = "W1"
     _goto(at, "reader")
-    at.button(key="rd_go_W1").click().run()
     assert not at.exception, [e.value for e in at.exception]
-    assert len(calls) == 1 and store.get_item("W1")["read_model"] == "fake/model:free"
+    assert calls == []
+    # Direct store cache put/get remains intact for Package C3
+    store.cache_put("sha-abc", reader.READER_PROMPT_VERSION, "fake/model:free",
+                    [{"field": "rq", "text": "Why?", "page": 1, "quote": "We ask why.", "verify": "verified"}], [1])
     assert store.cache_get("sha-abc", reader.READER_PROMPT_VERSION)["model_id"] == "fake/model:free"
-    # same PDF read again without "Re-extract" (e.g. after the library was reset): from the cache
-    store.set_item("W1", read_at=None)
-    at.run()
-    at.button(key="rd_go_W1").click().run()
-    assert len(calls) == 1 and store.get_item("W1")["read_at"]
-    # "Read again" = Re-extract: the AI is asked again
-    at.run()
-    at.button(key="rd_go_W1").click().run()
-    assert len(calls) == 2
 
 
 # ------------------------------------------------------------------ title dedupe

@@ -15,7 +15,7 @@ import time
 
 import pytest
 
-from test_scout import EN, V2_TEXT, FakeAsk, _all_text, _app, _fill_shortlist, _goto, _graph, tmp_db  # noqa: F401
+from test_scout import EN, V2_TEXT, FakeAsk, _all_text, _app, _confirm_search, _fill_shortlist, _goto, _graph, tmp_db  # noqa: F401
 
 import core.db as db
 from core import bg_jobs, discovery, framing, journal_tiers as jt, scout_agent as sa, scout_search as ss
@@ -81,12 +81,16 @@ def test_bg_job_left_running_by_a_restart_is_interrupted(tmp_db, monkeypatch):
 def _pdf_item(tmp_db, monkeypatch, item_ids=("W1",)):
     import pymupdf
 
+    from core import library_storage as library
     from core.ingest import ingest_pdf
     from ui.v2 import components, page_reader
     papers = tmp_db / "papers"
     papers.mkdir(exist_ok=True)
     monkeypatch.setattr(components, "PAPERS_DIR", papers)
     monkeypatch.setattr(page_reader, "PAPERS_DIR", papers)
+    existing = library.list_projects()
+    proj = existing[0] if existing else library.create_project("Test Project", base_dir=tmp_db / "projects")
+    library.assign_papers_to_project(list(item_ids), proj["id"], base_dir=tmp_db / "projects")
     for iid in item_ids:
         pdf = pymupdf.open()
         pdf.new_page().insert_text((72, 72), f"We study algorithm aversion in {iid}. Our sample is small.")
@@ -97,33 +101,100 @@ def _pdf_item(tmp_db, monkeypatch, item_ids=("W1",)):
     return page_reader
 
 
-def test_reader_reads_in_a_job_and_reads_all(tmp_db, monkeypatch):
+def test_reader_zero_auto_ai_and_c3_mode_toggle(tmp_db, monkeypatch):
     _fill_shortlist()
     store.set_item("W1", read_at=None)
     page_reader = _pdf_item(tmp_db, monkeypatch, ("W1", "W3"))
     calls = []
 
-    def fake_read(pages, title, ask, toc, curiosity):
-        calls.append(title)
-        if "Trust" in title:
-            raise RuntimeError("model said no")
-        return {"fields": [{"field": "rq", "text": "Why?", "page": 1, "quote": "We study algorithm aversion in W1.",
-                            "verify": "verified"}], "pages_sent": [1]}
-    monkeypatch.setattr(page_reader.reader, "read_paper", fake_read)
-    monkeypatch.setattr(page_reader, "_ask", lambda on_status=None, grounded=False: (lambda p, s: None))
+    def forbidden_read(*args, **kwargs):
+        calls.append(1)
+        raise AssertionError("Package C1 must never automatically call LLM on Reader open")
+
+    monkeypatch.setattr(page_reader.reader, "read_paper", forbidden_read)
+    monkeypatch.setattr(page_reader, "_ask", lambda *a, **k: forbidden_read)
     at = _app()
     at.session_state["v2_lang"] = EN
     _goto(at, "reader")
     assert not at.exception, [e.value for e in at.exception]
-    iid = at.session_state["rd_current"]
-    at.button(key=f"rd_go_all_{iid}").click().run()
+    assert calls == []
+    assert at.segmented_control(key="rm_read_mode").value == "manual"
+    at.segmented_control(key="rm_read_mode").set_value("team").run()
     assert not at.exception, [e.value for e in at.exception]
-    assert len(calls) == 2
-    assert store.get_item("W1")["read_at"] and not store.get_item("W3")["read_at"]
-    # one paper failed: its line is shown, the other was saved
-    assert "model said no" in _all_text(at)
-    assert "rd_job" not in at.session_state
+    assert calls == []
+    assert V2_TEXT[EN]["rm_manual_no_table"] in _all_text(at)
     assert bg_jobs.running() == []
+
+
+def test_reader_team_pdf_cross_check_and_approval(tmp_db, monkeypatch):
+    from core import library_storage, reader_matrix_store as matrix
+
+    _fill_shortlist()
+    page_reader = _pdf_item(tmp_db, monkeypatch)
+    pid = library_storage.list_projects()[0]["id"]
+    tid = matrix.create_matrix_table(pid, "Team review", [{"name": name} for name in ("Methods", "Sample", "Findings")])
+    first, second, third = matrix.get_matrix_table(tid)["columns"]
+    quote = "We study algorithm aversion in W1."
+    pdf = {}
+    event = {}
+    calls, notes = [], []
+    chat_html = page_reader.scout_chat.chat_html
+
+    def ask(prompt, schema, **kwargs):
+        calls.append(prompt)
+        return schema(summary="Summary", draft_text="Initial draft", page_num=1, evidence_quote=quote)
+
+    def annotator(*args, **kwargs):
+        pdf.update(kwargs)
+        return event.pop("next", None)
+
+    def render_chat(messages, typing=None, note="", **kwargs):
+        if note:
+            notes.append(note)
+        return chat_html(messages, typing, note, **kwargs)
+
+    monkeypatch.setattr(page_reader.speed, "discover_configured_candidates", lambda **_: [("gemini", "test")])
+    monkeypatch.setattr(page_reader.speed.core_llm, "ask_json_once", ask)
+    monkeypatch.setattr(page_reader.scout_chat, "chat_html", render_chat)
+    monkeypatch.setattr(page_reader, "render_pdf_annotator", annotator)
+    at = _app()
+    at.session_state["v2_lang"] = EN
+    _goto(at, "reader")
+    assert not calls
+    at.segmented_control(key="rm_read_mode").set_value("team").run()
+    assert not at.exception
+    assert len(calls) == 1
+    assert "Drafting the cell from" in notes[0]
+
+    def button(suffix):
+        return next(b for b in at.button if b.key and b.key.endswith(suffix))
+
+    button(":pdf").click().run()
+    assert at.segmented_control(key="rm_read_mode").value == "manual"
+    assert pdf["focus_request"]["page_num"] == 1
+    assert pdf["focus_request"]["quote_text"] == quote
+    assert pdf["focus_request"]["nonce"]
+    event["next"] = {"action": "assign_column", "column_id": first["id"], "page_num": 1,
+                     "quote_text": "Manual evidence", "event_id": "reader-team-manual"}
+    at.run()
+    button(":reopen").click().run()
+    assert not at.exception
+    assert len(calls) == 2 and "Sample" in calls[-1]
+    note = next(widget for widget in at.chat_input if widget.key.endswith(":refine"))
+    note.set_value("Separate the sample from the methods.").run()
+    assert len(calls) == 3 and "Separate the sample" in calls[-1]
+    draft = next(widget for widget in at.text_area if widget.key.endswith(":draft"))
+    draft.set_value("Edited sample")
+    button(":approve").click().run()
+    assert not at.exception
+    assert len(calls) == 4 and "Findings" in calls[-1]
+    button(":skip").click().run()
+    assert not at.exception
+    cells = matrix.get_paper_matrix_cells(tid, "W1")
+    assert cells[first["id"]]["source"] == "manual"
+    assert "Manual evidence" in cells[first["id"]]["content"]
+    assert cells[second["id"]] == {"content": "Edited sample", "source": "ai_approved", "page_refs": [1]}
+    assert third["id"] not in cells
 
 
 # ------------------------------------------------------------------ 2. review table and single-paper motivation
@@ -137,9 +208,10 @@ def test_review_top10_and_draft_more(tmp_db, monkeypatch):
     monkeypatch.setattr(page_scout, "_ask", lambda **kwargs: FakeAsk())
     at = _app()
     at.session_state["v2_lang"] = EN
-    at.run()
+    _goto(at, "scout-idea")
     at.text_area(key="sc_idea").set_value("algorithm aversion in hiring decisions")
     at.button(key="sc_run").click().run()
+    _confirm_search(at)
     assert not at.exception, [e.value for e in at.exception]
     thread = at.session_state["sc_thread"]
     values = at.session_state["sc_values"]
@@ -204,24 +276,19 @@ def test_oa_locations_repository_first():
     assert [u for _, u in src] == ["https://arxiv.org/pdf/1", "https://misq.org/a.pdf"]
 
 
-def test_reader_calm_fallback_after_403(tmp_db, monkeypatch):
+def test_reader_empty_pdf_redirects_to_library(tmp_db):
+    from core import library_storage as library
     _fill_shortlist()
-    store._exec("UPDATE shortlist SET oa_pdf_url = ? WHERE item_id = 'W3'", ["https://misq.org/a.pdf"])
-    from ui.v2 import page_reader
-    monkeypatch.setattr(page_reader, "_oa_locations", lambda item: [])
-    import core.discovery as disc
-    monkeypatch.setattr(disc, "download_pdf", lambda *a, **k: {"ok": False, "error": "http_403"})
+    proj = library.create_project("No PDF Project", base_dir=tmp_db / "projects")
+    library.assign_papers_to_project(["W3"], proj["id"], base_dir=tmp_db / "projects")
     at = _app()
     at.session_state["v2_lang"] = EN
-    at.session_state["rd_current"] = "W3"
+    at.session_state["rd_library_project"] = proj["id"]
     _goto(at, "reader")
     assert not at.exception, [e.value for e in at.exception]
-    at.button(key="rd_fetch_W3").click().run()
-    assert not at.exception, [e.value for e in at.exception]
     text = _all_text(at)
-    assert V2_TEXT[EN]["rd_blocked"] in text and "http_403" not in text   # the code is only in the tooltip
-    assert V2_TEXT[EN]["rd_open_browser"] in [b.label for b in at.get("link_button")]
-    assert at.get("file_uploader")
+    assert V2_TEXT[EN]["rm_no_pdf_body"] in text
+    assert any(b.key == f"rm_btn_go_lib_{proj['id']}" for b in at.button)
 
 
 # ------------------------------------------------------------------ 5. weak-gap actions

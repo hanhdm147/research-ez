@@ -165,9 +165,8 @@ def test_read_log_and_sidebar(tmp_db):
         at.session_state["v2_lang"] = lang
         at.run()
         side = " ".join(c.value for c in at.sidebar.caption)
-        # design review 05/12: "x/N read" + the AI count (= the "Read by AI" card), no streak shown
-        assert V2_TEXT[lang]["pf_read_line"].format(read=1, total=2, ai=1) in side
-        assert "🔥" not in side and len(at.sidebar.get("progress")) == 1
+        assert V2_TEXT[lang]["pf_read_line"].format(read=1, total=2, ai=1) not in side
+        assert "🔥" not in side and not at.sidebar.get("progress")
         assert V2_TEXT[lang]["lr_log_n_read"] == V2_TEXT[lang]["kpi_read"]
 
 
@@ -301,12 +300,14 @@ def test_zotero_enrich_by_doi(tmp_db):
 
 
 @pytest.mark.parametrize("lang", LANG_NAMES)
-def test_zotero_import_screen(tmp_db, monkeypatch, lang):
+def test_zotero_import_panel(tmp_db, monkeypatch, lang):
+    from streamlit.testing.v1 import AppTest
+
     from core import scout_zotero as sz
     monkeypatch.setattr(sz, "open_source", lambda *a, **k: (FakeReader(), sz.MODE_API, "zotero_ready_no_bbt"))
-    at = _app()
+    at = AppTest.from_string("from ui.v2.pending_ui import zotero_page\nzotero_page()")
     at.session_state["v2_lang"] = lang
-    _goto(at, "scout-zotero")
+    at.run()
     at.button(key="pf_zi_connect").click().run()
     at.button(key="pf_zi_preview").click().run()
     assert not at.exception, [e.value for e in at.exception]
@@ -316,12 +317,14 @@ def test_zotero_import_screen(tmp_db, monkeypatch, lang):
     assert {i["item_id"] for i in store.list_shortlist()} == {"zotero:Z1", "zotero:Z2"}
 
 
-def test_zotero_not_found_message(tmp_db, monkeypatch):
+def test_zotero_import_panel_not_found_message(tmp_db, monkeypatch):
+    from streamlit.testing.v1 import AppTest
+
     from core import scout_zotero as sz
     monkeypatch.setattr(sz, "open_source", lambda *a, **k: (None, sz.MODE_NONE, "zotero_offline"))
-    at = _app()
+    at = AppTest.from_string("from ui.v2.pending_ui import zotero_page\nzotero_page()")
     at.session_state["v2_lang"] = EN
-    _goto(at, "scout-zotero")
+    at.run()
     at.button(key="pf_zi_connect").click().run()
     assert V2_TEXT[EN]["pf_zi_none"] in _all_text(at)
 

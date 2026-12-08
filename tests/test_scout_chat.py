@@ -16,7 +16,7 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from core import journal_tiers as jt, scout_agent as sa, scout_store as store, scout_trends as tr  # noqa: E402
-from test_scout import FakeAsk, FakeClient, _all_text, _app, _graph, tmp_db  # noqa: E402,F401
+from test_scout import FakeAsk, FakeClient, _all_text, _app, _confirm_search, _goto, _graph, tmp_db  # noqa: E402,F401
 from ui.v2.i18n import EN, LANG_NAMES, V2_TEXT  # noqa: E402
 
 IDEA_VI = ("Tôi thấy hiện nay có một số người trẻ họ không tích cực làm việc nhưng cũng không nghỉ việc, "
@@ -63,8 +63,10 @@ def test_2_intake_fallback(tmp_db, no_quartiles, ask):
         return FakeAsk()(prompt, schema)
     g = _graph(broken if ask else None, TrendClient())
     st = sa.start(g, sa.new_run("algorithm aversion in hiring", None, None, 0))
-    assert "sc_intake_fallback" in _codes(st) and st["__pending__"]["round"] == 1
-    assert st["queries"] == ['"algorithm aversion in hiring"']
+    assert "sc_intake_fallback" in _codes(st)
+    assert st["__pending__"]["kind"] == "keywords"
+    assert st["__pending__"]["options"] == ["algorithm aversion in hiring"]
+    assert "shown" not in st
 
 
 def test_3_idea_word_count():
@@ -114,7 +116,9 @@ def test_5_news_trend_and_skip(tmp_db, no_quartiles):
         raise TimeoutError("slow")
     g = sa.build_graph("k", FakeAsk(), client=TrendClient(), checkpointer=sa.open_checkpointer(),
                        abstract_fetch=lambda doi: "", news_fetch=down)
-    st = sa.start(g, sa.new_run(IDEA_VI, None, None, 0))
+    run = sa.new_run(IDEA_VI, None, None, 0)
+    sa.start(g, run)
+    st = sa.resume_keywords(g, run["thread_id"], ["algorithm aversion in hiring"])
     assert "sc_trend_news_skip" in _codes(st) and st["__pending__"]["round"] == 1
 
 
@@ -137,23 +141,31 @@ def test_6_web_facts(tmp_db):
 def test_7_node_order(tmp_db, no_quartiles):
     g = _graph(FakeAsk(), TrendClient())
     order = []
-    sa.start(g, sa.new_run(IDEA_VI, None, None, 0), on_node=lambda n, u: order.append(n))   # 5 papers: no broaden
-    assert order == ["intake", "confirm_keywords", "coordinator", "trend_finder", "coordinator",
-                     "search_openalex", "coordinator", "score_and_draft", "coordinator"]
+    run = sa.new_run(IDEA_VI, None, None, 0)
+    pending = sa.start(g, run, on_node=lambda n, u: order.append(n))["__pending__"]
+    assert order == ["intake"] and pending["kind"] == "keywords"
+    sa.resume_keywords(g, run["thread_id"], pending["options"], on_node=lambda n, u: order.append(n))
+    assert order == ["intake", "confirm_keywords", "coordinator", "search_openalex", "coordinator",
+                     "trend_finder", "coordinator", "score_and_draft", "coordinator"]
 
 
-def test_8_broaden_once(tmp_db, no_quartiles):
+def test_8_confirmed_queries_are_not_broadened(tmp_db, no_quartiles):
     g = _graph(FakeAsk(), TrendClient())
     order = []
-    st = sa.start(g, sa.new_run(IDEA_VI, None, None, 1), on_node=lambda n, u: order.append(n))   # Tier 1: few papers
-    assert order.count("search_openalex") == 2 and "sc_search_broaden" in _codes(st)
+    run = sa.new_run(IDEA_VI, None, None, 1)
+    pending = sa.start(g, run)["__pending__"]
+    st = sa.resume_keywords(g, run["thread_id"], pending["options"], on_node=lambda n, u: order.append(n))
+    assert st["counts"]["after_tier"] < sa.MIN_FOUND
+    assert order.count("search_openalex") == 1 and "sc_search_broaden" not in _codes(st)
+    assert st["queries"] == pending["options"]
     assert st["__pending__"]["round"] == 1
 
 
 def test_9_10_resume_and_legacy_review(tmp_db, no_quartiles):
     g = _graph(FakeAsk(), TrendClient())
     run = sa.new_run(IDEA_VI, None, None, 0)
-    sa.start(g, run)
+    pending = sa.start(g, run)["__pending__"]
+    sa.resume_keywords(g, run["thread_id"], pending["options"])
     st = sa.resume(_graph(FakeAsk(), TrendClient()), run["thread_id"], {"W1": {}, "W2": {}})   # app restart
     assert st["__next__"] == [] and len(store.list_shortlist()) == 2
     # a review left by the older graph has none of the stage flags: after the review it saves, nothing reruns
@@ -180,7 +192,8 @@ ALL_CODES = ["sc_idea_received", "sc_intake_done", "sc_intake_fallback", "sc_que
              "sc_trend_level_new", "sc_trend_news", "sc_trend_news_flat", "sc_trend_news_skip", "sc_trend_web",
              "sc_trend_web_skip", "sc_search_broaden", "sc_search_done", "sc_abstracts_filled", "sc_drafts_done",
              "sc_drafts_failed", "sc_drafts_skipped", "sc_rank_done", "sc_review_done", "sc_snowball_done", "sc_saved",
-             "sc_topic_low", "sc_keywords_ask", "sc_keywords_chosen"]
+             "sc_topic_low", "sc_keywords_ask", "sc_keywords_chosen", "sc_query_ready", "sc_dynamic_concepts",
+             "sc_field_planned", "sc_field_confirmed", "sc_field_start", "sc_field_topics"]
 
 
 def test_12_every_code_translated_and_has_a_speaker():
@@ -233,7 +246,7 @@ def test_14_idea_box_in_three_languages(tmp_db, lang, monkeypatch):
     monkeypatch.setattr(page_scout, "_openalex_key", lambda: "k")
     at = _app()
     at.session_state["v2_lang"] = lang
-    at.run()
+    _goto(at, "scout-idea")
     assert not at.exception, [e.value for e in at.exception]
     keys = {getattr(w, "key", None) for w in list(at.text_input) + list(at.text_area)}
     assert "sc_topic" not in keys and "sc_queries" not in keys and "sc_idea" in keys
@@ -249,13 +262,19 @@ def test_15_example_and_word_limit(tmp_db, monkeypatch):
     monkeypatch.setattr(page_scout, "_openalex_key", lambda: "k")
     at = _app()
     at.session_state["v2_lang"] = EN
-    at.run()
+    _goto(at, "scout-idea")
     at.button(key="sc_example_2").click().run()
     assert at.text_area(key="sc_idea").value == V2_TEXT[EN]["sc_example_2_text"]
-    at.text_area(key="sc_idea").set_value("two words").run()
+    at.text_area(key="sc_idea").set_value("I want").run()
     at.button(key="sc_run").click().run()
     assert V2_TEXT[EN]["sc_idea_too_short"].format(min=sa.IDEA_MIN_WORDS) in _all_text(at)
     assert not at.session_state["sc_thread"] if "sc_thread" in at.session_state else True
+
+    launched = []
+    monkeypatch.setattr(page_scout, "_launch", lambda idea, *_: launched.append(idea))
+    at.text_area(key="sc_idea").set_value("quiet quitting").run()
+    at.button(key="sc_run").click().run()
+    assert launched == ["quiet quitting"]
 
 
 def test_16_17_chat_opens_and_replays(tmp_db, no_quartiles, monkeypatch):
@@ -264,11 +283,12 @@ def test_16_17_chat_opens_and_replays(tmp_db, no_quartiles, monkeypatch):
     monkeypatch.setattr(page_scout, "_openalex_key", lambda: "k")
     at = _app()
     at.session_state["v2_lang"] = EN
-    at.run()
+    _goto(at, "scout-idea")
     at.text_area(key="sc_idea").set_value(IDEA_VI)
     at.button(key="sc_run").click().run()
     assert not at.exception, [e.value for e in at.exception]
     assert at.session_state["sc_chat"]["mode"] == "live"
+    _confirm_search(at)
     for _ in range(25):    # bubbles appear 2 per tick; then the dialog shows "See the N papers"
         at.run()
         assert not at.exception, [e.value for e in at.exception]
@@ -278,7 +298,8 @@ def test_16_17_chat_opens_and_replays(tmp_db, no_quartiles, monkeypatch):
     assert "Alvin" in html and "rez-bubble" in html
     at.button(key="sc_chat_see").click().run()
     assert "sc_chat" not in at.session_state
-    assert V2_TEXT[EN]["sc_review_title_main"] in _all_text(at)            # the review below is unchanged
+    topic = at.session_state["sc_values"]["topic"]
+    assert V2_TEXT[EN]["sc_topic_now"].format(topic=topic) in _all_text(at)
     at.button(key="sc_chat_replay").click().run()
     assert at.session_state["sc_chat"]["mode"] == "replay"
     html = " ".join(str(getattr(e, "proto", "")) for e in at.get("html"))
@@ -314,9 +335,10 @@ def test_21_persona_lines_complete_and_format(tmp_db, no_quartiles, monkeypatch)
         assert sets[0] == sets[1] == sets[2], k
     monkeypatch.setattr(sc, "lang", lambda: EN)
     monkeypatch.setattr("ui.v2.common.lang", lambda: EN)
-    run = sa.new_run(IDEA_VI, None, None, 1)          # Tier 1: few papers, so the broaden lines run too
+    run = sa.new_run(IDEA_VI, None, None, 1)
     g = _graph(FakeAsk(), TrendClient())
-    sa.start(g, run)
+    pending = sa.start(g, run)["__pending__"]
+    sa.resume_keywords(g, run["thread_id"], pending["options"])
     st = sa.resume(g, run["thread_id"], {"W1": {}}, snowball=True)
     log = st["log"]
     events = [e for e in log if e["code"].startswith("sc_") and e["code"] != "sc_idea_received"
@@ -377,49 +399,41 @@ class KeywordAsk(FakeAsk):
 
 
 def test_24_section12_intake_keyword_options_and_hitl1_graph(tmp_db, no_quartiles):
-    """HITL #1 pauses at confirm_keywords with 5 English options; 1 or 2 keywords rebuild anchored queries."""
-    from core import scout_relevance as sr
-    prompt = sa.intake_prompt("Tôi muốn tìm hiểu quiet quitting ở nhân viên trẻ")
-    assert "keyword_options" in prompt and "5" in prompt
-    ckpt = sa.open_checkpointer()
-    g = sa.build_graph("k", KeywordAsk(), client=TrendClient(), checkpointer=ckpt,
-                       abstract_fetch=lambda doi: "", confirm_keywords=True)
+    """HITL #1 pauses on proposed queries and resumes with the exact approved text."""
+    client = TrendClient()
+    g = _graph(KeywordAsk(), client)
     run = sa.new_run(IDEA_VI, 2018, 2026, 2)
     order = []
     st1 = sa.start(g, run, on_node=lambda n, u: order.append(n))
-    assert order == ["intake"]
+    assert order == ["intake"] and not client.log
     pend = st1["__pending__"]
-    assert pend["kind"] == "keywords" and len(pend["options"]) == 5 and pend["min"] == 1 and pend["max"] == 2
+    assert pend["kind"] == "keywords" and pend["min"] == 1
+    assert pend["options"] == st1["queries"]
+    assert pend["options"][0] == '"quiet quitting"'
     assert "sc_keywords_ask" in _codes(st1)
 
-    # Resume from a fresh graph on the same SQLite checkpointer with 2 keywords -> pair anchor
-    g2 = sa.build_graph("k", KeywordAsk(), client=TrendClient(), checkpointer=sa.open_checkpointer(),
-                        abstract_fetch=lambda doi: "", confirm_keywords=True)
-    st2 = sa.resume_keywords(g2, run["thread_id"], ["quiet quitting", "young employees"],
+    queries = ['"quiet quitting" AND "young employees"', '"employee disengagement"']
+    st2 = sa.resume_keywords(_graph(KeywordAsk(), client), run["thread_id"], queries,
                              on_node=lambda n, u: order.append(n))
-    assert "confirm_keywords" in order and "trend_finder" in order and "search_openalex" in order and "score_and_draft" in order
-    assert st2["anchor"] == "quiet quitting + young employees"
-    assert st2["queries"][0] == '"quiet quitting" "young employees"'
+    assert order.index("confirm_keywords") < order.index("search_openalex") < order.index("score_and_draft")
+    assert st2["queries"] == queries
+    assert {params["search"] for _, params in client.log if "search" in params and "group_by" not in params} == set(queries)
     assert "sc_keywords_chosen" in _codes(st2)
     assert st2["__pending__"]["kind"] == "review"
 
-    # Pair topic_match prioritizes matching BOTH keywords; broaden never drops to a single wide keyword
-    both = sr.compute_topic_match("Quiet quitting among young employees", "", st2["anchor"])
-    one = sr.compute_topic_match("Quiet quitting in general", "", st2["anchor"])
-    assert both["topic_match"] > one["topic_match"] > 0
-    wider = sr.build_broadened_queries(st2["anchor"], [], ["Vietnam"], st2["queries"])
-    assert all("quiet quitting" in q.lower() and "young employees" in q.lower() for q in wider)
-
-    # Caller-supplied queries bypass HITL #1 cleanly
     run_q = sa.new_run("custom", None, None, 0)
     run_q["input"]["queries"] = ['"algorithm aversion"']
+    before = client.calls
     st_q = sa.start(g, run_q)
-    assert st_q["__pending__"]["kind"] == "review"
+    assert st_q["__pending__"]["kind"] == "keywords"
+    assert st_q["__pending__"]["options"] == run_q["input"]["queries"]
+    assert client.calls == before
 
 
 @pytest.mark.parametrize("lang", LANG_NAMES)
 def test_25_section12_ui_hitl1_validation_resume_and_reopen(tmp_db, no_quartiles, lang, monkeypatch):
-    """UI chat pauses at HITL #1 in all 3 languages: 0 or >2 keywords locks confirm, 1-2 resumes to HITL #2."""
+    """UI chat requires 1 to MAX_QUERIES approved queries in all three languages."""
+    from core.scout_search import MAX_QUERIES
     from ui.v2 import page_scout
     monkeypatch.setattr(page_scout, "_openalex_key", lambda: "k")
     monkeypatch.setattr(page_scout, "_graph", lambda *a, **k: sa.build_graph(
@@ -427,15 +441,16 @@ def test_25_section12_ui_hitl1_validation_resume_and_reopen(tmp_db, no_quartiles
         abstract_fetch=lambda doi: "", confirm_keywords=True))
     at = _app()
     at.session_state["v2_lang"] = lang
-    at.run()
+    _goto(at, "scout-idea")
     at.text_area(key="sc_idea").set_value(IDEA_VI)
     at.button(key="sc_run").click().run()
     assert not at.exception, [e.value for e in at.exception]
     thread = at.session_state["sc_thread"]
-    pills_key = f"sc_kw_pills_{thread}"
-    custom_key = f"sc_kw_custom_{thread}"
+    custom_key = f"sc_query_custom_{thread}"
+    opts = at.session_state["sc_values"]["__pending__"]["options"]
+    query_keys = [f"sc_query_{thread}_{i}" for i in range(len(opts))]
 
-    # Default 1 keyword selected -> Confirm enabled; strip highlights Alvin (HITL #1) and shows 5 labels
+    # Proposed queries are checked by default and the strip highlights HITL #1.
     assert at.button(key="sc_kw_confirm").disabled is False
     html = " ".join(str(getattr(e, "proto", "")) for e in at.get("html"))
     assert "State · HITL #1" in html and "Tool Node" in html and "Conditional Loop" in html
@@ -445,18 +460,14 @@ def test_25_section12_ui_hitl1_validation_resume_and_reopen(tmp_db, no_quartiles
     assert V2_TEXT[lang]["sc_chat_bubble_hint"] not in _all_text(at)
     assert "rez-trace" in html and "rez-arrow" not in html
 
-    # 0 keywords -> disabled + reminder
-    at.session_state[pills_key] = []
+    for key in query_keys:
+        at.checkbox(key=key).uncheck()
     at.run()
-    assert at.button(key="sc_kw_confirm").disabled is True
-    assert V2_TEXT[lang]["sc_kw_need_one"] in _all_text(at)
+    assert at.button(key="sc_kw_confirm").disabled
 
-    # 3 keywords (2 pills + 1 custom) -> disabled + warning
-    opts = at.session_state["sc_values"]["__pending__"]["options"]
-    at.session_state[pills_key] = opts[:2]
-    at.text_input(key=custom_key).set_value("extra topic").run()
-    assert at.button(key="sc_kw_confirm").disabled is True
-    assert V2_TEXT[lang]["sc_kw_too_many"].format(n=3, max=2) in _all_text(at)
+    at.text_area(key=custom_key).set_value("\n".join(f"topic {i}" for i in range(MAX_QUERIES + 1))).run()
+    assert at.button(key="sc_kw_confirm").disabled
+    assert V2_TEXT[lang]["sc_kw_too_many"].format(n=MAX_QUERIES + 1, max=MAX_QUERIES) in _all_text(at)
 
     # Close chat while paused at HITL #1 -> Screen 1 banner lets user reopen HITL #1
     at.button(key="sc_kw_later").click().run()
@@ -465,11 +476,11 @@ def test_25_section12_ui_hitl1_validation_resume_and_reopen(tmp_db, no_quartiles
     at.button(key="sc_kw_reopen").click().run()
     assert "sc_chat" in at.session_state
 
-    # Pick valid 2 keywords (1 pill + 1 custom) and confirm -> frog bubble + MiMi -> Leo -> Bella -> HITL #2
-    at.session_state[pills_key] = [opts[0]]
-    at.text_input(key=custom_key).set_value("Vietnam").run()
-    assert at.button(key="sc_kw_confirm").disabled is False
-    at.button(key="sc_kw_confirm").click().run()
+    for key in query_keys:
+        at.checkbox(key=key).uncheck()
+    at.checkbox(key=query_keys[0]).check()
+    _confirm_search(at, "Vietnam")
+    assert at.session_state["sc_values"]["queries"] == [opts[0], "Vietnam"]
     for _ in range(20):
         at.run()
         if any(getattr(b, "key", None) == "sc_chat_see" for b in at.button):
@@ -477,7 +488,9 @@ def test_25_section12_ui_hitl1_validation_resume_and_reopen(tmp_db, no_quartiles
     html2 = " ".join(str(getattr(e, "proto", "")) for e in at.get("html"))
     assert "Vietnam" in html2 and "rez-node-hitl" in html2
     at.button(key="sc_chat_see").click().run()
-    assert V2_TEXT[lang]["sc_review_title_main"] in _all_text(at)
+    topic = at.session_state["sc_values"]["topic"]
+    assert V2_TEXT[lang]["sc_topic_now"].format(topic=topic) in _all_text(at)
+    assert at.button(key="sc_chat_replay").label == V2_TEXT[lang]["sc_chat_replay"]
 
 
 def test_26_section12_css_single_row_strip_and_trace():
@@ -497,8 +510,8 @@ def test_chat_invites_bubble_play_while_waiting_for_intake(lang, monkeypatch):
 
     from ui.v2 import page_scout
 
-    current = ""
-    monkeypatch.setattr(page_scout, "_chat_events", lambda _: ([], True, current, {}))
+    current, events = "", []
+    monkeypatch.setattr(page_scout, "_chat_events", lambda _: (events, True, current, {}))
     monkeypatch.setattr(page_scout.bg_jobs, "get", lambda _: {})
     at = AppTest.from_string(
         "from ui.v2.page_scout import _chat_dialog\n"
@@ -510,12 +523,118 @@ def test_chat_invites_bubble_play_while_waiting_for_intake(lang, monkeypatch):
     assert not at.exception
     hint = V2_TEXT[lang]["sc_chat_bubble_hint"]
     assert hint in _all_text(at)
+    captions = [c.value for c in at.caption]
+    leave_note = V2_TEXT[lang]["sc_chat_leave_ok"]
+    assert captions.count(leave_note) == 1
+    assert captions.index(leave_note) < captions.index(hint)
+    assert [c.value for c in at.get_by_key("sc_chat_header_note").caption] == [leave_note]
+    assert leave_note not in [c.value for c in at.get_by_key("sc_chat_scroll").caption]
 
     current = "intake"
     at.run()
     assert hint in _all_text(at)
 
+    for stage in ("primary", "backup_provider", "dynamic_discovery"):
+        events[:] = [{"code": "speed_stage", "params": {"stage": stage}}]
+        at.run()
+        assert any(escape(V2_TEXT[lang]["sc_speed_" + stage]) in element.proto.body
+                   for element in at.get("html"))
+
     current = "trend_finder"
     at.run()
     assert not at.exception
     assert hint not in _all_text(at)
+
+
+def test_speed_wire_alvin_waits_for_approval_after_model_timeouts(tmp_db, no_quartiles):
+    from core.llm_speed_guard import STAGE_BACKUP, STAGE_FALLBACK, STAGE_PRIMARY
+    from ui.v2 import scout_chat
+
+    calls, stages = [], []
+    client = TrendClient()
+
+    def slow(**kwargs):
+        calls.append(kwargs)
+        raise TimeoutError
+
+    graph = sa.build_graph(
+        "k", client=client, checkpointer=sa.open_checkpointer(), confirm_keywords=True,
+        abstract_fetch=lambda _: "",
+        speed_models=lambda *_: {"primary_call": slow, "primary_provider": "scout-test-primary",
+                                 "backup_candidates": [("scout-test-backup", "secondary", slow)]},
+        on_stage_change=stages.append,
+    )
+    run = sa.new_run("Tôi muốn tìm hiểu về nghỉ việc trong im lặng", None, None, 0)
+    state = sa.start(graph, run)
+    assert stages == [STAGE_PRIMARY, STAGE_BACKUP, STAGE_FALLBACK]
+    assert [call["provider"] for call in calls] == ["scout-test-primary", "scout-test-backup"]
+    assert [call["timeout"] for call in calls] == [20, 15]
+    assert all(call["disable_thinking"] for call in calls)
+    assert state["__pending__"]["kind"] == "keywords"
+    assert client.calls == 0
+    discovery = next(event for event in state["log"] if event["code"] == "sc_dynamic_concepts")
+    assert discovery["params"]["papers"] == 0
+    assert "quiet quitting" in discovery["params"]["concepts"].lower()
+    query = "quiet quitting among young workers"
+    state = sa.resume_keywords(graph, run["thread_id"], [query])
+    assert state["__pending__"]["kind"] == "review"
+    assert {p["search"] for _, p in client.log if "search" in p} == {query}
+    assert next(msg for msg in scout_chat.chat_messages(state["log"]) if msg["code"] == discovery["code"])["who"] == "alvin"
+    assert next(msg for msg in scout_chat.chat_messages(state["log"]) if msg["code"] == "sc_search_done")["who"] == "mimi"
+
+
+def test_speed_wire_uses_ready_boolean_query_unchanged(tmp_db, no_quartiles):
+    def never(*_):
+        pytest.fail("A structured English query should bypass intake")
+
+    query = '"quiet quitting" AND "work engagement"'
+    graph = sa.build_graph("k", client=TrendClient(), checkpointer=sa.open_checkpointer(),
+                           speed_models=never, abstract_fetch=lambda _: "")
+    state = sa.start(graph, sa.new_run(query, None, None, 0))
+    assert "sc_query_ready" in _codes(state)
+    assert state["queries"][0] == query
+
+
+@pytest.mark.parametrize("language", LANG_NAMES)
+def test_speed_wire_translations_are_intact(language):
+    translations = V2_TEXT[language]
+    keys = [key for key in translations if key.startswith(("sc_speed_", "rm_team_speed_",
+                                                           "chat_sc_query_ready", "ev_sc_query_ready",
+                                                           "chat_sc_dynamic_", "ev_sc_dynamic_"))]
+    assert len(keys) == 11
+    for key in keys:
+        assert "?" not in translations[key] and "\ufffd" not in translations[key], (language, key)
+
+
+def test_speed_wire_search_supplements_openalex_with_semantic_scholar(monkeypatch):
+    from core import scout_search as search
+    from test_scout import WORKS
+
+    semantic_requests = []
+
+    class SemanticResponse:
+        def raise_for_status(self):
+            pass
+
+        def json(self):
+            return {"data": [{"externalIds": {"DOI": "10.1234/x3"}}]}
+
+    def semantic_get(url, **kwargs):
+        semantic_requests.append((url, kwargs))
+        return SemanticResponse()
+
+    class ResolveClient:
+        def get(self, path, params):
+            assert path == "/works"
+            if params.get("search"):
+                return {"results": [WORKS[0]]}
+            assert "doi:10.1234/x3" in params["filter"]
+            return {"results": [WORKS[2]]}
+
+    monkeypatch.setattr(search.requests, "get", semantic_get)
+    rows, counts = search.run_queries(ResolveClient(), ["algorithm aversion"], basket=False,
+                                     semantic_scholar=True)
+    assert semantic_requests[0][1]["timeout"] == 8
+    assert semantic_requests[0][1]["params"]["query"] == "algorithm aversion"
+    assert counts == {"returned": 2, "unique": 2}
+    assert {row["openalex_id"] for row in rows} == {"W1", "W3"}

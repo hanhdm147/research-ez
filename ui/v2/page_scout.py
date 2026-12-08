@@ -16,6 +16,9 @@ Translate button, abstract, Keep + Close); "Filter data" popover inside the scro
 
 from __future__ import annotations
 
+from collections import Counter, defaultdict
+from html import escape
+from urllib.parse import quote
 import functools
 import os
 import re
@@ -24,9 +27,11 @@ from typing import Dict, List
 
 import streamlit as st
 
-from core import bg_jobs
+from core import llm_speed_guard as speed
+from core import abstract_enricher, bg_jobs
 from core import journal_tiers as jt
 from core import scout_agent as sa
+from core import scout_field as radar
 from core import scout_relevance as sr
 from core import scout_search as ss
 from core import scout_store as store
@@ -34,7 +39,7 @@ from core import scout_trends as trends
 from ui.v2 import bg_ui
 from ui.v2 import scout_chat as chat
 from ui.v2.common import go, lang, page_header, section_title, t
-from ui.v2.i18n import VI, ZH
+from ui.v2.i18n import VI, ZH, translate
 
 THREAD_KEY = "sc_thread"
 JOB_KEY = "sc_job"            # the running Scout job (search or save + snowball)
@@ -43,6 +48,7 @@ TIER_OPTIONS = (1, 2, 3, 0)
 TOP_N = 10                    # rows shown first in the review table (UX review 04/12)
 HIST_KEY = "sc_hist_thread"   # FB-100: the finished run reopened from the chat history (read-only review)
 POP_KEY = "sc_pop"            # FB-109: {"thread", "rnd", "iid"} of the paper shown in the popup
+MOTIVATION_LANG = {VI: "Vietnamese", ZH: "Traditional Chinese (Taiwan)"}
 LANG_CODE = {VI: "vi", ZH: "zh-TW"}   # FB-108: translate the English drafts into these UI languages
 
 
@@ -106,7 +112,10 @@ def _graph(on_status=None):
                           checkpointer=_checkpointer(db.DB_PATH),
                           news_fetch=None, web_fetch=web,
                           ask_fast=_ask_safe(on_status, task="fast"),
-                          confirm_keywords=True)
+                          confirm_keywords=True, speed_models=speed.configured_model_calls, tavily_key=key,
+                          draft_language=MOTIVATION_LANG.get(lang(), "English"),
+                          on_stage_change=(lambda stage: on_status("speed_stage", {"stage": stage}))
+                          if on_status else None)
 
 
 def tier_label(tier: int) -> str:
@@ -259,6 +268,8 @@ def _close_pop(thread_id: str = "", rnd: int = 1) -> None:
     """Close the popup. The popup is opened only by a row button (explicit state), so no later interaction
     (filter, toggle, another popup action) can open it again."""
     st.session_state.pop(POP_KEY, None)
+    st.session_state.pop("sc_pop_abstract_key", None)
+    st.session_state.pop("sc_pop_abstract_job", None)
 
 
 def _open_pop(thread_id: str, rnd: int, iid: str) -> None:
@@ -285,6 +296,12 @@ def apply_filters(rows: List[Dict], f: Dict) -> List[Dict]:
         if f.get("abstract") and not r.get("abstract"):
             continue
         if f.get("on_topic") and not r.get("on_topic", True):
+            continue
+        if f.get("field") and r.get("matched_field") != f["field"]:
+            continue
+        if f.get("journal") and r.get("journal") != f["journal"]:
+            continue
+        if f.get("exact_tier") and (r.get("tier_tier") or r.get("tier") or 0) != f["exact_tier"]:
             continue
         if f.get("tier") and not jt.passes(int(r.get("tier_tier") or r.get("tier") or 0), int(f["tier"])):
             continue
@@ -356,6 +373,135 @@ def _filter_box(thread_id: str, rnd: int, shown: List[Dict], n: int) -> None:
                    on_click=_reset_filters, args=(thread_id, rnd))
 
 
+def _field_toolbar(thread_id, rnd, shown, selected_fields):
+    def key(name):
+        return _fkey(thread_id, rnd, name)
+
+    fields = list(dict.fromkeys([*selected_fields, *(r["matched_field"] for r in shown if r.get("matched_field"))]))
+    journals = Counter(r["journal"] for r in shown if r.get("journal"))
+    a, b, c, d = st.columns((1.15, 1.6, 1, 1.25), vertical_alignment="bottom")
+    all_label = t("sc_f_all")
+    field = a.selectbox(t("sc_field_fields"), ["", *fields], format_func=lambda x: x or all_label,
+                        key=key("field"))
+    journal = b.selectbox(t("sc_f_journal"), ["", *sorted(journals)],
+                          format_func=lambda x: f"{x} ({journals[x]})" if x else all_label, key=key("journal"))
+    tier = c.selectbox(t("sc_f_tier"), (0, 1, 2, 3), format_func=lambda x: f"T{x}" if x else all_label,
+                       key=key("exact_tier"))
+    grouped = d.toggle(t("sc_f_group"), value=True, key=key("group"), help=t("sc_f_flat"))
+    row = st.container(horizontal=True, vertical_alignment="center", gap="small")
+    flags = {name: row.checkbox(t(label), key=key(name)) for name, label in (
+        ("abstract", "sc_f_abstract"), ("review", "sc_badge_review"),
+        ("seminal", "sc_f_classic"), ("recent", "sc_f_recent"))}
+    return dict(flags, field=field, journal=journal, exact_tier=tier), grouped
+
+
+def group_journals(rows, mode):
+    groups = defaultdict(list)
+    for row in rows:
+        groups[row.get("journal") or ""].append(row)
+    ranked = sorted(groups.items(), key=lambda item: (
+        -len(item[1]), -max(r.get("sjr") or 0 for r in item[1]), item[0].casefold()))
+    return [(journal, sorted(papers, key=lambda row: radar.sort_key(row, mode), reverse=True))
+            for journal, papers in ranked]
+
+
+def _paper_topics(paper):
+    out = []
+    for key in ("radar_topics", "topics", "concepts"):
+        for topic in paper.get(key) or []:
+            title = (topic.get("display_name") if isinstance(topic, dict) else str(topic)) or ""
+            if title.strip() and title.strip() not in out:
+                out.append(title.strip())
+    return out[:3]
+
+
+def _preview_excerpt(text, limit):
+    text = " ".join(text.split())
+    if len(text) <= limit:
+        return text
+    clipped = text[:limit - 1]
+    if " " in clipped and text[limit - 1] != " ":
+        clipped = clipped.rsplit(" ", 1)[0]
+    return clipped.rstrip(" ,;:.-!?，。；：！？") + "…"
+
+
+def build_hover_preview(paper, has_ai_key, lang):
+    """Build short HTML-safe preview strings without touching services or session state."""
+    motivation = str(paper.get("motivation") or "").strip()
+    summary = str(paper.get("s2_tldr") or paper.get("abstract") or "").strip()
+    if motivation:
+        kind, label, content, hint = "motivation", "sc_hover_motivation", _preview_excerpt(motivation, 240), ""
+    elif summary:
+        sentences = re.split(r"(?<=[.!?])\s+|(?<=[。！？])", summary, maxsplit=2)
+        kind, label, content = "snippet", "sc_hover_snippet", _preview_excerpt(" ".join(sentences[:2]), 220)
+        hint = translate(lang, "sc_hover_ai" if has_ai_key else "sc_hover_abstract")
+    elif topics := _paper_topics(paper):
+        kind, label, content = "topics", "sc_hover_topics", _preview_excerpt(" · ".join(topics), 200)
+        hint = translate(lang, "sc_hover_doi")
+    else:
+        return None
+    return dict(kind=kind, label=escape(translate(lang, label)), content=escape(content), hint=escape(hint))
+
+
+_HOVER_SCRIPT = """<script id="sc-preview-code">
+(() => {
+  if (window.scoutTitlePreview) return;
+  window.scoutTitlePreview = true;
+  let active = null, timer, bubble;
+  const hide = () => {
+    clearTimeout(timer);
+    bubble?.remove();
+    active = null;
+  };
+  document.addEventListener('pointerover', event => {
+    const button = event.target.closest('button');
+    const cell = button?.closest('[class*="st-key-sc_open_"]');
+    const key = cell && Array.from(cell.classList).find(name => name.startsWith('st-key-sc_open_'));
+    const preview = key && document.getElementById('sc-preview-' + key.slice('st-key-sc_open_'.length));
+    if (!preview || button === active || event.pointerType === 'touch') return;
+    hide();
+    active = button;
+    timer = setTimeout(() => {
+      if (!button.isConnected || !button.matches(':hover')) return hide();
+      bubble = document.createElement('div');
+      bubble.className = 'sc-preview-bubble';
+      bubble.setAttribute('aria-hidden', 'true');
+      bubble.append(...Array.from(preview.children, child => child.cloneNode(true)));
+      document.body.append(bubble);
+      const rect = button.getBoundingClientRect();
+      const left = Math.max(10, Math.min(rect.left + 4, innerWidth - bubble.offsetWidth - 10));
+      const above = rect.bottom + bubble.offsetHeight + 10 > innerHeight;
+      bubble.classList.toggle('sc-preview-above', above);
+      bubble.style.left = left + 'px';
+      bubble.style.top = Math.max(8, above ? rect.top - bubble.offsetHeight - 9 : rect.bottom + 9) + 'px';
+      bubble.style.setProperty('--sc-preview-arrow', Math.max(12, Math.min(32, rect.left + 24 - left)) + 'px');
+    }, 275);
+  });
+  document.addEventListener('pointerout', event => {
+    if (active?.contains(event.target) && !active.contains(event.relatedTarget)) hide();
+  });
+  document.addEventListener('pointerdown', hide);
+  document.addEventListener('scroll', hide, true);
+  window.addEventListener('resize', hide);
+})();
+</script>"""
+
+
+def _render_hover(rows):
+    has_ai = bool(speed.discover_configured_candidates())
+    language = lang()
+    previews = []
+    for row in rows:
+        preview = build_hover_preview(row, has_ai, language)
+        if preview:
+            iid = _safe_id(row["openalex_id"])
+            previews.append(f'<div id="sc-preview-{iid}"><strong>{preview["label"]}</strong>'
+                            f'<span>{preview["content"]}</span><small>{preview["hint"]}</small></div>')
+    if previews:
+        st.html('<div hidden class="sc-preview-data">' + "".join(previews) + '</div>', width="content")
+        st.html(_HOVER_SCRIPT, unsafe_allow_javascript=True, width="content")
+
+
 # UX-3 (item 5): the review table is built from st.columns (not st.dataframe): long titles and journal names wrap
 # instead of being cut off, there is no horizontal scrollbar, and a row click is an explicit button press.
 TABLE_COLS = (0.14, 0.07, 0.44, 0.26, 0.09)    # topic match | year | title | journal | tier
@@ -390,7 +536,8 @@ def _tier_chip(row: Dict) -> str:
     return ":gray-badge[—]"
 
 
-def _rows_table(rows: List[Dict], kept: Dict[str, bool], disc: Dict[str, bool], thread_id: str, rnd: int) -> None:
+def _rows_table(rows: List[Dict], kept: Dict[str, bool], disc: Dict[str, bool], thread_id: str, rnd: int,
+                radar_mode: str = "") -> None:
     """Topic match · Year · Title · Journal · Tier. The title is the button that opens the popup. A kept row is
     faded and starts with "✓ "; a discarded row is faded, struck through (CSS text-decoration) and starts with "✕ "."""
     for r in rows:
@@ -400,7 +547,8 @@ def _rows_table(rows: List[Dict], kept: Dict[str, bool], disc: Dict[str, bool], 
         tm = r.get("topic_match")
         with st.container(key=f"sc_row_{_safe_id(iid)}_st{state}"):
             c = st.columns(TABLE_COLS, vertical_alignment="center")
-            c[0].markdown(f"{round(100 * float(tm))}%" if tm is not None else "—")
+            first = str(r.get("radar_metric", "—")) if radar_mode else (f"{round(100 * float(tm))}%" if tm is not None else "—")
+            c[0].markdown(first)
             c[1].markdown(str(r.get("year") or "—"))
             c[2].button(prefix + _md_escape(r.get("title") or "?"), key=f"sc_open_{_safe_id(iid)}",
                         type="tertiary", width="stretch", on_click=_open_pop, args=(thread_id, rnd, iid))
@@ -527,16 +675,59 @@ def _draft_motivation(row: Dict) -> None:
         st.rerun()
 
 
-def _pop_body(r: Dict, thread_id: str, rnd: int, history: bool, known: set) -> None:
+def _motivation_key(row):
+    return (row.get("_run_id"), abstract_enricher.paper_key(row), lang())
+
+
+def _prepare_popup(row, field_scan, enrichment_pending=False):
+    row = dict(row)
+    if row.get("abstract"):
+        row["badges"] = [badge for badge in row.get("badges", []) if badge != "no_abstract"]
+    if not field_scan or row.get("motivation"):
+        return row, ""
+    cache = st.session_state.setdefault("sc_popup_motivations", {})
+    key = _motivation_key(row)
+    if cache.get(key):
+        row["motivation"] = cache[key]
+        return row, ""
+    if _ask_safe(task="fast") is None:
+        return row, "sc_draft_locked"
+    evidence = row.get("abstract") or row.get("s2_tldr")
+    if not evidence:
+        return row, "sc_abstract_lookup" if enrichment_pending else "sc_draft_no_evidence"
+
+    if key not in cache:
+        def guarded(prompt, schema):
+            result, _ = speed.call_with_speed_guard(
+                **speed.configured_model_calls(prompt, schema), fallback_fn=lambda: schema(),
+                tier_timeout_sec=10, backup_timeout_sec=6, reset_if_all_cooling=False)
+            return result
+
+        with st.spinner(t("sc_drafting_motivation")):
+            drafts = sa.draft_more([dict(row, abstract=evidence)], guarded,
+                                   language=MOTIVATION_LANG.get(lang(), "English"))
+        cache[key] = drafts.get(row["openalex_id"], {}).get("motivation") or ""
+        if cache[key]:
+            # Refresh the table as well as the dialog so the hover preview reads the new draft.
+            st.rerun()
+    if cache[key]:
+        row["motivation"] = cache[key]
+    return row, "" if row.get("motivation") else "sc_draft_empty"
+
+
+def _pop_body(r: Dict, thread_id: str, rnd: int, history: bool, known: set, field_scan=False,
+              enrichment_pending=False) -> None:
+    r, draft_status = _prepare_popup(r, field_scan, enrichment_pending)
     iid = r["openalex_id"]
     kept, disc = _kept(thread_id, rnd), _discarded(thread_id, rnd)
     code = LANG_CODE.get(lang())
     tr = _usable_translation(r, code) if code else None
-    st.markdown(f"**{r.get('title') or '?'}**")
+    st.markdown(f"**{_md_escape(r.get('title') or '?')}**")
     tm = r.get("topic_match")
     st.caption(f"{r.get('first_author') or '?'} ({r.get('year') or '?'}) · {r.get('journal') or '?'} · "
                f"{t('sc_cites', n=r.get('cited_by_count') or 0)} · {t('sc_score', s=r.get('score') or 0)}"
-               + (f" · {t('sc_topic_match', p=round(100 * float(tm)))}" if tm is not None else "")
+               + (f" · {t('sc_topic_match', p=round(100 * float(tm)))}" if tm is not None and not field_scan else "")
+               + (f" · {t('sc_pop_field', field=r['matched_field'])}" if field_scan and r.get("matched_field") else "")
                + (f" · {t('sc_in_shortlist')}" if iid in known else ""))
     terms = [str(x) for x in (r.get("matched_terms") or []) if x]
     if terms:          # FB-97: why the paper counts as on topic
@@ -544,7 +735,7 @@ def _pop_body(r: Dict, thread_id: str, rnd: int, history: bool, known: set) -> N
     if r.get("on_topic") is False:
         st.warning(t("sc_off_topic_note"), icon=":material/info:")
     st.markdown(badge_line(r), help=signals_help(r))
-    motivation = st.container(height=122, border=False, key=f"sc_pop_motivation_{iid}")
+    motivation = st.container(key=f"sc_pop_motivation_{iid}", gap="xsmall")
     with st.container(key="sc_pop_translation", gap=None):
         translated = _translate_controls(r, code, tr)
     with motivation:
@@ -552,14 +743,33 @@ def _pop_body(r: Dict, thread_id: str, rnd: int, history: bool, known: set) -> N
             text = translated.get("motivation") or r["motivation"]
             st.markdown(f"**{t('sc_motivation')}:** {text}")
             st.caption(t("sc_draft_note"))
+        elif draft_status:
+            st.markdown(f"**{t('sc_draft_motivation')}**")
+            st.caption(t(draft_status))
+            if draft_status == "sc_draft_locked" and st.button(t("sc_hub_locked"), key="sc_pop_locked"):
+                _close_pop(thread_id, rnd)
+                go("scout_locked")
         else:
             _draft_motivation(r)
     abstract = translated.get("abstract") or r.get("abstract")
-    with st.container(height=230, key=f"sc_pop_abs_{iid}"):
-        st.caption(t("sc_abstract"))
-        st.write(abstract or t("sc_no_abstract_text"))
+    with st.container(height=230 if abstract else "content", key=f"sc_pop_abs_{iid}"):
+        if abstract:
+            st.caption(t("sc_abstract"))
+            st.write(abstract)
+        elif enrichment_pending:
+            st.caption(t("sc_abstract_lookup"))
+        elif r.get("s2_tldr"):
+            st.caption(t("sc_s2_tldr"))
+            st.write(r["s2_tldr"])
+        elif r.get("abstract_excerpt"):
+            st.caption(t("sc_metadata_excerpt"))
+            st.write(r["abstract_excerpt"])
+        else:
+            st.caption(t("sc_no_abstract_text"))
+            if topics := _paper_topics(r):
+                st.caption("🏷️ " + " · ".join(topics))
         if r.get("doi"):
-            st.markdown(f"[doi.org/{r['doi']}](https://doi.org/{r['doi']})")
+            st.link_button("DOI", "https://doi.org/" + quote(r["doi"], safe="/"), key=f"sc_pop_doi_{iid}")
     bar = st.container(horizontal=True, vertical_alignment="center", key="sc_pop_bar")
     is_kept = bool(kept.get(iid))
     is_disc = bool(disc.get(iid)) and not is_kept
@@ -583,7 +793,7 @@ def _pop_body(r: Dict, thread_id: str, rnd: int, history: bool, known: set) -> N
         st.rerun()
 
 
-def _popup(rows_by_id: Dict[str, Dict], thread_id: str, rnd: int, history: bool, known: set) -> None:
+def _popup(rows_by_id: Dict[str, Dict], thread_id: str, rnd: int, history: bool, known: set, field_scan=False) -> None:
     info = st.session_state.get(POP_KEY) or {}
     if info.get("thread") != thread_id or info.get("rnd") != rnd or info.get("iid") not in rows_by_id:
         return
@@ -591,8 +801,32 @@ def _popup(rows_by_id: Dict[str, Dict], thread_id: str, rnd: int, history: bool,
     if st.session_state.get(CHAT_KEY) or st.session_state.get(pending_ui.DIALOG_KEY):
         return                     # one dialog at a time: the popup waits until the chat / drawer closes
     r = rows_by_id[info["iid"]]
-    st.dialog(t("sc_pop_title"), width="large", on_dismiss=functools.partial(_close_pop, thread_id, rnd))(
-        functools.partial(_pop_body, r, thread_id, rnd, history, known))()
+
+    def body():
+        pending = False
+        tavily_key = _tavily_key() if not r.get("abstract") else ""
+        if not r.get("abstract") and (r.get("doi") or tavily_key):
+            rescue_key = (abstract_enricher.paper_key(r), bool(tavily_key))
+            # A single future per open paper keeps polling local and releases the result on close.
+            if st.session_state.get("sc_pop_abstract_key") != rescue_key:
+                st.session_state["sc_pop_abstract_key"] = rescue_key
+                st.session_state["sc_pop_abstract_job"] = abstract_enricher.submit(r, tavily_key)
+            future = st.session_state.get("sc_pop_abstract_job")
+            pending = future is not None and not future.done()
+            if pending:
+                @st.fragment(run_every=0.6)
+                def refresh_abstract():
+                    if future.done():
+                        st.rerun()
+
+                refresh_abstract()
+            elif future is not None and not future.exception():
+                updated = future.result()
+                if any(r.get(key) != value for key, value in updated.items()):
+                    st.rerun()
+        _pop_body(r, thread_id, rnd, history, known, field_scan, pending)
+
+    st.dialog(t("sc_pop_title"), width="large", on_dismiss=functools.partial(_close_pop, thread_id, rnd))(body)()
 
 
 def _map_spec(cmap: Dict) -> Dict:
@@ -694,15 +928,43 @@ def _llm_banner(values: Dict, thread_id: str) -> None:
         st.rerun()
 
 
+def _review_topic(values: Dict, thread_id: str) -> None:
+    top = st.container(horizontal=True, horizontal_alignment="distribute", vertical_alignment="center",
+                       key="sc_topic_row")
+    criteria = values.get("field_criteria") or {}
+    if criteria.get("fields"):
+        with top.container(horizontal=True, vertical_alignment="center", gap="xsmall"):
+            for field in radar.Criteria.model_validate(criteria).fields:
+                st.badge(field, color="blue")
+    else:
+        top.caption(t("sc_topic_now", topic=values.get("topic", "")), width="content")
+    if top.button(t("sc_chat_replay"), key="sc_chat_replay", icon=":material/forum:", type="tertiary"):
+        _open_chat("replay", thread_id, values.get("idea") or "")
+        st.rerun()
+
+
 def _review(values: Dict, thread_id: str, history: bool = False) -> None:
     """The review table. history = a finished run reopened from the chat history (FB-100): no save bar,
     Keep adds the paper straight to the shortlist."""
     pending = values.get("__pending__") or {}
     run_id = values.get("run_id") or ""
     shown: List[Dict] = store.with_drafts(run_id, values.get("shown") or [])
+    rescued = abstract_enricher.cached_for(shown)
+    motivations = st.session_state.get("sc_popup_motivations", {})
     for r in shown:
         r["_run_id"] = run_id
+        r.update(rescued.get(abstract_enricher.paper_key(r), {}))
+        if r.get("abstract"):
+            r["badges"] = [badge for badge in r.get("badges", []) if badge != "no_abstract"]
+        if motivation := motivations.get(_motivation_key(r)):
+            r["motivation"] = motivation
     counts = values.get("counts") or {}
+    radar_mode = (values.get("field_criteria") or {}).get("scan_mode", "")
+    if radar_mode:
+        if values.get("field_estimated"):
+            st.caption(t("sc_field_estimated"))
+        if values.get("field_topics"):
+            st.caption(t("sc_field_topics_label", topics=" · ".join(values["field_topics"])))
     rnd = pending.get("round", 1) if not history else (values.get("round") or 1)
     if rnd == 2:
         st.subheader(t("sc_review_title_snow"))
@@ -715,6 +977,8 @@ def _review(values: Dict, thread_id: str, history: bool = False) -> None:
     if rnd == 2:
         st.caption(t("sc_snow_help"))
     if not shown:
+        if not history:
+            _review_topic(values, thread_id)
         st.info(t("sc_nothing_shown"))
     known = store.known_ids()
     kept, disc = _kept(thread_id, rnd), _discarded(thread_id, rnd)
@@ -732,23 +996,45 @@ def _review(values: Dict, thread_id: str, history: bool = False) -> None:
     if shown:
         with st.container(height=430, key=f"sc_rtable_{thread_id}_{rnd}", gap=None):
             with st.container(key="sc_table_sticky", gap=None):
-                with st.container(key="sc_table_toolbar", horizontal=True, vertical_alignment="center"):
-                    _filter_box(thread_id, rnd, shown, len(filtered))
-                    more = len(filtered) > TOP_N and st.toggle(
-                        t("sc_show_more", n=len(filtered) - TOP_N), key=more_key)
+                if not history or radar_mode:
+                    _review_topic(values, thread_id)
+                if radar_mode:
+                    filters, grouped = _field_toolbar(thread_id, rnd, shown, values["field_criteria"].get("fields") or [])
+                    filtered = apply_filters(shown, filters)
+                    st.caption(t("sc_f_count", n=len(filtered), total=len(shown)))
+                    more = True
+                else:
+                    with st.container(key="sc_table_toolbar", horizontal=True, vertical_alignment="center"):
+                        _filter_box(thread_id, rnd, shown, len(filtered))
+                        more = len(filtered) > TOP_N and st.toggle(
+                            t("sc_show_more", n=len(filtered) - TOP_N), key=more_key)
                 with st.container(key="sc_table_header", gap=None):
                     head = st.columns(TABLE_COLS, vertical_alignment="center")
-                    for col, key in zip(head, TABLE_HEAD):
+                    headings = TABLE_HEAD
+                    if radar_mode:
+                        metric = "sc_field_velocity" if radar_mode == "rising" else "sc_field_citations"
+                        headings = (metric, *TABLE_HEAD[1:])
+                    for col, key in zip(head, headings):
                         col.markdown(f"**{t(key)}**")
             rows = filtered if more else filtered[:TOP_N]
-            if rows:
-                _rows_table(rows, kept, disc, thread_id, rnd)
+            if rows and radar_mode and grouped:
+                for journal, papers in group_journals(rows, radar_mode):
+                    fields = " · ".join(sorted({r["matched_field"] for r in papers if r.get("matched_field")}))
+                    count = t("sc_f_journal_count", n=len(papers))
+                    with st.container(key="sc_journal_" + _safe_id(papers[0]["openalex_id"]), gap=None):
+                        st.markdown(f"**{_md_escape(journal) or '—'}** · {_tier_chip(papers[0])}"
+                                    + (f" · :blue-badge[{_md_escape(fields)}]" if fields else "") + f" · {count}")
+                        _rows_table(papers, kept, disc, thread_id, rnd, radar_mode)
+            elif rows:
+                _rows_table(rows, kept, disc, thread_id, rnd, radar_mode)
             else:
                 st.info(t("sc_f_empty"))
+    if rows:
+        _render_hover(rows)
     if rnd == 1 and counts:
         st.caption(t("sc_counter", shown=len(rows), after=counts.get("after_tier", 0), unique=counts.get("unique", 0),
                      tier=tier_span_label(int(values.get("min_tier") or 0)), seconds=counts.get("seconds") or "?",
-                     cost=counts.get("cost_usd") or 0))
+                     cost=f"{float(counts.get('cost_usd') or 0):.4f}"))
         if counts.get("from_cache"):
             st.info(t("sc_from_cache"))
         queries = values.get("queries") or []
@@ -762,7 +1048,7 @@ def _review(values: Dict, thread_id: str, history: bool = False) -> None:
             bg_ui.result_note(job)
     if rnd == 2 and rows:      # full width under the table
         _citation_map(values, shown, thread_id, sel_key, more_key)
-    _popup({r["openalex_id"]: r for r in shown}, thread_id, rnd, history, known)
+    _popup({r["openalex_id"]: r for r in shown}, thread_id, rnd, history, known, bool(radar_mode))
     if history:
         return
     # FB-111: no curiosity note any more (the column stays for older notes)
@@ -835,29 +1121,40 @@ def _collect_keywords(pills_val, custom_raw: str) -> List[str]:
 
 def _keyword_picker(thread_id: str, idea: str, pending: Dict) -> None:
     """Section 12 HITL #1: choose 1–2 English keywords (st.pills + optional custom input)."""
+    if "field_criteria" in pending:
+        criteria = _field_inputs(f"sc_field_confirm_{thread_id}", radar.Criteria.model_validate(pending["field_criteria"]))
+        if st.button(t("sc_kw_confirm"), key="sc_field_confirm", type="primary"):
+            _start_job(sa.resume_field, thread_id, RUN_STEPS, "confirm_keywords", thread_id, criteria.model_dump())
+            _open_chat("live", thread_id, idea, st.session_state[JOB_KEY])
+            st.rerun()
+        if st.button(t("sc_chat_close"), key="sc_field_later"):
+            _close_chat()
+            st.rerun()
+        return
     options = list(pending.get("options") or [])
-    max_kw = int(pending.get("max") or sa.MAX_KEYWORDS)
-    pills_key = f"sc_kw_pills_{thread_id}"
-    custom_key = f"sc_kw_custom_{thread_id}"
     with st.container(border=True, key=f"sc_kw_box_{thread_id}"):
         st.markdown(f"**{t('sc_kw_title')}**")
-        st.caption(t("sc_kw_help"))
-        if pills_key not in st.session_state and options:
-            st.session_state[pills_key] = [options[0]]
-        picked_pills = st.pills(t("sc_kw_pills"), options, selection_mode="multi", key=pills_key) if options else []
-        custom_txt = st.text_input(t("sc_kw_custom"), key=custom_key, placeholder=t("sc_kw_custom_ph"))
-        combined = _collect_keywords(picked_pills, custom_txt)
-        valid = 1 <= len(combined) <= max_kw
-        if len(combined) == 0:
-            st.caption(f":orange[{t('sc_kw_need_one')}]")
-        elif len(combined) > max_kw:
-            st.warning(t("sc_kw_too_many", n=len(combined), max=max_kw))
-        else:
-            st.caption(t("sc_kw_selected", n=len(combined), max=max_kw, kw=sr.PAIR_SEP.join(combined)))
+        st.caption(t("sc_confirm_query_help"))
+        selected = [query for i, query in enumerate(options)
+                    if st.checkbox(query, value=True, key=f"sc_query_{thread_id}_{i}")]
+        custom = st.text_area(t("sc_kw_custom"), value="\n".join(pending.get("custom_queries") or []),
+                              key=f"sc_query_custom_{thread_id}",
+                              placeholder=t("sc_query_placeholder"))
+        combined = list(dict.fromkeys([*selected, *[q.strip() for q in re.split(r"[,\n]+", custom) if q.strip()]]))
+        interpretations = {}
+        pending_meanings = pending.get("acronym_interpretations") or {}
+        for acronym in dict.fromkeys([*pending_meanings, *speed.search_acronyms(" ".join(combined))]):
+            interpretations[acronym] = st.text_input(
+                t("sc_acronym_meaning", acronym=acronym), value=pending_meanings.get(acronym, ""),
+                key=f"sc_acronym_{thread_id}_{acronym}")
+        valid = 1 <= len(combined) <= ss.MAX_QUERIES
+        if len(combined) > ss.MAX_QUERIES:
+            st.warning(t("sc_kw_too_many", n=len(combined), max=ss.MAX_QUERIES))
         bar = st.container(horizontal=True, vertical_alignment="center", key=f"sc_kw_bar_{thread_id}")
         if bar.button(t("sc_kw_confirm"), key="sc_kw_confirm", type="primary", disabled=not valid):
             prev_msgs = len(chat.chat_messages((st.session_state.get("sc_values") or {}).get("log") or [], idea))
-            _start_job(sa.resume_keywords, thread_id, RUN_STEPS, "confirm_keywords", thread_id, combined[:max_kw])
+            _start_job(sa.resume_keywords, thread_id, RUN_STEPS, "confirm_keywords", thread_id, combined,
+                       interpretations=interpretations)
             st.session_state[CHAT_KEY] = {"mode": "live", "job": st.session_state[JOB_KEY],
                                           "thread": thread_id, "idea": idea, "shown": prev_msgs}
             st.rerun()
@@ -881,6 +1178,10 @@ def _chat_body() -> None:
         info["shown"] = n
         backlog = n < len(msgs)
         typing = sa.AGENT_OF.get(current) if running and current != "confirm_keywords" else None
+        if typing == "leo" and current == "search_openalex" and any(
+            ev.get("code") in ("sc_dynamic_concepts", "sc_query_ready") for ev in events
+        ):
+            typing = "mimi"
         if backlog:
             typing = msgs[n]["who"]
         done = chat.nodes_done(events)
@@ -888,6 +1189,9 @@ def _chat_body() -> None:
         hitl = p_kind if not (running or backlog) else None
         waiting_for_intake = running and current in ("", "intake") and "intake" not in done
         active = current if running or backlog else None
+        if running:
+            with st.container(horizontal_alignment="right", key="sc_chat_header_note", gap=None):
+                st.caption(t("sc_chat_leave_ok"), width="content")
         st.html(chat.graph_strip_html(done, "intake" if waiting_for_intake else active, hitl=hitl))
         with st.container(height=410, key="sc_chat_scroll", autoscroll=True):
             st.html(chat.chat_html(msgs[:n], typing, note))
@@ -897,10 +1201,8 @@ def _chat_body() -> None:
                 _keyword_picker(info.get("thread") or st.session_state.get(THREAD_KEY) or "",
                                 info.get("idea") or values.get("idea") or "", pending)
                 return
-            row = st.container(horizontal=True, vertical_alignment="center", key="sc_chat_bar")
-            if running:
-                row.caption(t("sc_chat_leave_ok"))
-            elif not backlog:
+            if not (running or backlog):
+                row = st.container(horizontal=True, vertical_alignment="center", key="sc_chat_bar")
                 n_rows = len(values.get("shown") or []) if p_kind == "review" else 0
                 label = t("sc_chat_see", n=n_rows) if n_rows else t("sc_chat_close")
                 if row.button(label, key="sc_chat_see", type="primary"):
@@ -912,8 +1214,8 @@ def _chat_body() -> None:
     events_now, running_now, _, _ = _chat_events(info)
     live = info.get("mode") == "live" and (running_now or int(info.get("shown") or 0) < len(
         chat.chat_messages(events_now, info.get("idea") or "")))
-    chat.render_bubbles(t("sc_chat_hide"))             # FB-112: outside the fragment, so the bubbles keep floating between ticks
     st.fragment(body, run_every=CHAT_TICK if live else None)()
+    chat.render_bubbles(t("sc_chat_hide"))  # Outside the fragment so bubbles keep floating between ticks.
 
 
 def _chat_dialog() -> None:
@@ -931,9 +1233,11 @@ def _fill_example(key: str) -> None:
     st.session_state["sc_idea"] = t(key)
 
 
-def _launch(idea: str, y0, y1, tier: int) -> None:
+def _launch(idea: str, y0, y1, tier: int, queries=None) -> None:
     """Start a new agent run for an idea (Let's chat! and the intake "Retry" button)."""
     run = sa.new_run(idea, y0, y1, tier)
+    if queries:
+        run["input"]["queries"] = list(queries)
     st.session_state[THREAD_KEY] = run["thread_id"]
     st.session_state.pop(HIST_KEY, None)
     st.session_state.pop("sc_values", None)
@@ -952,27 +1256,24 @@ def _form() -> None:
         over = chars > sa.IDEA_MAX_CHARS
         meta = st.container(horizontal=True, horizontal_alignment="distribute", vertical_alignment="center",
                             key="sc_idea_meta")
-        meta.caption(t("sc_idea_tip"), width="content")
+        meta.caption(t("sc_idea_tip"))
+        for i, key in enumerate(EXAMPLES, 1):
+            meta.button(t(f"sc_example_{i}"), key=f"sc_example_{i}", width=144,
+                        on_click=_fill_example, args=(key,))
         meta.caption((":red[{}]" if over else "{}").format(t("sc_idea_words", n=chars, max=sa.IDEA_MAX_CHARS)),
                      width="content")
-        ready = bool(_openalex_key())
-        if not ready:
-            st.warning(t("sc_no_openalex"))
         if _ask() is None:
             st.caption(t("sc_no_llm_idea"))
         row = st.container(horizontal=True, vertical_alignment="center", key="sc_run_row")
-        run_clicked = row.button(t("sc_run"), key="sc_run", type="primary", disabled=not ready)
+        run_clicked = row.button(t("sc_run"), key="sc_run", type="primary")
         with row.popover(t("sc_options"), icon=":material/tune:", key="sc_options_pop"):
             st.slider(t("sc_years"), 1990, this_year, (2015, this_year), key="sc_years")
             _tier_picker("sc_min_tier", "sc_min_tier", jt.DEFAULT_MIN_TIER, "sc_min_tier", "sc_min_tier_help")
-        for i, key in enumerate(EXAMPLES, 1):
-            row.button(t(f"sc_example_{i}"), key=f"sc_example_{i}", type="tertiary",
-                       on_click=_fill_example, args=(key,))
         st.caption(t("sc_team_title"))
         chat.render_team()
         if run_clicked:
             idea = idea_now.strip()
-            if words < sa.IDEA_MIN_WORDS:
+            if words < sa.IDEA_MIN_WORDS and not speed.is_ready_search_query(idea):
                 st.warning(t("sc_idea_too_short", min=sa.IDEA_MIN_WORDS))
                 return
             if over:
@@ -992,6 +1293,8 @@ def open_history(thread_id: str) -> None:
     st.session_state.pop("sc_values", None)
     st.session_state.pop(CHAT_KEY, None)
     st.session_state.pop(POP_KEY, None)
+    st.session_state.pop("sc_pop_abstract_key", None)
+    st.session_state.pop("sc_pop_abstract_job", None)
     try:
         snap = sa.snapshot(_graph(), thread_id)
     except Exception:  # noqa: BLE001
@@ -1011,12 +1314,15 @@ def _new_search() -> None:
         st.session_state.pop(k, None)
 
 
-def _follow_job() -> bool:
+def _follow_job(mode: str = "idea") -> bool:
     """Show the running Scout job (also after a browser refresh). True while it runs: the page waits."""
     jid = st.session_state.get(JOB_KEY)
     if not jid:
         job = bg_jobs.active("scout")
         if job is None:
+            return False
+        run = store.get_run(job["ref"].removeprefix("scout-"))
+        if run and run.get("mode", "idea") != mode:
             return False
         jid = st.session_state[JOB_KEY] = job["job_id"]
         st.session_state[THREAD_KEY] = job["ref"]
@@ -1040,10 +1346,28 @@ def _follow_job() -> bool:
     return False
 
 
-def render() -> None:
+def render_idea() -> None:
+    _hub_back("idea")
     page_header("🔭", "nav_scout", "sc_caption", step=1, help_page="scout", show_kpi=False)   # UX-3: KPI cards move to Library
+    config = _configuration()
+    missing = [t("sc_connection_" + name) for name in ("ai", "tavily", "sjr") if not config[name]]
+    if missing:
+        bar = st.container(horizontal=True, vertical_alignment="center", key="sc_local_notice")
+        bar.caption(t("sc_local_notice", sources=" · ".join(missing)))
+        if bar.button(t("sc_hub_locked"), key="sc_local_notice_open", type="tertiary"):
+            go("scout_locked")
+    _render_run("idea")
+
+
+def _render_run(mode: str) -> None:
+    thread = st.session_state.get(THREAD_KEY)
+    current_run = store.get_run(thread.removeprefix("scout-")) if thread else None
+    if current_run and current_run.get("mode", "idea") != mode:
+        _new_search()
+        _close_chat()
+        st.session_state.pop(JOB_KEY, None)
     _chat_dialog()
-    if _follow_job():
+    if _follow_job(mode):
         return
     thread = st.session_state.get(THREAD_KEY)
     values = st.session_state.get("sc_values")
@@ -1054,6 +1378,13 @@ def render() -> None:
         except Exception:  # noqa: BLE001 - a broken checkpoint must not block a new search
             st.session_state.pop(THREAD_KEY, None)
             values = None
+    if mode == "idea" and thread and values and values.get("keywords_done"):
+        if not (values.get("counts") or {}).get("returned"):
+            st.info(t("sc_query_no_matches"))
+        if st.button(t("sc_edit_queries"), key="sc_edit_queries"):
+            _launch(values["idea"], values.get("year_from"), values.get("year_to"),
+                    values.get("min_tier", jt.DEFAULT_MIN_TIER), values.get("queries"))
+            st.rerun()
     if thread and values and values.get("__pending__"):
         pend = values.get("__pending__") or {}
         if pend.get("kind") == "keywords":
@@ -1064,12 +1395,6 @@ def render() -> None:
                 st.rerun()
             bar.button(t("sc_new_search"), key="sc_new_search_kw", on_click=_new_search)
             return
-        top = st.container(horizontal=True, horizontal_alignment="distribute", vertical_alignment="center",
-                           key="sc_topic_row")
-        top.caption(t("sc_topic_now", topic=values.get("topic", "")), width="content")
-        if top.button(t("sc_chat_replay"), key="sc_chat_replay", icon=":material/forum:", type="tertiary"):
-            _open_chat("replay", thread, values.get("idea") or "")
-            st.rerun()
         _review(values, thread)
         return
     if thread and values and not values.get("__next__"):
@@ -1082,8 +1407,10 @@ def render() -> None:
             return
         _done(values)
         st.button(t("sc_new_search"), key="sc_new_search2", on_click=_new_search)
-    _form()
-    # FB-101: no shortlist strip (a Library screen is planned)
+    if mode == "field_radar":
+        _field_form()
+    else:
+        _form()
 
 
 # ------------------------------------------------------------------ sidebar sub-pages of Screen 1 (UX-3, item 11)
@@ -1091,12 +1418,127 @@ def render_history() -> None:
     """Sidebar sub-item "Chat history": date filter, earlier runs, "Reopen" (back to Screen 1 with that run's table)
     and the "Check new papers" section, full width."""
     from ui.v2 import pending_ui
+    _hub_back("history")
     page_header("🕘", "nav_scout_history", "sc_hist_page_caption", step=1, show_kpi=False)
     pending_ui.history_page()
 
 
-def render_zotero() -> None:
-    """Sidebar sub-item "Import from Zotero": connect, pick a collection, preview and add, full width."""
+
+def _hub_back(view: str) -> None:
+    if st.button(t("sc_hub_back"), key=f"sc_hub_back_{view}", icon=":material/arrow_back:"):
+        go("scout")
+
+
+def _configuration() -> Dict:
+    return {"ai": bool(speed.discover_configured_candidates()),
+            "openalex": bool(_openalex_key()), "tavily": bool(_tavily_key()),
+            "sjr": bool(jt.sjr_status())}
+
+
+def render() -> None:
     from ui.v2 import pending_ui
-    page_header("📥", "nav_scout_zotero", "sc_zi_page_caption", step=1, show_kpi=False)
-    pending_ui.zotero_page()
+    page_header("🔭", "nav_scout", "sc_hub_caption", step=1, show_kpi=False)
+    config = _configuration()
+    saved = len(pending_ui.history_runs())
+    missing = [name for name, ready in config.items() if not ready]
+    if missing:
+        with st.container(key="sc_hub_limits", gap=None):
+            summary, details = st.columns((4.2, 1), vertical_alignment="center", gap="small")
+            summary.caption(" · ".join(t("sc_hub_limit_" + name) for name in missing))
+            if details.button(t("sc_hub_limit_link"), key="sc_hub_limit_link", type="tertiary"):
+                go("scout_locked")
+    status = t("sc_hub_ready" if not missing else "sc_hub_partial" if config["ai"] else "sc_hub_local")
+    cards = (
+        ("scout_idea", "sc_hub_idea", "sc_hub_idea_help", "forum", status, "sc_hub_action_idea"),
+        ("scout_field", "sc_hub_field_search", "sc_hub_field_help", "radar", status, "sc_hub_action_field"),
+        ("scout_history", "nav_scout_history", "sc_hub_history_help", "history",
+         t("sc_hub_saved", n=saved), "sc_hub_action_history"),
+        ("scout_locked", "sc_hub_locked", "sc_hub_locked_help", "lock",
+         t("sc_hub_connections", n=sum(config.values())), "sc_hub_action_locked"),
+    )
+    with st.container(key="sc_hub_grid", gap="small"):
+        for offset in (0, 2):
+            for column, (route, title, description, icon, badge, action) in zip(st.columns(2), cards[offset:offset + 2]):
+                search = route in ("scout_idea", "scout_field")
+                with column.container(border=True, key=f"sc_hub_card_{route}", gap="xsmall"):
+                    with st.container(horizontal=True, horizontal_alignment="distribute", vertical_alignment="center",
+                                      gap="xsmall"):
+                        st.markdown(f":material/{icon}: **{t(title)}**")
+                        st.badge(badge, color=("green" if not missing else "orange") if search else "blue")
+                    st.caption(t(description))
+                    if search and missing:
+                        st.caption(t("sc_hub_card_limit", sources=", ".join(t("sc_connection_" + name) for name in missing)))
+                    if st.button(t(action, n=saved), key=f"sc_hub_open_{route}", type="primary" if search else "secondary"):
+                        go(route)
+
+
+def render_field() -> None:
+    _hub_back("field")
+    page_header("📡", "sc_hub_field_search", "sc_hub_field_help", step=1, show_kpi=False)
+    _render_run("field_radar")
+
+
+def _field_inputs(key: str, initial: radar.Criteria) -> radar.Criteria:
+    fields = sorted({*radar.field_options(jt.radar_catalog()), *initial.fields})
+    a, b = st.columns(2)
+    chosen = a.multiselect(t("sc_field_fields"), fields, default=initial.fields, key=f"{key}_fields")
+    journal = b.text_input(t("sc_field_journal"), value=initial.journal, key=f"{key}_journal")
+    modes = ("newest_top", "most_cited", "rising")
+    a, b = st.columns(2)
+    mode_labels = {mode: t("sc_field_" + mode) for mode in modes}
+    scan_mode = a.selectbox(t("sc_field_mode"), modes, index=modes.index(initial.scan_mode),
+                            format_func=mode_labels.__getitem__, key=f"{key}_mode")
+    tiers = (1, 2, 3, 0)
+    tier_labels = {tier: tier_span_label(tier) for tier in tiers}
+    tier = b.selectbox(t("sc_min_tier"), tiers, index=tiers.index(initial.min_tier),
+                       format_func=tier_labels.__getitem__, key=f"{key}_tier")
+    year = date.today().year
+    start, end = radar.year_range(initial.model_copy(update={"scan_mode": scan_mode}), year)
+    start = max(1900, min(start or 1900, year))
+    end = max(start, min(end, year))
+    start, end = st.slider(t("sc_years"), 1900, year, (start, end), key=f"{key}_years_{scan_mode}")
+    keywords = st.text_input(t("sc_field_keywords"), value=initial.keywords, key=f"{key}_keywords")
+    return radar.Criteria(fields=chosen, journal=journal.strip(), min_tier=tier, scan_mode=scan_mode,
+                          year_from=None if start == 1900 else start, year_to=end, keywords=keywords.strip())
+
+
+def _field_form() -> None:
+    idea = st.chat_input(t("sc_field_prompt"), key="sc_field_chat", max_chars=sa.IDEA_MAX_CHARS)
+    with st.container(border=True, key="sc_field_quick"):
+        st.markdown(f"**{t('sc_field_quick')}**")
+        criteria = _field_inputs("sc_field_quick", radar.Criteria())
+        quick = st.button(t("sc_field_review"), key="sc_field_review", type="primary")
+    chat.render_team()
+    if idea or quick:
+        plan = None if idea else criteria.model_dump()
+        text = idea or criteria.journal or ", ".join(criteria.fields) or t("sc_hub_field_search")
+        run = sa.new_run(text, None, None, criteria.min_tier, mode="field_radar", field_criteria=plan)
+        _new_search()
+        thread = st.session_state[THREAD_KEY] = run["thread_id"]
+        _start_job(sa.start, thread, RUN_STEPS, "intake", run)
+        _open_chat("live", thread, text, st.session_state[JOB_KEY])
+        st.rerun()
+
+
+def render_locked() -> None:
+    _hub_back("locked")
+    st.subheader(t("sc_hub_locked"))
+    config = _configuration()
+    with st.container(border=True, key="sc_locked_status", gap="xsmall"):
+        st.markdown(f"**{t('sc_connection_heading')}**")
+        for column, name in zip(st.columns(4), config):
+            column.markdown(f"**{t('sc_connection_' + name)}**")
+            status = "sc_connection_ready" if config[name] else (
+                "sc_connection_ai_off" if name == "ai" else "sc_hub_local")
+            column.badge(t(status), color="green" if config[name] else "gray")
+            if name == "openalex":
+                column.caption(t("sc_connection_oa_key" if config[name] else "sc_connection_oa_free"))
+            if column.button(t("nav_settings"), key=f"sc_locked_settings_{name}", type="tertiary"):
+                go("settings")
+    st.markdown(f"**{t('sc_fallback_heading')}**")
+    st.caption(t("sc_fallback_intro"))
+    st.table([{
+        t("sc_connection_heading"): t("sc_connection_" + name),
+        t("sc_fallback_without"): t("sc_fallback_without_" + name),
+        t("sc_fallback_option"): t("sc_fallback_option_" + name),
+    } for name in config])

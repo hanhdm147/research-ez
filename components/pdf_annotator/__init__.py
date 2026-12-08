@@ -1,0 +1,71 @@
+"""Standalone PDF reader and annotation event source."""
+
+from pathlib import Path
+
+import streamlit as st
+
+__all__ = ["render_pdf_annotator"]
+
+_FRONTEND = Path(__file__).with_name("frontend")
+_LABELS = {
+    "previous_page": "Previous page",
+    "next_page": "Next page",
+    "page": "Page",
+    "document": "PDF document",
+    "column": "Annotation column",
+    "highlight": "Highlight & assign",
+    "translate": "Translate",
+    "translations": "Saved translations",
+    "translation_note": "Translation",
+    "collapse": "Collapse",
+    "expand": "Expand",
+    "delete": "Delete",
+    "loading": "Loading PDF…",
+    "load_error": "The PDF could not be displayed.",
+    "empty": "No PDF to display.",
+    "quote_missing": "The quote could not be located on this page.",
+}
+
+_mount = st.components.v2.component(
+    "rezc_pdf_annotator",
+    html=(_FRONTEND / "index.html").read_text(encoding="utf-8"),
+    css=(_FRONTEND / "reader.css").read_text(encoding="utf-8"),
+    js=(_FRONTEND / "reader.js").read_text(encoding="utf-8"),
+    isolate_styles=False,  # Use the browser's native Selection across text spans.
+)
+
+
+def render_pdf_annotator(
+    pdf_base64: str,
+    columns: list[dict],
+    annotations: list[dict],
+    labels: dict | None = None,
+    initial_page: int = 1,
+    focus_request: dict | None = None,
+    height: int = 620,
+    key: str | None = None,
+) -> dict | None:
+    """Mount the reader and return a one-rerun annotation event, if any.
+
+    Events contain action (highlight or translate), page_num, column_id,
+    quote_text, color_hex and rects. Each rectangle has x, y, width and height
+    as fractions of the displayed PDF page, measured from its top-left corner.
+    Saved annotations can provide rects directly or in SQLite's rects_json.
+    The caller handles persistence and translation and supplies localized labels.
+    Change focus_request's nonce to initiate another cross-check on the same PDF.
+    """
+    result = _mount(
+        data={
+            "pdf_base64": pdf_base64,
+            "columns": sorted(columns, key=lambda column: column["col_order"]),
+            "annotations": annotations,
+            "labels": {**_LABELS, **(labels or {})},
+            "initial_page": initial_page,
+            "focus_request": focus_request,
+        },
+        key=key,
+        width="stretch",
+        height=height,
+        on_annotation_change=lambda: None,
+    )
+    return result.annotation

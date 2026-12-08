@@ -32,18 +32,22 @@ named agents work on it and the UI shows their work as a chat.
 from __future__ import annotations
 
 import operator
+import json
 import re
 import sqlite3
 import uuid
+from datetime import date
 from pathlib import Path
 from typing import TYPE_CHECKING, Annotated, Callable, Dict, List, Optional, Sequence, TypedDict
 
 from pydantic import BaseModel, Field
 
 import core.db as db
-from core import llm_errors
+from core import journal_tiers as jt
+from core import llm_errors, llm_speed_guard as speed
 from core import openalex as oa
 from core import scout_relevance as sr
+from core import scout_field as radar
 from core import scout_search as ss
 from core import scout_store as store
 from core import scout_trends as tr
@@ -81,6 +85,7 @@ class IdeaPlan(BaseModel):
     phenomenon: str = ""
     concepts: List[str] = Field(default_factory=list)
     queries: List[str] = Field(default_factory=list)
+    acronym_interpretations: Dict[str, str] = Field(default_factory=dict)
     keyword_options: List[str] = Field(default_factory=list)   # Section 12: 5 English keywords to choose from
 
 
@@ -99,7 +104,10 @@ class Drafts(BaseModel):
 
 def intake_prompt(idea: str) -> str:
     """FB-97: faithful to the student's subject (no invented technology / IS angle, request words ignored)."""
-    return (
+    return ("Expand uppercase abbreviations in acronym_interpretations using context. For OIA with "
+            "scholarships or international students, use Office of International Affairs. Translate local "
+            "phenomena into academic English such as scholarship disbursement delay and international "
+            "student mental health. Never transliterate individual Vietnamese syllables.\n" + (
         "You coordinate a literature-search team for a PhD student in business, management, marketing, "
         "tourism, HR, operations or information systems.\n"
         "The student described an idea in their own words (Vietnamese, English or Chinese):\n"
@@ -132,18 +140,19 @@ def intake_prompt(idea: str) -> str:
         "Do not invent numbers or findings.\n"
         'Answer as JSON: {"anchor": "...", "synonyms": ["..."], "facets": ["..."], '
         '"title": "...", "phenomenon": "...", "concepts": ["..."], "queries": ["..."], '
-        '"keyword_options": ["..."]}')
+        '"keyword_options": ["..."], "acronym_interpretations": {"ACRONYM": "full name"}}'))
 
 
 def plan_prompt(topic: str) -> str:   # older graph; kept for reference and old tests
     return intake_prompt(topic)
 
 
-def draft_prompt(items: List[Dict]) -> str:
+def draft_prompt(items: List[Dict], language: str = "English") -> str:
     lines = [f"[{r['openalex_id']}] {r['title']}\n{(r.get('abstract') or '')[:DRAFT_ABSTRACT_CHARS]}" for r in items]
     return (
         "For each paper, write its Motivation using only the abstract below. Use 2–3 complete sentences "
         "and aim for 45–70 words. Explain the context or problem, the research gap, and the study objective. "
+        f"Write the Motivation in {language}. "
         "Omit details the abstract does not support. Return an empty string if there is no evidence of motivation.\n"
         'Answer as JSON: {"items": [{"id": "W...", "motivation": "..."}]}\n\n' + "\n\n".join(lines))
 
@@ -244,6 +253,12 @@ def check_drafts(answer: Drafts, known: set) -> Dict[str, Dict]:
 # ------------------------------------------------------------------ state
 class ScoutState(TypedDict, total=False):
     run_id: str
+    mode: str
+    field_criteria: Dict
+    retry_queries: List[str]
+    field_topics: List[str]
+    field_topics_by_field: Dict[str, List[str]]
+    field_estimated: bool
     idea: str
     topic: str                   # Alvin's short title (the run's name in lists, PRISMA, exports)
     phenomenon: str
@@ -257,9 +272,14 @@ class ScoutState(TypedDict, total=False):
     queries: List[str]
     keyword_options: List[str]   # HITL #1: the five English keywords offered
     keywords: List[str]          # HITL #1: the 1-2 keywords the student picked
+    acronym_interpretations: Dict[str, str]
+    needs_user_query_review: bool
+    exact_queries: bool
     keywords_done: bool
     trend: Dict
     trend_done: bool
+    fast_discovery: bool
+    search_first: bool
     searches: int
     broaden: bool
     round: int
@@ -283,7 +303,8 @@ def _slim(r: Dict) -> Dict:
     keep = ("openalex_id", "doi", "title", "authors", "first_author", "year", "journal", "volume", "issue", "pages",
             "cited_by_count", "work_type", "abstract", "abstract_source", "oa_pdf_url", "oa_url", "tier_tier",
             "tier_badge", "tier_signals", "badges", "score", "relevance", "cite_velocity", "recency", "origin",
-            "cited_by_picks", "cites_picks", "linked_seeds", "motivation", "rq", "topic_match", "matched_terms", "on_topic")
+            "radar_metric", "radar_topics", "matched_field", "publication_date", "sjr", "topics", "concepts",
+            "s2_tldr", "abstract_excerpt", "cited_by_picks", "cites_picks", "linked_seeds", "motivation", "rq", "topic_match", "matched_terms", "on_topic")
     out = {k: r.get(k) for k in keep if k in r}
     out["q_est"] = (r.get("source") or {}).get("q_est")
     return out
@@ -291,6 +312,8 @@ def _slim(r: Dict) -> Dict:
 
 def _anchor(state: ScoutState) -> str:
     """The run's anchor (older runs: concepts[0], else the title)."""
+    if state.get("search_first") and state.get("anchor") == "":
+        return ""
     return state.get("anchor") or (state.get("concepts") or [state.get("topic") or ""])[0]
 
 
@@ -323,12 +346,14 @@ def apply_keywords(state: ScoutState, picked: Sequence[str]) -> Dict:
 
 def route(state: ScoutState) -> str:
     """The coordinator's rule: which node works next (pure function of the state)."""
+    if not state.get("searches") and state.get("search_first"):
+        return "search_openalex"
     if not state.get("trend_done"):
         return "trend_finder"
     if not state.get("searches"):
         return "search_openalex"
     rnd = state.get("round") or 1
-    if (rnd == 1 and state.get("searches") == 1 and not state.get("ranked_round")
+    if (not state.get("exact_queries") and rnd == 1 and state.get("searches") == 1 and not state.get("ranked_round")
             and (state.get("counts") or {}).get("after_tier", 0) < MIN_FOUND
             and broaden_queries(state.get("concepts") or [], state.get("queries") or [], anchor=_anchor(state),
                                 synonyms=state.get("synonyms") or [], facets=state.get("facets") or [])):
@@ -346,72 +371,136 @@ def route(state: ScoutState) -> str:
 def build_graph(api_key: str, ask: Optional[Ask] = None, client: Optional[oa.Client] = None,
                 checkpointer=None, abstract_fetch: Callable[[str], str] = ss.crossref_abstract,
                 news_fetch: Optional[Fetch] = None, web_fetch: Optional[Fetch] = None,
-                ask_fast: Optional[Ask] = None, confirm_keywords: bool = False):
+                ask_fast: Optional[Ask] = None, confirm_keywords: bool = True,
+                speed_models=None, on_stage_change=None, tavily_key="", draft_language="English"):
     """The compiled agent graph. `ask` = LLM call (None = no LLM); `client` = OpenAlex client (tests pass a fake).
     news_fetch(term) / web_fetch(term): optional trend sources (None = skipped; the page passes
     scout_trends.news_trend and, with a Tavily key, a web_facts partial).
-    confirm_keywords: HITL #1 after the intake (the Scout page turns it on; the default keeps older callers and
-    tests on the straight path)."""
+    HITL #1 is required before any search. The confirm_keywords argument is retained for callers."""
 
     from langgraph.graph import END, START, StateGraph
     from langgraph.types import interrupt
 
     def _client() -> oa.Client:
-        return client or oa.Client(api_key)
+        if client is not None:
+            return client
+        if speed_models is not None:
+            return oa.Client(api_key, timeout=8, attempts=2, allow_keyless=True)
+        return oa.Client(api_key, allow_keyless=True)
 
     def intake(state: ScoutState):
         idea = (state.get("idea") or state.get("topic") or "").strip()
+        if state.get("mode") == "field_radar":
+            given = state.get("field_criteria")
+            criteria = radar.Criteria.model_validate(given) if given is not None else radar.parse_criteria(
+                idea, radar.field_options(jt.radar_catalog()))
+            if given is None and speed_models is not None:
+                prompt = ("Parse this request for academic journal papers into scan criteria. Write field names "
+                          "in academic English. Only set keywords if the request specifies a narrower subject. "
+                          "Modes are newest_top, most_cited, rising. Tier 0 means all tiers.\n" + idea)
+                criteria, _ = speed.call_with_speed_guard(
+                    **speed_models(prompt, radar.Criteria), fallback_fn=lambda: criteria,
+                    tier_timeout_sec=20, backup_timeout_sec=15, on_stage_change=on_stage_change,
+                    reset_if_all_cooling=False)
+            return {"idea": idea, "field_criteria": criteria.model_dump(),
+                    "log": [_ev("intake", "sc_field_planned")]}
         logs = [_ev("intake", "sc_idea_received", words=idea_words(idea))]
         fb = fallback_title(idea)
         anchor, synonyms, facets = fb, [], []
-        title, phenomenon, concepts, queries, options = fb, "", [], [], []
-        if state.get("queries"):                                     # queries given by a caller: used as they are
+        title, phenomenon, concepts, queries = fb, "", [], []
+        fast_discovery = False
+        interpretations = {word: "" for word in speed.search_acronyms(idea)}
+        seeds = speed.build_seed_queries_from_input(idea)
+        if "OIA" in interpretations and "Office of International Affairs" in seeds:
+            interpretations["OIA"] = "Office of International Affairs"
+        ready = speed_models is not None and speed.is_ready_search_query(idea)
+        retry_queries = list(state.get("queries") or [])
+        if retry_queries or ready:
             concepts = [fb]
-            queries = clean_queries("", state["queries"])
-            logs.append(_ev("intake", "sc_queries_user", n=len(queries)))
-        elif ask is not None:
+            queries = retry_queries or [idea]
+            if ready and not state.get("queries"):
+                anchor = "" if re.search(r"\b(?:AND|OR)\b", idea) else sr.clean_term(idea)
+                concepts = [anchor] if anchor else []
+            logs.append(_ev("intake", "sc_query_ready" if ready else "sc_queries_user", n=len(queries)))
+        elif speed_models is not None or ask is not None:
             try:
-                plan = ask(intake_prompt(idea), IdeaPlan)
-                norm = sr.normalize_plan(plan.anchor, plan.synonyms, plan.facets, plan.concepts, plan.title, fb)
-                anchor, synonyms, facets = str(norm["anchor"]), list(norm["synonyms"]), list(norm["facets"])
-                concepts, title = list(norm["concepts"]), str(norm["title"])
-                phenomenon = " ".join((plan.phenomenon or "").split())[:300]
-                queries = clean_queries(anchor, plan.queries, synonyms=synonyms, facets=facets)
-                options = sr.normalize_keyword_options(plan.keyword_options, [anchor, *synonyms, *facets, *concepts])
-                logs.append(_ev("intake", "sc_intake_done", title=title, anchor=anchor, concepts="; ".join(concepts),
-                                n_concepts=len(concepts), n_queries=len(queries)))
-                store.update_run(state["run_id"], llm_used="yes")
+                plan = None
+                if speed_models is not None:
+                    result, meta = speed.call_with_speed_guard(
+                        **speed_models(intake_prompt(idea), IdeaPlan),
+                        fallback_fn=lambda: seeds,
+                        tier_timeout_sec=20, backup_timeout_sec=15,
+                        on_stage_change=on_stage_change, reset_if_all_cooling=False,
+                    )
+                    fast_discovery = meta["tier"] == "dynamic_fallback"
+                    if fast_discovery:
+                        concepts = list(result)
+                        queries = list(result)
+                        anchor = concepts[0] if concepts else fb
+                        logs.append(_ev("intake", "sc_dynamic_concepts", concepts=" · ".join(concepts[:6]),
+                                        n=len(queries), papers=0))
+                    else:
+                        plan = result
+                else:
+                    plan = ask(intake_prompt(idea), IdeaPlan)
+                if plan is not None:
+                    interpretations.update(plan.acronym_interpretations)
+                    norm = sr.normalize_plan(plan.anchor, plan.synonyms, plan.facets, plan.concepts, plan.title, fb)
+                    anchor, synonyms, facets = str(norm["anchor"]), list(norm["synonyms"]), list(norm["facets"])
+                    concepts, title = list(norm["concepts"]), str(norm["title"])
+                    phenomenon = " ".join((plan.phenomenon or "").split())[:300]
+                    queries = clean_queries(anchor, plan.queries, synonyms=synonyms, facets=facets)
+                    logs.append(_ev("intake", "sc_intake_done", title=title, anchor=anchor, concepts="; ".join(concepts),
+                                    n_concepts=len(concepts), n_queries=len(queries)))
+                    store.update_run(state["run_id"], llm_used="yes")
             except Exception as e:  # noqa: BLE001 - any LLM problem: work on the raw idea
                 logs.append(_ev("intake", "sc_intake_fallback", err=str(e)[:120],
                                 llm_code=llm_errors.classify_error(e)))
         else:
             logs.append(_ev("intake", "sc_intake_fallback", err=""))
-        if not queries:
-            anchor = anchor or title
-            concepts = concepts or [anchor]
-            queries = clean_queries(anchor, [])
-            logs[-1]["params"]["n_queries"] = len(queries)
+        queries = speed.sanitize_search_queries(queries) or speed.sanitize_search_queries(seeds)
+        options = queries
         store.update_run(state["run_id"], topic=title, queries=queries, anchor=anchor)
-        if not (confirm_keywords and options):
-            options = []                                            # HITL #1 is skipped
-        else:
-            logs.append(_ev("intake", "sc_keywords_ask", n=len(options), options=" · ".join(options)))
+        logs.append(_ev("intake", "sc_keywords_ask", n=len(options), options=" · ".join(options)))
         return {"idea": idea, "topic": title, "anchor": anchor, "synonyms": synonyms, "facets": facets,
                 "phenomenon": phenomenon, "concepts": concepts or [anchor], "queries": queries,
-                "keyword_options": options, "log": logs}
+                "fast_discovery": fast_discovery, "search_first": ready or fast_discovery,
+                "keyword_options": options, "acronym_interpretations": interpretations,
+                "retry_queries": [query for query in retry_queries if query not in options],
+                "needs_user_query_review": fast_discovery or (speed_models is None and ask is None) or bool(interpretations) or len(queries) < 2,
+                "log": logs}
 
     def keywords_node(state: ScoutState):
-        # HITL #1: a pure interrupt node (nothing is called above the interrupt, so a re-run on resume is free)
+        if state.get("mode") == "field_radar":
+            answer = interrupt({"kind": "keywords", "field_criteria": state["field_criteria"]})
+            criteria = radar.Criteria.model_validate(answer["criteria"])
+            y0, y1 = radar.year_range(criteria, date.today().year)
+            title = criteria.journal or ", ".join(criteria.fields) or state["idea"]
+            store.update_run(state["run_id"], topic=title, year_from=y0, year_to=y1, min_tier=criteria.min_tier,
+                             queries=[criteria.keywords] if criteria.keywords else [])
+            return {"field_criteria": criteria.model_dump(), "topic": title, "year_from": y0, "year_to": y1,
+                    "min_tier": criteria.min_tier, "keywords_done": True, "exact_queries": True, "search_first": True,
+                    "trend_done": True, "log": [_ev("confirm_keywords", "sc_field_confirmed")]}
         options = list(state.get("keyword_options") or [])
-        if not (confirm_keywords and options) or state.get("keywords_done"):
-            return {"log": []}
-        answer = interrupt({"kind": "keywords", "options": options, "min": 1, "max": MAX_KEYWORDS})
-        picked = sr.clean_keywords((answer or {}).get("keywords") or [], limit=MAX_KEYWORDS) or [_anchor(state)]
-        upd = apply_keywords(state, picked)
-        store.update_run(state["run_id"], queries=upd["queries"], anchor=upd["anchor"])
-        upd["log"] = [_ev("confirm_keywords", "sc_keywords_chosen", keywords=sr.PAIR_SEP.join(upd["keywords"]),
-                          n=len(upd["keywords"]), n_queries=len(upd["queries"]))]
-        return upd
+        interpretations = state.get("acronym_interpretations") or {}
+        answer = interrupt({"kind": "keywords", "options": options, "min": 1,
+                            "acronym_interpretations": interpretations,
+                            "custom_queries": state.get("retry_queries") or []})
+        confirmed = dict(interpretations, **(answer.get("interpretations") or {}))
+        picked = list(answer.get("keywords") or [])
+        for acronym, meaning in confirmed.items():
+            if meaning.strip():
+                picked = [re.sub(r"\b" + re.escape(acronym) + r"\b", lambda _: meaning.strip(), q)
+                          for q in picked]
+        queries = list(dict.fromkeys(q.strip() for q in picked if q.strip()))
+        if not 1 <= len(queries) <= ss.MAX_QUERIES:
+            raise ValueError("Invalid number of confirmed search queries")
+        anchor = sr.clean_term(queries[0])
+        store.update_run(state["run_id"], queries=queries, anchor=anchor)
+        return {"queries": queries, "keywords": queries, "anchor": anchor, "synonyms": [], "facets": [],
+                "concepts": [anchor], "keywords_done": True, "exact_queries": True, "search_first": True,
+                "log": [_ev("confirm_keywords", "sc_keywords_chosen", keywords=" · ".join(queries),
+                            n=len(queries), n_queries=len(queries))]}
 
     def coordinator(state: ScoutState):
         nxt = route(state)
@@ -421,8 +510,14 @@ def build_graph(api_key: str, ask: Optional[Ask] = None, client: Optional[oa.Cli
         elif nxt == "search_openalex" and state.get("searches"):
             ev = _ev("coordinator", "sc_hand_off_broaden", to="leo", n=(state.get("counts") or {}).get("after_tier", 0),
                      min_found=MIN_FOUND)
+        elif nxt == "search_openalex" and state.get("mode") == "field_radar":
+            criteria = radar.Criteria.model_validate(state["field_criteria"])
+            journals = radar.matching_journals(criteria, jt.radar_catalog()) if (criteria.fields or criteria.journal) else []
+            ev = _ev("coordinator", "sc_field_start", journals=len(journals),
+                     fields=" · ".join(criteria.fields) or criteria.journal, mode=criteria.scan_mode)
         elif nxt == "search_openalex":
-            ev = _ev("coordinator", "sc_hand_off", to="leo", term=_anchor(state),
+            ev = _ev("coordinator", "sc_hand_off", to="mimi" if state.get("search_first") else "leo",
+                     term=_anchor(state), search=bool(state.get("search_first")),
                      n=len(state.get("queries") or []))
         elif nxt == "score_and_draft":
             ev = _ev("coordinator", "sc_hand_off", to="bella", n=len(state.get("shown") or []))
@@ -437,7 +532,10 @@ def build_graph(api_key: str, ask: Optional[Ask] = None, client: Optional[oa.Cli
         return {"next": nxt, "broaden": nxt == "search_openalex" and bool(state.get("searches")), "log": [ev]}
 
     def trend_finder(state: ScoutState):
-        term = sr.anchor_query(_anchor(state))
+        eligible = speed.sanitize_search_queries(state.get("queries") or [], min_words=3, expanded=True)
+        if not eligible or not (state.get("counts") or {}).get("returned"):
+            return {"trend": {}, "trend_done": True, "log": []}
+        term = eligible[0].replace('"', "")
         logs, trend = [], {}
         try:
             trend = tr.paper_trend(_client(), term)
@@ -481,6 +579,8 @@ def build_graph(api_key: str, ask: Optional[Ask] = None, client: Optional[oa.Cli
         return {"trend": trend, "trend_done": True, "log": logs}
 
     def search_openalex(state: ScoutState):
+        if not state.get("keywords_done"):
+            raise ValueError("Search queries must be confirmed before calling OpenAlex")
         c = _client()
         logs = []
         queries = list(state.get("queries") or [])
@@ -489,50 +589,89 @@ def build_graph(api_key: str, ask: Optional[Ask] = None, client: Optional[oa.Cli
                                       synonyms=state.get("synonyms") or [], facets=state.get("facets") or [])
             logs.append(_ev("search_openalex", "sc_search_broaden", n=len(queries)))
             store.update_run(state["run_id"], queries=list(state.get("queries") or []) + queries)
-        out = ss.search(api_key, queries, state.get("year_from"), state.get("year_to"), client=c, abstracts=False,
-                        anchor=_anchor(state), synonyms=state.get("synonyms") or [], facets=state.get("facets") or [])
+        if state.get("mode") == "field_radar":
+            out = radar.scan(c, radar.Criteria.model_validate(state["field_criteria"]))
+        else:
+            out = ss.search(api_key, queries, state.get("year_from"), state.get("year_to"), client=c, abstracts=False,
+                            anchor=_anchor(state), synonyms=state.get("synonyms") or [], facets=state.get("facets") or [],
+                            semantic_scholar=bool(api_key) and speed_models is not None and client is None)
         rows = out["rows"]
         kept = ss.filter_tier(rows, int(state.get("min_tier") or 0))
         on_topic = sum(1 for r in kept if r.get("on_topic", True))
-        shown = [_slim(dict(r, origin="search")) for r in kept[:SHOW_N]]
+        field_scan = state.get("mode") == "field_radar"
+        shown = [_slim(dict(r, origin="search")) for r in (kept if field_scan else kept[:SHOW_N])]
         counts = dict(out["counts"], after_tier=len(kept), on_topic=on_topic, shown=len(shown), calls=out.get("calls", 0),
                       cost_usd=out.get("cost_usd", 0.0), seconds=out.get("seconds"), from_cache=out.get("from_cache"))
         store.update_run(state["run_id"], n_returned=counts["returned"], n_unique=counts["unique"],
                          n_after_tier=counts["after_tier"], n_shown=counts["shown"], calls=counts["calls"],
                          cost_usd=counts["cost_usd"])
         enough = counts["after_tier"] >= MIN_FOUND
-        again = (not enough and not state.get("broaden")
+        again = (not enough and not state.get("exact_queries") and not state.get("broaden")
                  and bool(broaden_queries(state.get("concepts") or [], queries, anchor=_anchor(state),
                                           synonyms=state.get("synonyms") or [], facets=state.get("facets") or [])))
         logs.append(_ev("search_openalex", "sc_search_done", returned=counts["returned"], unique=counts["unique"],
                         after_tier=counts["after_tier"], on_topic=on_topic, shown=counts["shown"],
                         seconds=counts["seconds"],
                         cost=counts["cost_usd"], cache=bool(counts["from_cache"]),
-                        min_found=MIN_FOUND, enough=enough, again=again, broad=bool(state.get("broaden"))))
+                        min_found=MIN_FOUND, enough=enough, again=again, broad=bool(state.get("broaden")),
+                        search_agent="mimi" if state.get("search_first") else "leo"))
         on_shown = sum(1 for r in shown if r.get("on_topic", True))
         if shown and on_shown < len(shown):      # FB-97: say it when fewer papers match the subject than are shown
             logs.append(_ev("search_openalex", "sc_topic_low", on_topic=on_shown, shown=len(shown),
                             anchor=_anchor(state)))
         upd = {"shown": shown, "counts": counts, "round": 1, "searches": (state.get("searches") or 0) + 1,
                "broaden": False, "log": logs}
+        if state.get("mode") == "field_radar":
+            upd.update(field_topics=out["topics"], field_topics_by_field=out["topics_by_field"],
+                       field_estimated=out["estimated"])
         if state.get("broaden"):
             upd["queries"] = list(state.get("queries") or []) + queries
         return upd
 
     def score_and_draft(state: ScoutState):
         shown = [dict(r) for r in state.get("shown") or []]
-        found = ss.fill_abstracts(shown, limit=SHOW_N, fetch=abstract_fetch)
+        field_scan = state.get("mode") == "field_radar"
+        if field_scan:
+            from concurrent.futures import wait
+            from core import abstract_enricher
+
+            pending = {future: row for row in shown[:3]
+                       if (future := abstract_enricher.submit(row, tavily_key, abstract_fetch))}
+            completed, _ = wait(pending, timeout=4)
+            for future in completed:
+                if not future.exception():
+                    pending[future].update(future.result())
+            found = sum(bool(pending[future].get("abstract")) for future in completed)
+        else:
+            found = ss.fill_abstracts(shown, limit=SHOW_N, fetch=abstract_fetch)
         for r in shown:
             if not r.get("abstract") and "no_abstract" not in (r.get("badges") or []):
                 r["badges"] = list(r.get("badges") or []) + ["no_abstract"]
             elif r.get("abstract") and "no_abstract" in (r.get("badges") or []):
                 r["badges"] = [b for b in r["badges"] if b != "no_abstract"]
         logs = [_ev("score_and_draft", "sc_abstracts_filled", found=found)]
+        updates = {}
+        if field_scan:
+            per_field = dict(state.get("field_topics_by_field") or {})
+            ai = ask_fast or ask
+            if ai is not None and any(per_field.values()):
+                try:
+                    result = ai("Summarize up to three themes per field using only these OpenAlex topics. "
+                                "Keep each field key exactly. Write themes in " + draft_language + ".\n"
+                                + json.dumps(per_field, ensure_ascii=False), radar.TopicSummary)
+                    per_field = {field: [topic for topic in result.topics.get(field, []) if topic.strip()][:3] or topics
+                                 if topics else [] for field, topics in per_field.items()}
+                except Exception:
+                    pass
+            updates["field_topics_by_field"] = per_field
+            logs.append(_ev("score_and_draft", "sc_field_topics", topics=" · ".join(
+                f"{field}: {', '.join(topics)}" if field else ", ".join(topics)
+                for field, topics in per_field.items() if topics) or "—"))
         todo = [r for r in shown if r.get("abstract") and not r.get("motivation")][:DRAFT_FIRST]
-        draft_ask = ask_fast or ask
+        draft_ask = None if state.get("fast_discovery") and not field_scan else ask_fast or ask
         if todo and draft_ask is not None:
             try:
-                drafts = check_drafts(draft_ask(draft_prompt(todo), Drafts), {r["openalex_id"] for r in todo})
+                drafts = check_drafts(draft_ask(draft_prompt(todo, draft_language if field_scan else "English"), Drafts), {r["openalex_id"] for r in todo})
                 for r in shown:
                     r.update(drafts.get(r["openalex_id"], {}))
                 logs.append(_ev("score_and_draft", "sc_drafts_done", n=len(drafts), of=len(todo)))
@@ -545,7 +684,7 @@ def build_graph(api_key: str, ask: Optional[Ask] = None, client: Optional[oa.Cli
         tiers = [r.get("tier_tier") or 0 for r in shown]
         logs.append(_ev("score_and_draft", "sc_rank_done", n=len(shown), t1=tiers.count(1), t2=tiers.count(2),
                         t3=tiers.count(3), top=(shown[0].get("title") or "")[:90] if shown else ""))
-        return {"shown": shown, "ranked_round": state.get("round") or 1, "log": logs}
+        return dict(updates, shown=shown, ranked_round=state.get("round") or 1, log=logs)
 
     def human_review(state: ScoutState):
         # pure node: everything above this line runs again on resume, so nothing else is done here
@@ -612,12 +751,12 @@ def build_graph(api_key: str, ask: Optional[Ask] = None, client: Optional[oa.Cli
     return g.compile(checkpointer=checkpointer)
 
 
-def draft_more(rows: List[Dict], ask: Ask, limit: int = SHOW_N) -> Dict[str, Dict]:
+def draft_more(rows: List[Dict], ask: Ask, limit: int = SHOW_N, language: str = "English") -> Dict[str, Dict]:
     """{item_id: {motivation}} for rows with an abstract and no draft yet (one LLM call)."""
     todo = [r for r in rows if r.get("abstract") and not r.get("motivation")][:limit]
     if not todo:
         return {}
-    return check_drafts(ask(draft_prompt(todo), Drafts), {r["openalex_id"] for r in todo})
+    return check_drafts(ask(draft_prompt(todo, language), Drafts), {r["openalex_id"] for r in todo})
 
 
 # ------------------------------------------------------------------ running it
@@ -632,15 +771,18 @@ def config(thread_id: str) -> Dict:
     return {"configurable": {"thread_id": thread_id}}
 
 
-def new_run(idea: str, year_from: Optional[int], year_to: Optional[int], min_tier: int) -> Dict:
+def new_run(idea: str, year_from: Optional[int], year_to: Optional[int], min_tier: int,
+            *, mode: str = "idea", field_criteria=None) -> Dict:
     """A new run for an idea (plain words) or a short topic. The run's title starts as the idea's first words;
     Alvin replaces it with his short English title in the intake node."""
     idea = (idea or "").strip()
     run_id = "R" + uuid.uuid4().hex[:10]
     thread_id = "scout-" + run_id
     store.start_run(run_id, thread_id, fallback_title(idea, 12) or idea, year_from, year_to, min_tier, idea=idea)
+    if mode == "field_radar":
+        store.update_run(run_id, mode=mode)
     return {"run_id": run_id, "thread_id": thread_id,
-            "input": {"run_id": run_id, "idea": idea, "topic": idea, "year_from": year_from, "year_to": year_to,
+            "input": {"run_id": run_id, "mode": mode, "field_criteria": field_criteria, "idea": idea, "topic": idea, "year_from": year_from, "year_to": year_to,
                       "min_tier": min_tier, "round": 0, "log": []}}
 
 
@@ -667,12 +809,17 @@ def resume(graph, thread_id: str, keep: Dict[str, Dict], snowball: bool = False,
                                          "discard": list(discard or [])}), thread_id, on_node)
 
 
-def resume_keywords(graph, thread_id: str, keywords: Sequence[str], on_node=None) -> Dict:
+def resume_keywords(graph, thread_id: str, keywords: Sequence[str], on_node=None, interpretations=None) -> Dict:
     """HITL #1: the student's 1-2 keywords; the run goes on with MiMi, Leo, Bella up to the review."""
     from langgraph.types import Command
 
-    return stream(graph, Command(resume={"keywords": list(keywords or [])}), thread_id, on_node)
+    return stream(graph, Command(resume={"keywords": list(keywords or []), "interpretations": interpretations or {}}), thread_id, on_node)
 
+
+def resume_field(graph, thread_id: str, criteria: Dict, on_node=None) -> Dict:
+    from langgraph.types import Command
+
+    return stream(graph, Command(resume={"criteria": criteria}), thread_id, on_node)
 
 def snapshot(graph, thread_id: str) -> Dict:
     st = graph.get_state(config(thread_id))

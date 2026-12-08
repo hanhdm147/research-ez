@@ -1,0 +1,21 @@
+<section class="rezc-pdf-annotator">
+  <div class="rezc-pdf-toolbar">
+    <button type="button" data-previous>&#8592;</button>
+    <label><span data-label="page"></span>
+      <input data-page type="number" min="1" step="1">
+    </label>
+    <span data-total></span>
+    <button type="button" data-next>&#8594;</button>
+    <select data-column></select>
+    <button type="button" data-label="highlight"></button>
+    <button type="button" data-label="translate"></button>
+  </div>
+  <div class="rezc-pdf-status" data-status role="status" hidden></div>
+  <div class="rezc-pdf-scroll" data-scroll tabindex="0" role="region">
+    <div data-sheet></div>
+    <details data-translations hidden>
+      <summary data-label="translations"></summary>
+      <div data-translation-list></div>
+    </details>
+  </div>
+</section>

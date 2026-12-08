@@ -14,7 +14,7 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from core import journal_tiers as jt, scout_agent as sa, scout_store as store  # noqa: E402
-from test_scout import FakeAsk, FakeClient, _all_text, _app, _goto, _graph, tmp_db  # noqa: E402,F401
+from test_scout import FakeAsk, FakeClient, _all_text, _app, _confirm_search, _goto, _graph, tmp_db  # noqa: E402,F401
 from ui.v2.i18n import EN, LANG_NAMES, V2_TEXT, VI, ZH  # noqa: E402
 
 
@@ -30,10 +30,10 @@ def scout(tmp_db, monkeypatch):
     def run(lang=EN):
         at = _app()
         at.session_state["v2_lang"] = lang
-        at.run()
+        _goto(at, "scout-idea")
         at.text_area(key="sc_idea").set_value("algorithm aversion in hiring decisions")
         at.button(key="sc_run").click().run()
-        assert not at.exception, [e.value for e in at.exception]
+        _confirm_search(at)
         at.session_state["sc_chat"] = None          # the user closed the chat dialog
         at.run()
         return at
@@ -49,7 +49,7 @@ def _keys(at, kind="button"):
 def test_t5_prompt_buttons_and_tip(tmp_db, lang):
     at = _app()
     at.session_state["v2_lang"] = lang
-    at.run()
+    _goto(at, "scout-idea")
     assert not at.exception, [e.value for e in at.exception]
     T = V2_TEXT[lang]
     assert not any(e.label in {"Hướng dẫn trò chuyện", "Chat guide", "聊天指南"} for e in at.expander)
@@ -64,7 +64,11 @@ def test_t5_prompt_buttons_and_tip(tmp_db, lang):
     assert T["sc_team_title"] in flat
     src = (ROOT / "ui" / "v2" / "page_scout.py").read_text(encoding="utf-8")
     assert src.index('key="sc_run_row"') < src.index('t("sc_team_title")') < src.index("render_team()")
-    assert order.index("sc_run") < order.index("sc_example_1") < order.index("sc_example_2")
+    meta_box = at.get_by_key("sc_idea_meta")
+    assert [b.key for b in meta_box.button] == ["sc_example_1", "sc_example_2"]
+    run_row_keys = {b.key for b in at.get_by_key("sc_run_row").button}
+    assert "sc_run" in run_row_keys and not ({"sc_example_1", "sc_example_2"} & run_row_keys)
+    assert order.index("sc_example_1") < order.index("sc_example_2") < order.index("sc_run")
     for i in (1, 2):
         at.button(key=f"sc_example_{i}").click().run()
         assert not at.exception
@@ -113,11 +117,17 @@ def test_t7_t8_history_drawer_open_and_keep(scout):
     _goto(at, "scout-history")
     assert not at.exception, [e.value for e in at.exception]
     run_id = store.list_runs()[0]["run_id"]
+    card = at.get_by_key(f"pf_hist_card_{run_id}")
+    meta = at.get_by_key(f"pf_hist_meta_{run_id}")
+    assert len(meta.markdown) == 1 and len(meta.caption) == 1
+    assert [b.key for b in card.button] == [f"pf_hist_open_{run_id}"]
     at.button(key=f"pf_hist_open_{run_id}").click().run()
     assert not at.exception, [e.value for e in at.exception]
     assert at.session_state["sc_thread"] == thread and not at.dataframe
+    sticky = at.get_by_key("sc_table_sticky")
+    assert sticky.button(key="sc_chat_replay").label == V2_TEXT[EN]["sc_chat_replay"]
     assert any((k or "").startswith("sc_open_") for k in _keys(at))          # st.switch_page landed on Screen 1
-    at._page_hash = ""                                                       # sync AppTest's sticky hash to Screen 1
+    _goto(at, "scout-idea")  # Keep subsequent AppTest interactions on the idea subpage
     # a pending run reopens its normal review; Keep there ticks the row
     at.button(key=f"sc_open_{first}").click().run()
     at.button(key="sc_pop_keep").click().run()
@@ -135,6 +145,7 @@ def test_t7_keep_from_a_finished_run(scout):
     at.button(key=f"sc_save_{thread}_1").click().run()                       # run done, first in the shortlist
     assert not at.exception, [e.value for e in at.exception]
     assert [i["item_id"] for i in store.list_shortlist()] == [first]
+    assert not at.sidebar.get("progress")
     at.session_state["sc_chat"] = None
     at.run()
     from ui.v2 import page_scout

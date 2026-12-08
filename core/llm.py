@@ -94,11 +94,13 @@ def _get_json(url: str, headers: dict, timeout: int = 15) -> requests.Response:
     return requests.get(url, headers=headers, timeout=timeout)
 
 
-def _gemini_generate(api_key: str, model: str, prompt: str, schema: Type[BaseModel], fast: bool = False) -> str:
+def _gemini_generate(api_key: str, model: str, prompt: str, schema: Type[BaseModel], fast: bool = False,
+                     timeout: float | None = None) -> str:
     from google.genai import types
 
     from core.gemini_client import make_client
-    client = make_client(api_key, 30000 if fast else 180000)  # keep the client in a variable while the call runs
+    client = (make_client(api_key, int(timeout * 1000), attempts=1) if timeout is not None
+              else make_client(api_key, 30000 if fast else 180000))  # keep the client in a variable while the call runs
     kwargs = dict(response_mime_type="application/json", response_schema=schema, temperature=0.0)
     if fast:
         kwargs["thinking_config"] = _thinking_off(model)
@@ -272,38 +274,41 @@ def _parse(text: str, schema: Type[BaseModel]) -> BaseModel:
 
 
 def _ask_openrouter(prompt: str, schema: Type[BaseModel], models: List[str], on_status: StatusFn,
-                    api_key: Optional[str] = None, fast: bool = False) -> Tuple[BaseModel, str]:
+                    api_key: Optional[str] = None, fast: bool = False, timeout: float | None = None) -> Tuple[BaseModel, str]:
     api_key = api_key or os.getenv("OPENROUTER_API_KEY")
     models = free_only(models)
     if not api_key or not models:
         raise NotConfigured("OpenRouter: no key or no ':free' model")
-    if fast:   # models that always think go last; reasoning off where the first model allows it
+    if fast and timeout is None:   # models that always think go last; reasoning off where the first model allows it
         models = sorted(models, key=lambda m: is_slow_reasoner(_caps_safe(m)))
     body = {"model": models[0], "models": models, "temperature": 0.0, "stream": False,
             "response_format": {"type": "json_object"},
             "messages": [{"role": "system", "content": "You are a JSON-only API. Output raw valid JSON, no markdown."},
                          {"role": "user", "content": prompt}]}
-    if fast:
+    if fast and timeout is not None:
+        body["reasoning"] = {"effort": "none"}
+    elif fast:
         off = _reasoning_off(_caps_safe(models[0]))
         if off:
             body["reasoning"] = off
     last, last_code, attempt = "", llm_errors.OTHER, 0
-    while attempt < MAX_ATTEMPTS:
+    attempts = MAX_ATTEMPTS if timeout is None else 1
+    while attempt < attempts:
         attempt += 1
         on_status("llm_try", {"provider": "OpenRouter", "model": ", ".join(models), "attempt": attempt})
         try:
-            r = _post(f"{OPENROUTER_API}/chat/completions", body, api_key, timeout=FAST_TIMEOUT_S) if fast \
+            r = _post(f"{OPENROUTER_API}/chat/completions", body, api_key, timeout=timeout or FAST_TIMEOUT_S) if fast or timeout \
                 else _post(f"{OPENROUTER_API}/chat/completions", body, api_key)
         except requests.RequestException as e:
             raise LLMUnavailable(f"OpenRouter network error: {str(e)[:150]}", llm_errors.NETWORK_ERROR) from e
         if r.status_code != 200:
-            if r.status_code == 400 and "response_format" in r.text and "response_format" in body:
+            if timeout is None and r.status_code == 400 and "response_format" in r.text and "response_format" in body:
                 body.pop("response_format")  # model without JSON mode: ask again (not counted)
                 attempt -= 1
                 continue
             last = f"OpenRouter HTTP {r.status_code}: {r.text[:150]}"
             last_code = llm_errors.classify_text(r.text, r.status_code)
-            if r.status_code in RETRYABLE and attempt < MAX_ATTEMPTS and not fast:
+            if r.status_code in RETRYABLE and attempt < attempts and not fast:
                 wait = _retry_wait(r, attempt, 10)
                 if wait > 60:
                     break
@@ -323,7 +328,7 @@ def _ask_openrouter(prompt: str, schema: Type[BaseModel], models: List[str], on_
 
 
 def _ask_gemini(prompt: str, schema: Type[BaseModel], models: List[str], on_status: StatusFn,
-                api_key: Optional[str] = None, fast: bool = False) -> Tuple[BaseModel, str]:
+                api_key: Optional[str] = None, fast: bool = False, timeout: float | None = None) -> Tuple[BaseModel, str]:
     """Models of one key in turn. A 429 per day or any failure moves to the next model at once; a 429 per minute
     waits a few seconds once (not for fast tasks). A model that refuses the thinking setting is asked again without."""
     api_key = api_key or os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY")
@@ -331,11 +336,15 @@ def _ask_gemini(prompt: str, schema: Type[BaseModel], models: List[str], on_stat
     if not api_key or not models:
         raise NotConfigured("Gemini: no key or no model")
     last, last_code = "", llm_errors.OTHER
+    attempts = MAX_ATTEMPTS if timeout is None else 1
     for model in models:
         use_fast = fast
-        for attempt in range(1, MAX_ATTEMPTS + 1):
+        for attempt in range(1, attempts + 1):
             on_status("llm_try", {"provider": "Gemini", "model": model, "attempt": attempt})
             try:
+                if timeout is not None:
+                    text = _gemini_generate(api_key, model, prompt, schema, fast=fast, timeout=timeout)
+                    return _parse(text, schema), model
                 text = _gemini_generate(api_key, model, prompt, schema, fast=True) if use_fast \
                     else _gemini_generate(api_key, model, prompt, schema)
                 return _parse(text, schema), model
@@ -350,7 +359,7 @@ def _ask_gemini(prompt: str, schema: Type[BaseModel], models: List[str], on_stat
                     use_fast = False          # this model does not take the thinking setting: ask again plainly
                     continue
                 per_day = last_code == llm_errors.QUOTA_DAILY_OR_CREDIT
-                if code in RETRYABLE and not per_day and attempt < MAX_ATTEMPTS and not fast:
+                if code in RETRYABLE and not per_day and attempt < attempts and not fast:
                     time.sleep(5 * attempt)
                     continue
                 break
@@ -360,7 +369,7 @@ def _ask_gemini(prompt: str, schema: Type[BaseModel], models: List[str], on_stat
 # ------------------------------------------------------------------ OpenAI-compatible adapter (OpenAI, Groq, Custom)
 def _ask_openai_compat(prompt: str, schema: Type[BaseModel], base_url: str, api_key: str, models: List[str],
                        on_status: StatusFn, label: str, fast: bool = False,
-                       send_temperature: bool = True) -> Tuple[BaseModel, str]:
+                       send_temperature: bool = True, timeout: float | None = None) -> Tuple[BaseModel, str]:
     """POST {base_url}/chat/completions, JSON mode, one model after the other. A wrong / unpaid key ends the
     provider at once (every model would fail the same way)."""
     models = [m for i, m in enumerate(models or []) if m and m not in (models or [])[:i]]
@@ -368,18 +377,19 @@ def _ask_openai_compat(prompt: str, schema: Type[BaseModel], base_url: str, api_
         raise NotConfigured(f"{label}: no key, URL or model")
     url = base_url.rstrip("/") + "/chat/completions"
     headers = {"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"}
-    timeout = FAST_TIMEOUT_S if fast else TIMEOUT_S
+    request_timeout = timeout or (FAST_TIMEOUT_S if fast else TIMEOUT_S)
     last, last_code = "", llm_errors.OTHER
+    attempts = MAX_ATTEMPTS if timeout is None else 1
     for model in models:
         body = {"model": model, "stream": False, "response_format": {"type": "json_object"},
                 "messages": [{"role": "system", "content": "You are a JSON-only API. Output raw valid JSON, no markdown."},
                              {"role": "user", "content": prompt}]}
         if send_temperature:
             body["temperature"] = 0.0
-        for attempt in range(1, MAX_ATTEMPTS + 1):
+        for attempt in range(1, attempts + 1):
             on_status("llm_try", {"provider": label, "model": model, "attempt": attempt})
             try:
-                r = _post_json(url, body, headers, timeout)
+                r = _post_json(url, body, headers, request_timeout)
             except requests.RequestException as e:
                 raise LLMUnavailable(f"{label} network error: {str(e)[:150]}", llm_errors.NETWORK_ERROR) from e
             if r.status_code != 200:
@@ -394,7 +404,7 @@ def _ask_openai_compat(prompt: str, schema: Type[BaseModel], base_url: str, api_
                     continue
                 if last_code in (llm_errors.AUTH_INVALID, llm_errors.QUOTA_DAILY_OR_CREDIT) and r.status_code != 429:
                     raise LLMUnavailable(last, last_code)
-                if r.status_code in RETRYABLE and attempt < MAX_ATTEMPTS and not fast \
+                if r.status_code in RETRYABLE and attempt < attempts and not fast \
                         and last_code == llm_errors.RATE_LIMIT_MINUTE:
                     wait = _retry_wait(r, attempt, 5)
                     if wait <= 30:
@@ -417,25 +427,27 @@ def _ask_openai_compat(prompt: str, schema: Type[BaseModel], base_url: str, api_
 
 # ------------------------------------------------------------------ Anthropic adapter (Messages API)
 def _ask_anthropic(prompt: str, schema: Type[BaseModel], api_key: str, models: List[str], on_status: StatusFn,
-                   fast: bool = False, max_tokens: int = 4096) -> Tuple[BaseModel, str]:
+                   fast: bool = False, max_tokens: int = 4096,
+                   timeout: float | None = None) -> Tuple[BaseModel, str]:
     """POST /v1/messages. No temperature is sent (newer models refuse it); the system prompt asks for raw JSON."""
     models = [m for i, m in enumerate(models or []) if m and m not in (models or [])[:i]]
     if not api_key or not models:
         raise NotConfigured("Anthropic: no key or no model")
     url = ANTHROPIC_API + "/messages"
     headers = {"x-api-key": api_key, "anthropic-version": ANTHROPIC_VERSION, "content-type": "application/json"}
-    timeout = FAST_TIMEOUT_S if fast else TIMEOUT_S
+    request_timeout = timeout or (FAST_TIMEOUT_S if fast else TIMEOUT_S)
     last, last_code = "", llm_errors.OTHER
+    attempts = MAX_ATTEMPTS if timeout is None else 1
     for model in models:
         body = {"model": model, "max_tokens": min(int(max_tokens), 8192),
                 "system": "You are a JSON-only API. Output raw valid JSON that fits the requested shape, no markdown.",
                 "messages": [{"role": "user", "content": prompt}]}
         if fast:
             body["thinking"] = {"type": "disabled"}
-        for attempt in range(1, MAX_ATTEMPTS + 1):
+        for attempt in range(1, attempts + 1):
             on_status("llm_try", {"provider": "Anthropic", "model": model, "attempt": attempt})
             try:
-                r = _post_json(url, body, headers, timeout)
+                r = _post_json(url, body, headers, request_timeout)
             except requests.RequestException as e:
                 raise LLMUnavailable(f"Anthropic network error: {str(e)[:150]}", llm_errors.NETWORK_ERROR) from e
             if r.status_code != 200:
@@ -445,7 +457,7 @@ def _ask_anthropic(prompt: str, schema: Type[BaseModel], api_key: str, models: L
                     last_code = llm_errors.RATE_LIMIT_MINUTE
                 if last_code in (llm_errors.AUTH_INVALID, llm_errors.QUOTA_DAILY_OR_CREDIT) and r.status_code != 429:
                     raise LLMUnavailable(last, last_code)
-                if (r.status_code in RETRYABLE or r.status_code == 529) and attempt < MAX_ATTEMPTS and not fast:
+                if (r.status_code in RETRYABLE or r.status_code == 529) and attempt < attempts and not fast:
                     wait = _retry_wait(r, attempt, 5)
                     if wait <= 30:
                         time.sleep(wait)
@@ -703,3 +715,26 @@ def ask_json(prompt: str, schema: Type[BaseModel], openrouter_models: Optional[L
             on_status("llm_switch", {"provider": provider, "err": str(e)[:150], "code": e.code})
     # nothing configured at all: the cure is a key in Settings
     raise LLMUnavailable(" | ".join(problems), llm_errors.most_actionable(codes) if codes else llm_errors.AUTH_INVALID)
+
+
+def ask_json_once(prompt: str, schema: Type[BaseModel], *, provider: str, model: str,
+                  timeout: float, disable_thinking: bool) -> BaseModel:
+    """Make one request to a pinned model for the Scout and Reader speed guard."""
+    backup = backup_config()
+    key = {
+        "gemini": os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY"),
+        "openrouter": os.getenv("OPENROUTER_API_KEY"),
+    }.get(provider)
+    key = key or (backup["key"] if backup["provider"] == provider else "")
+    options = {"fast": disable_thinking, "timeout": timeout}
+    if provider == "gemini":
+        answer, _ = _ask_gemini(prompt, schema, [model], _no_status, api_key=key, **options)
+    elif provider == "openrouter":
+        answer, _ = _ask_openrouter(prompt, schema, [model], _no_status, api_key=key, **options)
+    elif provider == "anthropic":
+        answer, _ = _ask_anthropic(prompt, schema, key, [model], _no_status, **options)
+    else:
+        url = backup["base_url"] if provider == "custom" else BASE_URLS[provider]
+        answer, _ = _ask_openai_compat(prompt, schema, url, key, [model], _no_status,
+                                       LABELS[provider], send_temperature=provider != "openai", **options)
+    return answer

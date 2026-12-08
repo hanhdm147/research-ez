@@ -719,3 +719,76 @@ Batch 2 (2026-12-03):
 | FB-117 | Compact the sidebar and remove repeated startup work when changing pages. |
 
 Specification: [Scout final polish](specs/scout-final-polish.md).
+
+## Scout layout and page scrolling (06/12)
+
+| ID | Feedback |
+| --- | --- |
+| FB-118 | Keep the topic and chat replay above the five-column review table while scrolling through papers. |
+| FB-119 | Vertically center the history introduction and the content of each chat card. |
+| FB-120 | Space out the sidebar links and remove the reading summary, help icon, and progress bar. |
+| FB-121 | Add localized page scroll buttons that hide near the corresponding edge. |
+| FB-122 | Frame the chat Hide button and move the background-run notice below it. |
+| FB-123 | Put equal-size subdued example buttons on the search-tip and character-count row. |
+
+Specification: [Scout layout and page scrolling](specs/scout-layout-scroll.md).
+
+## Library Package 1 (06/12)
+
+| ID | Feedback |
+| --- | --- |
+| FB-124 | Build the SQLite and local PDF backend for Library Package 1. |
+
+Specification: [Library backend](specs/library-backend.md).
+
+
+## Library Package 2 (06/12)
+
+| ID | Feedback |
+| --- | --- |
+| FB-125 | Add the Library screen with four KPIs, project and paper management, PDF actions, and a placeholder for Package 3. Fit the existing theme at 1366×768 across all three languages. |
+
+Specification: [Library Package 2](specs/library-package-2.md).
+
+## Library Package 3 (06/12/2026)
+
+| ID | Feedback |
+|---|---|
+| FB-126 | Run project snowball searches, rank and filter by overlap, and keep selected papers in bulk. Prepare citation graph data for Package 4. |
+
+## Library Package 4 (06/12/2026)
+
+| ID | Feedback |
+|---|---|
+| FB-127 | Add a collapsible citation map above the Snowball results, ranked by overlap and citations and capped at 28 nodes. |
+
+
+## Library workflow and compact layout (07/12/2026)
+
+| ID | Feedback |
+| --- | --- |
+| FB-128 | Number the four workspace sidebar screens in order, compact the Library paper filters and selection controls, emphasize a populated Inbox, and pass up to five selected project papers to Snowballing. |
+
+Specification: [Library workflow and compact layout](specs/library-compact-workflow.md).
+
+
+## Library Project Dashboard and Reader handoff (07/12/2026)
+
+| ID | Feedback |
+| --- | --- |
+| FB-129 | Add project cards, an Inbox banner, compact project workspaces, a paper detail dialog with notes and PDF acquisition, and one-click handoff to the Reader. |
+
+Specification: [Library Project Dashboard and Reader handoff](specs/library-project-dashboard.md).
+
+## Library Citation Explorer (07/12/2026)
+
+| ID | Feedback |
+| --- | --- |
+| FB-130 | Add a project selector, replace the citation graph with a compact timeline, and review and save individual suggestions through a paper details dialog. Label Scout provenance “B1: Find and select papers.” |
+| FB-131 | B1 Citation Explorer: keep the breadcrumb project, use compact searchable seed chips, show an interactive radial topic-similarity map, and paginate 20 results with inline save and discard. See specs/library-citation-explorer-b1.md. |
+| FB-132 | B2 Library UX: simplify the dashboard, separate rank filtering from sorting, compact document rows, and refine the similarity map and its selected-paper action. See specs/library-ux-b2.md. |
+| FB-133 | B2-Map: composite similarity scoring, square sector radar, and a persistent quick-inspection panel. See specs/library-sector-radar.md. |
+
+Specification: [B1](specs/library-citation-explorer-b1.md).
+
+Specification: [Library Citation Explorer](specs/library-citation-explorer.md).

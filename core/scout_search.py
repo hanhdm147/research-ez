@@ -26,6 +26,7 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+import os
 import re
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -41,7 +42,7 @@ from core import scout_relevance as sr
 
 StatusFn = Optional[Callable[[str, dict], None]]
 SELECT = ("id,doi,title,display_name,publication_year,cited_by_count,type,primary_location,best_oa_location,"
-          "open_access,abstract_inverted_index,authorships,biblio,relevance_score")
+          "open_access,abstract_inverted_index,authorships,biblio,relevance_score,topics")
 WEIGHTS = (0.60, 0.22, 0.18)    # FB-97: topic first
 MAX_QUERIES = 5
 PER_QUERY = 100
@@ -49,6 +50,7 @@ SEMINAL_CITES = 300
 RECENT_YEARS = 2            # "Recent" = published in the last 2 calendar years (2025+ in 2026)
 REVIEW_RE = re.compile(r"\b(review|meta-analy|synthesis|research agenda)", re.I)
 CACHE_DIR = Path("data/scout_cache")
+SEMANTIC_SCHOLAR = "https://api.semanticscholar.org/graph/v1/paper/search"
 CROSSREF = "https://api.crossref.org/works/"
 CROSSREF_MAX = 25           # at most this many abstract look-ups per search (free API, polite)
 USER_AGENT = "ResearchEZScout/1.0 (local literature review tool)"
@@ -150,9 +152,24 @@ def _search(client: oa.Client, query: str, flt: str, per_page: int, qi: int) -> 
     return rows
 
 
+def _semantic_dois(query: str) -> list[str]:
+    """Supplement Scout results with DOI matches from Semantic Scholar."""
+    query = " ".join(re.sub(r'\b(?:AND|OR)\b|["()-]', " ", query).split())
+    key = os.getenv("SEMANTIC_SCHOLAR_API_KEY")
+    try:
+        response = requests.get(SEMANTIC_SCHOLAR, params={"query": query, "limit": 10, "fields": "externalIds"},
+                                headers={"x-api-key": key} if key else {}, timeout=8)
+        response.raise_for_status()
+        return [doi for paper in response.json().get("data", [])
+                if (doi := oa.normalize_doi((paper.get("externalIds") or {}).get("DOI")))]
+    except (requests.RequestException, ValueError):
+        return []
+
+
 def run_queries(client: oa.Client, queries: Sequence[str], year_from: Optional[int] = None,
                 year_to: Optional[int] = None, per_query: int = PER_QUERY, basket: bool = True,
-                on_status: StatusFn = None, since: Optional[date] = None) -> Tuple[List[Dict], Dict]:
+                on_status: StatusFn = None, since: Optional[date] = None, *,
+                semantic_scholar: bool = False) -> Tuple[List[Dict], Dict]:
     """All searches in parallel. Returns (unique rows, counts {returned, unique, calls})."""
     queries = [q.strip() for q in queries if q and q.strip()][:MAX_QUERIES]
     if not queries:
@@ -161,8 +178,26 @@ def run_queries(client: oa.Client, queries: Sequence[str], year_from: Optional[i
     ids = list(jt.basket_ids())
     if basket and ids:
         jobs.append((queries[0], build_filter(year_from, year_to, ids, since=since), 50, 0))
-    with ThreadPoolExecutor(max_workers=min(6, len(jobs))) as pool:
-        groups = list(pool.map(lambda j: _search(client, *j), jobs))
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        # Interleave both sources so the first Semantic Scholar request starts
+        # alongside the first OpenAlex request.
+        oa_tasks, semantic_tasks = [], []
+        for i, job in enumerate(jobs):
+            oa_tasks.append(pool.submit(_search, client, *job))
+            if semantic_scholar and i < len(queries):
+                semantic_tasks.append(pool.submit(_semantic_dois, queries[i]))
+        groups = [task.result() for task in oa_tasks]
+        known = {row["doi"] for group in groups for row in group if row.get("doi")}
+        extra = list(dict.fromkeys(doi for task in semantic_tasks for doi in task.result() if doi not in known))
+    if extra:
+        filters = build_filter(year_from, year_to, since=since)
+        try:
+            # Resolve in one batch to retain OpenAlex identifiers and journal metadata.
+            data = client.get("/works", {"filter": f'{filters},doi:{"|".join(extra)}',
+                                         "per_page": len(extra), "select": SELECT}) or {}
+            groups.append([to_row(work) for work in data.get("results") or []])
+        except oa.OpenAlexError:
+            pass
     returned = sum(len(g) for g in groups)
     rows = merge(groups)
     emit(on_status, "sc_searched", queries=len(queries), returned=returned, unique=len(rows))
@@ -311,7 +346,7 @@ def load_cache(key: str) -> Optional[Dict]:
 def search(api_key: str, queries: Sequence[str], year_from: Optional[int] = None, year_to: Optional[int] = None,
            client: Optional[oa.Client] = None, abstracts: bool = True, use_cache: bool = True,
            on_status: StatusFn = None, anchor: str = "", synonyms: Sequence[str] = (),
-           facets: Sequence[str] = ()) -> Dict:
+           facets: Sequence[str] = (), *, semantic_scholar: bool = False) -> Dict:
     """{rows (all, ranked), counts, calls, cost_usd, seconds, from_cache}. Rows are not tier-filtered:
     filter_tier() is applied by the caller so the user can change the minimum tier without a new call.
     When OpenAlex cannot be reached, the last cached result of the same queries is returned (scored again for
@@ -321,7 +356,8 @@ def search(api_key: str, queries: Sequence[str], year_from: Optional[int] = None
     key = cache_key(queries, year_from, year_to)
     try:
         client = client or oa.Client(api_key)
-        rows, counts = run_queries(client, queries, year_from, year_to, on_status=on_status)
+        rows, counts = run_queries(client, queries, year_from, year_to, on_status=on_status,
+                                   semantic_scholar=semantic_scholar)
         apply_tiers(rows, client)
         score(rows, year_from, year_to, **topic)
         if abstracts:   # off in the Scout graph: it looks up only the rows it shows (score_and_draft)
