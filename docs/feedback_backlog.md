@@ -76,6 +76,11 @@ Found in the walk:
 - **FB-154** `open` P2 – Agent cards: role titles do not match the duties under them (MiMi "Searcher" checks the
   trend, Leo "Ranker" searches OpenAlex, Bella "Editor" ranks). Strings `sc_role_*` / `sc_does_*`. Seen in Hân's
   screenshot, confirmed in code.
+- **FB-155** `done` (2026-12-08, `fix/demo-blockers`) P0 – After the theme changes while the app is open (OS
+  switch or app menu), secondary buttons and cards keep the old theme's colours: white pills with pale text
+  in dark. Cause: `st.context.theme.type` is stale until a rerun (Streamlit issue #11920). Fix: `.stApp` takes
+  its colours from `light-dark()` in `ui/v2/theme_tokens.py`. Still server-chosen: dialogs and popovers drawn
+  outside `.stApp` (right after any rerun) and the graph and classic-tools colours. Hân's screenshot.
 
 ### Research EZ Scout (2026-12-04): ideas from Hân's external reviews, after Dec 15
 

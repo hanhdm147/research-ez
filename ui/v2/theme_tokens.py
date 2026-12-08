@@ -260,11 +260,30 @@ def tokens(theme_type: str | None) -> dict:
     return DARK if theme_type == "dark" else LIGHT
 
 
+def _either(light: str, dark: str) -> str:
+    """One CSS value that picks `light` or `dark` by the color-scheme of the element using it."""
+    if light == dark:
+        return light
+    head, sep, tail = light.partition("rgba(")
+    if sep and head:  # a shadow: light-dark() takes colours only, the offsets are the same in both themes
+        return f"{head}light-dark(rgba({tail}, rgba({dark.partition('rgba(')[2]})"
+    return f"light-dark({light}, {dark})"
+
+
 def css_vars(theme_type: str | None) -> str:
-    """A :root block with the CSS variables of the active theme."""
+    """The CSS variables: :root from the theme the server sees, .stApp following the browser.
+
+    st.context.theme.type is stale after the theme changes without a rerun (OS switch, app menu; Streamlit
+    issue #11920), which left light buttons under light text. Streamlit sets color-scheme on .stApp at once,
+    so light-dark() there is always right. :root still covers what Streamlit draws outside .stApp (dialogs).
+    The forest sidebar reports "dark" in both themes, hence color-scheme: inherit.
+    """
     tk = tokens(theme_type)
     body = " ".join(f"{name}: {tk[key]};" for name, key in CSS_VARS.items())
-    return ":root { " + body + " }\n"
+    follow = " ".join(f"{name}: {_either(LIGHT[key], DARK[key])};" for name, key in CSS_VARS.items())
+    return (":root { " + body + " }\n"
+            ".stApp { " + follow + " }\n"
+            '.stApp [data-testid="stSidebar"] { color-scheme: inherit; }\n')
 
 
 def page_background(theme_type: str | None) -> str:

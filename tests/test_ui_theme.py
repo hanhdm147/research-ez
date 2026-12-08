@@ -205,11 +205,40 @@ def test_disabled_primary_button_css():                               # FB-141
     assert "background-color: var(--rez-btn-disabled-bg)" in bodies[DISABLED]
     assert "color: var(--rez-btn-disabled-text)" in bodies[DISABLED]
     assert "color: var(--rez-btn-disabled-text)" in bodies[DISABLED + " p"]   # the label is a <p>
-    assert not [s for s in bodies if "st-key-ls_read_ready" in s and ":not(:disabled)" not in s]
-    # the enabled Library button keeps its own colours: only the disabled state may change
-    enabled = bodies[".st-key-ls_read_ready button:not(:disabled)"]
-    for line in ("background: #0B3D2E", "border-color: #0B3D2E", "color: #fff"):
-        assert line in enabled
+
+
+@pytest.mark.parametrize("theme", ["light", "dark"])
+def test_library_read_button_uses_shared_primary(theme):              # FB-141: enabled "Read N ready papers"
+    # no per-widget colours: they put the dark theme's dark label on a dark forest background (about 1.5:1)
+    assert not [s for selectors, _ in _css_rules() for s in selectors if "st-key-ls_read_ready" in s]
+    tk = tt.THEMES[theme]
+    assert tt.contrast(tk["btnPrimaryText"], tk["btnPrimaryBg"]) >= 4.5
+    assert tt.contrast(tk["btnPrimaryText"], tk["btnPrimaryHover"]) >= 4.5
+
+
+@pytest.mark.parametrize("theme", ["light", "dark"])
+def test_secondary_button_is_readable(theme):                         # FB-155
+    tk = tt.THEMES[theme]
+    assert tt.contrast(tk["textColor"], tk["btnSecondaryBg"]) >= 4.5
+
+
+@pytest.mark.parametrize("server_theme", ["light", "dark", None])
+def test_css_vars_follow_the_browser_theme(server_theme):             # FB-155
+    # st.context.theme.type is stale after a theme switch without a rerun (Streamlit issue #11920):
+    # the colours must also follow the color-scheme that Streamlit sets on .stApp in the browser.
+    block = tt.css_vars(server_theme)
+    follow = re.search(r"\.stApp \{([^}]*)\}", block).group(1)
+    assert f"--rez-card: light-dark({tt.LIGHT['card']}, {tt.DARK['card']});" in follow
+    assert (f"--rez-btn-secondary-bg: light-dark({tt.LIGHT['btnSecondaryBg']}, "
+            f"{tt.DARK['btnSecondaryBg']});") in follow
+    # a shadow is not a colour: only its colour part may sit inside light-dark()
+    assert ("--rez-card-shadow: 0 10px 30px "
+            "light-dark(rgba(11, 19, 15, 0.04), rgba(0, 0, 0, 0.30));") in follow
+    for name, key in tt.CSS_VARS.items():
+        if tt.LIGHT[key] != tt.DARK[key]:
+            assert re.search(rf"{name}: [^;]*light-dark\(", follow), name
+    # the forest sidebar reports "dark" even in the light theme: it must take the app's scheme
+    assert '.stApp [data-testid="stSidebar"] { color-scheme: inherit; }' in block
 
 
 def test_screen4_keys_start_with_lr():                                # FB-141: the exclusion above relies on it
