@@ -78,7 +78,7 @@ MOJIBAKE = re.compile("|".join([
     chr(0x00EF) + chr(0x00BB) + chr(0x00BF),
 ]))
 MOJIBAKE_ON_PURPOSE = {   # these files describe or detect broken characters
-    "Research_Gap_Copilot_Handoff.md", "core/db.py", "core/extract_openrouter.py", "eval/run_eval.py",
+    "docs/handoff_history.md", "core/db.py", "core/extract_openrouter.py", "eval/run_eval.py",
 }
 
 

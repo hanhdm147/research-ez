@@ -4,6 +4,7 @@ The one rule file for every coding agent. Local Streamlit app on Windows (`.venv
 students doing a literature review. Course project: working and measurable beats perfect.
 Before working, read `Research_Gap_Copilot_Handoff.md` (section 7 = next steps).
 Order of trust: code > handoff > guidebook > proposal.
+Only when needed: `docs/handoff_history.md`, `docs/feedback_archive.md` (finished work).
 
 ## Run (PowerShell)
 
