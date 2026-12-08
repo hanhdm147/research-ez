@@ -47,7 +47,7 @@ from core.paper_id import detect_metadata, file_sha256, find_doi_by_title, make_
 
 ENV_PATH = ".env"
 if not os.path.exists(ENV_PATH):
-    open(ENV_PATH, "a").close()  # set_key needs the file to exist
+    open(ENV_PATH, "a", encoding="utf-8").close()  # set_key needs the file to exist
 load_dotenv(ENV_PATH, override=True)
 init_db()  # creates tables / adds new columns if needed
 PAPERS_DIR = Path("data/papers")

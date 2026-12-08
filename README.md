@@ -6,18 +6,15 @@ Most literature tools treat **one paper as one row**. Research EZ treats **one t
 
 Course project for *AIoT產品發展實作* (AIoT Product Development Practice, NCU, Fall 2026). Pilot topic: algorithm aversion / human-algorithm collaboration.
 
-## Status
+## The three screens
 
-| Step | Feature | Status |
-|---|---|---|
-| 1 | Load papers (PDF, DOI required) and find more papers with OpenAlex citation snowballing | ✅ |
-| 2 | AI extraction of tested relationships + automatic quote check against the PDF page | ✅ |
-| 3 | Variable normalization: raw variable → standard construct, with polarity and construct families | ✅ |
-| 4 | Review table: edit, approve, see the quote highlighted on its page | ✅ |
-| 5 | Knowledge graph (NetworkX) + **gap map** (Plotly grid of construct pairs) | ✅ |
-| 6 | Gap-finding chat agent (LangGraph, reviewer approval with `interrupt()`), critic agent, gap → research model | ⏳ in progress |
+| Screen | What it does |
+|---|---|
+| Scout & Shortlist | A LangGraph agent team searches OpenAlex, ranks by journal tier; you approve the shortlist |
+| Key Paper Reader | Motivation, research question, hypotheses, limitations and future research, checked against PDF pages |
+| Lit Review & Gaps | Literature table, author-stated gap leads, Gap Framing Card, exports |
 
-Details: `Research_Gap_Copilot_Handoff.md` (current state) and `Research_Gap_Copilot_Guidebook.md` (design).
+The earlier pipeline (tested relationships, variable normalization, knowledge graph, gap map) is still available from the app. Current state: `Research_Gap_Copilot_Handoff.md`; design: `Research_Gap_Copilot_Guidebook.md`.
 
 ## Setup (Windows, PowerShell)
 
@@ -39,7 +36,7 @@ API keys (all can be entered in the app's sidebar, which saves them to `.env`):
 ## Run
 
 ```powershell
-streamlit run APP.py
+streamlit run APP_v2.py
 ```
 
 The interface is available in Vietnamese, English and Traditional Chinese (language bar at the top).
@@ -56,8 +53,8 @@ Extraction quality is measured with `eval/run_eval.py` against hand-checked answ
 ## Project structure
 
 ```
-APP.py          Streamlit interface (7 tabs)
-core/           extraction, quote check, database, normalization, OpenAlex, graph, gap map
+APP_v2.py, ui/  Streamlit interface (APP.py holds the classic tools)
+core/           search, reading, quote check, database, graph, gaps
 eval/           evaluation harness, answer keys, results
 tests/          automated tests (pytest + Streamlit AppTest)
 ```
