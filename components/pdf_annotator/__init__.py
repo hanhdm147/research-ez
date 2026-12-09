@@ -1,5 +1,6 @@
 """Standalone PDF reader and annotation event source."""
 
+from collections.abc import Callable
 from pathlib import Path
 
 import streamlit as st
@@ -44,6 +45,9 @@ def render_pdf_annotator(
     focus_request: dict | None = None,
     height: int = 620,
     key: str | None = None,
+    *,
+    page_ratios: list[float] | None = None,
+    on_visible_page_change: Callable[[], None] | None = None,
 ) -> dict | None:
     """Mount the reader and return a one-rerun annotation event, if any.
 
@@ -54,6 +58,8 @@ def render_pdf_annotator(
     The caller handles persistence and translation and supplies localized labels.
     Change focus_request's nonce to initiate another cross-check on the same PDF.
     """
+    layout = {"page_ratios": page_ratios, "page_radius": 3} if page_ratios is not None else {}
+    callbacks = {"on_visible_page_change": on_visible_page_change} if on_visible_page_change else {}
     result = _mount(
         data={
             "pdf_base64": pdf_base64,
@@ -62,10 +68,12 @@ def render_pdf_annotator(
             "labels": {**_LABELS, **(labels or {})},
             "initial_page": initial_page,
             "focus_request": focus_request,
+            **layout,
         },
         key=key,
         width="stretch",
         height=height,
         on_annotation_change=lambda: None,
+        **callbacks,
     )
     return result.annotation

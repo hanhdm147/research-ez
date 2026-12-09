@@ -38,7 +38,17 @@
   min-height: 0;
   overflow: auto;
   scrollbar-gutter: stable;
+  overflow-anchor: none;
+  overscroll-behavior-y: contain;
   background: var(--st-secondary-background-color, #f2f4f7);
+}
+.rezc-pdf-annotator [data-sheet] {
+  position: relative;
+}
+.rezc-pdf-annotator [data-pdf-page] {
+  box-sizing: content-box;
+  border-bottom: 8px solid var(--st-secondary-background-color, #f2f4f7);
+  background: white;
 }
 .rezc-pdf-annotator .rezc-pdf-sheet {
   position: relative;
@@ -193,7 +203,11 @@
   outline: 2px solid #bc6700;
   animation: rezc-pdf-flash 0.9s ease-in-out 2 alternate;
 }
-.rezc-pdf-annotator [data-translations] { padding: 0.5rem; }
+.rezc-pdf-annotator [data-translations] {
+  max-height: 9rem;
+  overflow: auto;
+  padding: 0.5rem;
+}
 .rezc-pdf-annotator [data-translation-list] p { white-space: pre-wrap; }
 @keyframes rezc-pdf-flash {
   to { opacity: 0.8; }

@@ -127,6 +127,8 @@ Step 4 (2026-12-09, spec `docs/specs/step4-synthesis-screen.md`):
   and digits of the text differ from the original (a Python check makes "format only" enforceable). Step 4 MVP
   takes (1) only, as part of the thematic map item; (2) waits until after Dec 22.
 
+- **FB-163** `done` (H?n, 2026-12-09) P2 ? Reader PDF viewer: continuous mouse-wheel scrolling in a fixed-height PDF.js component, with a render window of up to seven pages. The page-number box, Prev/Next, PDF search results, hypothesis/evidence jumps, and page-text cards are wired in Reader. AppTests cover the window configuration and jump requests; Chrome was used to check wheel scrolling on a 45-page fixture at 1366 ? 768.
+
 ### Research EZ Scout (2026-12-04): ideas from Hân's external reviews, after Dec 15
 
 Logged on 2026-12-04 while the Scout pivot was built (Hân approved the pivot the same day). Done in the

@@ -80,6 +80,8 @@ Product rules shared by all agents are in `AGENTS.md`. Further decisions:
 
 ## 7. Next steps (in order)
 
+**FB-163 (09/12):** Reader PDF pages scroll continuously in a fixed-height viewer with a seven-page render window; page number, evidence badges, PDF search, and page-text cards are wired in Reader.
+
 **Step 4 built (09/12, branch `step4/all`, spec `docs/specs/step4-synthesis-screen.md`):** project selector and four tabs (`lr_tab`) on Lit Review; thematic map from the Reader matrix (`core/thematic_map.py`, `ui/v2/page_thematic.py`: sub-cluster / cluster tagging, health warnings, pin, Markdown skeleton, format-only Clean table with undo, FB-162); evidence explorer (`core/evidence_explorer.py`: Y table, X for Y, outcome conflicts); gap card pillars, four-box problematization and weak-claim linter (`core/gap_lint.py`, new `framing_cards` columns). No AI call in any of it. Not tried: real PDFs and real API runs; AI table normalization (FB-162 part 2) is later.
 
 **FB-148 / FB-151:** Wired in Reader and Settings with AppTest coverage. Reader labels local fallback excerpts as unverified and records skipping an empty cell as a skip. Settings disables key actions for blank inputs.

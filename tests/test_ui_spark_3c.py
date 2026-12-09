@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 FRONT = ROOT / "components" / "pdf_annotator" / "frontend"
 
 
-def _reader(**state):
+def _reader(pdf_bytes=None, fields=None, **state):
     from streamlit.testing.v1 import AppTest
     from streamlit.util import calc_hash
 
@@ -25,7 +25,9 @@ def _reader(**state):
     paper = library.save_library_paper("Algorithm aversion", year=2021, journal="Management Science",
                                        authors="A. Smith")
     library.assign_papers_to_project([paper["item_id"]], project["id"])
-    library.attach_pdf(paper["item_id"], _make_pdf_bytes())
+    library.attach_pdf(paper["item_id"], pdf_bytes or _make_pdf_bytes())
+    if fields:
+        store.save_reader(paper["item_id"], fields)
     mstore.create_matrix_table(project["id"], "Table 1", [{"name": "Theory"}])
     at = AppTest.from_file(str(ROOT / "APP_v2.py"), default_timeout=30)
     at.session_state["v2_lang"] = EN
@@ -80,3 +82,55 @@ def test_team_dialog_has_one_close_control_and_theme_colours():                 
 def test_reader_team_headings_use_reader_duties():                              # FB-154
     page = (ROOT / "ui" / "v2" / "page_reader.py").read_text(encoding="utf-8")
     assert 'for who in ("alvin", "mimi", "leo", "bella")' in page
+
+
+@pytest.fixture
+def scroll_reader(matrix_env):
+    import pymupdf
+
+    with pymupdf.open() as doc:
+        for page in range(1, 46):
+            doc.new_page().insert_text((72, 72), f"Evidence on page {page}.")
+        return _reader(doc.tobytes(), [{
+            "field": "hypothesis", "idx": 0, "text": "Evidence on page 40.",
+            "quote": "Evidence on page 40.", "page": 40, "verify": "verified",
+        }])
+
+
+def test_pdf_scroll_component_receives_all_page_sizes_and_bounded_window(scroll_reader):
+    at, _ = scroll_reader
+    [component] = at.get("bidi_component")
+    payload = json.loads(component.proto.json)
+    assert len(payload["page_ratios"]) == 45
+    assert payload["page_radius"] == 3
+
+
+def test_pdf_scroll_page_box_requests_target_page(scroll_reader):
+    at, iid = scroll_reader
+    at.number_input(key=f"rd_pg_{iid}").set_value(30).run()
+    assert not at.exception
+    [component] = at.get("bidi_component")
+    payload = json.loads(component.proto.json)
+    assert payload["initial_page"] == at.number_input(key=f"rd_pg_{iid}").value == 30
+    assert payload["focus_request"]["page_num"] == 30
+
+
+def test_pdf_scroll_verified_badge_requests_page_and_quote(scroll_reader):
+    at, iid = scroll_reader
+    badge = at.button(key=f"rd_field_jump_{iid}_hypothesis_0")
+    assert badge.label.startswith("H1") and "Verified p.40" in badge.label
+    badge.click().run()
+    assert not at.exception
+    [component] = at.get("bidi_component")
+    focus = json.loads(component.proto.json)["focus_request"]
+    assert (focus["page_num"], focus["quote_text"]) == (40, "Evidence on page 40.")
+
+
+def test_pdf_scroll_search_result_jumps_to_matching_page(scroll_reader):
+    at, iid = scroll_reader
+    at.text_input(key=f"rd_search_{iid}").set_value("Evidence on page 45.").run()
+    at.button(key=f"rd_hit_{iid}_45").click().run()
+    assert not at.exception
+    assert at.number_input(key=f"rd_pg_{iid}").value == 45
+    [component] = at.get("bidi_component")
+    assert json.loads(component.proto.json)["focus_request"]["quote_text"] == "Evidence on page 45."

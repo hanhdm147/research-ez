@@ -119,7 +119,10 @@ function createReader(root) {
   const status = find("[data-status]");
   const focusNonces = new Set();
   let component, data, source, pdfjs, pdf, documentTask;
-  let page, view, work, selection, pendingFocus, flashTimer;
+  const views = new Map();
+  let placeholders = [];
+  let page, width, selection, pendingFocus, flashTimer, reportTimer, scrollFrame;
+  let reportedPage;
   let statusKey = "";
   let failed = false;
   let dead = false;
@@ -131,6 +134,7 @@ function createReader(root) {
   }
 
   function updateControls() {
+    pageInput.closest("label").hidden = Boolean(data.page_ratios?.length);
     pageInput.disabled = !pdf;
     pageInput.value = pdf ? page : "";
     pageInput.max = pdf?.numPages ?? 1;
@@ -148,9 +152,9 @@ function createReader(root) {
   }
 
   function renderSelectionPopover() {
-    if (!view?.overlays) return;
-    view.overlays.querySelector(".rezc-pdf-pop")?.remove();
-    if (!selection?.rects?.length) return;
+    slot.querySelector(".rezc-pdf-pop")?.remove();
+    const view = views.get(selection?.page_num);
+    if (!view?.ready || !selection.rects.length) return;
     const first = selection.rects[0];
     const pop = document.createElement("div");
     pop.className = "rezc-pdf-pop";
@@ -189,14 +193,12 @@ function createReader(root) {
     view.overlays.append(pop);
   }
 
-  function updateAnnotations() {
+  function updateAnnotations(view) {
     if (!view?.ready) return;
     view.saved.replaceChildren();
     view.overlays.replaceChildren();
-    const list = find("[data-translation-list]");
-    list.replaceChildren();
     for (const annotation of data.annotations) {
-      if (Number(annotation.page_num) !== page) continue;
+      if (Number(annotation.page_num) !== view.page) continue;
       let rects = savedRectangles(annotation);
       if (!rects.length) {
         const range = quoteRange(view.layer, annotation.quote_text);
@@ -229,7 +231,7 @@ function createReader(root) {
           delBtn.title = data.labels.delete || "Delete";
           delBtn.onclick = (event) => {
             event.stopPropagation();
-            triggerEvent({action: "delete_annotation", annotation_id: annotation.id, page_num: page});
+            triggerEvent({action: "delete_annotation", annotation_id: annotation.id, page_num: view.page});
           };
           tag.append(delBtn);
         }
@@ -264,7 +266,7 @@ function createReader(root) {
                 action: "toggle_translation",
                 annotation_id: annotation.id,
                 is_collapsed: !collapsed,
-                page_num: page,
+                page_num: view.page,
               });
             };
             actions.append(togBtn);
@@ -276,7 +278,7 @@ function createReader(root) {
             delBtn.title = data.labels.delete || "Delete";
             delBtn.onclick = (event) => {
               event.stopPropagation();
-              triggerEvent({action: "delete_annotation", annotation_id: annotation.id, page_num: page});
+              triggerEvent({action: "delete_annotation", annotation_id: annotation.id, page_num: view.page});
             };
             actions.append(delBtn);
           }
@@ -292,26 +294,35 @@ function createReader(root) {
           view.overlays.append(card);
         }
 
-        const note = document.createElement("details");
-        const summary = document.createElement("summary");
-        summary.textContent = annotation.quote_text;
-        const body = document.createElement("p");
-        body.textContent = annotation.translation_text;
-        note.open = !collapsed;
-        note.append(summary, body);
-        list.append(note);
       }
     }
+  }
+
+  function updateTranslations() {
+    const list = find("[data-translation-list]");
+    list.replaceChildren();
+    for (const annotation of data.annotations) {
+      if (Number(annotation.page_num) !== page || annotation.kind !== "translation"
+          || !annotation.translation_text) continue;
+      const note = document.createElement("details");
+      const summary = document.createElement("summary");
+      summary.textContent = annotation.quote_text;
+      const body = document.createElement("p");
+      body.textContent = annotation.translation_text;
+      note.open = !Number(annotation.is_collapsed);
+      note.append(summary, body);
+      list.append(note);
+    }
     translations.hidden = !list.childElementCount;
-    renderSelectionPopover();
   }
 
   function showFocus() {
-    if (!pendingFocus || !view?.ready) return;
+    const view = views.get(Number(pendingFocus?.page_num));
+    if (!view?.ready) return;
     const {quote_text: quote} = pendingFocus;
     pendingFocus = null;
     clearTimeout(flashTimer);
-    view.focus.replaceChildren();
+    for (const active of views.values()) active.focus?.replaceChildren();
     const range = quoteRange(view.layer, quote);
     const rects = range ? rectangles(range, view.sheet) : [];
     if (!rects.length) {
@@ -320,34 +331,40 @@ function createReader(root) {
     }
     setStatus("");
     addMarks(view.focus, rects, "", true);
-    scroll.scrollTop = Math.max(0, rects[0].y * view.sheet.offsetHeight - scroll.clientHeight / 3);
+    scroll.scrollTop = view.sheet.parentElement.offsetTop +
+      Math.max(0, rects[0].y * view.sheet.offsetHeight - scroll.clientHeight / 3);
     const layer = view.focus;
     flashTimer = setTimeout(() => layer.replaceChildren(), 2400);
   }
 
-  async function renderPage() {
-    if (!pdf || dead || scroll.clientWidth < 1) return;
-    work?.canvas?.cancel();
-    work?.text?.cancel();
-    const current = {page, width: scroll.clientWidth};
-    work = current;
-    const oldScroll = view?.page === page ? scroll.scrollTop : 0;
-    selection = null;
-    view = null;
-    translations.hidden = true;
-    updateControls();
-    setStatus("loading");
+  function release(view) {
+    views.delete(view.page);
+    view.canvasTask?.cancel();
+    view.textTask?.cancel();
+    if (view.canvas) {
+      view.canvas.width = 0;
+      view.canvas.height = 0;
+    }
+    view.sheet?.remove();
+    view.pdfPage?.cleanup();
+  }
+
+  async function renderPage(target) {
+    const view = {page: target};
+    views.set(target, view);
     try {
-      const pdfPage = await pdf.getPage(current.page);
-      if (work !== current) return;
+      const pdfPage = await pdf.getPage(target);
+      if (views.get(target) !== view) return;
+      view.pdfPage = pdfPage;
       const base = pdfPage.getViewport({scale: 1});
-      const viewport = pdfPage.getViewport({scale: current.width / base.width});
+      const viewport = pdfPage.getViewport({scale: width / base.width});
       const sheet = document.createElement("div");
       const canvas = document.createElement("canvas");
       const layer = document.createElement("div");
       const saved = document.createElement("div");
       const focus = document.createElement("div");
       const overlays = document.createElement("div");
+      Object.assign(view, {sheet, canvas, layer, saved, focus, overlays});
       sheet.className = "rezc-pdf-sheet";
       sheet.style.height = viewport.height + "px";
       sheet.style.setProperty("--scale-factor", viewport.scale);
@@ -356,48 +373,123 @@ function createReader(root) {
       saved.className = focus.className = "rezc-pdf-marks";
       overlays.className = "rezc-pdf-overlays";
       sheet.append(canvas, saved, focus, layer, overlays);
-      slot.replaceChildren(sheet);
+      placeholders[target - 1].append(sheet);
 
-      const pixelRatio = Math.min(window.devicePixelRatio || 1,
+      const pixelRatio = Math.min(window.devicePixelRatio || 1, 2,
         8192 / Math.max(viewport.width, viewport.height),
-        Math.sqrt(16000000 / (viewport.width * viewport.height)));
+        Math.sqrt(4000000 / (viewport.width * viewport.height)));
       canvas.width = Math.max(1, Math.round(viewport.width * pixelRatio));
       canvas.height = Math.max(1, Math.round(viewport.height * pixelRatio));
       canvas.style.width = viewport.width + "px";
       canvas.style.height = viewport.height + "px";
-      current.canvas = pdfPage.render({
+      view.canvasTask = pdfPage.render({
         canvasContext: canvas.getContext("2d"),
         viewport,
         transform: [canvas.width / viewport.width, 0, 0, canvas.height / viewport.height, 0, 0],
       });
-      current.text = new pdfjs.TextLayer({
+      view.textTask = new pdfjs.TextLayer({
         textContentSource: pdfPage.streamTextContent(), container: layer, viewport,
       });
-      await Promise.all([current.canvas.promise, current.text.render()]);
-      if (work !== current) return;
-      view = {sheet, layer, saved, focus, overlays, page, ready: true};
-      setStatus("");
-      updateAnnotations();
-      scroll.scrollTop = oldScroll;
+      await Promise.all([view.canvasTask.promise, view.textTask.render()]);
+      if (views.get(target) !== view) return;
+      view.ready = true;
+      updateAnnotations(view);
+      if (target === page && statusKey !== "quote_missing") setStatus("");
       showFocus();
     } catch {
-      if (work === current) {
-        slot.replaceChildren();
-        setStatus("load_error");
+      if (views.get(target) === view) {
+        view.failed = true;
+        if (target === page) setStatus("load_error");
       }
     }
+  }
+
+  function renderWindow() {
+    if (!width) return;
+    const radius = data.page_radius ?? 3;
+    const start = Math.max(1, page - radius);
+    const end = Math.min(pdf.numPages, page + radius);
+    for (const view of views.values()) {
+      if (view.page < start || view.page > end) {
+        if (selection?.page_num === view.page) selection = null;
+        release(view);
+      }
+    }
+    // Request the current page first, then interleave its neighbors.
+    for (let distance = 0; distance <= radius; distance++) {
+      const targets = distance === 0 ? [page] : [page + distance, page - distance];
+      for (const target of targets) {
+        if (target >= start && target <= end && !views.has(target)) void renderPage(target);
+      }
+    }
+    const current = views.get(page);
+    if (statusKey !== "quote_missing") setStatus(current?.failed ? "load_error" : "");
+    updateControls();
+    updateTranslations();
+  }
+
+  function layoutPages() {
+    const newWidth = scroll.clientWidth;
+    if (!newWidth || !placeholders.length) return;
+    const current = placeholders[page - 1];
+    const offset = current && width ? (scroll.scrollTop - current.offsetTop) / width : 0;
+    if (newWidth !== width) {
+      for (const view of views.values()) release(view);
+      selection = null;
+      width = newWidth;
+      placeholders.forEach((placeholder, index) => {
+        placeholder.style.height = width * (data.page_ratios?.[index] ?? Math.SQRT2) + "px";
+      });
+    }
+    // Leave enough room to align the final page with the top of the viewport.
+    slot.style.paddingBottom = Math.max(0, scroll.clientHeight - placeholders.at(-1).offsetHeight) + "px";
+    if (current) scroll.scrollTop = current.offsetTop + Math.max(0, offset) * width;
+    if (page) renderWindow();
+  }
+
+  function reportPage() {
+    clearTimeout(reportTimer);
+    if (!data.page_ratios?.length || page === reportedPage) return;
+    reportTimer = setTimeout(() => {
+      reportedPage = page;
+      component.setStateValue("visible_page", page);
+    }, 250);
   }
 
   function goTo(requestedPage) {
     if (!pdf) return;
     const target = Math.max(1, Math.min(pdf.numPages, Math.trunc(requestedPage) || 1));
-    if (page !== target || (!view && work?.page !== target)) {
-      page = target;
-      void renderPage();
-    } else {
-      updateControls();
-      showFocus();
-    }
+    if (pendingFocus && Number(pendingFocus.page_num) !== target) pendingFocus = null;
+    selection = null;
+    renderSelectionPopover();
+    setStatus("");
+    page = target;
+    scroll.scrollTop = placeholders[page - 1].offsetTop;
+    renderWindow();
+    showFocus();
+    reportPage();
+  }
+
+  function onScroll() {
+    if (scrollFrame) return;
+    scrollFrame = requestAnimationFrame(() => {
+      scrollFrame = null;
+      if (!pdf || !width) return;
+      const top = scroll.scrollTop + 2;
+      let low = 0;
+      let high = placeholders.length - 1;
+      while (low < high) {
+        const middle = Math.ceil((low + high) / 2);
+        if (placeholders[middle].offsetTop <= top) low = middle;
+        else high = middle - 1;
+      }
+      if (page === low + 1) return;
+      page = low + 1;
+      pendingFocus = null;
+      setStatus("");
+      renderWindow();
+      reportPage();
+    });
   }
 
   function acceptFocus() {
@@ -408,12 +500,15 @@ function createReader(root) {
   }
 
   function resetDocument() {
-    work?.canvas?.cancel();
-    work?.text?.cancel();
-    work = null;
+    clearTimeout(reportTimer);
+    cancelAnimationFrame(scrollFrame);
+    scrollFrame = null;
+    for (const view of views.values()) release(view);
+    placeholders = [];
+    page = width = reportedPage = null;
     if (documentTask) void documentTask.destroy().catch(() => {});
     documentTask = null;
-    pdf = view = selection = pendingFocus = null;
+    pdf = selection = pendingFocus = null;
     clearTimeout(flashTimer);
     translations.hidden = true;
     slot.replaceChildren();
@@ -446,6 +541,14 @@ function createReader(root) {
       const loaded = await task.promise;
       if (dead || documentTask !== task) return;
       pdf = loaded;
+      placeholders = Array.from({length: pdf.numPages}, (_, index) => {
+        const placeholder = document.createElement("div");
+        placeholder.dataset.pdfPage = index + 1;
+        return placeholder;
+      });
+      slot.replaceChildren(...placeholders);
+      layoutPages();
+      reportedPage = Number(pendingFocus?.page_num ?? data.initial_page);
       goTo(pendingFocus?.page_num ?? data.initial_page);
     } catch {
       if (!dead && requestedSource === source && (!task || task === documentTask)) {
@@ -458,13 +561,15 @@ function createReader(root) {
   function captureSelection() {
     const native = window.getSelection();
     selection = null;
-    if (view?.ready && native && !native.isCollapsed && native.rangeCount) {
+    if (native && !native.isCollapsed && native.rangeCount) {
       const range = native.getRangeAt(0);
-      if (view.layer.contains(range.startContainer) && view.layer.contains(range.endContainer)) {
+      const view = [...views.values()].find((candidate) => candidate.ready &&
+        candidate.layer.contains(range.startContainer) && candidate.layer.contains(range.endContainer));
+      if (view) {
         // Range.toString() omits PDF.js line-break nodes. Native selection includes them.
         const quote = native.toString().replace(/\s+/g, " ").trim();
         const rects = rectangles(range, view.sheet);
-        if (quote && rects.length) selection = {page_num: page, quote_text: quote, rects};
+        if (quote && rects.length) selection = {page_num: view.page, quote_text: quote, rects};
       }
     }
     renderSelectionPopover();
@@ -499,14 +604,16 @@ function createReader(root) {
   root.onkeyup = (event) => {
     if (slot.contains(event.target) || event.target === scroll) captureSelection();
   };
+  scroll.addEventListener("scroll", onScroll, {passive: true});
   const observer = new ResizeObserver(() => {
-    if (pdf && scroll.clientWidth > 0 && work?.width !== scroll.clientWidth) void renderPage();
+    if (pdf && scroll.clientWidth > 0) layoutPages();
   });
   observer.observe(scroll);
 
   return {
     update(nextComponent) {
       component = nextComponent;
+      const previousData = data;
       data = component.data;
       for (const element of root.querySelectorAll("[data-label]")) {
         element.textContent = data.labels[element.dataset.label];
@@ -526,14 +633,25 @@ function createReader(root) {
         void openDocument();
       } else {
         acceptFocus();
-        if (pendingFocus && pdf) goTo(pendingFocus.page_num);
-        updateAnnotations();
+        if (pendingFocus && pdf && previousData?.focus_request?.nonce !== data.focus_request?.nonce) {
+          // Python already knows the page for a jump it requested.
+          reportedPage = Number(pendingFocus.page_num);
+          goTo(pendingFocus.page_num);
+        }
+        if (JSON.stringify(previousData?.annotations) !== JSON.stringify(data.annotations)
+            || JSON.stringify(previousData?.columns) !== JSON.stringify(data.columns)
+            || JSON.stringify(previousData?.labels) !== JSON.stringify(data.labels)) {
+          for (const view of views.values()) updateAnnotations(view);
+          updateTranslations();
+          renderSelectionPopover();
+        }
         updateControls();
       }
     },
     destroy() {
       dead = true;
       observer.disconnect();
+      scroll.removeEventListener("scroll", onScroll);
       resetDocument();
     },
   };

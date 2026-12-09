@@ -11,7 +11,7 @@ Layout (`1366x768` optimized):
     quick 1-click preset empty state (`TCCM 4+6`, `Quantitative 4+7`, `Custom 4+n`),
     inline `st.data_editor` with locked fixed columns 1..4, and UTF-8-SIG CSV / `.xlsx` exports.
   - Tab `Read paper`: 1-row paper + active table + status + `⭐ Key paper` + mode toggle (`Manual reading` |
-    `Chat with REZC Team` placeholder for Package C3), paired with the local PyMuPDF page viewer.
+    `Chat with REZC Team`), paired with the scrollable PDF.js viewer.
 """
 
 from __future__ import annotations
@@ -57,7 +57,6 @@ RESULT_ICON = {"supported": "✓", "not_supported": "✕", "partial": "◐", "un
 RESULT_COLOR = {"supported": "green", "not_supported": "red", "partial": "orange", "unclear": "gray"}
 
 STATUS = ("unread", "skimmed", "read")
-ZOOMS = (1.0, 1.4, 1.8)
 FIELD_ORDER = ("motivation", "rq", "method", "hypothesis", "limitation", "future")
 ADD_FIELDS = ("motivation", "rq", "hypothesis", "limitation", "future")
 PANE_H = 680
@@ -223,90 +222,88 @@ def _pg_key(item_id: str) -> str:
     return f"rd_pg_{item_id}"
 
 
-def _goto_page(item_id: str, page: Optional[int]) -> None:
-    if page:
-        st.session_state[_pg_key(item_id)] = int(page)
-
-
-def _step_page(item_id: str, delta: int, total_pages: int) -> None:
-    cur = int(st.session_state.get(_pg_key(item_id)) or 1)
-    st.session_state[_pg_key(item_id)] = min(max(1, cur + delta), max(1, total_pages))
+def _goto_page(item_id: str, page: int, quote: str = "") -> None:
+    st.session_state[_pg_key(item_id)] = page
+    st.session_state[f"rd_jump_{item_id}"] = {
+        "nonce": uuid4().hex, "page_num": page, "quote_text": quote,
+    }
 
 
 @st.cache_data(show_spinner=False, max_entries=48)
-def _png(path: str, page: int, marks: tuple, zoom: float, search: str, mtime: float):
-    from core.pdf_view import render_page
+def _pdf_page_ratios(path: str, mtime: float) -> list[float]:
+    import pymupdf
 
-    return render_page(path, page, marks, zoom, search)
+    try:
+        with pymupdf.open(path) as doc:
+            return [page.rect.height / page.rect.width for page in doc]
+    except (RuntimeError, ValueError, OSError):
+        return []
 
 
-def _viewer(item: Dict[str, Any], fields: List[Dict[str, Any]]) -> None:
-    from core import pdf_view
+@st.cache_data(show_spinner=False, max_entries=48)
+def _pdf_search(path: str, term: str, mtime: float) -> list[dict]:
+    from core.pdf_view import search_pdf
 
-    iid, path = item["item_id"], _paper_pdf(item)
-    n = pdf_view.page_count(str(path)) if path else 0
-    if not n:
-        st.info(t("ev_no_pdf_file"))
-        return
+    return search_pdf(path, term)
+
+
+def _pdf_navigation(item: dict, path: Path, total: int, fields: list[dict]) -> None:
+    iid = item["item_id"]
     pk = _pg_key(iid)
-    if not 1 <= int(st.session_state.get(pk) or 1) <= n:
-        st.session_state[pk] = 1
     bar = st.container(horizontal=True, vertical_alignment="center", key=f"rd_bar_{iid}")
-    bar.button("◀", key=f"rd_prev_{iid}", on_click=_step_page, args=(iid, -1, n), help=t("rd_prev"))
-    bar.number_input(t("rd_page_of", n=n), min_value=1, max_value=n, step=1, key=pk, width=130)
-    bar.button("▶", key=f"rd_next_{iid}", on_click=_step_page, args=(iid, 1, n), help=t("rd_next"))
-    zk = f"rd_zoom_{iid}"
-    if st.session_state.get(zk) not in ZOOMS:
-        st.session_state[zk] = 1.4
-    bar.segmented_control(
-        t("rd_zoom"),
-        ZOOMS,
-        key=zk,
-        format_func=lambda z: f"{int(z / 1.4 * 100)}%",
-        label_visibility="collapsed",
+    bar.number_input(
+        t("rd_page_of", n=total), min_value=1, max_value=total, step=1, key=pk, width=135,
+        on_change=lambda: _goto_page(iid, st.session_state[pk]),
     )
-    term = bar.text_input(
-        t("rd_search"),
-        key=f"rd_search_{iid}",
-        placeholder=t("rd_search_ph"),
-        label_visibility="collapsed",
-    )
-    if term and len(term.strip()) >= 2:
-        hits = pdf_view.search_pdf(str(path), term)
+    term = bar.text_input(t("rd_search"), key=f"rd_search_{iid}", placeholder=t("rd_search_ph"),
+                          label_visibility="collapsed", width=210).strip()
+    if len(term) >= 2:
+        hits = _pdf_search(str(path), term, path.stat().st_mtime)
         if hits:
             row = st.container(horizontal=True, gap="small", key=f"rd_hits_{iid}")
-            for h in hits[:20]:
-                row.button(
-                    f"p.{h['page']} ({h['hits']})",
-                    key=f"rd_hit_{iid}_{h['page']}",
-                    type="tertiary",
-                    on_click=_goto_page,
-                    args=(iid, h["page"]),
-                )
+            for hit in hits[:20]:
+                page = hit["page"]
+                row.button(f"p.{page} ({hit['hits']})", key=f"rd_hit_{iid}_{page}", type="tertiary",
+                           on_click=_goto_page, args=(iid, page, term))
         else:
             st.caption(t("rd_search_none"))
-    page = int(st.session_state.get(pk) or 1)
-    marks = tuple((f["field"], f["quote"]) for f in fields if f.get("quote") and f.get("page") == page)
-    shot = _png(
-        str(path),
-        page,
-        marks,
-        float(st.session_state.get(zk) or 1.4),
-        (term or "").strip(),
-        path.stat().st_mtime,
-    )
-    if shot:
-        png, found = shot
-        st.image(png, width="stretch")
-        missing = [k for k, _ in marks if k not in found]
-        if missing:
-            st.caption(t("rd_marks_missing", n=len(missing)))
-    if marks:
-        legend = " ".join(
-            f"<span style='background:{pdf_view.HEX[k]}55;padding:0 6px;border-radius:3px'>{escape(t('rd_f_' + k))}</span>"
-            for k in ("motivation", "rq", "hypothesis", "limitation")
-        )
-        st.html(legend)
+
+    if fields:
+        with st.expander(t("rd_evidence_cards"), key=f"rd_evidence_cards_{iid}"):
+            for field in fields:
+                kind, idx, page = field["field"], field["idx"], field["page"]
+                prefix = f"H{idx + 1} ? " if kind == "hypothesis" else ""
+                st.markdown(f"**{t('rd_f_' + kind)}** ? {escape(field['text'])}")
+                if page and 1 <= page <= total:
+                    label = verify_badge(field) if field["verify"] in ON_PAGE else f"p.{page}"
+                    st.button(prefix + label, key=f"rd_field_jump_{iid}_{kind}_{idx}", type="tertiary",
+                              on_click=_goto_page, args=(iid, page, field["quote"]))
+
+
+def _page_text_card(item: dict, page: int) -> None:
+    from core.pdf_view import page_sentences
+
+    iid = item["item_id"]
+    citekey = item.get("citekey")
+    with st.expander(t("rd_drawer"), key=f"rd_drawer_{iid}", on_change="rerun") as drawer:
+        if not drawer.open or not citekey:
+            return
+        text = _pages(citekey).get(page, "")
+        sentences = page_sentences(text)
+        st.caption(t("rd_drawer_help", page=page))
+        selected = st.selectbox(t("rd_pick_sentence"), sentences, index=None, key=f"rd_sentence_{iid}_{page}")
+        pasted = st.text_area(t("rd_paste"), key=f"rd_paste_{iid}_{page}")
+        field = st.selectbox(t("rd_add_to"), ADD_FIELDS, key=f"rd_add_to_{iid}",
+                             format_func=lambda kind: t("rd_f_" + kind))
+        if st.button(t("rd_add"), key=f"rd_add_{iid}"):
+            excerpt = (pasted or selected or "").strip()
+            if not excerpt:
+                st.warning(t("rd_add_empty"))
+                return
+            normalized = " ".join(re.sub(r"-\n(?=[a-z])", "", text).split())
+            quote = excerpt if " ".join(excerpt.split()) in normalized else ""
+            store.add_user_field(iid, field, excerpt, page, quote)
+            st.rerun()
 
 
 # ------------------------------------------------------------------ Matrix presets & state helpers
@@ -994,7 +991,6 @@ def _handle_pdf_annotator_event(
 
     action = str(event.get("action") or "")
     page_num = max(1, int(event.get("page_num") or 1))
-    st.session_state[_pg_key(paper_id)] = page_num
 
     if action in ("assign_column", "highlight"):
         raw_cid = event.get("column_id")
@@ -1343,6 +1339,7 @@ def _render_read_tab(project: Dict[str, Any], item: Dict[str, Any]) -> None:
 
     iid = item["item_id"]
     region = st.container(key="rd_read_region", gap=None)
+    navigation = region.container(key="rd_pdf_navigation", gap=None)
     workspace = region.container(key="rd_read_workspace", gap=None)
     bar = workspace.container(horizontal=True, vertical_alignment="center", gap="xxsmall", key="rd_head_bottom",
                               width="content")
@@ -1461,12 +1458,38 @@ def _render_read_tab(project: Dict[str, Any], item: Dict[str, Any]) -> None:
 
     pdf_b64 = _cached_pdf_base64(str(path), path.stat().st_mtime) if (path and path.is_file()) else ""
     annotations = mstore.list_pdf_annotations(pid, iid, table_id=active_tid)
-    initial_page = max(1, int(st.session_state.get(_pg_key(iid)) or 1))
+    ratios = _pdf_page_ratios(str(path), path.stat().st_mtime) if pdf_b64 else []
+    fields = store.reader_fields(iid, fields=FIELD_ORDER) if ratios else []
     thread_id = f"reader_team:{pid}:{active_tid}:{iid}"
     focus_key = f"rm_pdf_focus:{thread_id}"
-    focus_req = (st.session_state.pop(focus_key, None) or st.session_state.get("rm_pdf_focus_request")
-                 or st.session_state.get(f"rm_pdf_focus_{iid}"))
+    focus_req = (st.session_state.pop(f"rd_jump_{iid}", None) or st.session_state.pop(focus_key, None)
+                 or st.session_state.get("rm_pdf_focus_request") or st.session_state.get(f"rm_pdf_focus_{iid}"))
+    pk = _pg_key(iid)
+    component_key = f"rm_pdf_annotator_{pid}_{iid}"
+    initial_page = max(1, min(len(ratios) or 1, int(st.session_state.get(pk) or 1)))
+    if focus_req and ratios and focus_req.get("nonce") != st.session_state.get(f"rd_focus_seen_{iid}"):
+        initial_page = max(1, min(len(ratios), int(focus_req["page_num"])))
+        st.session_state[f"rd_focus_seen_{iid}"] = focus_req["nonce"]
+    if ratios and st.session_state.get(pk) != initial_page:
+        st.session_state[pk] = initial_page
 
+    def sync_page() -> None:
+        page = st.session_state.get(component_key, {}).get("visible_page")
+        if isinstance(page, int) and 1 <= page <= len(ratios):
+            st.session_state[pk] = page
+
+    from core.pdf_view import HEX
+
+    annotations.extend(
+        {"kind": "evidence", "page_num": field["page"], "quote_text": field["quote"],
+         "color_hex": HEX[field["field"]]}
+        for field in fields
+        if field["field"] in HEX and field["verify"] in ON_PAGE and field["quote"]
+    )
+
+    if ratios:
+        with navigation:
+            _pdf_navigation(item, path, len(ratios), fields)
     with workspace:
         event = render_pdf_annotator(
             pdf_b64,
@@ -1476,8 +1499,13 @@ def _render_read_tab(project: Dict[str, Any], item: Dict[str, Any]) -> None:
             initial_page=initial_page,
             focus_request=focus_req,
             height=620,
-            key=f"rm_pdf_annotator_{pid}_{iid}",
+            key=component_key,
+            page_ratios=ratios,
+            on_visible_page_change=sync_page,
         )
+    if ratios:
+        with region:
+            _page_text_card(item, initial_page)
     col_by_id = {int(c["id"]): c for c in cols}
     _handle_pdf_annotator_event(
         event,

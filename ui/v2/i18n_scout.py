@@ -397,6 +397,7 @@ add("rd_search_ph", "🔎 Tìm trong PDF, vd: sample size", "🔎 Search the PDF
 add("rd_search_none", "Không thấy trong PDF.", "Not found in the PDF.", "PDF 中找不到。")
 add("rd_marks_missing", "{n} câu trích của trang này chưa được tô (không tìm thấy nguyên văn).",
     "{n} quotes of this page could not be boxed (exact words not found).", "本頁有 {n} 句引文無法標示（找不到原文）。")
+add("rd_evidence_cards", "Th? d?n ch?ng", "Evidence cards", "????")
 add("rd_drawer", "📝 Chữ của trang này: chọn hoặc dán một câu vào thẻ", "📝 Page text: pick or paste a sentence into the card",
     "📝 本頁文字：挑選或貼上一句加入卡片")
 add("rd_drawer_help", "Câu được thêm với trang {page}; nếu có nguyên văn trên trang thì được tô màu và đánh dấu đã kiểm.",
