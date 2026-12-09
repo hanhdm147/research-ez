@@ -12,7 +12,7 @@ from typing import Dict, List
 
 import streamlit as st
 
-from core import framing
+from core import framing, library_storage
 from core import scout_store as store
 from ui.v2 import pending_ui
 from ui.v2.common import go, kpi_row, page_header, t
@@ -50,11 +50,12 @@ def _log_box() -> None:
                                  tier=t(f"sc_tier_{r.get('min_tier') or 0}"), returned=r.get("n_returned") or 0,
                                  kept=(r.get("n_kept") or 0) + (r.get("n_snow_kept") or 0),
                                  date=(r.get("created_at") or "")[:10]))
+        st.caption(t("s4_openalex_only"))
         pending_ui.prisma_box()   # FB-71: PRISMA 2020 flow diagram of the same log
 
 
-def _table() -> None:
-    rows = framing.table_rows()
+def _table(items: List[Dict]) -> None:
+    rows = framing.table_rows(items)
     # FB-91: the export buttons sit on the title row (they were at the bottom of a long page)
     head = st.container(horizontal=True, horizontal_alignment="distribute", vertical_alignment="center",
                         key="lr_table_head")   # title on the left, the three buttons on the right
@@ -70,12 +71,14 @@ def _table() -> None:
         st.caption(t("lr_abstract_only", n=n_abs))
 
 
-def _hyp_lookup() -> None:
+def _hyp_lookup(items: List[Dict]) -> None:
     """Tested-hypothesis lookup (KG review 04/12, option 4; Hân: pick two variables, no typing). Only
     hypotheses a key paper reported; when none tested X -> Y the screen says so, with no gap claim."""
     st.markdown(f"#### {t('lr_hyp_title')}")
-    hyps = framing.tested_hypotheses()
-    n_old = sum(1 for f in store.reader_fields(fields=["hypothesis"]) if not (f.get("x") and f.get("y")))
+    hyps = framing.tested_hypotheses(items)
+    ids = {item["item_id"] for item in items}
+    n_old = sum(1 for f in store.reader_fields(fields=["hypothesis"])
+                if f["item_id"] in ids and not (f.get("x") and f.get("y")))
     if not hyps:
         st.caption(t("lr_hyp_empty"))
         if n_old:
@@ -83,18 +86,19 @@ def _hyp_lookup() -> None:
         return
     st.caption(t("lr_hyp_help"))
     any_ = framing.ANY
+    any_label = t("lr_hyp_any")
     xs = framing.construct_options(hyps, "x")
     xname = {o["key"]: t("lr_hyp_opt", name=o["name"], n=o["papers"]) for o in xs}
     c1, c2 = st.columns(2)
     xk = c1.selectbox(t("lr_hyp_x"), [any_] + [o["key"] for o in xs], key="lr_hyp_x",
-                      format_func=lambda k: t("lr_hyp_any") if k == any_ else xname.get(k, k))
+                      format_func=lambda k: any_label if k == any_ else xname.get(k, k))
     ys = framing.construct_options(hyps, "y", xk)
     yname = {o["key"]: t("lr_hyp_opt", name=o["name"], n=o["papers"]) for o in ys}
     y_opts = [any_] + [o["key"] for o in ys]
     if st.session_state.get("lr_hyp_y") not in y_opts:      # X changed: the old Y is not tested with it
         st.session_state["lr_hyp_y"] = any_
     yk = c2.selectbox(t("lr_hyp_y"), y_opts, key="lr_hyp_y",
-                      format_func=lambda k: t("lr_hyp_any") if k == any_ else yname.get(k, k))
+                      format_func=lambda k: any_label if k == any_ else yname.get(k, k))
     if n_old:
         st.caption(t("lr_hyp_old", n=n_old))
     if xk == any_ and yk == any_:
@@ -118,8 +122,8 @@ def _hyp_lookup() -> None:
                               VERIFY_STATUS.get(h.get("verify"), "UNVERIFIED"), h.get("verified_page"))
 
 
-def _leads() -> List[Dict]:
-    leads = framing.gap_leads()
+def _leads(items: List[Dict]) -> List[Dict]:
+    leads = framing.gap_leads(items)
     st.markdown(f"#### {t('lr_leads_title')}")
     st.caption(t("lr_leads_help"))
     flt = st.session_state.get(FILTER_KEY)
@@ -293,20 +297,37 @@ def _exports(row) -> None:
 
 
 def render() -> None:
-    page_header("🧭", "nav_litreview", "lr_caption", step=3, help_page="litreview")
+    page_header("??", "nav_litreview", "lr_caption", step=3, help_page="litreview")
     pending_ui.show_dialog("litreview")   # PRISMA / meeting / Zotero dialog, when one is open
-    if not store.list_shortlist():
-        st.info(t("rd_empty"))
-        if st.button(t("rd_go_scout"), key="lr_go_scout", type="primary"):
-            go("scout")
-        return
-    _log_box()
-    _table()
-    _hyp_lookup()
-    leads = _leads()
-    st.markdown(f"#### {t('lr_cards_title')}")
-    st.caption(t("lr_cards_help"))
-    if leads:
-        _new_card(leads)
-    for c in store.list_cards():
-        _card(c)
+    projects = {project["id"]: project["name"] for project in library_storage.list_projects()}
+    scopes = {0: t("s4_all_papers"), **projects}
+    previous = st.session_state.get("lr_scope", st.session_state.get("ls_scope"))
+    if st.session_state.get("lr_scope_pick") not in scopes:
+        st.session_state["lr_scope_pick"] = previous if previous in scopes else 0
+    scope = st.selectbox(t("s4_scope"), list(scopes), format_func=lambda key: scopes.get(key, key), key="lr_scope_pick")
+    st.session_state["lr_scope"] = scope
+    items = [item for item in store.list_shortlist() if not scope or item.get("project_id") == scope]
+
+    table, thematic, evidence, gaps = st.tabs(
+        [t("s4_tab_" + name) for name in ("table", "thematic", "evidence", "gaps")], key="lr_tab"
+    )
+    with table:
+        _log_box()
+        if items:
+            _table(items)
+        else:
+            st.info(t("s4_no_papers"))
+            if not scope and st.button(t("rd_go_scout"), key="lr_go_scout", type="primary"):
+                go("scout")
+    with thematic:
+        st.caption(t("s4_thematic_empty"))
+    with evidence:
+        _hyp_lookup(items)
+    with gaps:
+        leads = _leads(items)
+        st.markdown(f"#### {t('lr_cards_title')}")
+        st.caption(t("lr_cards_help"))
+        if leads:
+            _new_card(leads)
+        for c in store.list_cards():
+            _card(c)

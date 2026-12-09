@@ -1655,3 +1655,14 @@ add("sc_hover_ai", "Bấm để xem chi tiết và tạo Motivation AI", "Click 
 add("sc_hover_abstract", "Bấm để xem abstract đầy đủ", "Click to see the full abstract", "點擊查看完整摘要")
 add("sc_hover_doi", "Chưa có abstract · Bấm để xem DOI", "No abstract yet · Click to see the DOI", "暫無摘要・點擊查看 DOI")
 add("sc_s2_tldr", "TL;DR · Semantic Scholar", "TL;DR · Semantic Scholar", "TL;DR・Semantic Scholar")
+
+add("s4_scope", "Ph?m vi t?ng quan", "Review scope", "??????")
+add("s4_all_papers", "T?t c? b?i", "All papers", "????")
+add("s4_tab_table", "B?ng v? nh?t k?", "Table and log", "?????")
+add("s4_tab_thematic", "B?n ?? ch? ??", "Thematic map", "????")
+add("s4_tab_evidence", "B?ng ch?ng", "Evidence", "??")
+add("s4_tab_gaps", "Th? kho?ng tr?ng", "Gap cards", "???")
+add("s4_no_papers", "Ph?m vi n?y ch?a c? b?i n?o.", "There are no papers in this scope.", "?????????")
+add("s4_thematic_empty", "B?n ?? ch? ?? ch?a s?n s?ng.", "The thematic map is not available yet.", "?????????")
+add("s4_openalex_only", "T?m ki?m ch? d?ng OpenAlex, kh?ng d?ng Scopus hay Web of Science.",
+    "The search used OpenAlex only, not Scopus or Web of Science.", "????? OpenAlex???? Scopus ? Web of Science?")
