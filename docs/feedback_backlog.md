@@ -70,7 +70,7 @@ Found in the walk:
   cell is empty. Walk. Accuracy risk.
 - **FB-149** `done` (2026-12-09, phase 3c) P2 – Synthesis table: column "2. Paper title" comes before "1. No."; the internal name
   "Package C2" is visible; the hint refers to a "Read with AI" button that the screen does not show. Walk.
-- **FB-150** `open` P2 – English Streamlit defaults inside VI / zh-TW screens ("Choose options", "Upload",
+- **FB-150** `partly done` (2026-12-09, phase 3d) P2 – English Streamlit defaults inside VI / zh-TW screens ("Choose options", "Upload",
   "200MB per file"). Walk.
 - **FB-151** `open` P2 – Settings: "Save" / "Check key" are enabled on empty fields and answer "Invalid key".
   Walk.

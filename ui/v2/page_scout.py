@@ -1477,7 +1477,8 @@ def render_field() -> None:
 def _field_inputs(key: str, initial: radar.Criteria) -> radar.Criteria:
     fields = sorted({*radar.field_options(jt.radar_catalog()), *initial.fields})
     a, b = st.columns(2)
-    chosen = a.multiselect(t("sc_field_fields"), fields, default=initial.fields, key=f"{key}_fields")
+    chosen = a.multiselect(t("sc_field_fields"), fields, default=initial.fields, key=f"{key}_fields",
+                           placeholder=t("ph_choose"))
     journal = b.text_input(t("sc_field_journal"), value=initial.journal, key=f"{key}_journal")
     modes = ("newest_top", "most_cited", "rising")
     a, b = st.columns(2)

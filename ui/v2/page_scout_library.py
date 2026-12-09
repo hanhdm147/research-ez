@@ -835,6 +835,7 @@ def _snowball_tab(scope, projects, library):
     picker_key = f"{seed_key}_{revision}"
     seed_ids = picks.multiselect(t("ls_sb_seeds"), list(seeds), key=picker_key, default=chosen,
                                  max_selections=5, format_func=seed_labels.__getitem__, select_all=False,
+                                 placeholder=t("ph_choose"),
                                  wrap=False, on_change=_sync_seed_options, args=(seed_key, picker_key))
     mode_labels = {d: t(f"ls_sb_mode_{d}") for d in library_snowball.DIRECTIONS}
     mode = direction.selectbox(t("ls_sb_direction"), list(mode_labels), index=2,
