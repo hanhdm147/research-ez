@@ -170,7 +170,7 @@ def test_header_and_kpis_in_app(lang_name, tmp_path, monkeypatch):   # AC10, AC1
     assert not [b for b in bodies if 'class="rez-kpi-grid"' in b]                             # UX-3: no KPIs on Screen 1
     assert not at.title                                                                       # no emoji H1
     assert {b.key for b in at.button if b.key and b.key.startswith("stepper_")} == {
-        "stepper_scout", "stepper_reader", "stepper_litreview"}
+        "stepper_scout", "stepper_scout_library", "stepper_reader", "stepper_litreview"}
     # Screen 3 still renders the 4 Spark KPI stat cards with 1 featured card
     at._page_hash = calc_hash("litreview")
     at.run()
@@ -178,3 +178,133 @@ def test_header_and_kpis_in_app(lang_name, tmp_path, monkeypatch):   # AC10, AC1
     kpis = [h.proto.body for h in at.get("html") if 'class="rez-kpi-grid"' in h.proto.body]
     assert kpis and len(re.findall(r'<div class="rez-kpi( rez-kpi-feature)?">', kpis[0])) == 4   # FB-91: 4 stat cards
     assert kpis[0].count("rez-kpi-feature") == 1 and "rez-kpi-badge" in kpis[0]               # 1 featured card
+
+
+def _css_rules():
+    css = re.sub(r"/\*.*?\*/", "", CSS, flags=re.S)
+    return [([s.strip() for s in selector.split(",")], body) for selector, body in re.findall(r"([^{}]+)\{([^{}]*)\}", css)]
+
+
+@pytest.mark.parametrize("theme", ["light", "dark"])
+def test_disabled_primary_button_is_readable(theme):                  # FB-141
+    tk = tt.THEMES[theme]
+    assert tt.contrast(tk["btnDisabledText"], tk["btnDisabledBg"]) >= 4.5
+    assert ("btnDisabledText", "btnDisabledBg") in tt.TEXT_PAIRS
+    assert tk["btnDisabledBg"] != tk["btnPrimaryBg"]                  # must not look enabled
+    block = tt.css_vars(theme)
+    assert "--rez-btn-disabled-bg: " + tk["btnDisabledBg"] in block
+    assert "--rez-btn-disabled-text: " + tk["btnDisabledText"] in block
+
+
+# screen 4 (keys "lr_...") keeps its look: the shared disabled rule leaves its buttons out
+DISABLED = '[data-testid="stBaseButton-primary"]:disabled:not([class*="st-key-lr_"] button)'
+
+
+def test_disabled_primary_button_css():                               # FB-141
+    bodies = {selector: body for selectors, body in _css_rules() for selector in selectors}
+    assert "background-color: var(--rez-btn-disabled-bg)" in bodies[DISABLED]
+    assert "color: var(--rez-btn-disabled-text)" in bodies[DISABLED]
+    assert "color: var(--rez-btn-disabled-text)" in bodies[DISABLED + " p"]   # the label is a <p>
+
+
+@pytest.mark.parametrize("theme", ["light", "dark"])
+def test_library_read_button_uses_shared_primary(theme):              # FB-141: enabled "Read N ready papers"
+    # no per-widget colours: they put the dark theme's dark label on a dark forest background (about 1.5:1)
+    assert not [s for selectors, _ in _css_rules() for s in selectors if "st-key-ls_read_ready" in s]
+    tk = tt.THEMES[theme]
+    assert tt.contrast(tk["btnPrimaryText"], tk["btnPrimaryBg"]) >= 4.5
+    assert tt.contrast(tk["btnPrimaryText"], tk["btnPrimaryHover"]) >= 4.5
+
+
+@pytest.mark.parametrize("theme", ["light", "dark"])
+def test_secondary_button_is_readable(theme):                         # FB-155
+    tk = tt.THEMES[theme]
+    assert tt.contrast(tk["textColor"], tk["btnSecondaryBg"]) >= 4.5
+
+
+@pytest.mark.parametrize("server_theme", ["light", "dark", None])
+def test_css_vars_follow_the_browser_theme(server_theme):             # FB-155
+    # st.context.theme.type is stale after a theme switch without a rerun (Streamlit issue #11920):
+    # the colours must also follow the color-scheme that Streamlit sets on .stApp in the browser.
+    block = tt.css_vars(server_theme)
+    follow = re.search(r"\.stApp \{([^}]*)\}", block).group(1)
+    assert f"--rez-card: light-dark({tt.LIGHT['card']}, {tt.DARK['card']});" in follow
+    assert (f"--rez-btn-secondary-bg: light-dark({tt.LIGHT['btnSecondaryBg']}, "
+            f"{tt.DARK['btnSecondaryBg']});") in follow
+    # a shadow is not a colour: only its colour part may sit inside light-dark()
+    assert ("--rez-card-shadow: 0 10px 30px "
+            "light-dark(rgba(11, 19, 15, 0.04), rgba(0, 0, 0, 0.30));") in follow
+    for name, key in tt.CSS_VARS.items():
+        if tt.LIGHT[key] != tt.DARK[key]:
+            assert re.search(rf"{name}: [^;]*light-dark\(", follow), name
+    # the forest sidebar reports "dark" even in the light theme: it must take the app's scheme
+    assert '.stApp [data-testid="stSidebar"] { color-scheme: inherit; }' in block
+
+
+def test_screen4_keys_start_with_lr():                                # FB-141: the exclusion above relies on it
+    src = (ROOT / "ui" / "v2" / "page_litreview.py").read_text(encoding="utf-8")
+    keys = re.findall(r'button\([^\n]*?key=f?"([a-z_]+)', src)
+    assert {"lr_new_card", "lr_add_to_card"} <= set(keys)
+    assert all(key.startswith("lr_") for key in keys), keys
+
+
+@pytest.mark.parametrize("lang_name", ["🇻🇳 Tiếng Việt", "🇬🇧 English", "🇹🇼 繁體中文"])
+def test_disabled_primary_button_in_app(lang_name, tmp_path, monkeypatch):    # FB-141
+    from streamlit.testing.v1 import AppTest
+    from streamlit.util import calc_hash
+
+    from core import db, library_storage
+    from ui.v2.i18n import translate
+
+    monkeypatch.setattr(db, "DB_PATH", str(tmp_path / "t.db"))
+    monkeypatch.setattr(library_storage, "_root", lambda base_dir: tmp_path / "Projects")
+    project = library_storage.create_project("Thesis")
+    at = AppTest.from_file(str(ROOT / "APP_v2.py"), default_timeout=60)
+    at.session_state["v2_lang"] = lang_name
+    at._page_hash = calc_hash("scout-library")
+    at.run()
+    at.button(key=f"ls_open_project_{project['id']}").click().run()
+    assert not at.exception
+    button = at.button(key="ls_read_ready")
+    assert button.disabled and button.proto.type == "primary"
+    assert button.label == translate(lang_name, "ls_read_ready").format(count=0)
+    page_css = " ".join(h.proto.body for h in at.get("html"))
+    assert DISABLED in page_css and "--rez-btn-disabled-bg:" in page_css
+
+
+def _progress_card_script():
+    from ui.v2 import bg_ui
+
+    bg_ui.monitor("job-fb143", "fb143")
+
+
+@pytest.mark.parametrize("lang_name", ["🇻🇳 Tiếng Việt", "🇬🇧 English", "🇹🇼 繁體中文"])
+def test_progress_card_names_confirm_keywords(lang_name, monkeypatch):        # FB-143
+    from streamlit.testing.v1 import AppTest
+
+    from core import bg_jobs
+    from ui.v2.i18n import translate
+
+    job = {"job_id": "job-fb143", "kind": "scout", "status": "running", "current": "confirm_keywords",
+           "done": 1, "total": 11, "elapsed": 3, "cancel": False,
+           "log": [{"code": "node", "params": {"node": "confirm_keywords"}}]}
+    monkeypatch.setattr(bg_jobs, "get", lambda job_id: dict(job))
+    at = AppTest.from_function(_progress_card_script, default_timeout=30)
+    at.session_state["v2_lang"] = lang_name
+    at.run()
+    assert not at.exception
+    captions = [c.value for c in at.caption]
+    label = translate(lang_name, "sc_node_confirm_keywords")
+    assert label != "sc_node_confirm_keywords"
+    assert translate(lang_name, "sc_next_running").format(step=label) in captions
+    assert f"**{label}**" in captions
+    assert not [c for c in captions if "sc_node_" in c]
+
+
+def test_every_graph_node_has_progress_text():                        # FB-143
+    from core.scout_agent import NODES
+    from ui.v2.i18n import LANG_NAMES, V2_TEXT
+
+    missing = [(language, node) for language in LANG_NAMES for node in NODES
+               if not V2_TEXT[language].get(f"sc_node_{node}")]
+    assert not missing, missing

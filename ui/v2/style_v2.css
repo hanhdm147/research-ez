@@ -35,6 +35,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 [role="tab"]:focus-visible, [role="option"]:focus-visible, summary:focus-visible {
   outline: 2px solid var(--rez-focus) !important;
   outline-offset: 2px;
+  box-shadow: var(--rez-focus-glow);
 }
 [data-testid="stSidebar"] button:focus-visible, [data-testid="stSidebar"] a:focus-visible {
   outline-color: var(--rez-lime) !important;
@@ -109,10 +110,10 @@ body:has([data-testid="stDialog"]) #rez-page-scroll { display: none; }
   border-radius: 0 4px 4px 0;
 }
 [data-testid="stSidebar"] hr { border-color: rgba(255, 255, 255, 0.1); }
-[data-testid="stSidebar"] [data-testid="stBaseButton-primary"] {
+[data-testid="stSidebar"] [data-testid="stBaseButton-primary"]:not(:disabled) {
   background-color: var(--rez-lime); border-color: var(--rez-lime); color: var(--rez-on-lime);
 }
-[data-testid="stSidebar"] [data-testid="stBaseButton-primary"] p { color: var(--rez-on-lime); }
+[data-testid="stSidebar"] [data-testid="stBaseButton-primary"]:not(:disabled) p { color: var(--rez-on-lime); }
 /* sidebar status lines (job progress): Streamlit's caption grey was faint on the dark forest */
 [data-testid="stSidebar"] [data-testid="stCaptionContainer"],
 [data-testid="stSidebar"] [data-testid="stCaptionContainer"] p { color: var(--rez-sidebar-text); opacity: 1; }
@@ -150,24 +151,33 @@ body:has([data-testid="stDialog"]) #rez-page-scroll { display: none; }
 .st-key-stepper {
   background-color: var(--rez-surface-subtle);
   border: 1px solid var(--rez-border-soft);
-  border-radius: 999px;
-  padding: 4px;
+  border-radius: var(--rez-rad-pill);
+  padding: var(--rez-sp-1);
   width: fit-content;
   margin-left: auto;
 }
 .st-key-stepper button {
   border-radius: 999px !important;
-  min-height: 2.1rem;
-  padding: 0.2rem 0.9rem 0.2rem 0.35rem;
+  min-height: 30px;
+  padding: 0 var(--rez-sp-2) 0 var(--rez-sp-1);
   font-weight: 600;
 }
+/* four steps and the "?" fit on one row at 1366 px in the three languages */
+.st-key-stepper button p { font-size: 0.82rem; white-space: nowrap; }
 .st-key-stepper button strong {
   display: inline-flex; align-items: center; justify-content: center;
-  min-width: 1.45rem; height: 1.45rem; margin-right: 0.4rem; border-radius: 999px;
+  min-width: 22px; height: 22px; margin-right: var(--rez-sp-1); border-radius: 999px;
   font-weight: 800; font-size: 0.8rem;
   background-color: var(--rez-border-soft); color: var(--rez-heading);
 }
-.st-key-stepper [data-testid="stBaseButton-tertiary"] p { color: var(--rez-caption); }
+.st-key-stepper [data-testid="stBaseButton-tertiary"]:not(:disabled) p { color: var(--rez-caption); }
+.st-key-stepper [data-testid="stBaseButton-tertiary"]:hover:not(:disabled) { background: var(--rez-row-hover); }
+.st-key-stepper [data-testid="stBaseButton-tertiary"]:hover:not(:disabled) p { color: var(--rez-heading); }
+@media (max-width: 1100px) {
+  .st-key-stepper [data-testid="stBaseButton-tertiary"] p { font-size: 0; }
+  .st-key-stepper [data-testid="stBaseButton-tertiary"] strong { margin-right: 0; }
+  .st-key-stepper [data-testid="stBaseButton-tertiary"] { padding-inline: var(--rez-sp-1); }
+}
 .st-key-stepper [data-testid="stBaseButton-primary"] { background-color: var(--rez-feature-bg) !important; border-color: var(--rez-feature-bg) !important; }
 .st-key-stepper [data-testid="stBaseButton-primary"] p { color: var(--rez-feature-text) !important; }
 .st-key-stepper [data-testid="stBaseButton-primary"] strong { background-color: var(--rez-lime); color: var(--rez-on-lime); }
@@ -255,7 +265,6 @@ body:has([data-testid="stDialog"]) #rez-page-scroll { display: none; }
   border-radius: 22px;
   padding: 22px 20px !important;
 }
-.st-key-page_head { padding-inline: 20px !important; }
 [data-testid="stExpander"] details { border-radius: 14px; }
 /* the reader panes keep their fixed height (PANE_H) and 42/58 split; only the surface changes */
 
@@ -289,35 +298,98 @@ body:has([data-testid="stDialog"]) #rez-page-scroll { display: none; }
 [data-testid="stExpander"] summary:hover { background-color: var(--rez-surface-subtle); }
 
 /* ---------- 7. buttons, inputs, alerts ---------- */
-[data-testid="stBaseButton-primary"] {
+[data-testid="stBaseButton-primary"]:not(:disabled) {
   background-color: var(--rez-btn-primary-bg);
   border-color: var(--rez-btn-primary-bg);
   color: var(--rez-btn-primary-text);
   font-weight: 700;
-  box-shadow: none;
+  box-shadow: var(--rez-btn-bevel);
 }
-[data-testid="stBaseButton-primary"] p { color: var(--rez-btn-primary-text); }
+[data-testid="stBaseButton-primary"]:not(:disabled) p { color: var(--rez-btn-primary-text); }
 [data-testid="stBaseButton-primary"]:hover:not(:disabled) {
   background-color: var(--rez-btn-primary-hover);
   border-color: var(--rez-btn-primary-hover);
   color: var(--rez-btn-primary-text);
   box-shadow: 0 6px 16px rgba(5, 28, 18, 0.18);
 }
-[data-testid="stBaseButton-secondary"], [data-testid="stDownloadButton"] button:not([data-testid="stBaseButton-primary"]) {
+/* disabled primary (FB-141): the label colour above must not stay on a faded background.
+   Screen 4 (keys "lr_...") is out of scope of this fix and keeps its look. */
+[data-testid="stBaseButton-primary"]:disabled:not([class*="st-key-lr_"] button) {
+  background-color: var(--rez-btn-disabled-bg);
+  border-color: var(--rez-btn-disabled-border);
+  color: var(--rez-btn-disabled-text);
+  opacity: 1;
+}
+[data-testid="stBaseButton-primary"]:disabled:not([class*="st-key-lr_"] button) p { color: var(--rez-btn-disabled-text); }
+[data-testid="stBaseButton-secondary"]:not(:disabled), [data-testid="stDownloadButton"] button:not([data-testid="stBaseButton-primary"], :disabled) {
   background-color: var(--rez-btn-secondary-bg);
-  border-color: var(--rez-border-soft);
+  border-color: var(--rez-border);
   font-weight: 600;
 }
 [data-testid="stBaseButton-secondary"]:hover:not(:disabled), [data-testid="stDownloadButton"] button:not([data-testid="stBaseButton-primary"]):hover:not(:disabled) {
-  border-color: var(--rez-forest);
-  color: var(--rez-heading);
+  background-color: var(--rez-btn-secondary-hover);
+  border-color: var(--rez-focus);
+  color: var(--rez-text);
   box-shadow: 0 4px 12px rgba(5, 28, 18, 0.08);
 }
+/* download buttons: background and label come from the same theme (a link-like label has its own colour) */
+[data-testid="stDownloadButton"] button:not([data-testid="stBaseButton-primary"], :disabled),
+[data-testid="stDownloadButton"] button:not([data-testid="stBaseButton-primary"], :disabled) p { color: var(--rez-text); }
 [data-testid="stTextInput"] [data-baseweb="input"], [data-testid="stNumberInput"] [data-baseweb="input"],
 [data-testid="stTextArea"] [data-baseweb="textarea"] { background-color: var(--rez-card); }
 [data-testid="stAlert"] { border-radius: 14px; }
 [data-testid="stTabs"] [role="tab"]:hover { background-color: var(--rez-row-hover); }
-[data-testid="stTabs"] [role="tab"][aria-selected="true"] { background-color: var(--rez-lime-soft); }
+[data-testid="stTabs"] [role="tab"][aria-selected="true"] {
+  background-color: var(--rez-tab-active-bg);
+  color: var(--rez-tab-active-text);
+  box-shadow: inset 0 -2px var(--rez-tab-active-border);
+}
+
+[data-testid="stBaseButton-secondary"]:disabled:not([class*="st-key-lr_"] button) {
+  background-color: var(--rez-btn-disabled-bg);
+  border-color: var(--rez-btn-disabled-border);
+  color: var(--rez-btn-disabled-text);
+  opacity: 1;
+}
+[data-testid="stBaseButton-secondary"]:disabled:not([class*="st-key-lr_"] button) p { color: var(--rez-btn-disabled-text); }
+[data-testid="stBaseButton-tertiary"]:disabled:not([class*="st-key-lr_"] button) {
+  background-color: var(--rez-btn-disabled-bg);
+  border-color: var(--rez-btn-disabled-border);
+  color: var(--rez-btn-disabled-text);
+  opacity: 1;
+}
+[data-testid="stBaseButton-tertiary"]:disabled:not([class*="st-key-lr_"] button) p { color: var(--rez-btn-disabled-text); }
+
+:is([data-testid="stMain"], [role="dialog"]) [data-testid="stBaseButton-tertiary"]:not(:disabled) {
+  color: var(--rez-btn-tertiary-text);
+}
+:is([data-testid="stMain"], [role="dialog"]) [data-testid="stBaseButton-tertiary"]:hover:not(:disabled) {
+  background-color: var(--rez-btn-tertiary-hover);
+}
+:is([data-testid="stMain"], [role="dialog"]) [data-testid="stBaseButton-tertiary"]:not(:disabled) p {
+  color: inherit;
+}
+[class*="_danger_trigger"] button:not(:disabled) {
+  background-color: var(--rez-btn-danger-outline-bg);
+  border-color: var(--rez-btn-danger-outline-border);
+  color: var(--rez-btn-danger-outline-text);
+}
+[class*="_danger_confirm"] button:not(:disabled) {
+  background-color: var(--rez-btn-danger-bg);
+  border-color: var(--rez-btn-danger-bg);
+  color: var(--rez-btn-danger-text);
+}
+[class*="_danger_confirm"] button:hover:not(:disabled) {
+  background-color: var(--rez-btn-danger-hover);
+  border-color: var(--rez-btn-danger-hover);
+}
+:is([class*="_danger_trigger"], [class*="_danger_confirm"]) button:not(:disabled) p { color: inherit; }
+:is([data-testid="stMain"], [role="dialog"]) :is([data-testid="stBaseButton-primary"], [data-testid="stBaseButton-secondary"], [data-testid="stBaseButton-tertiary"]):not(:disabled) {
+  transition: background-color var(--rez-dur-fast), border-color var(--rez-dur-fast), box-shadow var(--rez-dur-base) var(--rez-ease-spring);
+}
+:is([data-testid="stMain"], [role="dialog"]) :is([data-testid="stBaseButton-primary"], [data-testid="stBaseButton-secondary"], [data-testid="stBaseButton-tertiary"]):active:not(:disabled) {
+  box-shadow: var(--rez-btn-active);
+}
 
 /* the chosen option of a segmented control / slider values: Streamlit draws them in the primary colour, which
    is too faint on the dark canvas (#15803D, 3.5:1); a forest / mint pill keeps 4.5:1 in both themes */
@@ -326,7 +398,7 @@ body:has([data-testid="stDialog"]) #rez-page-scroll { display: none; }
   border-color: color-mix(in srgb, var(--rez-pill-text) 45%, transparent) !important;
 }
 [data-testid="stMain"] [data-testid="stButtonGroup"] button[aria-checked="true"] p { color: var(--rez-pill-text); font-weight: 700; }
-[data-testid="stSliderThumbValue"], [data-testid="stSliderTickBarMin"], [data-testid="stSliderTickBarMax"] {
+[data-testid="stSliderThumbValue"], [data-testid="stSliderTickBar"], [data-testid="stSliderTickBar"] p {
   color: var(--rez-heading);
 }
 
@@ -444,14 +516,22 @@ body:has([data-testid="stDialog"]) #rez-page-scroll { display: none; }
 .st-key-rd_head {
   position: sticky; top: 3.4rem; z-index: 50;   /* below Streamlit's own top bar (menu), which covers the first 3.4rem */
 }
-.st-key-page_head { box-shadow: 0 6px 18px rgba(15, 40, 30, 0.10); }
+.st-key-page_head:has(.st-key-stepper_litreview [data-testid="stBaseButton-primary"]) {
+  box-shadow: 0 6px 18px rgba(15, 40, 30, 0.10);
+}
+.st-key-page_head:not(:has(.st-key-stepper_litreview [data-testid="stBaseButton-primary"])) {
+  min-height: 74px;
+  border-radius: var(--rez-rad-outer);
+  box-shadow: var(--rez-card-bevel), var(--rez-card-layer);
+  padding: 14px 18px;
+}
 
 /* FB-94 + FB-102 (Han 05/12): one help component everywhere: a 22 px lime circle like the step number dot,
    with a dark "?" centred on its line (no inner chevron or padding pushes the mark off centre) */
 [class*="st-key-help_"] [data-testid="stPopoverButton"] {
   width: 22px; height: 22px; min-height: 22px; min-width: 22px; padding: 0; margin: 0;
   display: inline-flex; align-items: center; justify-content: center;
-  border-radius: 50%; border: none; background: var(--rez-lime); gap: 0;
+  border-radius: 50%; border: 1.5px solid var(--rez-forest); background: var(--rez-lime); gap: 0;
   box-shadow: 0 0 0 1px rgba(15, 40, 30, 0.12);
 }
 [class*="st-key-help_"] [data-testid="stPopoverButton"] [data-testid="stMarkdownContainer"] {
@@ -491,7 +571,7 @@ body:has([data-testid="stDialog"]) #rez-page-scroll { display: none; }
 }
 .st-key-page_head_tools {
   display: flex;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end !important;
   width: 100%;
@@ -549,7 +629,7 @@ body:has([data-testid="stDialog"]) #rez-page-scroll { display: none; }
 .rez-agent b { display: block; font-size: 0.92rem; color: var(--rez-heading); }
 .rez-agent span { display: block; font-size: 0.78rem; font-weight: 600; color: var(--rez-forest); }
 .rez-agent small { display: block; font-size: 0.74rem; color: var(--rez-caption); line-height: 1.35; }
-.rez-ava { width: 34px; height: 34px; border-radius: 50%; background: #FFFFFF; flex: 0 0 auto; object-fit: contain;
+.rez-ava { width: 34px; height: 34px; border-radius: 50%; background: var(--rez-avatar-bg); flex: 0 0 auto; object-fit: contain;
   box-shadow: 0 1px 4px rgba(20, 40, 80, 0.15); }
 .rez-agent .rez-ava { width: 44px; height: 44px; }
 .rez-ava-emoji { display: inline-flex; align-items: center; justify-content: center; font-size: 1.3rem; }
@@ -565,38 +645,34 @@ body:has([data-testid="stDialog"]) #rez-page-scroll { display: none; }
 .rez-layer { font-style: normal; font-size: 0.62rem; font-weight: 700; letter-spacing: 0.01em;
   padding: 1px 5px; border-radius: 999px; background: var(--rez-surface-subtle); color: var(--rez-heading);
   grid-column: 1 / -1; justify-self: start; white-space: nowrap; }
-.rez-node-on .rez-layer { background: rgba(255, 255, 255, 0.2); color: #FFFFFF; }
+.rez-node-on .rez-layer { background: rgba(255, 255, 255, 0.2); color: var(--rez-feature-text); }
 .rez-node-done { color: var(--rez-heading); border-color: var(--rez-border-soft); }
-.rez-node-on { background: var(--rez-forest); color: #FFFFFF; border-color: var(--rez-forest); font-weight: 600;
+.rez-node-on { background: var(--rez-feature-bg); color: var(--rez-feature-text); border-color: var(--rez-feature-border); font-weight: 600;
   animation: rez-pulse 1.4s ease-in-out infinite; }
-.rez-node-hitl { background: var(--rez-forest); color: #FFFFFF; border-color: var(--rez-lime);
+.rez-node-hitl { background: var(--rez-feature-bg); color: var(--rez-feature-text); border-color: var(--rez-lime);
   box-shadow: 0 0 0 3px rgba(182, 229, 72, 0.35); animation: rez-pulse 1.3s ease-in-out infinite; }
 .rez-node-hitl .rez-layer { background: var(--rez-lime); color: var(--rez-on-lime); font-weight: 800; }
 .st-key-sc_chat_scroll { border-radius: 18px; border: none; overflow-y: auto; scrollbar-gutter: stable;
-  background: radial-gradient(ellipse 120px 40px at 18% 14%, rgba(255, 255, 255, 0.85), transparent 70%),
-    radial-gradient(ellipse 160px 50px at 78% 46%, rgba(255, 255, 255, 0.75), transparent 70%),
-    radial-gradient(ellipse 140px 44px at 30% 82%, rgba(255, 255, 255, 0.7), transparent 70%),
-    linear-gradient(180deg, #BFE6F2 0%, #D9F1F7 55%, #EAF7FB 100%); }
+  background: var(--rez-chat-canvas); }
 .rez-chat { display: flex; flex-direction: column; gap: 6px; padding: 10px 6px; }
 .rez-row { display: flex; align-items: flex-end; gap: 8px; }
 .rez-me { flex-direction: row-reverse; }
 .rez-col { display: flex; flex-direction: column; max-width: 78%; }
 .rez-me .rez-col { align-items: flex-end; }
-.rez-chat-name { font-size: 0.72rem; font-weight: 600; color: #3D4A5C; margin: 4px 0 2px 10px; }
-.rez-bubble { padding: 8px 14px; border-radius: 20px; font-size: 0.92rem; line-height: 1.5; color: #1F2430;
-  background: #FFFFFF; border-left: 4px solid var(--acc); box-shadow: 0 1px 2px rgba(20, 40, 80, 0.08);
+.rez-chat-name { font-size: 0.72rem; font-weight: 600; color: var(--rez-caption); margin: 4px 0 2px 10px; }
+.rez-bubble { padding: 8px 14px; border-radius: 20px; font-size: 0.92rem; line-height: 1.5; color: var(--rez-text);
+  background: var(--rez-chat-bot-bg); border-left: 4px solid var(--acc); box-shadow: 0 1px 2px rgba(20, 40, 80, 0.08);
   white-space: pre-wrap; overflow-wrap: anywhere; }
-.rez-me .rez-bubble { background: #7C5CE0; color: #FFFFFF; border-left: none; border-bottom-right-radius: 6px; }
+.rez-me .rez-bubble { background: var(--rez-chat-user-bg); color: var(--rez-chat-user-text); border-left: none; border-bottom-right-radius: 6px; }
 .rez-bot .rez-bubble { border-bottom-left-radius: 6px; }
 .rez-trace { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.68rem;
-  line-height: 1.3; color: #3D4A5C; background: rgba(255, 255, 255, 0.72); border: 1px solid rgba(30, 60, 90, 0.14);
+  line-height: 1.3; color: var(--rez-caption); background: var(--rez-chat-trace-bg); border: 1px solid var(--rez-border-soft);
   border-radius: 999px; padding: 2px 8px; margin-top: 3px; width: fit-content; max-width: 100%;
   overflow-wrap: anywhere; }
-.rez-me .rez-trace { background: rgba(124, 92, 224, 0.14); color: #3A2A78; border-color: rgba(124, 92, 224, 0.28); }
 .rez-typing { display: inline-flex; gap: 4px; align-items: center; }
-.rez-typing i { width: 7px; height: 7px; border-radius: 50%; background: #8A94A6; display: inline-block;
+.rez-typing i { width: 7px; height: 7px; border-radius: 50%; background: var(--rez-caption); display: inline-block;
   animation: rez-blink 1.2s infinite ease-in-out; }
-.rez-typing-note { font-size: 0.75rem; color: #4A5568; margin-left: 6px; }
+.rez-typing-note { font-size: 0.75rem; color: var(--rez-caption); margin-left: 6px; }
 .rez-typing i:nth-child(2) { animation-delay: 0.2s; }
 .rez-typing i:nth-child(3) { animation-delay: 0.4s; }
 @keyframes rez-blink { 0%, 80%, 100% { opacity: 0.25; } 40% { opacity: 1; } }
@@ -606,7 +682,7 @@ body:has([data-testid="stDialog"]) #rez-page-scroll { display: none; }
 /* FB-105: Tavily sources as links inside MiMi's bubble */
 .rez-links { margin: 6px 0 0 0; padding-left: 18px; white-space: normal; }
 .rez-links li { margin: 2px 0; overflow-wrap: anywhere; }
-.rez-links a { color: #1F5E9C; text-decoration: underline; }
+.rez-links a { color: var(--rez-link); text-decoration: underline; }
 
 /* ---------- UX-3 (Screen 1 polish: items 3, 5, 8, 11) ---------- */
 .st-key-sidebar_nav .st-key-scout_nav_row {
@@ -629,6 +705,10 @@ body:has([data-testid="stDialog"]) #rez-page-scroll { display: none; }
   font-size: 12.5px;
   font-style: italic;
   border-radius: 0;
+}
+/* sub-items wrap to a second line instead of being cut off ("Explore an idea with the team") */
+.st-key-sidebar_nav .st-key-scout_nav_children [data-testid="stPageLink-NavLink"] :is(span:not([data-testid="stIconMaterial"]), div, p) {
+  white-space: normal; overflow: visible; text-overflow: clip;
 }
 .st-key-sidebar_nav [data-testid="stCaptionContainer"] p {
   color: var(--rez-sidebar-muted);
@@ -698,7 +778,7 @@ body:has([data-testid="stDialog"]) #rez-page-scroll { display: none; }
     min-height: 100dvh;
     height: 100dvh;
     box-sizing: border-box;
-    padding-top: 3.1rem;
+    padding-top: 3.8rem;   /* below the 60px app header, which hid the top of the back button */
     padding-bottom: 0.65rem;
   }
   [data-testid="stMainBlockContainer"]:has([class*="st-key-sc_rtable_"]):not(:has([class*="st-key-sc_map_exp_"])) > [data-testid="stVerticalBlock"] {
@@ -734,6 +814,22 @@ body:has([data-testid="stDialog"]) #rez-page-scroll { display: none; }
   [data-testid="stMainBlockContainer"]:has([class*="st-key-sc_rtable_"]):not(:has([class*="st-key-sc_map_exp_"])) hr {
     margin: 0.25rem 0;
   }
+  /* FB-147: on the review table the page header is a title bar, so the papers get the height */
+  [data-testid="stMainBlockContainer"]:has([class*="st-key-sc_rtable_"]):not(:has([class*="st-key-sc_map_exp_"])) > [data-testid="stVerticalBlock"] { gap: 0.3rem; }
+  [data-testid="stMainBlockContainer"]:has([class*="st-key-sc_rtable_"]):not(:has([class*="st-key-sc_map_exp_"])) .st-key-page_head { padding-block: 4px; }
+  [data-testid="stMainBlockContainer"]:has([class*="st-key-sc_rtable_"]):not(:has([class*="st-key-sc_map_exp_"])) .st-key-page_head .rez-sub { display: none; }
+  [data-testid="stMainBlockContainer"]:has([class*="st-key-sc_rtable_"]):not(:has([class*="st-key-sc_map_exp_"])) .st-key-page_head .rez-crumb { margin: 0; }
+  [data-testid="stMainBlockContainer"]:has([class*="st-key-sc_rtable_"]):not(:has([class*="st-key-sc_map_exp_"])) .st-key-page_head .rez-title { font-size: 1.3rem; margin: 0; padding: 0; }
+  [data-testid="stMainBlockContainer"]:has([class*="st-key-sc_rtable_"]):not(:has([class*="st-key-sc_map_exp_"])) :is([class*="st-key-sc_hub_back_"], .st-key-sc_edit_queries, [class*="st-key-sc_savebar_"]) button {
+    min-height: 2rem; padding-block: 0.15rem;
+  }
+  [data-testid="stMainBlockContainer"]:has([class*="st-key-sc_rtable_"]):not(:has([class*="st-key-sc_map_exp_"])) [class*="st-key-sc_queries_"] summary { padding-block: 0.2rem; }
+  [data-testid="stMainBlockContainer"]:has([class*="st-key-sc_rtable_"]):not(:has([class*="st-key-sc_map_exp_"])) .st-key-sc_topic_row { padding-block: 0; }
+  [data-testid="stMainBlockContainer"]:has([class*="st-key-sc_rtable_"]):not(:has([class*="st-key-sc_map_exp_"])) :is(.st-key-sc_table_toolbar, .st-key-sc_table_header) { padding-block: 2px; }
+  [data-testid="stMainBlockContainer"]:has([class*="st-key-sc_rtable_"]):not(:has([class*="st-key-sc_map_exp_"])) .st-key-sc_topic_row button { min-height: 1.7rem; padding-block: 0; }
+  [data-testid="stMainBlockContainer"]:has([class*="st-key-sc_rtable_"]):not(:has([class*="st-key-sc_map_exp_"])) .st-key-sc_table_toolbar button { min-height: 1.9rem; padding-block: 0.1rem; }
+  [data-testid="stMainBlockContainer"]:has([class*="st-key-sc_rtable_"]):not(:has([class*="st-key-sc_map_exp_"])) [class*="st-key-sc_row_"] { padding-block: 2px; }
+  [data-testid="stMainBlockContainer"]:has([class*="st-key-sc_rtable_"]):not(:has([class*="st-key-sc_map_exp_"])) [class*="st-key-sc_row_"] button { min-height: 0; padding-block: 0; }
 }
 [class*="st-key-sc_rtable_"] > [data-testid="stLayoutWrapper"]:has(> .st-key-sc_table_sticky),
 [class*="st-key-sc_rtable_"] > .st-key-sc_table_sticky,
@@ -828,12 +924,12 @@ body:has([data-testid="stDialog"]) #rez-page-scroll { display: none; }
   border-bottom: 1px solid var(--rez-border-soft);
 }
 .st-key-sc_table_header {
-  background-color: #0B2E22;
-  color: #fff;
+  background-color: var(--rez-table-head-dark-bg);
+  color: var(--rez-table-head-dark-text);
   padding: 8px 12px;
 }
 .st-key-sc_table_header strong {
-  color: #fff;
+  color: var(--rez-table-head-dark-text);
   font-weight: 700;
 }
 .st-key-sc_table_header [data-testid="stColumn"]:is(:first-child, :nth-child(2), :last-child) {
@@ -855,6 +951,16 @@ body:has([data-testid="stDialog"]) #rez-page-scroll { display: none; }
 [class*="st-key-sc_row_"] button p {
   white-space: normal; line-height: 1.4; font-weight: 600; color: var(--rez-heading);
 }
+/* FB-147: title and journal take at most two lines; the full title is in the hover preview and the popup */
+[class*="st-key-sc_row_"] button p,
+[class*="st-key-sc_row_"] [data-testid="stColumn"]:nth-child(4) p {
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
+  font-size: 0.875rem; line-height: 1.35;
+}
+/* FB-153: forms inside the chat popup sit on a card */
+.st-key-sc_chat_form { background-color: var(--rez-chat-form-bg); border-radius: 14px; }
+/* FB-146: the Reader team popup closes with its "Hide" button (and Esc); the second control is not drawn */
+[role="dialog"]:has(.st-key-rm_team_hide) button[aria-label="Close"] { display: none; }
 [class*="st-key-sc_row_"][class*="_stkeep"] { opacity: 0.6; background-color: var(--rez-surface-subtle); }
 [class*="st-key-sc_row_"][class*="_stdis"] { opacity: 0.52; }
 [class*="st-key-sc_row_"][class*="_stdis"] p,
@@ -879,6 +985,13 @@ body:has([data-testid="stDialog"]) #rez-page-scroll { display: none; }
     flex-wrap: nowrap;
   }
 }
+/* FB-152: the filters sit on a recessed tray of two rows */
+.st-key-ls_filter_tray {
+  background-color: var(--rez-surface-subtle);
+  border: 1px solid var(--rez-border-soft);
+  border-radius: 14px;
+  padding: 6px 8px;
+}
 .rez-ls-project-name {
   display: block;
   max-width: min(13rem, 18vw);
@@ -894,17 +1007,17 @@ body:has([data-testid="stDialog"]) #rez-page-scroll { display: none; }
 }
 
 [class*="st-key-ls_kpi_tone_warning_"] button {
-  background: #FFFBEB;
-  border-color: #FDE68A;
-  color: #78350F;
+  background: var(--rez-accent-soft);
+  border-color: var(--rez-warn-rail);
+  color: var(--rez-accent);
 }
-[class*="st-key-ls_kpi_tone_warning_"] button strong { color: #B45309; }
+[class*="st-key-ls_kpi_tone_warning_"] button strong { color: var(--rez-accent); }
 [class*="st-key-ls_kpi_tone_ready_"] button {
-  background: #F0FDF4;
-  border-color: #BBF7D0;
-  color: #14532D;
+  background: var(--rez-ok-bg);
+  border-color: var(--rez-notice-ok-border);
+  color: var(--rez-ok-text);
 }
-[class*="st-key-ls_kpi_tone_ready_"] button strong { color: #15803D; }
+[class*="st-key-ls_kpi_tone_ready_"] button strong { color: var(--rez-ok-text); }
 
 .st-key-ls_papers [class*="st-key-ls_title_"] button p {
   display: -webkit-box;
@@ -923,8 +1036,8 @@ body:has([data-testid="stDialog"]) #rez-page-scroll { display: none; }
   white-space: nowrap;
 }
 .rez-ls-rank {
-  background: #EAF3EE;
-  color: #0B3D2E;
+  background: var(--rez-pill-bg);
+  color: var(--rez-pill-text);
   border-radius: 0.25rem;
   padding-inline: 0.25rem;
 }
@@ -933,17 +1046,6 @@ body:has([data-testid="stDialog"]) #rez-page-scroll { display: none; }
   font-size: 0.8rem;
   text-align: center;
   white-space: nowrap;
-}
-.st-key-ls_read_ready button:not(:disabled) {
-  background: #0B3D2E;
-  border-color: #0B3D2E;
-  color: #fff;
-}
-.st-key-ls_read_ready button:disabled {
-  background: #F1F5F9;
-  border: 1px solid #CBD5E1;
-  color: #475569;
-  opacity: 1;
 }
 .st-key-ls_map_header { margin-top: 8px; }
 .rez-ls-map-legend {
@@ -965,18 +1067,18 @@ body:has([data-testid="stDialog"]) #rez-page-scroll { display: none; }
   margin-block: .35rem;
 }
 [class*="st-key-sc_hub_card_scout_"] {
-  border-inline-start: 3px solid #397590;
+  border-inline-start: 4px solid var(--rez-rail-primary);
   padding-block: .6rem;
-  box-shadow: 0 2px 10px #163c5010;
+  box-shadow: var(--rez-card-bevel), var(--rez-card-layer);
 }
-.st-key-sc_hub_card_scout_field { border-inline-start-color: #168579; }
-.st-key-sc_hub_card_scout_history { border-inline-start-color: #6d7eab; }
-.st-key-sc_hub_card_scout_locked { border-inline-start-color: #ab824a; }
+.st-key-sc_hub_card_scout_field { border-inline-start-color: var(--rez-rail-secondary); }
+.st-key-sc_hub_card_scout_history { border-inline-start-color: var(--rez-rail-neutral); }
+.st-key-sc_hub_card_scout_locked { border-inline-start-color: var(--rez-warn-rail); }
 .st-key-sc_hub_limits {
   padding: .35rem .65rem;
-  border: 1px solid #c8934c50;
+  border: 1px solid var(--rez-notice-warn-border);
   border-radius: .5rem;
-  background: #c8934c12;
+  background: var(--rez-notice-warn-bg);
 }
 [class*="st-key-sc_journal_"] > div:first-child {
   padding-inline: .4rem;
@@ -993,11 +1095,11 @@ body:has([data-testid="stDialog"]) #rez-page-scroll { display: none; }
   width: max-content;
   max-width: min(380px, calc(100vw - 20px));
   padding: .6rem .8rem;
-  border: 1px solid #c4d9e1;
+  border: 1px solid var(--rez-tooltip-border);
   border-radius: .65rem;
-  background: #f7fcfd;
-  color: #16384a;
-  box-shadow: 0 5px 18px #183c5333;
+  background: var(--rez-tooltip-bg);
+  color: var(--rez-text);
+  box-shadow: var(--rez-card-shadow-hover);
   font-size: .82rem;
 }
 .sc-preview-bubble::before {
@@ -1025,5 +1127,14 @@ body:has([data-testid="stDialog"]) #rez-page-scroll { display: none; }
   overflow: hidden;
   overflow-wrap: anywhere;
 }
-.sc-preview-bubble small { display: block; margin-top: .2rem; color: #496879; }
+.sc-preview-bubble small { display: block; margin-top: .2rem; color: var(--rez-caption); }
 .sc-preview-bubble small:empty { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .stApp *, .stApp *::before, .stApp *::after,
+  [role="dialog"], [role="dialog"] *, [role="dialog"] *::before, [role="dialog"] *::after,
+  body > div:not(#root), body > div:not(#root) *, body > div:not(#root) *::before, body > div:not(#root) *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

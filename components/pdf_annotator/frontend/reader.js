@@ -109,8 +109,8 @@ function createReader(root) {
   const find = (selector) => root.querySelector(selector);
   const scroll = find("[data-scroll]");
   const slot = find("[data-sheet]");
-  const previous = find("[data-previous]");
-  const next = find("[data-next]");
+  const previous = [...root.querySelectorAll("[data-previous]")];    // above and below the page
+  const next = [...root.querySelectorAll("[data-next]")];
   const pageInput = find("[data-page]");
   const columnInput = find("[data-column]");
   const highlight = find('[data-label="highlight"]');
@@ -134,9 +134,11 @@ function createReader(root) {
     pageInput.disabled = !pdf;
     pageInput.value = pdf ? page : "";
     pageInput.max = pdf?.numPages ?? 1;
-    find("[data-total]").textContent = pdf ? "/ " + pdf.numPages : "";
-    previous.disabled = !pdf || page <= 1;
-    next.disabled = !pdf || page >= pdf.numPages;
+    for (const total of root.querySelectorAll("[data-total]")) {
+      total.textContent = pdf ? (total.closest(".rezc-pdf-bottom") ? `${page} / ` : "/ ") + pdf.numPages : "";
+    }
+    for (const button of previous) button.disabled = !pdf || page <= 1;
+    for (const button of next) button.disabled = !pdf || page >= pdf.numPages;
     highlight.disabled = !selection || !columnInput.value;
     translate.disabled = !selection;
   }
@@ -483,8 +485,8 @@ function createReader(root) {
     updateControls();
   }
 
-  previous.onclick = () => goTo(page - 1);
-  next.onclick = () => goTo(page + 1);
+  for (const button of previous) button.onclick = () => goTo(page - 1);
+  for (const button of next) button.onclick = () => goTo(page + 1);
   pageInput.onchange = () => goTo(Number(pageInput.value));
   columnInput.onchange = updateControls;
   highlight.onmousedown = translate.onmousedown = (event) => event.preventDefault();
@@ -509,8 +511,8 @@ function createReader(root) {
       for (const element of root.querySelectorAll("[data-label]")) {
         element.textContent = data.labels[element.dataset.label];
       }
-      for (const [element, key] of [[previous, "previous_page"], [next, "next_page"],
-        [scroll, "document"], [columnInput, "column"]]) {
+      for (const [element, key] of [...previous.map((button) => [button, "previous_page"]),
+        ...next.map((button) => [button, "next_page"]), [scroll, "document"], [columnInput, "column"]]) {
         element.setAttribute("aria-label", data.labels[key]);
       }
       const columnId = columnInput.value;

@@ -476,6 +476,16 @@ _EN_PROSE_WORDS = frozenset({
 
 _BOOLEAN_OP_RE = re.compile(r"\b(?:AND|OR)\b")
 
+# words that end a search phrase when an English sentence is cut into queries without any model
+_PHRASE_GAPS = _EN_PROSE_WORDS | frozenset(
+    "a an and or the of in on at to for from with without by as is are was were be been being am it its this that "
+    "these those their there they them he she you your our us me if but so than then not no nor into onto over under "
+    "between among toward towards during after before because while will may might must has have had did done get "
+    "gets make makes affect affects affected influence influences influenced impact impacts lead leads use uses "
+    "using avoid avoids resist resists accept accepts want wants need needs new research directions topic topics "
+    "suggest recommend journal journals articles article paper literature review key some more most which who whom "
+    "whose some any each both very also relationship effect effects role see know look".split())
+
 
 def _has_vietnamese_diacritics(text: str) -> bool:
     nfc = unicodedata.normalize("NFC", text)
@@ -642,6 +652,25 @@ def sanitize_search_queries(queries, *, min_words: int = 1, expanded: bool = Fal
             seen.add(query.casefold())
             clean.append(query)
     return clean
+
+
+def sentence_queries(idea: str, limit: int = 3) -> List[str]:
+    """Search phrases cut out of an English sentence at its function words, for use without an AI key (FB-142).
+    Only the user's own words, nothing translated; [] for Vietnamese or Chinese input."""
+    raw = (idea or "").strip()
+    if not raw or _looks_like_vietnamese(raw) or _CJK_RE.search(raw) or any(ord(c) > 127 and c.isalpha() for c in raw):
+        return []
+    chunks: List[List[str]] = [[]]
+    for token in re.findall(r"[A-Za-z][A-Za-z\-]*|[.,;:?!()]", raw):
+        if token.lower() in _PHRASE_GAPS or not token[0].isalpha():
+            chunks.append([])
+        else:
+            chunks[-1].append(token)
+    chunks = [c for c in chunks if c]
+    out = [" ".join(c[:4]) for c in chunks if len(c) >= 2]
+    if len(out) < 2:
+        out += [word for c in chunks for word in c if len(word) >= 6 and word not in out]
+    return list(dict.fromkeys(out))[:limit]
 
 
 def build_seed_queries_from_input(user_input: str) -> List[str]:

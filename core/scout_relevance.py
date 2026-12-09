@@ -142,6 +142,49 @@ def anchor_query(anchor: str) -> str:
     return quote_term(anchor)
 
 
+def query_terms(query: str) -> List[str]:
+    """The phrases of one query: quoted phrases and the words between them (AND / OR split them)."""
+    out: List[str] = []
+    for quoted, bare in re.findall(r'"([^"]+)"|([^"]+)', str(query or "")):
+        for part in ([quoted] if quoted else re.split(r"\b(?:AND|OR)\b", bare)):
+            if term := clean_term(part.strip(" ()"), 120):
+                out.append(term)
+    return out
+
+
+def pair_query(first: str, second: str) -> str:
+    """The two queries searched together (FB-136); "" when one already holds the other or either is Boolean."""
+    if any(re.search(r"\b(?:AND|OR|NOT)\b", q) for q in (first, second)):
+        return ""
+    a, b = query_terms(first), query_terms(second)
+    low_a, low_b = {t.lower() for t in a}, {t.lower() for t in b}
+    if not a or not b or low_a <= low_b or low_b <= low_a:
+        return ""
+    return " ".join(quote_term(t) for t in dedupe_terms([*a, *b], limit=4))
+
+
+def wider_queries(used: Sequence[str], max_queries: int = 5) -> List[str]:
+    """Wider versions of the user's own queries, to propose when too few papers were found (never searched
+    without approval): each phrase of a combined query alone, an exact phrase unquoted, a long phrase cut."""
+    out: List[str] = []
+    add = _adder(out, {" ".join(str(u).split()).lower() for u in used or ()}, max_queries)
+    for query in used or ():
+        if re.search(r"\bNOT\b", query):
+            continue
+        terms = query_terms(query)
+        if len(terms) >= 2:
+            for term in terms:
+                add(quote_term(term))
+            continue
+        words = terms[0].split() if terms else []
+        if len(words) >= 2 and '"' in query:
+            add(" ".join(words))
+        elif len(words) >= 3:
+            add(" ".join(words[:2]))
+            add(" ".join(words[-2:]))
+    return out
+
+
 def clean_keywords(raw: Iterable[str], limit: int = MAX_KEYWORDS) -> List[str]:
     """Keywords typed or picked by the student: no quotes / plus signs, no request words, no duplicates."""
     cleaned = [clean_term(str(x).replace("+", " "), 30) for x in raw or ()]

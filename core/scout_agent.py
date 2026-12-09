@@ -271,6 +271,7 @@ class ScoutState(TypedDict, total=False):
     min_tier: int
     queries: List[str]
     keyword_options: List[str]   # HITL #1: the five English keywords offered
+    queries_given: bool          # the user's own queries came back for editing: tick them all
     keywords: List[str]          # HITL #1: the 1-2 keywords the student picked
     acronym_interpretations: Dict[str, str]
     needs_user_query_review: bool
@@ -415,6 +416,7 @@ def build_graph(api_key: str, ask: Optional[Ask] = None, client: Optional[oa.Cli
             interpretations["OIA"] = "Office of International Affairs"
         ready = speed_models is not None and speed.is_ready_search_query(idea)
         retry_queries = list(state.get("queries") or [])
+        queries_given, plan = bool(retry_queries), None
         if retry_queries or ready:
             concepts = [fb]
             queries = retry_queries or [idea]
@@ -424,7 +426,6 @@ def build_graph(api_key: str, ask: Optional[Ask] = None, client: Optional[oa.Cli
             logs.append(_ev("intake", "sc_query_ready" if ready else "sc_queries_user", n=len(queries)))
         elif speed_models is not None or ask is not None:
             try:
-                plan = None
                 if speed_models is not None:
                     result, meta = speed.call_with_speed_guard(
                         **speed_models(intake_prompt(idea), IdeaPlan),
@@ -459,6 +460,8 @@ def build_graph(api_key: str, ask: Optional[Ask] = None, client: Optional[oa.Cli
         else:
             logs.append(_ev("intake", "sc_intake_fallback", err=""))
         queries = speed.sanitize_search_queries(queries) or speed.sanitize_search_queries(seeds)
+        if plan is None and not queries_given and len(queries) < 2 and not speed.is_ready_search_query(idea):
+            queries = speed.sanitize_search_queries([*queries, *speed.sentence_queries(idea)])[:ss.MAX_QUERIES]
         options = queries
         store.update_run(state["run_id"], topic=title, queries=queries, anchor=anchor)
         logs.append(_ev("intake", "sc_keywords_ask", n=len(options), options=" · ".join(options)))
@@ -467,6 +470,7 @@ def build_graph(api_key: str, ask: Optional[Ask] = None, client: Optional[oa.Cli
                 "fast_discovery": fast_discovery, "search_first": ready or fast_discovery,
                 "keyword_options": options, "acronym_interpretations": interpretations,
                 "retry_queries": [query for query in retry_queries if query not in options],
+                "queries_given": queries_given,
                 "needs_user_query_review": fast_discovery or (speed_models is None and ask is None) or bool(interpretations) or len(queries) < 2,
                 "log": logs}
 
@@ -485,6 +489,7 @@ def build_graph(api_key: str, ask: Optional[Ask] = None, client: Optional[oa.Cli
         interpretations = state.get("acronym_interpretations") or {}
         answer = interrupt({"kind": "keywords", "options": options, "min": 1,
                             "acronym_interpretations": interpretations,
+                            "given": bool(state.get("queries_given")),
                             "custom_queries": state.get("retry_queries") or []})
         confirmed = dict(interpretations, **(answer.get("interpretations") or {}))
         picked = list(answer.get("keywords") or [])

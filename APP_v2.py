@@ -1,8 +1,7 @@
 """Research EZ Scout - one interface for the whole workflow (Workspace + System menu groups).
 
-Since 12/2026 (Research EZ Scout) the workspace has three screens: 1 Scout & Shortlist (LangGraph Key
-Paper Scout with human review), 2 Key Paper Reader, 3 Lit Review & Gap Leads. The screens described
-below are kept as hidden pages (their links still work) but are no longer in the menu.
+The workspace follows four steps: Scout & Shortlist, Library, Key Paper Reader, and Lit Review & Gaps.
+Older screens remain reachable by their links.
 
     streamlit run APP_v2.py          (or the "Research EZ v2.bat" launcher)
 
@@ -29,7 +28,7 @@ from pathlib import Path
 
 import streamlit as st
 
-st.set_page_config(page_title="Research EZ Scout", page_icon="🔭", layout="wide")
+st.set_page_config(page_title="Research EZ Scout", page_icon=":material/travel_explore:", layout="wide")
 
 from ui.style import CSS_FILE as BASE_CSS_FILE
 from ui.v2.style_v2 import CSS_FILE, CJK_CSS, FONT_IMPORT, active_theme, page_scroll_controls
@@ -45,7 +44,9 @@ def _stylesheet(path: Path) -> str:
     return _styles(path, path.stat().st_mtime_ns if path.is_file() else 0)
 
 
-from ui.v2.common import LANG_KEY, WORKFLOW, apply_pending_nav, lang, next_step_button, register_pages, t
+from ui.v2.common import (
+    LANG_KEY, WORKFLOW, WORKFLOW_ICONS, apply_pending_nav, lang, next_step_button, register_pages, t,
+)
 from ui.v2.i18n import LANG_NAMES, LANG_SHORT, ZH
 
 if st.session_state.get(LANG_KEY) not in LANG_NAMES:
@@ -133,7 +134,7 @@ def _litreview():
 def _scout_library():
     from ui.v2 import page_scout_library
 
-    page_scout_library.render()
+    page_scout_library.render()      # the page draws its own step bar (dashboard header or above the project)
 
 
 def _library():
@@ -191,30 +192,30 @@ def _settings():
 
 
 pages = {
-    # Research EZ Scout (12/2026): three linear screens + Screen 1 sub-pages (always registered for switch_page/reload)
-    "scout": st.Page(_scout, title=t("nav_scout"), icon="🔭", url_path="scout", default=True),
-    "scout_history": st.Page(_history, title=t("nav_scout_history"), icon="🕘",
+    # Workflow screens and Scout subpages (available for switching and reload).
+    "scout": st.Page(_scout, title=t("nav_scout"), icon=WORKFLOW_ICONS["scout"], url_path="scout", default=True),
+    "scout_history": st.Page(_history, title=t("nav_scout_history"), icon=":material/history:",
                              url_path="scout-history"),
     "scout_idea": st.Page(_scout_idea, title=t("sc_hub_idea"), url_path="scout-idea", icon=":material/forum:"),
     "scout_field": st.Page(_scout_field, title=t("sc_hub_field_search"), url_path="scout-field", icon=":material/radar:"),
     "scout_locked": st.Page(_scout_locked, title=t("sc_hub_locked"), url_path="scout-locked", icon=":material/lock:"),
     "scout_library": st.Page(_scout_library, title=t("nav_scout_library"),
-                             icon=":material/library_books:", url_path="scout-library"),
-    "reader": st.Page(_reader, title=t("nav_reader"), icon="📖", url_path="reader"),
-    "litreview": st.Page(_litreview, title=t("nav_litreview"), icon="🧭", url_path="litreview"),
+                             icon=WORKFLOW_ICONS["scout_library"], url_path="scout-library"),
+    "reader": st.Page(_reader, title=t("nav_reader"), icon=WORKFLOW_ICONS["reader"], url_path="reader"),
+    "litreview": st.Page(_litreview, title=t("nav_litreview"), icon=WORKFLOW_ICONS["litreview"], url_path="litreview"),
     # the screens of redesign batches 1-3: hidden, still reachable by their links (code kept)
     "library": st.Page(_library, title=t("nav_library"),
-                       icon="📚", url_path="library", visibility="hidden"),
-    "fix": st.Page(_fix, title=t("nav_fix"), icon="🧹", url_path="fix", visibility="hidden"),
-    "evidence": st.Page(_evidence, title=t("nav_evidence"), icon="🧭", url_path="evidence",
+                       icon=":material/library_books:", url_path="library", visibility="hidden"),
+    "fix": st.Page(_fix, title=t("nav_fix"), icon=":material/cleaning_services:", url_path="fix", visibility="hidden"),
+    "evidence": st.Page(_evidence, title=t("nav_evidence"), icon=":material/explore:", url_path="evidence",
                         visibility="hidden"),
-    "model": st.Page(_model, title=t("nav_model"), icon="🏗️", url_path="model", visibility="hidden"),
-    "review": st.Page(_review, title=t("nav_review"), icon="🔬", url_path="review", visibility="hidden"),
-    "normalize": st.Page(_normalize, title=t("nav_normalize"), icon="🔀", url_path="normalize",
+    "model": st.Page(_model, title=t("nav_model"), icon=":material/architecture:", url_path="model", visibility="hidden"),
+    "review": st.Page(_review, title=t("nav_review"), icon=":material/science:", url_path="review", visibility="hidden"),
+    "normalize": st.Page(_normalize, title=t("nav_normalize"), icon=":material/swap_horiz:", url_path="normalize",
                          visibility="hidden"),
-    "map": st.Page(_gaps, title=t("nav_map"), icon="🗺️", url_path="map", visibility="hidden"),
-    "gaps": st.Page(_gapwork, title=t("nav_gaps"), icon="💡", url_path="gaps", visibility="hidden"),
-    "settings": st.Page(_settings, title=t("nav_settings"), icon="⚙️", url_path="settings"),
+    "map": st.Page(_gaps, title=t("nav_map"), icon=":material/map:", url_path="map", visibility="hidden"),
+    "gaps": st.Page(_gapwork, title=t("nav_gaps"), icon=":material/lightbulb:", url_path="gaps", visibility="hidden"),
+    "settings": st.Page(_settings, title=t("nav_settings"), icon=":material/settings:", url_path="settings"),
 }
 register_pages(pages)
 nav = st.navigation(list(pages.values()), position="hidden")
@@ -249,7 +250,7 @@ with st.sidebar:
             with st.container(key="scout_nav_children", gap=None):
                 for page in scout_children:
                     _sidebar_link(page)
-        for key in ("scout_library", "reader", "litreview"):
+        for key in WORKFLOW[1:]:
             _sidebar_link(pages[key])
         st.caption(t("nav_section_system"))
         _sidebar_link(pages["settings"])

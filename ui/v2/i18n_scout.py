@@ -27,6 +27,7 @@ add("sb_scout", "Danh sách chọn: {n} bài · có PDF {pdf} · đã đọc {re
 
 # FB-90 ("Research Lab" look): short step pills in the header card and the KPI tiles
 add("step_short_scout", "Tìm & chọn", "Scout", "搜尋篩選")
+add("step_short_scout_library", "Thư viện", "Library", "文獻庫")
 add("step_short_reader", "Đọc", "Read", "閱讀")
 add("step_short_litreview", "Tổng quan & gap", "Review & gaps", "回顧與缺口")
 add("kpi_shortlist", "Bài đã chọn", "Shortlisted", "候選論文")
@@ -422,9 +423,9 @@ add("sc_queries_used", "Truy vấn đã dùng ({n})", "Queries used ({n})", "使
 add("next_step_empty_scout", "Chưa có bài nào trong danh sách chọn: trò chuyện với đội agent ở màn 1 và giữ vài bài trước đã.",
     "Your shortlist is empty: chat with the agent team on screen 1 and keep some papers first.",
     "候選清單是空的：請先在第 1 頁與代理團隊聊聊並保留幾篇論文。")
-add("next_step_empty_reader", "Chưa đọc bài nào: mở một bài, thêm PDF và bấm Đọc bằng AI trước đã.",
-    "No paper read yet: open one, add its PDF and press Read with AI first.",
-    "尚未閱讀任何論文：請先開啟一篇、加入 PDF 並按「AI 閱讀」。")
+add("next_step_empty_reader", "Chưa đọc bài nào: mở một bài có PDF rồi điền các ô cột phía trên trang trước đã.",
+    "No paper read yet: open one with a PDF and fill the column boxes above the page first.",
+    "尚未閱讀任何論文：請先開啟一篇有 PDF 的論文，並填寫頁面上方的欄位。")
 add("rd_proxy_hint", "Mẹo: dán link proxy thư viện trường (EZproxy) trong Cài đặt để có nút \"Mở qua thư viện\" cho bài không có bản mở.",
     "Tip: paste your university library proxy (EZproxy) prefix in Settings to get an \"Open via library\" button for papers with no open copy.",
     "提示：在「設定」貼上學校圖書館代理（EZproxy）前綴，即可為沒有開放版本的論文取得「透過圖書館開啟」按鈕。")
@@ -436,7 +437,7 @@ add("lr_col_from_abstract", "AI nháp từ abstract, chưa kiểm với PDF", "A
     "AI 依摘要草擬，尚未對照 PDF 核對")
 
 # ---------------------------------------------------------------- UX review 04/12 (FB-75..79)
-add("rd_cite_links", "📎 Trích dẫn / Liên kết", "📎 Cite / Links", "📎 引用 / 連結")
+add("rd_cite_links", "📎 Trích dẫn", "📎 Cite", "📎 引用")
 # background jobs (issue 1)
 add("bg_kind_scout", "Tìm bài", "Scout search", "搜尋論文")
 add("bg_kind_draft", "Nháp tóm tắt", "Drafting summaries", "草擬摘要")
@@ -623,9 +624,9 @@ add("sc_example_2_text",
 add("sc_team_title", "Đội agent của bạn", "Your agent team", "您的代理團隊")
 add("sc_you", "Bạn", "You", "你")
 add("sc_role_alvin", "Điều phối", "Coordinator", "協調員")
-add("sc_role_mimi", "Tìm bài", "Searcher", "檢索員")
-add("sc_role_leo", "Lọc & xếp hạng", "Ranker", "篩選排名")
-add("sc_role_bella", "Biên tập", "Editor", "編輯")
+add("sc_role_mimi", "Kiểm xu hướng", "Trend checker", "趨勢查核")
+add("sc_role_leo", "Tìm bài", "Searcher", "檢索員")
+add("sc_role_bella", "Biên tập & xếp hạng", "Editor & ranker", "編輯與排名")
 add("sc_role_user", "Duyệt bài", "· Review", "· 審閱")
 add("sc_does_alvin", "Hiểu ý tưởng, chia việc, hỏi bạn chọn bài", "Reads your idea, hands out the work, asks you to pick",
     "理解想法、分派工作、請您挑選")
@@ -655,6 +656,7 @@ add("sc_layer_search_openalex", "Conditional Loop", "Conditional Loop", "Conditi
 add("sc_layer_score_and_draft", "Context · 10 abstract", "Context · 10 abstracts", "Context · 10 篇摘要")
 add("sc_layer_human_review", "HITL #2 · interrupt()", "HITL #2 · interrupt()", "HITL #2 · interrupt()")
 add("sc_node_intake", "Alvin đọc ý tưởng", "Alvin reads the idea", "Alvin 閱讀想法")
+add("sc_node_confirm_keywords", "Ghi nhận lựa chọn của bạn", "Apply your choices", "套用您的選擇")
 add("sc_node_coordinator", "Alvin điều phối", "Alvin coordinates", "Alvin 協調")
 add("sc_node_trend_finder", "MiMi bắt xu hướng", "MiMi checks the trend", "MiMi 檢查趨勢")
 add("ev_sc_idea_received", "Nhận ý tưởng ({words} chữ)", "Idea received ({words} words)", "收到想法（{words} 字）")
@@ -941,8 +943,23 @@ add("ev_sc_keywords_ask", "Alvin gợi ý {n} từ khóa tiếng Anh: {options}"
     "Alvin suggested {n} English keywords: {options}", "Alvin 建議了 {n} 個英文關鍵字：{options}")
 add("ev_sc_keywords_chosen", "Bạn chốt {n} từ khóa: {keywords} ({n_queries} truy vấn)",
     "You confirmed {n} keywords: {keywords} ({n_queries} queries)", "您確認了 {n} 個關鍵字：{keywords}（{n_queries} 組查詢）")
-add("sc_kw_title", "Chọn 1–2 từ khóa tiếng Anh để tìm bài (HITL #1)",
-    "Pick 1–2 English keywords for the search (HITL #1)", "挑選 1–2 個英文關鍵字進行搜尋（HITL #1）")
+add("sc_kw_title", "Chọn truy vấn tiếng Anh để tìm bài (HITL #1)",
+    "Choose the English search queries (HITL #1)", "挑選英文搜尋查詢（HITL #1）")
+add("sc_kw_core", "Ý chính, tìm riêng một mình (rộng nhất).", "The core subject on its own (broadest).",
+    "僅核心主題（範圍最廣）。")
+add("sc_kw_adds", "Hẹp hơn: ý chính kèm thêm \"{extra}\".", "Narrower: the core subject plus \"{extra}\".",
+    "較窄：核心主題加上「{extra}」。")
+add("sc_kw_other", "Cách gọi hoặc góc nhìn khác với ý đầu.", "A different term or angle from the first one.",
+    "與第一項不同的用詞或角度。")
+add("sc_kw_final", "Sẽ tìm đúng các dòng này (mỗi dòng một truy vấn, sửa được)",
+    "These exact lines will be searched (one query per line, editable)", "將完全依下列各行搜尋（每行一個查詢，可編輯）")
+add("sc_kw_none", "Không có AI key nên chưa gợi ý được truy vấn tiếng Anh từ ý này. Hãy tự gõ ở ô bên dưới.",
+    "Without an AI key no English query could be suggested for this idea. Type your own below.",
+    "沒有 AI 金鑰，無法為此想法建議英文查詢。請在下方自行輸入。")
+add("sc_wider", "Tìm rộng hơn", "Search more broadly", "擴大搜尋範圍")
+add("sc_wider_help", "Chỉ {n} bài qua bộ lọc (ít hơn {min}). Bạn sẽ được xem và sửa các truy vấn rộng hơn trước khi tìm.",
+    "Only {n} papers passed the filter (fewer than {min}). You can check and edit the broader queries before they run.",
+    "僅 {n} 篇通過篩選（少於 {min} 篇）。執行前可先檢查並編輯較寬的查詢。")
 add("sc_kw_help", "Chọn tối thiểu 1, tối đa 2 từ khóa (gồm cả từ bấm chọn và từ bạn tự gõ bằng tiếng Anh).",
     "Pick at least 1 and at most 2 keywords in total (suggested pills plus any custom English keyword you type).",
     "請選擇最少 1 個、最多 2 個英文關鍵字（包含點選項目與自行輸入的詞）。")
@@ -952,15 +969,14 @@ add("sc_kw_custom", "Hoặc tự gõ thêm từ khóa tiếng Anh (tùy chọn, 
 add("sc_kw_custom_ph", "Ví dụ: quiet quitting", "e.g. quiet quitting", "例如：quiet quitting")
 add("sc_kw_need_one", "Hãy chọn hoặc gõ ít nhất 1 từ khóa tiếng Anh để tiếp tục.",
     "Please pick or type at least 1 English keyword to continue.", "請至少挑選或輸入 1 個英文關鍵字以繼續。")
-add("sc_kw_too_many", "Bạn đang chọn {n} từ khóa — chỉ giữ tối đa {max} từ để câu tìm kiếm không quá hẹp.",
-    "You selected {n} keywords — please keep at most {max} so the search stays focused without getting too narrow.",
-    "您目前已選 {n} 個關鍵字——最多只能選 {max} 個，以免搜尋範圍過窄。")
+add("sc_kw_too_many", "Đang có {n} truy vấn: giữ tối đa {max} truy vấn cho một lượt tìm.",
+    "{n} queries listed: keep at most {max} for one search.", "目前有 {n} 個查詢：每次搜尋最多 {max} 個。")
 add("sc_kw_selected", "Đang chọn ({n}/{max}): {kw}", "Selected ({n}/{max}): {kw}", "已選（{n}/{max}）：{kw}")
 add("sc_kw_confirm", "Xác nhận & tìm bài", "Confirm keywords & search", "確認關鍵字並開始搜尋")
-add("sc_kw_banner", "Đội agent đang tạm dừng ở **HITL #1** để chờ bạn chốt 1–2 từ khóa tiếng Anh trước khi tìm bài.",
-    "The agent team is paused at **HITL #1**, waiting for you to confirm 1–2 English keywords before searching.",
-    "代理團隊正暫停於 **HITL #1**，等您確認 1–2 個英文關鍵字後再開始搜尋。")
-add("sc_kw_open_btn", "Chọn từ khóa trong hộp trò chuyện", "Pick keywords in chat", "在對話視窗中挑選關鍵字")
+add("sc_kw_banner", "Đội agent đang tạm dừng ở **HITL #1** để chờ bạn chốt truy vấn tiếng Anh trước khi tìm bài.",
+    "The agent team is paused at **HITL #1**, waiting for you to confirm the English queries before searching.",
+    "代理團隊正暫停於 **HITL #1**，等您確認英文查詢後再開始搜尋。")
+add("sc_kw_open_btn", "Chọn truy vấn trong hộp trò chuyện", "Pick the queries in chat", "在對話視窗中挑選查詢")
 
 # Tier 2 LangGraph trace chips (always visible under each bubble)
 add("trace_idea", "START → State[idea] · đầu vào người dùng",
@@ -1373,13 +1389,30 @@ add("rm_btn_save_cells", "Lưu thay đổi", "Save changes", "儲存變更")
 add("rm_toast_cells_saved", "Đã lưu {n} ô thay đổi vào bảng tổng hợp.", "Saved {n} updated cell(s) to the synthesis table.", "已將 {n} 個變更儲存格寫入綜合矩陣表。")
 add("rm_toast_no_cell_changes", "Không có thay đổi mới cần lưu.", "No cell changes to save.", "沒有需要儲存的新變更。")
 add("rm_grid_alt", "Bảng tổng hợp ma trận tài liệu của dự án", "Project literature synthesis matrix table", "專案文獻綜合矩陣表")
-add("rm_col_legend_caption", "Màu cột đồng bộ PDF (Gói C2):", "Column ink colors for PDF sync (Package C2):", "與 PDF 同步的欄位標記色（C2 套件）：")
+add("rm_col_legend_caption", "Màu cột trên PDF:", "Column ink colors on the PDF:", "PDF 上的欄位標記色：")
 
 # Tab Read Paper (Package C1 frame, 0 automatic AI calls)
 add("rm_read_status_unread", "Chưa đọc", "Unread", "未讀")
 add("rm_read_status_skimmed", "Đang đọc", "Reading", "閱讀中")
 add("rm_read_status_read", "Đã đọc", "Read", "已讀")
 add("rm_mode_switch_label", "Chế độ đọc", "Reading mode", "閱讀模式")
+add("sc_save_none_help", "Giữ ít nhất một bài (mở tên bài, bấm Giữ) rồi mới lưu được.",
+    "Keep at least one paper (open a title, press Keep) before saving.", "請先保留至少一篇（點開標題後按「保留」）再儲存。")
+add("sc_busy_other", "Đang có một lượt tìm khác chạy ở trang \"{page}\". Đợi nó xong rồi hãy bắt đầu lượt mới.",
+    "Another search is running on the \"{page}\" page. Wait for it to finish before starting a new one.",
+    "「{page}」頁面正在進行另一個搜尋。請等它完成後再開始新的搜尋。")
+add("sc_busy_open", "Mở lượt đang chạy", "Open the running search", "開啟進行中的搜尋")
+add("sc_fail_search", "Tìm bài không thành công: nguồn dữ liệu không trả lời hoặc bị lỗi. Những gì bạn đã nhập vẫn còn bên dưới.",
+    "The search did not succeed: a data source did not answer or returned an error. What you entered is still below.",
+    "搜尋未成功：資料來源沒有回應或發生錯誤。您輸入的內容仍在下方。")
+add("sc_fail_details", "Chi tiết lỗi", "Error details", "錯誤詳情")
+add("sc_fail_dismiss", "Đóng thông báo", "Dismiss", "關閉訊息")
+add("sc_field_change", "Sửa tiêu chí", "Change the criteria", "修改條件")
+add("sc_field_banner", "Lượt quét đang chờ bạn xác nhận tiêu chí trước khi tìm bài.",
+    "The scan is waiting for you to confirm the criteria before it searches.", "掃描正在等您確認條件後才會搜尋。")
+add("sc_field_open_btn", "Xác nhận tiêu chí", "Confirm the criteria", "確認條件")
+add("ph_choose", "Chọn…", "Choose…", "請選擇…")
+add("rm_more_menu", "Chi tiết", "Details", "詳情")
 add("rm_mode_manual", "Đọc thủ công", "Manual reading", "手動閱讀")
 add("rm_mode_team", "Trò chuyện REZC Team", "Chat with REZC Team", "與 REZC Team 對話")
 add("rm_team_role_alvin", "Điều phối", "Coordinator", "協調")
@@ -1404,6 +1437,7 @@ add("rm_team_error", "REZC Team gặp lỗi. Hãy thử lại.", "REZC Team enco
 add("rm_team_retry", "Thử lại", "Retry", "重試")
 add("rm_manual_cell_box_title", "Điền nhanh vào bảng đang chọn", "Quick fill into active table", "快速填入當前矩陣表")
 add("rm_manual_no_table", "Dự án chưa có bảng tổng hợp. Chuyển sang tab **Bảng tổng hợp** để tạo bảng `4+n`.", "No synthesis table yet. Switch to **Synthesis tables** to create a `4+n` table.", "此專案尚無綜合矩陣表。請切換至**綜合矩陣表**分頁建立 `4+n` 表格。")
+add("rm_notice_dismiss", "Ẩn thông báo này", "Hide this notice", "隱藏此訊息")
 add("rm_manual_pick_col", "Cột cần điền", "Target column", "目標欄位")
 add("rm_manual_cell_content", "Nội dung ô (lưu thủ công)", "Cell note (manual)", "儲存格內容（手動記錄）")
 add("rm_manual_stamp_page", "Gắn kèm trang đang mở (p.{page})", "Attach current PDF page (p.{page})", "附上目前開啟頁碼 (p.{page})")
@@ -1468,8 +1502,9 @@ add("trace_sc_hand_off_search", "Node: coordinator · route(state) → search_op
     "Node: coordinator · route(state) → search_openalex (plain Python)",
     "節點：coordinator · route(state) → search_openalex（純 Python）")
 
-add("sc_confirm_query_help", "Bỏ chọn mọi gợi ý để chỉ dùng từ khóa bạn nhập.",
-    "Deselect all suggestions to search with only your own queries.", "取消所有建議即可只使用您輸入的查詢。")
+add("sc_confirm_query_help", "Mỗi dòng được tìm riêng. Tích đúng hai gợi ý thì thêm một dòng ghép cả hai. Bỏ tích hết để chỉ dùng truy vấn bạn tự gõ.",
+    "Each line is searched on its own. Tick exactly two suggestions and a line with both together is added. Untick all to use only your own queries.",
+    "每行分別搜尋。剛好勾選兩個建議時，會再加入兩者合併的一行。全部取消即可只用您自行輸入的查詢。")
 add("sc_query_placeholder", "Ví dụ: scholarship disbursement delay, international student mental health",
     "e.g. scholarship disbursement delay, international student mental health",
     "例如 scholarship disbursement delay, international student mental health")

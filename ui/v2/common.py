@@ -41,13 +41,17 @@ TOOL_ROUTES = {
     "chat": ("gaps", "v2_gapwork_view", "chat"),
 }
 PENDING_KEY = "_pending_nav"
-STEPS = 3   # Research EZ Scout: Scout & Shortlist, Key Paper Reader, Lit Review & Gap Leads ("Step n/3")
-# The three linear screens, in workflow order (url paths of APP_v2.py). The four screens of redesign
-# step 7 (library, fix, evidence, model) stay as hidden pages: their code is kept, not shown.
-WORKFLOW = ("scout", "reader", "litreview")
-WORKFLOW_ICONS = {"scout": "🔭", "reader": "📖", "litreview": "🧭"}
-NAV_KEYS = {"scout": "nav_scout", "reader": "nav_reader", "litreview": "nav_litreview"}
+WORKFLOW = ("scout", "scout_library", "reader", "litreview")
+STEPS = len(WORKFLOW)
+WORKFLOW_ICONS = {
+    "scout": ":material/travel_explore:",
+    "scout_library": ":material/library_books:",
+    "reader": ":material/menu_book:",
+    "litreview": ":material/insights:",
+}
+NAV_KEYS = {page: f"nav_{page}" for page in WORKFLOW}
 SCOUT_TITLES = set(NAV_KEYS.values())
+
 
 
 def lang() -> str:
@@ -123,10 +127,13 @@ def page_header(icon: str, title_key: str, caption_key: str, step: Optional[int]
     if embedded:
         st.caption(t(caption_key))
         return
+    # Workflow titles identify the current screen even for callers with legacy step numbers.
+    if title_key in SCOUT_TITLES:
+        step = WORKFLOW.index(title_key.removeprefix("nav_")) + 1
     title = re.sub(r"^\d+\.\s*", "", t(title_key))   # "1. Scout & Shortlist" -> the step pills carry the number
     crumb = "Research EZ" + (f" · {t('step_badge', n=step, total=STEPS)}" if step is not None else "")
     with st.container(key="page_head"):
-        left, right = st.columns([0.5, 0.5], vertical_alignment="center")   # FB-91: step pills + "?" on one row
+        left, right = st.columns([0.45, 0.55], vertical_alignment="center")   # FB-91: four step pills + "?" on one row
         left.html(f'<p class="rez-crumb">{escape(crumb)}</p><h1 class="rez-title">{escape(title)}</h1>'
                   f'<p class="rez-sub">{escape(t(caption_key))}</p>')
         with right:
@@ -142,11 +149,11 @@ def page_header(icon: str, title_key: str, caption_key: str, step: Optional[int]
 
 
 def stepper(step: int) -> None:
-    """FB-54: a clickable stepper 1 -> 2 -> 3 on top of every workspace screen. Every step can be
+    """FB-54: a clickable stepper in workflow order. Every step can be
     opened at any time (no blocking gate); the current one is highlighted. FB-90: short labels, drawn as
     one rounded pill bar (style_v2.css .st-key-stepper). FB-91: the bold number is drawn as a dot (lime on the
     current, forest step)."""
-    row = st.container(horizontal=True, key="stepper", gap=None, width="content")
+    row = st.container(horizontal=True, key="stepper", gap="xxsmall", width="content")
     on_sub = st.session_state.get("pf_dialog_page") in ("scout-history", "scout-zotero")
     for i, page in enumerate(WORKFLOW, start=1):
         label = f"**{i}** {t('step_short_' + page)}"

@@ -13,69 +13,108 @@ Finished items are in [feedback_archive.md](feedback_archive.md).
 ### UI Spark sync and UX walk (2026-12-08): screens 1-3, Settings, sidebar
 
 Plan: [plans/ui_spark_sync.md](plans/ui_spark_sync.md). Flow map and test matrix: [ux/flow_map.md](ux/flow_map.md).
-Screen 4 "Review & gaps" is out of scope. Nothing below is fixed yet. "Walk" = reproduced in the real app
+Screen 4 "Review & gaps" is out of scope. Items are open unless marked otherwise. "Walk" = reproduced in the real app
 or in AppTest on a throw-away database with a fake OpenAlex client and no API keys; "code" = read in the
 code only. Priority: **P0** breaks or blocks the demo, **P1** wrong behaviour, **P2** polish.
 
 Reported by Hân:
 
-- **FB-134** `open` P1 – While the Field search table is showing and no paper is picked yet, an idea search
+- **FB-134** `partly done` (2026-12-09, phases 4a and 4c) P1 – While the Field search table is showing and no paper is picked yet, an idea search
   can still be started; it fails because it cannot replace the table, the failure notice has no close button
   and the paper table becomes very small. The exact notice was **not reproduced** (a screenshot of the notice
   from Hân is needed). Related defects found: FB-139, FB-140.
-- **FB-135** `open` P1 – The PDF reader has too many buttons, and "next page" exists only at the top.
+  Update: the failure path is fixed (phase 4a: no second search, a dismissible translated notice) and the
+  Reader's no-table notice no longer pushes the PDF down (phase 4c). Open: compare with the screenshot.
+- **FB-135** `partly done` (2026-12-09, phase 3c) P1 – The PDF reader has too many buttons, and "next page" exists only at the top.
   Walk (1366 x 768): about 20 controls in five rows above the page, the page starts near y = 325, and after
   scrolling down no page button is visible.
-- **FB-136** `open` P1 – Idea chat merges keywords, so the search returns too few results. Code: OpenAlex
+- **FB-136** `done` (2026-12-09, phase 4b; not measured with the real API) P1 – Idea chat merges keywords, so the search returns too few results. Code: OpenAlex
   ANDs the words of one query; a pair anchor "k1 + k2" puts both in every query
   (`core/scout_relevance.py` `_pair_queries`); confirmed queries set `exact_queries`, which switches off the
   automatic broadening (`core/scout_agent.py`). Not measured with the real OpenAlex API.
-- **FB-137** `open` P1 – The UI is inconsistent and ugly. Walk: the sidebar numbers four steps but the page
+- **FB-137** `partly done` P1 – The UI is inconsistent and ugly. Walk: the sidebar numbers four steps but the page
   header shows three; the Reader is titled "3." with the pill "2/3"; "Next step" on screen 1 jumps to the
   Reader and skips the Library; Library headers differ from the other screens; emoji and Material icons are
   mixed; hex colours are hard-coded outside `ui/v2/theme_tokens.py`.
+  Phase 2 (2026-12-08, `ui/p2-theme`): four-step bar, shared Spark tokens, Material icons in the sidebar and
+  no hex colours in `style_v2.css`. Still open: the Library keeps its own header with the step bar in a
+  separate row above it, and now has two ways forward (phase 3b).
 
 Found in the walk:
 
-- **FB-138** `open` P0 – "Download open-access copy" that fails (for example HTTP 403) crashes the paper
+- **FB-138** `done` (2026-12-08, `fix/demo-blockers`) P0 – "Download open-access copy" that fails (for example HTTP 403) crashes the paper
   dialog with a traceback: `st.warning(..., help=)` does not exist (`ui/v2/page_scout_library.py:345`). Walk.
-- **FB-139** `open` P1 – "Save 0 picks" is enabled; it reports success, saves nothing and closes the review
+- **FB-139** `done` (2026-12-09, phase 4a) P1 – "Save 0 picks" is enabled; it reports success, saves nothing and closes the review
   table. Walk.
-- **FB-140** `open` P1 – Opening Idea chat while a Field search table waits for review (or the reverse)
+- **FB-140** `done` (2026-12-09, phase 4a) P1 – Opening Idea chat while a Field search table waits for review (or the reverse)
   silently drops the table and its ticks (`_render_run` in `ui/v2/page_scout.py`). Walk. By code, a job of
   the other mode is also no longer followed, so a second search can start while one is running.
-- **FB-141** `open` P0 – Disabled primary buttons are unreadable: white label on a white surface in light
+  Fix (phase 4a): each search page keeps its own waiting run; a second search cannot start while one runs.
+  "New search" still discards without a question: the table stays reachable in the history.
+- **FB-141** `done` (2026-12-08, `fix/demo-blockers`) P0 – Disabled primary buttons are unreadable: white label on a white surface in light
   (keyword confirm button in Idea chat; "Read N ready papers" in the Library); in dark the disabled Library
   button looks enabled. Walk.
-- **FB-142** `open` P1 – Idea chat without an AI key: an English sentence gave 0 suggested queries; a
+- **FB-142** `done` (2026-12-09, phase 4b; English sentences only) P1 – Idea chat without an AI key: an English sentence gave 0 suggested queries; a
   Vietnamese idea gave the single word "employees" and asked for the meaning of "AI". The box says "choose
   1-2 keywords" while up to 5 queries are accepted. Walk.
-- **FB-143** `open` P2 – The progress card shows the raw key `sc_node_confirm_keywords` (no text in any
+- **FB-143** `done` (2026-12-08, `fix/demo-blockers`) P2 – The progress card shows the raw key `sc_node_confirm_keywords` (no text in any
   language). Walk.
-- **FB-144** `open` P1 – When OpenAlex fails, the chat popup says nothing; the page behind it shows the raw
+- **FB-144** `done` (2026-12-09, phase 4a) P1 – When OpenAlex fails, the chat popup says nothing; the page behind it shows the raw
   English exception, and the entered criteria are reset. Walk.
-- **FB-145** `open` P1 – Field search asks for the criteria twice (the form, then the same form inside the
+- **FB-145** `done` (2026-12-09, phase 4a) P1 – Field search asks for the criteria twice (the form, then the same form inside the
   popup); the banner talks about "1-2 English keywords"; a second input (chat box) sits below the fold. Walk.
-- **FB-146** `open` P2 – Duplicate controls: the popup and a progress card show the same job; the Reader
+- **FB-146** `done` (2026-12-09, phases 3a and 3c) P2 – Duplicate controls: the popup and a progress card show the same job; the Reader
   team dialog has both "Hide" and "x". Walk.
-- **FB-147** `open` P2 – At 1366 x 768 the review table scrolls inside a 430 px box and shows about two
+  Update (2026-12-08, phase 3a): Scout shows one progress display and the field confirmation one close
+  control, and so does the keyword step. Open: the Reader team dialog (phase 3c).
+- **FB-147** `done` (2026-12-08, phase 3a) P2 – At 1366 x 768 the review table scrolls inside a 430 px box and shows about two
   papers; the Save button is below it. Walk.
 - **FB-148** `open` P1 – Reader team without an AI key: the fallback copies the first sentence of page 1 into
   the "Theory" cell and marks it "verified p.1"; the skip button says "already filled by hand" although the
   cell is empty. Walk. Accuracy risk.
-- **FB-149** `open` P2 – Synthesis table: column "2. Paper title" comes before "1. No."; the internal name
+- **FB-149** `done` (2026-12-09, phase 3c) P2 – Synthesis table: column "2. Paper title" comes before "1. No."; the internal name
   "Package C2" is visible; the hint refers to a "Read with AI" button that the screen does not show. Walk.
-- **FB-150** `open` P2 – English Streamlit defaults inside VI / zh-TW screens ("Choose options", "Upload",
+- **FB-150** `partly done` (2026-12-09, phase 3d) P2 – English Streamlit defaults inside VI / zh-TW screens ("Choose options", "Upload",
   "200MB per file"). Walk.
 - **FB-151** `open` P2 – Settings: "Save" / "Check key" are enabled on empty fields and answer "Invalid key".
   Walk.
-- **FB-152** `open` P2 – Library project view: filter labels are cut off at 1366 px ("PDF: ...",
+- **FB-152** `done` (2026-12-09, phase 3b) P2 – Library project view: filter labels are cut off at 1366 px ("PDF: ...",
   "Key only..."); in dark the selected tab has low contrast. Walk.
-- **FB-153** `open` P1 – Dark theme: inside the Scout chat popup the criteria form sits on the light-blue chat
+- **FB-153** `done` (2026-12-08, phase 3a) P1 – Dark theme: inside the Scout chat popup the criteria form sits on the light-blue chat
   background, so its field labels are practically invisible. Walk.
-- **FB-154** `open` P2 – Agent cards: role titles do not match the duties under them (MiMi "Searcher" checks the
+- **FB-154** `done` (2026-12-08, phase 3a) P2 – Agent cards: role titles do not match the duties under them (MiMi "Searcher" checks the
   trend, Leo "Ranker" searches OpenAlex, Bella "Editor" ranks). Strings `sc_role_*` / `sc_does_*`. Seen in Hân's
   screenshot, confirmed in code.
+- **FB-155** `done` (2026-12-08, `fix/demo-blockers`) P0 – After the theme changes while the app is open (OS
+  switch or app menu), secondary buttons and cards keep the old theme's colours: white pills with pale text
+  in dark. Cause: `st.context.theme.type` is stale until a rerun (Streamlit issue #11920). Fix: `.stApp` takes
+  its colours from `light-dark()` in `ui/v2/theme_tokens.py`. Still server-chosen: dialogs and popovers drawn
+  outside `.stApp` (right after any rerun) and the graph and classic-tools colours. Hân's screenshot.
+  Update (2026-12-08, `ui/p2-theme`): dialogs and popovers now follow too (`body[data-rez-theme]`), checked in
+  the browser in both directions; the graph and classic-tools colours are still server-chosen.
+
+Found in the phase 2 check (2026-12-08, 1366 x 768); the first three are also in the version before phase 2:
+
+- **FB-156** `open` P2 – Field search: after switching VI to EN, "Scan mode" and "Minimum journal tier" keep
+  the Vietnamese values. Walk.
+- **FB-157** `open` P2 – Screen 4 in Vietnamese: the export buttons overlap the table heading. Out of scope of
+  the UI sync. Walk.
+- **FB-158** `done` (2026-12-09, phase 3c) P2 – Reader header: the "?" button wraps to a line of its own (seen in EN and VI). Walk.
+- **FB-159** `done` (2026-12-08, `ui/p2-theme`) P2 – The reduced-motion rule covered `.stApp` only, not dialogs and
+  popovers drawn outside it. Code.
+
+From the phase 2 review (Antigravity) and Hân (2026-12-08):
+
+- **FB-160** `partly done` (2026-12-09, phase 4b) P1 – Keyword step of Idea chat (HITL #1), linked to FB-136 and FB-142: all 5 suggested
+  queries start ticked (`value=True`, `ui/v2/page_scout.py`) although the title asks for 1-2, and 4 of 5 repeat
+  "quiet quitting", so the user cannot tell which to pick. Hân's screenshot. Direction for phase 4: start with
+  none or one ticked, group by core term + modifier without repeats, say why each option differs, and make the
+  stated limit match the behaviour.
+  Built (phase 4b): one suggestion starts ticked, each says how it differs from the first, the exact list to
+  be searched is shown and editable. Open: the queries themselves can still repeat the core term (they are
+  searched as written; no grouping).
+- **FB-161** `done` (2026-12-09, phase 4b) P2 – Chat popup: at the keyword step the chat scrolls to the bottom, so the title and the
+  explanation of the choice are out of view at 1366 x 768. Walk (phase 3a); handle with FB-160.
 
 ### Research EZ Scout (2026-12-04): ideas from Hân's external reviews, after Dec 15
 

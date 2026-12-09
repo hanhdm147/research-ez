@@ -470,7 +470,8 @@ def test_25_section12_ui_hitl1_validation_resume_and_reopen(tmp_db, no_quartiles
     assert V2_TEXT[lang]["sc_kw_too_many"].format(n=MAX_QUERIES + 1, max=MAX_QUERIES) in _all_text(at)
 
     # Close chat while paused at HITL #1 -> Screen 1 banner lets user reopen HITL #1
-    at.button(key="sc_kw_later").click().run()
+    del at.session_state["sc_chat"]   # what the popup's own close control does (_close_chat)
+    at.run()
     assert "sc_chat" not in at.session_state
     assert any(b.key == "sc_kw_reopen" for b in at.button)
     at.button(key="sc_kw_reopen").click().run()

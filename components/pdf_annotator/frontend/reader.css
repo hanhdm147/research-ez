@@ -23,6 +23,13 @@
   min-height: 2rem;
 }
 .rezc-pdf-annotator button:disabled { opacity: 0.5; }
+.rezc-pdf-annotator .rezc-pdf-bottom {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0;
+}
 .rezc-pdf-annotator input { width: 4.25rem; }
 .rezc-pdf-annotator select { max-width: 100%; }
 .rezc-pdf-annotator .rezc-pdf-status { padding: 0.25rem; }
