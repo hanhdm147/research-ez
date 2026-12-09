@@ -19,10 +19,12 @@ code only. Priority: **P0** breaks or blocks the demo, **P1** wrong behaviour, *
 
 Reported by Hân:
 
-- **FB-134** `open` P1 – While the Field search table is showing and no paper is picked yet, an idea search
+- **FB-134** `partly done` (2026-12-09, phases 4a and 4c) P1 – While the Field search table is showing and no paper is picked yet, an idea search
   can still be started; it fails because it cannot replace the table, the failure notice has no close button
   and the paper table becomes very small. The exact notice was **not reproduced** (a screenshot of the notice
   from Hân is needed). Related defects found: FB-139, FB-140.
+  Update: the failure path is fixed (phase 4a: no second search, a dismissible translated notice) and the
+  Reader's no-table notice no longer pushes the PDF down (phase 4c). Open: compare with the screenshot.
 - **FB-135** `partly done` (2026-12-09, phase 3c) P1 – The PDF reader has too many buttons, and "next page" exists only at the top.
   Walk (1366 x 768): about 20 controls in five rows above the page, the page starts near y = 325, and after
   scrolling down no page button is visible.

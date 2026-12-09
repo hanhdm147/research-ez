@@ -1437,6 +1437,7 @@ add("rm_team_error", "REZC Team gặp lỗi. Hãy thử lại.", "REZC Team enco
 add("rm_team_retry", "Thử lại", "Retry", "重試")
 add("rm_manual_cell_box_title", "Điền nhanh vào bảng đang chọn", "Quick fill into active table", "快速填入當前矩陣表")
 add("rm_manual_no_table", "Dự án chưa có bảng tổng hợp. Chuyển sang tab **Bảng tổng hợp** để tạo bảng `4+n`.", "No synthesis table yet. Switch to **Synthesis tables** to create a `4+n` table.", "此專案尚無綜合矩陣表。請切換至**綜合矩陣表**分頁建立 `4+n` 表格。")
+add("rm_notice_dismiss", "Ẩn thông báo này", "Hide this notice", "隱藏此訊息")
 add("rm_manual_pick_col", "Cột cần điền", "Target column", "目標欄位")
 add("rm_manual_cell_content", "Nội dung ô (lưu thủ công)", "Cell note (manual)", "儲存格內容（手動記錄）")
 add("rm_manual_stamp_page", "Gắn kèm trang đang mở (p.{page})", "Attach current PDF page (p.{page})", "附上目前開啟頁碼 (p.{page})")

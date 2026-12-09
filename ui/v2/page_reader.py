@@ -899,7 +899,14 @@ def _render_thin_column_pill_bar(
 
     if active_tid is None or not cols:
         strip = st.container(horizontal=True, vertical_alignment="center", key=f"rm_pill_strip_empty_{pid}")
-        strip.caption(f"📋 {t('rm_c2_no_table_banner')}")
+        # team mode needs a table: say so inside this row (no extra box above the PDF), until dismissed
+        hidden = f"rm_notable_hidden_{pid}"
+        explain = (active_tid is None and st.session_state.get("rm_read_mode") == "team"
+                   and not st.session_state.get(hidden))
+        strip.caption(f"📋 {t('rm_manual_no_table' if explain else 'rm_c2_no_table_banner')}", width="content")
+        if explain:
+            strip.button(t("rm_notice_dismiss"), key=f"rm_notable_close_{pid}", icon=":material/close:",
+                         type="tertiary", on_click=st.session_state.update, args=({hidden: True},))
         strip.button(
             t("rm_c2_create_table_now"),
             key=f"rm_c2_go_matrix_{pid}",
@@ -1449,9 +1456,6 @@ def _render_read_tab(project: Dict[str, Any], papers: List[Dict[str, Any]]) -> N
         cols = grid["custom_columns"]
         row_match = next((r for r in grid["rows"] if r["paper_id"] == iid), None)
         paper_cells = (row_match or {}).get("cells") or {}
-
-    if read_mode == "team" and active_tid is None:
-        st.info(t("rm_manual_no_table"))
 
     # Thin 1-row column progress pill bar directly above the 100%-width PDF reader
     _render_thin_column_pill_bar(project, item, active_tid, cols, paper_cells)
