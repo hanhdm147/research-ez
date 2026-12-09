@@ -943,8 +943,23 @@ add("ev_sc_keywords_ask", "Alvin gợi ý {n} từ khóa tiếng Anh: {options}"
     "Alvin suggested {n} English keywords: {options}", "Alvin 建議了 {n} 個英文關鍵字：{options}")
 add("ev_sc_keywords_chosen", "Bạn chốt {n} từ khóa: {keywords} ({n_queries} truy vấn)",
     "You confirmed {n} keywords: {keywords} ({n_queries} queries)", "您確認了 {n} 個關鍵字：{keywords}（{n_queries} 組查詢）")
-add("sc_kw_title", "Chọn 1–2 từ khóa tiếng Anh để tìm bài (HITL #1)",
-    "Pick 1–2 English keywords for the search (HITL #1)", "挑選 1–2 個英文關鍵字進行搜尋（HITL #1）")
+add("sc_kw_title", "Chọn truy vấn tiếng Anh để tìm bài (HITL #1)",
+    "Choose the English search queries (HITL #1)", "挑選英文搜尋查詢（HITL #1）")
+add("sc_kw_core", "Ý chính, tìm riêng một mình (rộng nhất).", "The core subject on its own (broadest).",
+    "僅核心主題（範圍最廣）。")
+add("sc_kw_adds", "Hẹp hơn: ý chính kèm thêm \"{extra}\".", "Narrower: the core subject plus \"{extra}\".",
+    "較窄：核心主題加上「{extra}」。")
+add("sc_kw_other", "Cách gọi hoặc góc nhìn khác với ý đầu.", "A different term or angle from the first one.",
+    "與第一項不同的用詞或角度。")
+add("sc_kw_final", "Sẽ tìm đúng các dòng này (mỗi dòng một truy vấn, sửa được)",
+    "These exact lines will be searched (one query per line, editable)", "將完全依下列各行搜尋（每行一個查詢，可編輯）")
+add("sc_kw_none", "Không có AI key nên chưa gợi ý được truy vấn tiếng Anh từ ý này. Hãy tự gõ ở ô bên dưới.",
+    "Without an AI key no English query could be suggested for this idea. Type your own below.",
+    "沒有 AI 金鑰，無法為此想法建議英文查詢。請在下方自行輸入。")
+add("sc_wider", "Tìm rộng hơn", "Search more broadly", "擴大搜尋範圍")
+add("sc_wider_help", "Chỉ {n} bài qua bộ lọc (ít hơn {min}). Bạn sẽ được xem và sửa các truy vấn rộng hơn trước khi tìm.",
+    "Only {n} papers passed the filter (fewer than {min}). You can check and edit the broader queries before they run.",
+    "僅 {n} 篇通過篩選（少於 {min} 篇）。執行前可先檢查並編輯較寬的查詢。")
 add("sc_kw_help", "Chọn tối thiểu 1, tối đa 2 từ khóa (gồm cả từ bấm chọn và từ bạn tự gõ bằng tiếng Anh).",
     "Pick at least 1 and at most 2 keywords in total (suggested pills plus any custom English keyword you type).",
     "請選擇最少 1 個、最多 2 個英文關鍵字（包含點選項目與自行輸入的詞）。")
@@ -954,15 +969,14 @@ add("sc_kw_custom", "Hoặc tự gõ thêm từ khóa tiếng Anh (tùy chọn, 
 add("sc_kw_custom_ph", "Ví dụ: quiet quitting", "e.g. quiet quitting", "例如：quiet quitting")
 add("sc_kw_need_one", "Hãy chọn hoặc gõ ít nhất 1 từ khóa tiếng Anh để tiếp tục.",
     "Please pick or type at least 1 English keyword to continue.", "請至少挑選或輸入 1 個英文關鍵字以繼續。")
-add("sc_kw_too_many", "Bạn đang chọn {n} từ khóa — chỉ giữ tối đa {max} từ để câu tìm kiếm không quá hẹp.",
-    "You selected {n} keywords — please keep at most {max} so the search stays focused without getting too narrow.",
-    "您目前已選 {n} 個關鍵字——最多只能選 {max} 個，以免搜尋範圍過窄。")
+add("sc_kw_too_many", "Đang có {n} truy vấn: giữ tối đa {max} truy vấn cho một lượt tìm.",
+    "{n} queries listed: keep at most {max} for one search.", "目前有 {n} 個查詢：每次搜尋最多 {max} 個。")
 add("sc_kw_selected", "Đang chọn ({n}/{max}): {kw}", "Selected ({n}/{max}): {kw}", "已選（{n}/{max}）：{kw}")
 add("sc_kw_confirm", "Xác nhận & tìm bài", "Confirm keywords & search", "確認關鍵字並開始搜尋")
-add("sc_kw_banner", "Đội agent đang tạm dừng ở **HITL #1** để chờ bạn chốt 1–2 từ khóa tiếng Anh trước khi tìm bài.",
-    "The agent team is paused at **HITL #1**, waiting for you to confirm 1–2 English keywords before searching.",
-    "代理團隊正暫停於 **HITL #1**，等您確認 1–2 個英文關鍵字後再開始搜尋。")
-add("sc_kw_open_btn", "Chọn từ khóa trong hộp trò chuyện", "Pick keywords in chat", "在對話視窗中挑選關鍵字")
+add("sc_kw_banner", "Đội agent đang tạm dừng ở **HITL #1** để chờ bạn chốt truy vấn tiếng Anh trước khi tìm bài.",
+    "The agent team is paused at **HITL #1**, waiting for you to confirm the English queries before searching.",
+    "代理團隊正暫停於 **HITL #1**，等您確認英文查詢後再開始搜尋。")
+add("sc_kw_open_btn", "Chọn truy vấn trong hộp trò chuyện", "Pick the queries in chat", "在對話視窗中挑選查詢")
 
 # Tier 2 LangGraph trace chips (always visible under each bubble)
 add("trace_idea", "START → State[idea] · đầu vào người dùng",
@@ -1487,8 +1501,9 @@ add("trace_sc_hand_off_search", "Node: coordinator · route(state) → search_op
     "Node: coordinator · route(state) → search_openalex (plain Python)",
     "節點：coordinator · route(state) → search_openalex（純 Python）")
 
-add("sc_confirm_query_help", "Bỏ chọn mọi gợi ý để chỉ dùng từ khóa bạn nhập.",
-    "Deselect all suggestions to search with only your own queries.", "取消所有建議即可只使用您輸入的查詢。")
+add("sc_confirm_query_help", "Mỗi dòng được tìm riêng. Tích đúng hai gợi ý thì thêm một dòng ghép cả hai. Bỏ tích hết để chỉ dùng truy vấn bạn tự gõ.",
+    "Each line is searched on its own. Tick exactly two suggestions and a line with both together is added. Untick all to use only your own queries.",
+    "每行分別搜尋。剛好勾選兩個建議時，會再加入兩者合併的一行。全部取消即可只用您自行輸入的查詢。")
 add("sc_query_placeholder", "Ví dụ: scholarship disbursement delay, international student mental health",
     "e.g. scholarship disbursement delay, international student mental health",
     "例如 scholarship disbursement delay, international student mental health")

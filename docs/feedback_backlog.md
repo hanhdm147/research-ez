@@ -26,7 +26,7 @@ Reported by Hân:
 - **FB-135** `partly done` (2026-12-09, phase 3c) P1 – The PDF reader has too many buttons, and "next page" exists only at the top.
   Walk (1366 x 768): about 20 controls in five rows above the page, the page starts near y = 325, and after
   scrolling down no page button is visible.
-- **FB-136** `open` P1 – Idea chat merges keywords, so the search returns too few results. Code: OpenAlex
+- **FB-136** `done` (2026-12-09, phase 4b; not measured with the real API) P1 – Idea chat merges keywords, so the search returns too few results. Code: OpenAlex
   ANDs the words of one query; a pair anchor "k1 + k2" puts both in every query
   (`core/scout_relevance.py` `_pair_queries`); confirmed queries set `exact_queries`, which switches off the
   automatic broadening (`core/scout_agent.py`). Not measured with the real OpenAlex API.
@@ -52,7 +52,7 @@ Found in the walk:
 - **FB-141** `done` (2026-12-08, `fix/demo-blockers`) P0 – Disabled primary buttons are unreadable: white label on a white surface in light
   (keyword confirm button in Idea chat; "Read N ready papers" in the Library); in dark the disabled Library
   button looks enabled. Walk.
-- **FB-142** `open` P1 – Idea chat without an AI key: an English sentence gave 0 suggested queries; a
+- **FB-142** `done` (2026-12-09, phase 4b; English sentences only) P1 – Idea chat without an AI key: an English sentence gave 0 suggested queries; a
   Vietnamese idea gave the single word "employees" and asked for the meaning of "AI". The box says "choose
   1-2 keywords" while up to 5 queries are accepted. Walk.
 - **FB-143** `done` (2026-12-08, `fix/demo-blockers`) P2 – The progress card shows the raw key `sc_node_confirm_keywords` (no text in any
@@ -103,12 +103,15 @@ Found in the phase 2 check (2026-12-08, 1366 x 768); the first three are also in
 
 From the phase 2 review (Antigravity) and Hân (2026-12-08):
 
-- **FB-160** `open` P1 – Keyword step of Idea chat (HITL #1), linked to FB-136 and FB-142: all 5 suggested
+- **FB-160** `partly done` (2026-12-09, phase 4b) P1 – Keyword step of Idea chat (HITL #1), linked to FB-136 and FB-142: all 5 suggested
   queries start ticked (`value=True`, `ui/v2/page_scout.py`) although the title asks for 1-2, and 4 of 5 repeat
   "quiet quitting", so the user cannot tell which to pick. Hân's screenshot. Direction for phase 4: start with
   none or one ticked, group by core term + modifier without repeats, say why each option differs, and make the
   stated limit match the behaviour.
-- **FB-161** `open` P2 – Chat popup: at the keyword step the chat scrolls to the bottom, so the title and the
+  Built (phase 4b): one suggestion starts ticked, each says how it differs from the first, the exact list to
+  be searched is shown and editable. Open: the queries themselves can still repeat the core term (they are
+  searched as written; no grouping).
+- **FB-161** `done` (2026-12-09, phase 4b) P2 – Chat popup: at the keyword step the chat scrolls to the bottom, so the title and the
   explanation of the choice are out of view at 1366 x 768. Walk (phase 3a); handle with FB-160.
 
 ### Research EZ Scout (2026-12-04): ideas from Hân's external reviews, after Dec 15

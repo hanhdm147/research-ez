@@ -16,6 +16,7 @@ Translate button, abstract, Keep + Close); "Filter data" popover inside the scro
 
 from __future__ import annotations
 
+import hashlib
 from collections import Counter, defaultdict
 from html import escape
 from urllib.parse import quote
@@ -1128,6 +1129,18 @@ def _criteria_line(criteria) -> str:
     return " · ".join(part for part in parts if part)
 
 
+def _query_difference(first: str, query: str, index: int) -> str:
+    """FB-160: one line saying how a suggested query differs from the first one."""
+    if index == 0:
+        return t("sc_kw_core")
+    core = {term.lower() for term in sr.query_terms(first)}
+    terms = sr.query_terms(query)
+    extra = [term for term in terms if term.lower() not in core]
+    if len(extra) < len(terms) and extra:
+        return t("sc_kw_adds", extra=_md_escape(" + ".join(extra)))
+    return t("sc_kw_other")
+
+
 def _keyword_picker(thread_id: str, idea: str, pending: Dict) -> None:
     """Section 12 HITL #1: choose 1–2 English keywords (st.pills + optional custom input)."""
     if "field_criteria" in pending:
@@ -1148,12 +1161,28 @@ def _keyword_picker(thread_id: str, idea: str, pending: Dict) -> None:
     with st.container(border=True, key=f"sc_kw_box_{thread_id}"):
         st.markdown(f"**{t('sc_kw_title')}**")
         st.caption(t("sc_confirm_query_help"))
-        selected = [query for i, query in enumerate(options)
-                    if st.checkbox(query, value=True, key=f"sc_query_{thread_id}_{i}")]
+        given = bool(pending.get("given"))     # FB-160: suggestions start with one tick; the user's own, with all
+        if not options and not pending.get("custom_queries"):
+            st.info(t("sc_kw_none"))
+        selected = []
+        for i, query in enumerate(options):
+            if st.checkbox(query, value=given or i == 0, key=f"sc_query_{thread_id}_{i}"):
+                selected.append(query)
+            if not given and len(options) > 1:
+                st.caption(_query_difference(options[0], query, i))
         custom = st.text_area(t("sc_kw_custom"), value="\n".join(pending.get("custom_queries") or []),
                               key=f"sc_query_custom_{thread_id}",
                               placeholder=t("sc_query_placeholder"))
-        combined = list(dict.fromkeys([*selected, *[q.strip() for q in re.split(r"[,\n]+", custom) if q.strip()]]))
+        chosen = list(dict.fromkeys([*selected, *[q.strip() for q in re.split(r"[,\n]+", custom) if q.strip()]]))
+        # FB-136: two ticked suggestions are searched alone and together; typed queries are searched as typed
+        if len(selected) == 2 and chosen == selected and not given and (both := sr.pair_query(*selected)):
+            chosen = [*selected, both]
+        combined = chosen
+        if chosen:      # the key follows the choice, so a new tick redraws the list; edits stay until then
+            digest = hashlib.md5("\n".join(chosen).encode("utf-8")).hexdigest()[:8]
+            edited = st.text_area(t("sc_kw_final"), value="\n".join(chosen),
+                                  key=f"sc_query_final_{thread_id}_{digest}")
+            combined = list(dict.fromkeys(q.strip() for q in edited.splitlines() if q.strip()))
         interpretations = {}
         pending_meanings = pending.get("acronym_interpretations") or {}
         for acronym in dict.fromkeys([*pending_meanings, *speed.search_acronyms(" ".join(combined))]):
@@ -1203,21 +1232,21 @@ def _chat_body() -> None:
             with st.container(horizontal_alignment="right", key="sc_chat_header_note", gap=None):
                 st.caption(t("sc_chat_leave_ok"), width="content")
         st.html(chat.graph_strip_html(done, "intake" if waiting_for_intake else active, hitl=hitl))
-        with st.container(height=410, key="sc_chat_scroll", autoscroll=True):
+        with st.container(height=160 if hitl == "keywords" else 410, key="sc_chat_scroll", autoscroll=True):
             st.html(chat.chat_html(msgs[:n], typing, note))
             if waiting_for_intake:
                 st.caption(t("sc_chat_bubble_hint"))
-            if hitl == "keywords":
-                _keyword_picker(info.get("thread") or st.session_state.get(THREAD_KEY) or "",
-                                info.get("idea") or values.get("idea") or "", pending)
-                return
-            if not (running or backlog):
+            if not (running or backlog) and hitl != "keywords":
                 row = st.container(horizontal=True, vertical_alignment="center", key="sc_chat_bar")
                 n_rows = len(values.get("shown") or []) if p_kind == "review" else 0
                 label = t("sc_chat_see", n=n_rows) if n_rows else t("sc_chat_close")
                 if row.button(label, key="sc_chat_see", type="primary"):
                     _close_chat()
                     st.rerun()
+        if hitl == "keywords":
+            _keyword_picker(info.get("thread") or st.session_state.get(THREAD_KEY) or "",
+                            info.get("idea") or values.get("idea") or "", pending)
+            return
         if running or backlog:
             st.session_state[CHAT_KEY] = info
 
@@ -1443,6 +1472,14 @@ def _render_run(mode: str) -> None:
     if mode == "idea" and thread and values and values.get("keywords_done"):
         if not (values.get("counts") or {}).get("returned"):
             st.info(t("sc_query_no_matches"))
+        found = (values.get("counts") or {}).get("after_tier")
+        wider = sr.wider_queries(values.get("queries") or []) if found is not None and found < sa.MIN_FOUND else []
+        if wider:          # FB-136: confirmed queries are never widened silently, only offered
+            st.caption(t("sc_wider_help", n=found, min=sa.MIN_FOUND))
+            if st.button(t("sc_wider"), key="sc_wider", icon=":material/travel_explore:"):
+                _launch(values["idea"], values.get("year_from"), values.get("year_to"),
+                        values.get("min_tier", jt.DEFAULT_MIN_TIER), wider)
+                st.rerun()
         if st.button(t("sc_edit_queries"), key="sc_edit_queries"):
             _launch(values["idea"], values.get("year_from"), values.get("year_to"),
                     values.get("min_tier", jt.DEFAULT_MIN_TIER), values.get("queries"))
