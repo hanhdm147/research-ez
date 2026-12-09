@@ -28,18 +28,30 @@ def _seed():
 
 
 def test_create_table_button_then_widgets_set_subcluster_and_cluster(matrix_env):
-    pid, _, ids, tm = _seed()
+    """AppTest cannot type a NEW option into a selectbox (accept_new_options), so the names are created through core
+    on a second paper (the typed-new-name path is covered by test_set_subcluster_is_case_insensitive...) and the widgets
+    pick the existing options."""
+    from core import reader_matrix_store as mstore
+    from core import thematic_map as tm
+
     pid2 = library.create_project("Fresh")["id"]
-    p = add_paper(pid2, "Fresh paper")
+    p, q = add_paper(pid2, "Fresh paper", author="Fresher"), add_paper(pid2, "Second paper", author="Seconder")
     at = _open(EN, ls_scope=pid2)
     at.button(key="lr_th_create").click().run()
     assert not at.exception, [e.value for e in at.exception]
+    tid = mstore.list_matrix_tables(pid2)[0]["id"]
+    tm.set_subcluster(tid, q, "Traits")
+    tm.set_subcluster(tid, q, "Traits")
+    tm.set_subcluster(tid, p, "Rules")
+    tm.assign_cluster(tid, "Rules", "Personal level")
+    at = _open(EN, ls_scope=pid2)
     at.selectbox(key=f"lr_th_sub_{p}").set_value("Traits").run()
-    assert not at.exception
+    assert not at.exception, [e.value for e in at.exception]
     at.selectbox(key="lr_th_cluster_traits").set_value("Personal level").run()
-    tid = next(t["id"] for t in __import__("core.reader_matrix_store", fromlist=["x"]).list_matrix_tables(pid2))
-    row = tm.map_rows(tid, pid2)[0]
-    assert (row["subcluster"], row["cluster"]) == ("Traits", "Personal level")
+    assert not at.exception, [e.value for e in at.exception]
+    rows = {r["item_id"]: r for r in tm.map_rows(tid, pid2)}
+    assert (rows[p]["subcluster"], rows[p]["cluster"]) == ("Traits", "Personal level")
+    assert (rows[q]["subcluster"], rows[q]["cluster"]) == ("Traits", "Personal level")
     assert "Traits" in _text(at)
 
 
