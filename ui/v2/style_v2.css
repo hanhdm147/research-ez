@@ -778,7 +778,7 @@ body:has([data-testid="stDialog"]) #rez-page-scroll { display: none; }
     min-height: 100dvh;
     height: 100dvh;
     box-sizing: border-box;
-    padding-top: 3.1rem;
+    padding-top: 3.8rem;   /* below the 60px app header, which hid the top of the back button */
     padding-bottom: 0.65rem;
   }
   [data-testid="stMainBlockContainer"]:has([class*="st-key-sc_rtable_"]):not(:has([class*="st-key-sc_map_exp_"])) > [data-testid="stVerticalBlock"] {
@@ -814,6 +814,22 @@ body:has([data-testid="stDialog"]) #rez-page-scroll { display: none; }
   [data-testid="stMainBlockContainer"]:has([class*="st-key-sc_rtable_"]):not(:has([class*="st-key-sc_map_exp_"])) hr {
     margin: 0.25rem 0;
   }
+  /* FB-147: on the review table the page header is a title bar, so the papers get the height */
+  [data-testid="stMainBlockContainer"]:has([class*="st-key-sc_rtable_"]):not(:has([class*="st-key-sc_map_exp_"])) > [data-testid="stVerticalBlock"] { gap: 0.3rem; }
+  [data-testid="stMainBlockContainer"]:has([class*="st-key-sc_rtable_"]):not(:has([class*="st-key-sc_map_exp_"])) .st-key-page_head { padding-block: 4px; }
+  [data-testid="stMainBlockContainer"]:has([class*="st-key-sc_rtable_"]):not(:has([class*="st-key-sc_map_exp_"])) .st-key-page_head .rez-sub { display: none; }
+  [data-testid="stMainBlockContainer"]:has([class*="st-key-sc_rtable_"]):not(:has([class*="st-key-sc_map_exp_"])) .st-key-page_head .rez-crumb { margin: 0; }
+  [data-testid="stMainBlockContainer"]:has([class*="st-key-sc_rtable_"]):not(:has([class*="st-key-sc_map_exp_"])) .st-key-page_head .rez-title { font-size: 1.3rem; margin: 0; padding: 0; }
+  [data-testid="stMainBlockContainer"]:has([class*="st-key-sc_rtable_"]):not(:has([class*="st-key-sc_map_exp_"])) :is([class*="st-key-sc_hub_back_"], .st-key-sc_edit_queries, [class*="st-key-sc_savebar_"]) button {
+    min-height: 2rem; padding-block: 0.15rem;
+  }
+  [data-testid="stMainBlockContainer"]:has([class*="st-key-sc_rtable_"]):not(:has([class*="st-key-sc_map_exp_"])) [class*="st-key-sc_queries_"] summary { padding-block: 0.2rem; }
+  [data-testid="stMainBlockContainer"]:has([class*="st-key-sc_rtable_"]):not(:has([class*="st-key-sc_map_exp_"])) .st-key-sc_topic_row { padding-block: 0; }
+  [data-testid="stMainBlockContainer"]:has([class*="st-key-sc_rtable_"]):not(:has([class*="st-key-sc_map_exp_"])) :is(.st-key-sc_table_toolbar, .st-key-sc_table_header) { padding-block: 2px; }
+  [data-testid="stMainBlockContainer"]:has([class*="st-key-sc_rtable_"]):not(:has([class*="st-key-sc_map_exp_"])) .st-key-sc_topic_row button { min-height: 1.7rem; padding-block: 0; }
+  [data-testid="stMainBlockContainer"]:has([class*="st-key-sc_rtable_"]):not(:has([class*="st-key-sc_map_exp_"])) .st-key-sc_table_toolbar button { min-height: 1.9rem; padding-block: 0.1rem; }
+  [data-testid="stMainBlockContainer"]:has([class*="st-key-sc_rtable_"]):not(:has([class*="st-key-sc_map_exp_"])) [class*="st-key-sc_row_"] { padding-block: 2px; }
+  [data-testid="stMainBlockContainer"]:has([class*="st-key-sc_rtable_"]):not(:has([class*="st-key-sc_map_exp_"])) [class*="st-key-sc_row_"] button { min-height: 0; padding-block: 0; }
 }
 [class*="st-key-sc_rtable_"] > [data-testid="stLayoutWrapper"]:has(> .st-key-sc_table_sticky),
 [class*="st-key-sc_rtable_"] > .st-key-sc_table_sticky,
@@ -935,6 +951,14 @@ body:has([data-testid="stDialog"]) #rez-page-scroll { display: none; }
 [class*="st-key-sc_row_"] button p {
   white-space: normal; line-height: 1.4; font-weight: 600; color: var(--rez-heading);
 }
+/* FB-147: title and journal take at most two lines; the full title is in the hover preview and the popup */
+[class*="st-key-sc_row_"] button p,
+[class*="st-key-sc_row_"] [data-testid="stColumn"]:nth-child(4) p {
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
+  font-size: 0.875rem; line-height: 1.35;
+}
+/* FB-153: forms inside the chat popup sit on a card */
+.st-key-sc_chat_form { background-color: var(--rez-chat-form-bg); border-radius: 14px; }
 [class*="st-key-sc_row_"][class*="_stkeep"] { opacity: 0.6; background-color: var(--rez-surface-subtle); }
 [class*="st-key-sc_row_"][class*="_stdis"] { opacity: 0.52; }
 [class*="st-key-sc_row_"][class*="_stdis"] p,

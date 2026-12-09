@@ -624,9 +624,9 @@ add("sc_example_2_text",
 add("sc_team_title", "Đội agent của bạn", "Your agent team", "您的代理團隊")
 add("sc_you", "Bạn", "You", "你")
 add("sc_role_alvin", "Điều phối", "Coordinator", "協調員")
-add("sc_role_mimi", "Tìm bài", "Searcher", "檢索員")
-add("sc_role_leo", "Lọc & xếp hạng", "Ranker", "篩選排名")
-add("sc_role_bella", "Biên tập", "Editor", "編輯")
+add("sc_role_mimi", "Kiểm xu hướng", "Trend checker", "趨勢查核")
+add("sc_role_leo", "Tìm bài", "Searcher", "檢索員")
+add("sc_role_bella", "Biên tập & xếp hạng", "Editor & ranker", "編輯與排名")
 add("sc_role_user", "Duyệt bài", "· Review", "· 審閱")
 add("sc_does_alvin", "Hiểu ý tưởng, chia việc, hỏi bạn chọn bài", "Reads your idea, hands out the work, asks you to pick",
     "理解想法、分派工作、請您挑選")

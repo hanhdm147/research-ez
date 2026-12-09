@@ -1122,15 +1122,14 @@ def _collect_keywords(pills_val, custom_raw: str) -> List[str]:
 def _keyword_picker(thread_id: str, idea: str, pending: Dict) -> None:
     """Section 12 HITL #1: choose 1–2 English keywords (st.pills + optional custom input)."""
     if "field_criteria" in pending:
-        criteria = _field_inputs(f"sc_field_confirm_{thread_id}", radar.Criteria.model_validate(pending["field_criteria"]))
-        if st.button(t("sc_kw_confirm"), key="sc_field_confirm", type="primary"):
-            _start_job(sa.resume_field, thread_id, RUN_STEPS, "confirm_keywords", thread_id, criteria.model_dump())
-            _open_chat("live", thread_id, idea, st.session_state[JOB_KEY])
-            st.rerun()
-        if st.button(t("sc_chat_close"), key="sc_field_later"):
-            _close_chat()
-            st.rerun()
-        return
+        with st.container(border=True, key="sc_chat_form"):     # FB-153: the form reads as a card in the chat
+            criteria = _field_inputs(f"sc_field_confirm_{thread_id}",
+                                     radar.Criteria.model_validate(pending["field_criteria"]))
+            if st.button(t("sc_kw_confirm"), key="sc_field_confirm", type="primary"):
+                _start_job(sa.resume_field, thread_id, RUN_STEPS, "confirm_keywords", thread_id, criteria.model_dump())
+                _open_chat("live", thread_id, idea, st.session_state[JOB_KEY])
+                st.rerun()
+        return          # FB-146: the popup's own control closes it, no second button
     options = list(pending.get("options") or [])
     with st.container(border=True, key=f"sc_kw_box_{thread_id}"):
         st.markdown(f"**{t('sc_kw_title')}**")
@@ -1157,9 +1156,6 @@ def _keyword_picker(thread_id: str, idea: str, pending: Dict) -> None:
                        interpretations=interpretations)
             st.session_state[CHAT_KEY] = {"mode": "live", "job": st.session_state[JOB_KEY],
                                           "thread": thread_id, "idea": idea, "shown": prev_msgs}
-            st.rerun()
-        if bar.button(t("sc_chat_close"), key="sc_kw_later"):
-            _close_chat()
             st.rerun()
 
 
@@ -1330,7 +1326,7 @@ def _follow_job(mode: str = "idea") -> bool:
         dj = bg_jobs.active("draft", st.session_state.get(THREAD_KEY))
         if dj:
             st.session_state[DRAFT_JOB_KEY] = dj["job_id"]
-    job = bg_ui.monitor(jid, "scout")
+    job = bg_ui.monitor(jid, "scout", quiet=bool(st.session_state.get(CHAT_KEY)))   # one progress display
     if job and job["status"] == "running":
         return True
     st.session_state.pop(JOB_KEY, None)

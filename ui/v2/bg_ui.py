@@ -46,9 +46,10 @@ def _seen_key(job_id: str) -> str:
     return f"bgjob_seen_{job_id}"
 
 
-def monitor(job_id: str, key: str) -> Optional[Dict]:
+def monitor(job_id: str, key: str, quiet: bool = False) -> Optional[Dict]:
     """Draw the progress card of a job; returns the job row (None when unknown).
-    Polls while the job runs; when it ends, reruns the page once so the result is drawn."""
+    Polls while the job runs; when it ends, reruns the page once so the result is drawn.
+    quiet: poll without drawing, when something else already shows this job (FB-146: the chat popup)."""
     job = bg_jobs.get(job_id)
     if job is None:
         return None
@@ -60,6 +61,8 @@ def monitor(job_id: str, key: str) -> Optional[Dict]:
             if not st.session_state.get(_seen_key(job_id)):
                 st.session_state[_seen_key(job_id)] = True
                 st.rerun(scope="app")
+            return
+        if quiet:
             return
         with st.container(border=True, key=f"bg_card_{key}"):
             total = max(1, int(j.get("total") or 1))

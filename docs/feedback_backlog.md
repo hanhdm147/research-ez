@@ -59,9 +59,11 @@ Found in the walk:
   English exception, and the entered criteria are reset. Walk.
 - **FB-145** `open` P1 – Field search asks for the criteria twice (the form, then the same form inside the
   popup); the banner talks about "1-2 English keywords"; a second input (chat box) sits below the fold. Walk.
-- **FB-146** `open` P2 – Duplicate controls: the popup and a progress card show the same job; the Reader
+- **FB-146** `partly done` P2 – Duplicate controls: the popup and a progress card show the same job; the Reader
   team dialog has both "Hide" and "x". Walk.
-- **FB-147** `open` P2 – At 1366 x 768 the review table scrolls inside a 430 px box and shows about two
+  Update (2026-12-08, phase 3a): Scout shows one progress display and the field confirmation one close
+  control, and so does the keyword step. Open: the Reader team dialog (phase 3c).
+- **FB-147** `done` (2026-12-08, phase 3a) P2 – At 1366 x 768 the review table scrolls inside a 430 px box and shows about two
   papers; the Save button is below it. Walk.
 - **FB-148** `open` P1 – Reader team without an AI key: the fallback copies the first sentence of page 1 into
   the "Theory" cell and marks it "verified p.1"; the skip button says "already filled by hand" although the
@@ -74,9 +76,9 @@ Found in the walk:
   Walk.
 - **FB-152** `open` P2 – Library project view: filter labels are cut off at 1366 px ("PDF: ...",
   "Key only..."); in dark the selected tab has low contrast. Walk.
-- **FB-153** `open` P1 – Dark theme: inside the Scout chat popup the criteria form sits on the light-blue chat
+- **FB-153** `done` (2026-12-08, phase 3a) P1 – Dark theme: inside the Scout chat popup the criteria form sits on the light-blue chat
   background, so its field labels are practically invisible. Walk.
-- **FB-154** `open` P2 – Agent cards: role titles do not match the duties under them (MiMi "Searcher" checks the
+- **FB-154** `done` (2026-12-08, phase 3a) P2 – Agent cards: role titles do not match the duties under them (MiMi "Searcher" checks the
   trend, Leo "Ranker" searches OpenAlex, Bella "Editor" ranks). Strings `sc_role_*` / `sc_does_*`. Seen in Hân's
   screenshot, confirmed in code.
 - **FB-155** `done` (2026-12-08, `fix/demo-blockers`) P0 – After the theme changes while the app is open (OS
@@ -104,6 +106,8 @@ From the phase 2 review (Antigravity) and Hân (2026-12-08):
   "quiet quitting", so the user cannot tell which to pick. Hân's screenshot. Direction for phase 4: start with
   none or one ticked, group by core term + modifier without repeats, say why each option differs, and make the
   stated limit match the behaviour.
+- **FB-161** `open` P2 – Chat popup: at the keyword step the chat scrolls to the bottom, so the title and the
+  explanation of the choice are out of view at 1366 x 768. Walk (phase 3a); handle with FB-160.
 
 ### Research EZ Scout (2026-12-04): ideas from Hân's external reviews, after Dec 15
 
