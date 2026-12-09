@@ -45,7 +45,7 @@ def _stylesheet(path: Path) -> str:
 
 
 from ui.v2.common import (
-    LANG_KEY, WORKFLOW, WORKFLOW_ICONS, apply_pending_nav, lang, next_step_button, register_pages, stepper, t,
+    LANG_KEY, WORKFLOW, WORKFLOW_ICONS, apply_pending_nav, lang, next_step_button, register_pages, t,
 )
 from ui.v2.i18n import LANG_NAMES, LANG_SHORT, ZH
 
@@ -134,8 +134,7 @@ def _litreview():
 def _scout_library():
     from ui.v2 import page_scout_library
 
-    stepper(WORKFLOW.index("scout_library") + 1)
-    page_scout_library.render()
+    page_scout_library.render()      # the page draws its own step bar (dashboard header or above the project)
 
 
 def _library():

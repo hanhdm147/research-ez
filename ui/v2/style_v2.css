@@ -983,6 +983,13 @@ body:has([data-testid="stDialog"]) #rez-page-scroll { display: none; }
     flex-wrap: nowrap;
   }
 }
+/* FB-152: the filters sit on a recessed tray of two rows */
+.st-key-ls_filter_tray {
+  background-color: var(--rez-surface-subtle);
+  border: 1px solid var(--rez-border-soft);
+  border-radius: 14px;
+  padding: 6px 8px;
+}
 .rez-ls-project-name {
   display: block;
   max-width: min(13rem, 18vw);

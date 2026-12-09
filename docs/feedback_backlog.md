@@ -74,7 +74,7 @@ Found in the walk:
   "200MB per file"). Walk.
 - **FB-151** `open` P2 – Settings: "Save" / "Check key" are enabled on empty fields and answer "Invalid key".
   Walk.
-- **FB-152** `open` P2 – Library project view: filter labels are cut off at 1366 px ("PDF: ...",
+- **FB-152** `done` (2026-12-09, phase 3b) P2 – Library project view: filter labels are cut off at 1366 px ("PDF: ...",
   "Key only..."); in dark the selected tab has low contrast. Walk.
 - **FB-153** `done` (2026-12-08, phase 3a) P1 – Dark theme: inside the Scout chat popup the criteria form sits on the light-blue chat
   background, so its field labels are practically invisible. Walk.

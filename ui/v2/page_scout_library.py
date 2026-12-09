@@ -17,8 +17,8 @@ import streamlit as st
 
 from core import library_snowball, library_topic_map, openalex
 from core import library_storage as storage
-from ui.v2 import page_reader
-from ui.v2.common import go, lang, t
+from ui.v2 import page_reader, style_v2, theme_tokens
+from ui.v2.common import WORKFLOW, go, lang, stepper, t
 from ui.v2.i18n import translate
 from ui.v2.page_scout import _md_escape
 
@@ -27,7 +27,7 @@ FILTERS = {"ls_search": "", "ls_pdf": "all", "ls_read": "all", "ls_source": "all
 ROW = [0.36, 0.64, 0.52, 5.75, 2.1, 0.48]
 RANKS = {"all": None, "Q1": {1}, "Q2": {2}, "q34": {3, 4}, "unranked": {5}}
 ORDERS = ("newest", "year", "citations", "sjr")
-MAP_LEGEND = (("seed", "#0B3D2E"), ("overlap", "#D99B26"), ("related", "#7B93A4"))
+MAP_LEGEND = (("seed", "forest"), ("overlap", "warnRail"), ("related", "caption"))     # theme token names
 OPERATION_ERRORS = (storage.LibraryError, OSError, sqlite3.Error)
 
 
@@ -58,12 +58,19 @@ def _project_form(*, base_dir=None, placement="header"):
             _action(storage.create_project, name, base_dir=base_dir, message=lambda _: t("ls_created"))
 
 
+def _step():
+    return WORKFLOW.index("scout_library") + 1
+
+
 def _header(base_dir):
     with st.container(key="page_head"):
-        left, right = st.columns(2, vertical_alignment="center")
-        left.html(f'<p class="rez-crumb">Research EZ</p><h1 class="rez-title">{escape(t("nav_scout_library"))}</h1>')
+        left, right = st.columns([0.4, 0.6], vertical_alignment="center")
+        crumb = "Research EZ · " + t("step_badge", n=_step(), total=len(WORKFLOW))
+        title = re.sub(r"^\d+\.\s*", "", t("nav_scout_library"))
+        left.html(f'<p class="rez-crumb">{escape(crumb)}</p><h1 class="rez-title">{escape(title)}</h1>')
         with right, st.container(horizontal=True, horizontal_alignment="right", vertical_alignment="center",
                                  gap="small", key="page_head_tools"):
+            stepper(_step())
             with st.container(width="content"):
                 _project_form(base_dir=base_dir)
             with st.popover(t("ls_sb_help"), key="ls_dashboard_help", help=t("ls_help")):
@@ -178,8 +185,12 @@ def _workspace_nav(scope, projects, base_dir):
 
 
 def _filters():
-    search, pdf, read, source, rank, order, stars = st.columns(
-        [1.05, 0.95, 1.05, 1.6, 1.2, 1.65, 0.95], gap="xsmall", vertical_alignment="center")
+    """Two rows (FB-152): in one row of seven the labels were cut off at 1366 px."""
+    with st.container(key="ls_filter_tray", gap="xxsmall"):
+        with st.container(key="ls_filter_row1"):
+            search, pdf, read = st.columns([4, 3, 3], gap="xsmall", vertical_alignment="center")
+        with st.container(key="ls_filter_row2"):
+            source, rank, order, stars = st.columns([3, 2.5, 3, 1.5], gap="xsmall", vertical_alignment="center")
     term = search.text_input(t("ls_search"), placeholder=t("ls_search_hint"), key="ls_search",
                              label_visibility="collapsed")
     choices = (
@@ -430,6 +441,7 @@ def _citations(paper):
 
 def _citation_map(seeds, candidates, scores, run_key):
     positions, anchors, boundaries = library_topic_map.sector_radar(seeds, candidates, scores)
+    colours = theme_tokens.tokens(style_v2.active_theme())
     papers, points, edges = {}, [], []
     zone_labels = {zone: t(f"ls_map_ring_{index}") for index, zone in enumerate(library_topic_map.ZONES)}
     for paper in candidates:
@@ -443,7 +455,7 @@ def _citation_map(seeds, candidates, scores, run_key):
                            title=paper["title"][:77] + "…" if len(paper["title"]) > 80 else paper["title"],
                            similarity=f"{score['similarity_pct']}%", zone=zone_labels[score["zone"]],
                            size=76 if core else 55,
-                           color=MAP_LEGEND[1 if core else 2][1]))
+                           color=colours[MAP_LEGEND[1 if core else 2][1]]))
         for seed_id in score["matched_seed_ids"]:
             sx, sy = anchors[seed_id]
             edges.append(dict(paper_id=key, x=x, y=y, sx=sx, sy=sy))
@@ -454,22 +466,22 @@ def _citation_map(seeds, candidates, scores, run_key):
     x = alt.X("x:Q", scale=scale, axis=None)
     y = alt.Y("y:Q", scale=scale, axis=None)
     ring_marks = alt.Chart(alt.Data(values=rings)).mark_line(
-        color="#94A3B8", opacity=0.65, strokeWidth=1
+        color=colours["borderColor"], opacity=0.65, strokeWidth=1
     ).encode(x=x, y=y, detail="ring:N", order="step:Q")
     dividers = alt.Chart(alt.Data(values=[dict(x=0, y=0, sx=sx, sy=sy) for sx, sy in boundaries])).mark_rule(
-        color="#94A3B8", strokeDash=[3, 4], strokeWidth=1
+        color=colours["borderColor"], strokeDash=[3, 4], strokeWidth=1
     ).encode(x=x, y=y, x2="sx:Q", y2="sy:Q")
     preset = st.session_state.get("ls_sb_map_preset")
     initial = [{"paper_id": repr(preset[1])}] if preset and preset[0] == run_key and repr(preset[1]) in papers else []
     selected = alt.selection_point(name="paper", fields=["paper_id"], toggle=False, empty=False, clear=False,
                                    **({"value": initial} if initial else {}))
     links = alt.Chart(alt.Data(values=edges)).transform_filter(selected).mark_rule(
-        color="#D99B26", opacity=0.85, strokeWidth=1.5
+        color=colours["warnRail"], opacity=0.85, strokeWidth=1.5
     ).encode(x=x, y=y, x2="sx:Q", y2="sy:Q")
     dots = alt.Chart(alt.Data(values=points)).mark_circle(opacity=1, cursor="pointer").encode(
         x=x, y=y, color=alt.Color("color:N", scale=None, legend=None),
         size=alt.Size("size:Q", scale=None, legend=None),
-        stroke=alt.condition(selected, alt.value("#172B25"), alt.value("#FFFFFF")),
+        stroke=alt.condition(selected, alt.value(colours["textColor"]), alt.value(colours["card"])),
         strokeWidth=alt.condition(selected, alt.value(2.5), alt.value(1.2)),
         tooltip=[alt.Tooltip("year:N", title=t("ls_sb_year_short")),
                  alt.Tooltip("similarity:N", title=t("ls_sb_topic")),
@@ -478,14 +490,14 @@ def _citation_map(seeds, candidates, scores, run_key):
     ).add_params(selected)
     center_label = t("ls_map_center") if len(seeds) > 1 else library_topic_map.seed_label(seeds[0])
     center = alt.Chart(alt.Data(values=[dict(x=0, y=0, label=center_label)])).encode(x=x, y=y)
-    anchor = center.mark_circle(size=45, color=MAP_LEGEND[0][1], opacity=1)
-    center_text = center.mark_text(dy=10, baseline="top", color="#64748B", fontSize=11).encode(text="label:N")
+    anchor = center.mark_circle(size=45, color=colours[MAP_LEGEND[0][1]], opacity=1)
+    center_text = center.mark_text(dy=10, baseline="top", color=colours["caption"], fontSize=11).encode(text="label:N")
     layers = [ring_marks, dividers, links, dots, anchor, center_text]
     if len(seeds) > 1:
         labels = [dict(x=anchors[seed["item_id"]][0], y=anchors[seed["item_id"]][1],
                        label=library_topic_map.seed_label(seed)) for seed in seeds]
         layers.append(alt.Chart(alt.Data(values=labels)).mark_text(
-            fontSize=11, fontWeight="bold", color="#64748B", limit=100,
+            fontSize=11, fontWeight="bold", color=colours["caption"], limit=100,
             align=alt.ExprRef(expr="datum.x < -0.4 ? 'left' : datum.x > 0.4 ? 'right' : 'center'"),
         ).encode(x=x, y=y, text="label:N"))
     chart = alt.layer(*layers).properties(width=400, height=400, padding=0).configure_view(stroke=None)
@@ -691,8 +703,9 @@ def _snowball_results(run, run_key, library, project_id, selected_seeds):
             left, right = st.columns([1.15, 0.95], gap="medium")
             with left:
                 picked = _citation_map(seeds, candidates, scores, run_key)
+                tones = theme_tokens.tokens(style_v2.active_theme())
                 legend = "".join(
-                    f'<span><b style="color:{color}">●</b> {escape(t(f"ls_map_{group}"))}</span>'
+                    f'<span><b style="color:{tones[color]}">●</b> {escape(t(f"ls_map_{group}"))}</span>'
                     for group, color in MAP_LEGEND
                 )
                 st.html(f'<div class="rez-ls-map-legend">{legend}</div>', width="content")
@@ -888,6 +901,8 @@ def render(*, base_dir=None):
         scope = "dashboard"
     if notice := st.session_state.pop("ls_notice", None):
         st.toast(notice)
+    if scope != "dashboard":
+        stepper(_step())
     if scope == "dashboard":
         _header(base_dir)
         kpis = storage.get_library_kpis()
