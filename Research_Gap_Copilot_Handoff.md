@@ -12,7 +12,7 @@ Local Streamlit app on Windows (`C:\Users\hanhd\research-gap-copilot`, `.venv`, 
 
 Since the 04/12 pivot the product is **Research EZ Scout**: a broad management / IS topic becomes a top-journal reading list and a page-verified Motivation / RQ / Hypotheses matrix, using a LangGraph scout agent with human approval. Core flow: Scout & Shortlist → Key Paper Reader → Lit Review & Gaps, with a Library workspace between Scout and Reader. The older relationship pipeline (X → Y extraction, normalization, knowledge graph, gap agent, research model) is kept on hidden pages.
 
-**Last full check (08/12, phase 3a on top of `ui/p2-theme`):** `python -m pytest tests eval -q` → 1182 passed.
+**Last full check (09/12, phases 2 to 4c on `ui/p2-theme`):** `python -m pytest tests eval -q` → 1218 passed. No real API was called.
 **License:** AGPL-3.0 (PyMuPDF); free app, no commercial plans.
 
 ---
