@@ -423,9 +423,9 @@ add("sc_queries_used", "Truy vấn đã dùng ({n})", "Queries used ({n})", "使
 add("next_step_empty_scout", "Chưa có bài nào trong danh sách chọn: trò chuyện với đội agent ở màn 1 và giữ vài bài trước đã.",
     "Your shortlist is empty: chat with the agent team on screen 1 and keep some papers first.",
     "候選清單是空的：請先在第 1 頁與代理團隊聊聊並保留幾篇論文。")
-add("next_step_empty_reader", "Chưa đọc bài nào: mở một bài, thêm PDF và bấm Đọc bằng AI trước đã.",
-    "No paper read yet: open one, add its PDF and press Read with AI first.",
-    "尚未閱讀任何論文：請先開啟一篇、加入 PDF 並按「AI 閱讀」。")
+add("next_step_empty_reader", "Chưa đọc bài nào: mở một bài có PDF rồi điền các ô cột phía trên trang trước đã.",
+    "No paper read yet: open one with a PDF and fill the column boxes above the page first.",
+    "尚未閱讀任何論文：請先開啟一篇有 PDF 的論文，並填寫頁面上方的欄位。")
 add("rd_proxy_hint", "Mẹo: dán link proxy thư viện trường (EZproxy) trong Cài đặt để có nút \"Mở qua thư viện\" cho bài không có bản mở.",
     "Tip: paste your university library proxy (EZproxy) prefix in Settings to get an \"Open via library\" button for papers with no open copy.",
     "提示：在「設定」貼上學校圖書館代理（EZproxy）前綴，即可為沒有開放版本的論文取得「透過圖書館開啟」按鈕。")
@@ -437,7 +437,7 @@ add("lr_col_from_abstract", "AI nháp từ abstract, chưa kiểm với PDF", "A
     "AI 依摘要草擬，尚未對照 PDF 核對")
 
 # ---------------------------------------------------------------- UX review 04/12 (FB-75..79)
-add("rd_cite_links", "📎 Trích dẫn / Liên kết", "📎 Cite / Links", "📎 引用 / 連結")
+add("rd_cite_links", "📎 Trích dẫn", "📎 Cite", "📎 引用")
 # background jobs (issue 1)
 add("bg_kind_scout", "Tìm bài", "Scout search", "搜尋論文")
 add("bg_kind_draft", "Nháp tóm tắt", "Drafting summaries", "草擬摘要")
@@ -1375,13 +1375,14 @@ add("rm_btn_save_cells", "Lưu thay đổi", "Save changes", "儲存變更")
 add("rm_toast_cells_saved", "Đã lưu {n} ô thay đổi vào bảng tổng hợp.", "Saved {n} updated cell(s) to the synthesis table.", "已將 {n} 個變更儲存格寫入綜合矩陣表。")
 add("rm_toast_no_cell_changes", "Không có thay đổi mới cần lưu.", "No cell changes to save.", "沒有需要儲存的新變更。")
 add("rm_grid_alt", "Bảng tổng hợp ma trận tài liệu của dự án", "Project literature synthesis matrix table", "專案文獻綜合矩陣表")
-add("rm_col_legend_caption", "Màu cột đồng bộ PDF (Gói C2):", "Column ink colors for PDF sync (Package C2):", "與 PDF 同步的欄位標記色（C2 套件）：")
+add("rm_col_legend_caption", "Màu cột trên PDF:", "Column ink colors on the PDF:", "PDF 上的欄位標記色：")
 
 # Tab Read Paper (Package C1 frame, 0 automatic AI calls)
 add("rm_read_status_unread", "Chưa đọc", "Unread", "未讀")
 add("rm_read_status_skimmed", "Đang đọc", "Reading", "閱讀中")
 add("rm_read_status_read", "Đã đọc", "Read", "已讀")
 add("rm_mode_switch_label", "Chế độ đọc", "Reading mode", "閱讀模式")
+add("rm_more_menu", "Chi tiết", "Details", "詳情")
 add("rm_mode_manual", "Đọc thủ công", "Manual reading", "手動閱讀")
 add("rm_mode_team", "Trò chuyện REZC Team", "Chat with REZC Team", "與 REZC Team 對話")
 add("rm_team_role_alvin", "Điều phối", "Coordinator", "協調")

@@ -23,7 +23,7 @@ Reported by Hân:
   can still be started; it fails because it cannot replace the table, the failure notice has no close button
   and the paper table becomes very small. The exact notice was **not reproduced** (a screenshot of the notice
   from Hân is needed). Related defects found: FB-139, FB-140.
-- **FB-135** `open` P1 – The PDF reader has too many buttons, and "next page" exists only at the top.
+- **FB-135** `partly done` (2026-12-09, phase 3c) P1 – The PDF reader has too many buttons, and "next page" exists only at the top.
   Walk (1366 x 768): about 20 controls in five rows above the page, the page starts near y = 325, and after
   scrolling down no page button is visible.
 - **FB-136** `open` P1 – Idea chat merges keywords, so the search returns too few results. Code: OpenAlex
@@ -59,7 +59,7 @@ Found in the walk:
   English exception, and the entered criteria are reset. Walk.
 - **FB-145** `open` P1 – Field search asks for the criteria twice (the form, then the same form inside the
   popup); the banner talks about "1-2 English keywords"; a second input (chat box) sits below the fold. Walk.
-- **FB-146** `partly done` P2 – Duplicate controls: the popup and a progress card show the same job; the Reader
+- **FB-146** `done` (2026-12-09, phases 3a and 3c) P2 – Duplicate controls: the popup and a progress card show the same job; the Reader
   team dialog has both "Hide" and "x". Walk.
   Update (2026-12-08, phase 3a): Scout shows one progress display and the field confirmation one close
   control, and so does the keyword step. Open: the Reader team dialog (phase 3c).
@@ -68,7 +68,7 @@ Found in the walk:
 - **FB-148** `open` P1 – Reader team without an AI key: the fallback copies the first sentence of page 1 into
   the "Theory" cell and marks it "verified p.1"; the skip button says "already filled by hand" although the
   cell is empty. Walk. Accuracy risk.
-- **FB-149** `open` P2 – Synthesis table: column "2. Paper title" comes before "1. No."; the internal name
+- **FB-149** `done` (2026-12-09, phase 3c) P2 – Synthesis table: column "2. Paper title" comes before "1. No."; the internal name
   "Package C2" is visible; the hint refers to a "Read with AI" button that the screen does not show. Walk.
 - **FB-150** `open` P2 – English Streamlit defaults inside VI / zh-TW screens ("Choose options", "Upload",
   "200MB per file"). Walk.
@@ -95,7 +95,7 @@ Found in the phase 2 check (2026-12-08, 1366 x 768); the first three are also in
   the Vietnamese values. Walk.
 - **FB-157** `open` P2 – Screen 4 in Vietnamese: the export buttons overlap the table heading. Out of scope of
   the UI sync. Walk.
-- **FB-158** `open` P2 – Reader header: the "?" button wraps to a line of its own (seen in EN and VI). Walk.
+- **FB-158** `done` (2026-12-09, phase 3c) P2 – Reader header: the "?" button wraps to a line of its own (seen in EN and VI). Walk.
 - **FB-159** `done` (2026-12-08, `ui/p2-theme`) P2 – The reduced-motion rule covered `.stApp` only, not dialogs and
   popovers drawn outside it. Code.
 

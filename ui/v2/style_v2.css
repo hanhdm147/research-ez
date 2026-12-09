@@ -959,6 +959,8 @@ body:has([data-testid="stDialog"]) #rez-page-scroll { display: none; }
 }
 /* FB-153: forms inside the chat popup sit on a card */
 .st-key-sc_chat_form { background-color: var(--rez-chat-form-bg); border-radius: 14px; }
+/* FB-146: the Reader team popup closes with its "Hide" button (and Esc); the second control is not drawn */
+[role="dialog"]:has(.st-key-rm_team_hide) button[aria-label="Close"] { display: none; }
 [class*="st-key-sc_row_"][class*="_stkeep"] { opacity: 0.6; background-color: var(--rez-surface-subtle); }
 [class*="st-key-sc_row_"][class*="_stdis"] { opacity: 0.52; }
 [class*="st-key-sc_row_"][class*="_stdis"] p,

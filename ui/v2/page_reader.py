@@ -732,7 +732,7 @@ def _render_matrix_tab(project: Dict[str, Any]) -> None:
 
     df = pd.DataFrame(df_records)
     col_cfg: Dict[str, Any] = {
-        "f_stt": st.column_config.NumberColumn(t("rm_fixed_1"), width="small"),
+        "f_stt": st.column_config.NumberColumn(t("rm_fixed_1"), width="small", pinned=True),   # FB-149
         "f_title": st.column_config.TextColumn(t("rm_fixed_2"), width="medium", pinned=True),
         "f_author_year": st.column_config.TextColumn(t("rm_fixed_3"), width="medium"),
         "f_journal": st.column_config.TextColumn(t("rm_fixed_4"), width="medium"),
@@ -1194,13 +1194,10 @@ def _render_reader_team(pid, tid, item, path, cols, thread_id, focus_key) -> Non
             for msg in messages
         ])
         # The shared chat renderer uses Scout's agent roles for its author headings.
-        mimi = escape(scout_chat.name_of("mimi"))
-        scout_role = escape(scout_chat.role_of("mimi"))
-        reader_role = escape(t("rm_team_role_mimi"))
-        chat = chat.replace(
-            f'<div class="rez-chat-name">{mimi} · {scout_role}</div>',
-            f'<div class="rez-chat-name">{mimi} · {reader_role}</div>',
-        )
+        for who in ("alvin", "mimi", "leo", "bella"):          # the Reader team has its own duties (FB-154)
+            name = escape(scout_chat.name_of(who))
+            chat = chat.replace(f'<div class="rez-chat-name">{name} · {escape(scout_chat.role_of(who))}</div>',
+                                f'<div class="rez-chat-name">{name} · {escape(t("rm_team_role_" + who))}</div>')
         with st.container(height=184, key="rm_team_chat_scroll", autoscroll=True):
             st.html(chat)
         if not waiting:
@@ -1275,12 +1272,13 @@ def _render_reader_team(pid, tid, item, path, cols, thread_id, focus_key) -> Non
             z-index: 1;
         }
         .st-key-rm_team_hide button {
-            background: #0B3D2E; border-color: #0B3D2E; color: white;
+            background: var(--rez-btn-primary-bg); border-color: var(--rez-btn-primary-bg);
+            color: var(--rez-btn-primary-text);
             border-radius: 999px; padding: .25rem .85rem;
         }
         .st-key-rm_team_chat_scroll {
             border: none; border-radius: 1rem; scrollbar-gutter: stable;
-            background: linear-gradient(180deg, #BFE6F2, #D9F1F7 55%, #EAF7FB);
+            background: var(--rez-chat-canvas);
         }
         .st-key-rm_team_review button[kind="primary"] {
             background-color: #365338; border-color: #365338; color: white;
@@ -1331,14 +1329,14 @@ def _render_read_tab(project: Dict[str, Any], papers: List[Dict[str, Any]]) -> N
     st.session_state["rd_pick"] = cur
 
     # 1-row compact paper + table + status + key star + citation/note popovers + mode bar
-    bar = st.container(horizontal=True, vertical_alignment="center", key="rd_head_bottom")
+    bar = st.container(horizontal=True, vertical_alignment="center", gap="xsmall", key="rd_head_bottom")
     pick = bar.selectbox(
         t("rd_pick"),
         list(labels),
         format_func=labels.__getitem__,
         key="rd_pick",
         label_visibility="collapsed",
-        width=290,
+        width=240,
         on_change=lambda: st.session_state.update(rd_current=st.session_state.get("rd_pick")),
     )
     item = next((p for p in papers if p["item_id"] == pick), papers[0])
@@ -1358,7 +1356,7 @@ def _render_read_tab(project: Dict[str, Any], papers: List[Dict[str, Any]]) -> N
             format_func=lambda tid: _table_option_label(tmap[tid]),
             key=tpick_key,
             label_visibility="collapsed",
-            width=225,
+            width=160,
             on_change=_on_read_table_change,
         )
     else:
@@ -1369,42 +1367,41 @@ def _render_read_tab(project: Dict[str, Any], papers: List[Dict[str, Any]]) -> N
             key=f"rm_read_no_table_{pid}",
             label_visibility="collapsed",
             disabled=True,
-            width=205,
+            width=160,
         )
 
-    sk = f"rd_status_{iid}"
-    st.session_state[sk] = item.get("read_status") or "unread"
+    # FB-135: the less used controls sit in one menu, so this bar stays on one line
+    more = bar.popover(t("rm_more_menu"), key=f"rd_more_{iid}")
+    with more:
+        sk = f"rd_status_{iid}"
+        st.session_state[sk] = item.get("read_status") or "unread"
 
-    def _save_status() -> None:
-        val = st.session_state.get(sk)
-        if val in STATUS:
-            library.set_read_status(iid, val)
+        def _save_status() -> None:
+            val = st.session_state.get(sk)
+            if val in STATUS:
+                library.set_read_status(iid, val)
 
-    status_labels = {
-        "unread": t("rm_read_status_unread"),
-        "skimmed": t("rm_read_status_skimmed"),
-        "read": t("rm_read_status_read"),
-    }
-    bar.segmented_control(
-        t("rd_status_label"),
-        STATUS,
-        key=sk,
-        format_func=status_labels.__getitem__,
-        label_visibility="collapsed",
-        on_change=_save_status,
-    )
+        status_labels = {
+            "unread": t("rm_read_status_unread"),
+            "skimmed": t("rm_read_status_skimmed"),
+            "read": t("rm_read_status_read"),
+        }
+        st.segmented_control(
+            t("rd_status_label"),
+            STATUS,
+            key=sk,
+            format_func=status_labels.__getitem__,
+            on_change=_save_status,
+        )
 
-    star_key = f"rd_star_{iid}"
-    st.session_state[star_key] = bool(item.get("starred"))
+        star_key = f"rd_star_{iid}"
+        st.session_state[star_key] = bool(item.get("starred"))
 
-    def _save_star() -> None:
-        library.set_key_paper(iid, bool(st.session_state.get(star_key)))
+        def _save_star() -> None:
+            library.set_key_paper(iid, bool(st.session_state.get(star_key)))
 
-    bar.toggle(t("rd_star"), key=star_key, on_change=_save_star)
-    bar.markdown(tier_badge(item), width="content")
-    with bar.popover(t("rd_cite_links"), key=f"rd_cite_{iid}"):
-        links_row(item, iid)
-    with bar.popover(t("rm_c2_note_popover"), key=f"rd_note_pop_{iid}"):
+        st.toggle(t("rd_star"), key=star_key, on_change=_save_star)
+        st.markdown(tier_badge(item))
         nk = f"rd_note_{iid}"
         if nk not in st.session_state:
             st.session_state[nk] = item.get("project_note") or item.get("note") or ""
@@ -1420,6 +1417,8 @@ def _render_read_tab(project: Dict[str, Any], papers: List[Dict[str, Any]]) -> N
             )
             store.set_item(iid, note=note_val)
             st.toast(t("lr_saved"))
+    with bar.popover(t("rd_cite_links"), key=f"rd_cite_{iid}"):
+        links_row(item, iid)
 
     mode_key = "rm_read_mode"
     if requested_mode := st.session_state.pop("rm_read_mode_request", None):
@@ -1560,7 +1559,7 @@ def render() -> None:
         format_func=lambda pid: project_map[pid]["name"],
         key="rm_project_select",
         label_visibility="collapsed",
-        width=260,
+        width=210,
         on_change=_on_project_change,
     )
     with left_grp:
