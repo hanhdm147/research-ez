@@ -42,11 +42,13 @@ Found in the walk:
 
 - **FB-138** `done` (2026-12-08, `fix/demo-blockers`) P0 – "Download open-access copy" that fails (for example HTTP 403) crashes the paper
   dialog with a traceback: `st.warning(..., help=)` does not exist (`ui/v2/page_scout_library.py:345`). Walk.
-- **FB-139** `open` P1 – "Save 0 picks" is enabled; it reports success, saves nothing and closes the review
+- **FB-139** `done` (2026-12-09, phase 4a) P1 – "Save 0 picks" is enabled; it reports success, saves nothing and closes the review
   table. Walk.
-- **FB-140** `open` P1 – Opening Idea chat while a Field search table waits for review (or the reverse)
+- **FB-140** `done` (2026-12-09, phase 4a) P1 – Opening Idea chat while a Field search table waits for review (or the reverse)
   silently drops the table and its ticks (`_render_run` in `ui/v2/page_scout.py`). Walk. By code, a job of
   the other mode is also no longer followed, so a second search can start while one is running.
+  Fix (phase 4a): each search page keeps its own waiting run; a second search cannot start while one runs.
+  "New search" still discards without a question: the table stays reachable in the history.
 - **FB-141** `done` (2026-12-08, `fix/demo-blockers`) P0 – Disabled primary buttons are unreadable: white label on a white surface in light
   (keyword confirm button in Idea chat; "Read N ready papers" in the Library); in dark the disabled Library
   button looks enabled. Walk.
@@ -55,9 +57,9 @@ Found in the walk:
   1-2 keywords" while up to 5 queries are accepted. Walk.
 - **FB-143** `done` (2026-12-08, `fix/demo-blockers`) P2 – The progress card shows the raw key `sc_node_confirm_keywords` (no text in any
   language). Walk.
-- **FB-144** `open` P1 – When OpenAlex fails, the chat popup says nothing; the page behind it shows the raw
+- **FB-144** `done` (2026-12-09, phase 4a) P1 – When OpenAlex fails, the chat popup says nothing; the page behind it shows the raw
   English exception, and the entered criteria are reset. Walk.
-- **FB-145** `open` P1 – Field search asks for the criteria twice (the form, then the same form inside the
+- **FB-145** `done` (2026-12-09, phase 4a) P1 – Field search asks for the criteria twice (the form, then the same form inside the
   popup); the banner talks about "1-2 English keywords"; a second input (chat box) sits below the fold. Walk.
 - **FB-146** `done` (2026-12-09, phases 3a and 3c) P2 – Duplicate controls: the popup and a progress card show the same job; the Reader
   team dialog has both "Hide" and "x". Walk.

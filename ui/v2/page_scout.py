@@ -1058,7 +1058,8 @@ def _review(values: Dict, thread_id: str, history: bool = False) -> None:
     # UX-3 (item 9): the snowball switch is gone from Screen 1 (core code kept for the Library screen); Save always
     # resumes human_review -> persist_library
     bar = st.container(horizontal=True, vertical_alignment="center", key=f"sc_savebar_{thread_id}_{rnd}")
-    save = bar.button(t("sc_save_picks", n=len(keep)), key=f"sc_save_{thread_id}_{rnd}", type="primary")
+    save = bar.button(t("sc_save_picks", n=len(keep)), key=f"sc_save_{thread_id}_{rnd}", type="primary",
+                      disabled=not keep, help=None if keep else t("sc_save_none_help"))
     bar.button(t("sc_new_search"), key="sc_new_search", on_click=_new_search)
     if save:
         _start_job(sa.resume, thread_id, 3, "coordinator", thread_id, keep, False, discard=discard)
@@ -1074,6 +1075,7 @@ def _done(values: Dict) -> None:
 
 
 # ------------------------------------------------------------------ chat dialog (FB-96)
+FAIL_KEY = "sc_fail"          # {"mode": ..., "error": text}: the last search that failed, until dismissed
 CHAT_KEY = "sc_chat"          # {"mode": "live"|"replay", "job": job_id, "thread": thread_id, "idea": str}
 CHAT_TICK = 0.8               # seconds between two reveals
 CHAT_STEP = 2                 # bubbles revealed per tick
@@ -1119,13 +1121,25 @@ def _collect_keywords(pills_val, custom_raw: str) -> List[str]:
     return sr.clean_keywords([*chosen, *typed], limit=10)
 
 
+def _criteria_line(criteria) -> str:
+    first, last = radar.year_range(criteria, date.today().year)
+    parts = [", ".join(criteria.fields), criteria.journal, t("sc_field_" + criteria.scan_mode),
+             tier_span_label(criteria.min_tier), f"{first}–{last}" if first else f"≤ {last}", criteria.keywords]
+    return " · ".join(part for part in parts if part)
+
+
 def _keyword_picker(thread_id: str, idea: str, pending: Dict) -> None:
     """Section 12 HITL #1: choose 1–2 English keywords (st.pills + optional custom input)."""
     if "field_criteria" in pending:
         with st.container(border=True, key="sc_chat_form"):     # FB-153: the form reads as a card in the chat
-            criteria = _field_inputs(f"sc_field_confirm_{thread_id}",
-                                     radar.Criteria.model_validate(pending["field_criteria"]))
-            if st.button(t("sc_kw_confirm"), key="sc_field_confirm", type="primary"):
+            proposed = radar.Criteria.model_validate(pending["field_criteria"])
+            asked = st.session_state.get("sc_field_from_form") == thread_id      # FB-145: do not ask twice
+            summary = st.empty()
+            with st.expander(t("sc_field_change"), expanded=not asked):
+                criteria = _field_inputs(f"sc_field_confirm_{thread_id}", proposed)
+            summary.markdown(_md_escape(_criteria_line(criteria)))
+            if st.button(t("sc_kw_confirm"), key="sc_field_confirm", type="primary",
+                         disabled=bool(_running_elsewhere(_run_mode(thread_id)))):
                 _start_job(sa.resume_field, thread_id, RUN_STEPS, "confirm_keywords", thread_id, criteria.model_dump())
                 _open_chat("live", thread_id, idea, st.session_state[JOB_KEY])
                 st.rerun()
@@ -1146,7 +1160,7 @@ def _keyword_picker(thread_id: str, idea: str, pending: Dict) -> None:
             interpretations[acronym] = st.text_input(
                 t("sc_acronym_meaning", acronym=acronym), value=pending_meanings.get(acronym, ""),
                 key=f"sc_acronym_{thread_id}_{acronym}")
-        valid = 1 <= len(combined) <= ss.MAX_QUERIES
+        valid = 1 <= len(combined) <= ss.MAX_QUERIES and not _running_elsewhere(_run_mode(thread_id))
         if len(combined) > ss.MAX_QUERIES:
             st.warning(t("sc_kw_too_many", n=len(combined), max=ss.MAX_QUERIES))
         bar = st.container(horizontal=True, vertical_alignment="center", key=f"sc_kw_bar_{thread_id}")
@@ -1231,6 +1245,8 @@ def _fill_example(key: str) -> None:
 
 def _launch(idea: str, y0, y1, tier: int, queries=None) -> None:
     """Start a new agent run for an idea (Let's chat! and the intake "Retry" button)."""
+    st.session_state.pop(FAIL_KEY, None)
+    st.session_state["sc_last_idea"] = idea
     run = sa.new_run(idea, y0, y1, tier)
     if queries:
         run["input"]["queries"] = list(queries)
@@ -1243,6 +1259,8 @@ def _launch(idea: str, y0, y1, tier: int, queries=None) -> None:
 
 def _form() -> None:
     this_year = date.today().year
+    if st.session_state.get(FAIL_KEY) and not st.session_state.get("sc_idea"):
+        st.session_state["sc_idea"] = st.session_state.get("sc_last_idea", "")
     with st.container(border=True, key="sc_form"):
         section_title(t("sc_idea_title"), "sc_idea_help", "sc_idea")
         st.text_area(t("sc_idea_title"), key="sc_idea", height=130, max_chars=sa.IDEA_MAX_CHARS,
@@ -1332,7 +1350,11 @@ def _follow_job(mode: str = "idea") -> bool:
     st.session_state.pop(JOB_KEY, None)
     st.session_state.pop("sc_values", None)          # load the new graph state below
     if job:
-        bg_ui.result_note(job)
+        if job["status"] == "failed":
+            error = re.sub(r"((?:api_?key|key|token)=)[^&\s]+", r"\1***", str(job.get("error") or ""), flags=re.I)
+            st.session_state[FAIL_KEY] = {"mode": mode, "error": error}
+        else:
+            bg_ui.result_note(job)
         if job["status"] != "done":
             try:   # a search that stopped before the review cannot be reviewed: back to the form
                 if not sa.snapshot(_graph(), job["ref"]).get("__pending__"):
@@ -1355,16 +1377,60 @@ def render_idea() -> None:
     _render_run("idea")
 
 
-def _render_run(mode: str) -> None:
-    thread = st.session_state.get(THREAD_KEY)
-    current_run = store.get_run(thread.removeprefix("scout-")) if thread else None
-    if current_run and current_run.get("mode", "idea") != mode:
-        _new_search()
+def _run_mode(thread_id: str) -> str:
+    run = store.get_run(thread_id.removeprefix("scout-")) if thread_id else None
+    return run.get("mode", "idea") if run else ""
+
+
+def _switch_mode(mode: str) -> None:
+    """FB-140: Idea chat and Field search each keep their own waiting run; opening the other page drops nothing."""
+    owner = _run_mode(st.session_state.get(THREAD_KEY) or "")
+    if owner and owner != mode:
+        st.session_state[f"sc_stash_{owner}"] = {
+            key: st.session_state.pop(key) for key in (THREAD_KEY, "sc_values", JOB_KEY, DRAFT_JOB_KEY, HIST_KEY)
+            if key in st.session_state}
+        st.session_state.pop(POP_KEY, None)
         _close_chat()
-        st.session_state.pop(JOB_KEY, None)
+    if not st.session_state.get(THREAD_KEY):
+        st.session_state.update(st.session_state.pop(f"sc_stash_{mode}", {}))
+
+
+def _running_elsewhere(mode: str) -> str:
+    """The mode of a Scout search that runs for the other page ("" when there is none)."""
+    job = bg_jobs.active("scout")
+    owner = _run_mode(job["ref"]) if job else ""
+    return owner if owner and owner != mode else ""
+
+
+def _busy_notice(owner: str) -> None:
+    field = owner == "field_radar"
+    st.info(t("sc_busy_other", page=t("sc_hub_field_search" if field else "sc_hub_idea")))
+    if st.button(t("sc_busy_open"), key="sc_busy_open", type="primary"):
+        go("scout_field" if field else "scout_idea")
+
+
+def _failure_box(mode: str) -> None:
+    """FB-144: a translated message that stays until it is dismissed; the raw error only on demand, without keys."""
+    failed = st.session_state.get(FAIL_KEY)
+    if not failed or failed["mode"] != mode:
+        return
+    with st.container(key="sc_fail_box"):
+        st.error(t("sc_fail_search"))
+        if failed["error"]:
+            with st.expander(t("sc_fail_details")):
+                st.code(failed["error"], language=None, wrap_lines=True)
+        st.button(t("sc_fail_dismiss"), key="sc_fail_dismiss", on_click=st.session_state.pop, args=(FAIL_KEY, None))
+
+
+def _render_run(mode: str) -> None:
+    _switch_mode(mode)
+    job_id = st.session_state.get(JOB_KEY)
+    if job_id and (bg_jobs.get(job_id) or {}).get("status") == "failed":
+        _close_chat()      # the popup has nothing to say about a failure; the page does
     _chat_dialog()
     if _follow_job(mode):
         return
+    _failure_box(mode)
     thread = st.session_state.get(THREAD_KEY)
     values = st.session_state.get("sc_values")
     if thread and values is None:
@@ -1384,9 +1450,11 @@ def _render_run(mode: str) -> None:
     if thread and values and values.get("__pending__"):
         pend = values.get("__pending__") or {}
         if pend.get("kind") == "keywords":
-            st.info(t("sc_kw_banner"))
+            field = "field_criteria" in pend
+            st.info(t("sc_field_banner" if field else "sc_kw_banner"))
             bar = st.container(horizontal=True, vertical_alignment="center", key="sc_kw_page_bar")
-            if bar.button(t("sc_kw_open_btn"), key="sc_kw_reopen", type="primary", icon=":material/forum:"):
+            if bar.button(t("sc_field_open_btn" if field else "sc_kw_open_btn"), key="sc_kw_reopen",
+                          type="primary", icon=":material/forum:"):
                 _open_chat("live", thread, values.get("idea") or "")
                 st.rerun()
             bar.button(t("sc_new_search"), key="sc_new_search_kw", on_click=_new_search)
@@ -1403,7 +1471,9 @@ def _render_run(mode: str) -> None:
             return
         _done(values)
         st.button(t("sc_new_search"), key="sc_new_search2", on_click=_new_search)
-    if mode == "field_radar":
+    if owner := _running_elsewhere(mode):
+        _busy_notice(owner)
+    elif mode == "field_radar":
         _field_form()
     else:
         _form()
@@ -1503,7 +1573,8 @@ def _field_form() -> None:
     idea = st.chat_input(t("sc_field_prompt"), key="sc_field_chat", max_chars=sa.IDEA_MAX_CHARS)
     with st.container(border=True, key="sc_field_quick"):
         st.markdown(f"**{t('sc_field_quick')}**")
-        criteria = _field_inputs("sc_field_quick", radar.Criteria())
+        kept = st.session_state.get("sc_last_field") if st.session_state.get(FAIL_KEY) else None
+        criteria = _field_inputs("sc_field_quick", radar.Criteria.model_validate(kept or {}))
         quick = st.button(t("sc_field_review"), key="sc_field_review", type="primary")
     chat.render_team()
     if idea or quick:
@@ -1511,6 +1582,9 @@ def _field_form() -> None:
         text = idea or criteria.journal or ", ".join(criteria.fields) or t("sc_hub_field_search")
         run = sa.new_run(text, None, None, criteria.min_tier, mode="field_radar", field_criteria=plan)
         _new_search()
+        st.session_state.pop(FAIL_KEY, None)
+        st.session_state["sc_last_field"] = criteria.model_dump()
+        st.session_state["sc_field_from_form"] = "" if idea else run["thread_id"]
         thread = st.session_state[THREAD_KEY] = run["thread_id"]
         _start_job(sa.start, thread, RUN_STEPS, "intake", run)
         _open_chat("live", thread, text, st.session_state[JOB_KEY])

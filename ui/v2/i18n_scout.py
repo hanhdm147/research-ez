@@ -1382,6 +1382,21 @@ add("rm_read_status_unread", "Chưa đọc", "Unread", "未讀")
 add("rm_read_status_skimmed", "Đang đọc", "Reading", "閱讀中")
 add("rm_read_status_read", "Đã đọc", "Read", "已讀")
 add("rm_mode_switch_label", "Chế độ đọc", "Reading mode", "閱讀模式")
+add("sc_save_none_help", "Giữ ít nhất một bài (mở tên bài, bấm Giữ) rồi mới lưu được.",
+    "Keep at least one paper (open a title, press Keep) before saving.", "請先保留至少一篇（點開標題後按「保留」）再儲存。")
+add("sc_busy_other", "Đang có một lượt tìm khác chạy ở trang \"{page}\". Đợi nó xong rồi hãy bắt đầu lượt mới.",
+    "Another search is running on the \"{page}\" page. Wait for it to finish before starting a new one.",
+    "「{page}」頁面正在進行另一個搜尋。請等它完成後再開始新的搜尋。")
+add("sc_busy_open", "Mở lượt đang chạy", "Open the running search", "開啟進行中的搜尋")
+add("sc_fail_search", "Tìm bài không thành công: nguồn dữ liệu không trả lời hoặc bị lỗi. Những gì bạn đã nhập vẫn còn bên dưới.",
+    "The search did not succeed: a data source did not answer or returned an error. What you entered is still below.",
+    "搜尋未成功：資料來源沒有回應或發生錯誤。您輸入的內容仍在下方。")
+add("sc_fail_details", "Chi tiết lỗi", "Error details", "錯誤詳情")
+add("sc_fail_dismiss", "Đóng thông báo", "Dismiss", "關閉訊息")
+add("sc_field_change", "Sửa tiêu chí", "Change the criteria", "修改條件")
+add("sc_field_banner", "Lượt quét đang chờ bạn xác nhận tiêu chí trước khi tìm bài.",
+    "The scan is waiting for you to confirm the criteria before it searches.", "掃描正在等您確認條件後才會搜尋。")
+add("sc_field_open_btn", "Xác nhận tiêu chí", "Confirm the criteria", "確認條件")
 add("ph_choose", "Chọn…", "Choose…", "請選擇…")
 add("rm_more_menu", "Chi tiết", "Details", "詳情")
 add("rm_mode_manual", "Đọc thủ công", "Manual reading", "手動閱讀")
