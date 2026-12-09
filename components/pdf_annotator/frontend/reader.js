@@ -109,7 +109,14 @@ function createReader(root) {
   const find = (selector) => root.querySelector(selector);
   const scroll = find("[data-scroll]");
   const slot = find("[data-sheet]");
+  const sidebar = find("[data-sidebar]");
+  const sidebarTabs = [...sidebar.querySelectorAll("[data-tab]")];
+  const outline = find("[data-outline]");
+  const outlineTree = find("[data-outline-tree]");
+  const outlineEmpty = find("[data-outline-empty]");
   const rail = find("[data-thumbnails]");
+  let panelTab, activeSection, preferredSection;
+  let outlineEntries = [];
   const thumbnailQueue = new Set();
   const thumbnailCache = new Map();
   let thumbnailButtons = [];
@@ -333,14 +340,14 @@ function createReader(root) {
   function showFocus() {
     const view = views.get(Number(pendingFocus?.page_num));
     if (!view?.ready) return;
-    const {quote_text: quote} = pendingFocus;
+    const {quote_text: quote, quiet} = pendingFocus;
     pendingFocus = null;
     clearTimeout(flashTimer);
     for (const active of views.values()) active.focus?.replaceChildren();
     const range = quoteRange(view.layer, quote);
     const rects = range ? rectangles(range, view.sheet) : [];
     if (!rects.length) {
-      if (quote) setStatus("quote_missing");
+      if (quote && !quiet) setStatus("quote_missing");
       return;
     }
     setStatus("");
@@ -414,6 +421,7 @@ function createReader(root) {
       updateAnnotations(view);
       if (target === page && statusKey !== "quote_missing") setStatus("");
       showFocus();
+      if (target === page) updateOutlinePage();
     } catch {
       if (views.get(target) === view) {
         view.failed = true;
@@ -444,6 +452,141 @@ function createReader(root) {
     if (statusKey !== "quote_missing") setStatus(current?.failed ? "load_error" : "");
     updateControls();
     updateTranslations();
+  }
+
+  function setBranch(section, open) {
+    section.children.hidden = !open;
+    section.disclosure.setAttribute("aria-expanded", String(open));
+    section.disclosure.setAttribute("aria-label", data.labels[open ? "collapse" : "expand"]);
+    section.disclosure.textContent = open ? "▾" : "▸";
+  }
+
+  function buildOutline() {
+    const tree = document.createDocumentFragment();
+    const stack = [];
+    const entries = (data.outline ?? []).map((entry) => {
+      while (stack.length && stack.at(-1).level >= entry.level) stack.pop();
+      const parent = stack.at(-1);
+      const wrapper = document.createElement("div");
+      const row = document.createElement("div");
+      row.className = "rezc-pdf-outline-row";
+      const button = document.createElement("button");
+      button.type = "button";
+      button.dataset.outlinePage = entry.page;
+      button.textContent = entry.title;
+      const disclosure = document.createElement("button");
+      disclosure.type = "button";
+      disclosure.className = "rezc-pdf-disclosure";
+      disclosure.hidden = true;
+      const children = document.createElement("div");
+      children.className = "rezc-pdf-outline-children";
+      const section = {...entry, button, disclosure, children, parent};
+      button.onclick = () => {
+        preferredSection = section;
+        pendingFocus = {page_num: section.page, quote_text: section.anchor, quiet: true};
+        goTo(section.page, true);
+      };
+      disclosure.onclick = () => setBranch(section, children.hidden);
+      if (parent && parent.disclosure.hidden) {
+        parent.disclosure.hidden = false;
+        setBranch(parent, true);
+      }
+      row.append(disclosure, button);
+      wrapper.append(row, children);
+      (parent?.children ?? tree).append(wrapper);
+      stack.push(section);
+      return section;
+    });
+    outlineTree.replaceChildren(tree);
+    outlineEmpty.hidden = Boolean(entries.length);
+    outlineEntries = entries.sort((first, second) => first.page - second.page);
+    activeSection = preferredSection = null;
+    for (const view of views.values()) view.outlineOffsets = null;
+  }
+
+  function outlineOffset(section, view) {
+    if (!section.anchor || !view?.ready) return null;
+    view.outlineOffsets ??= new Map();
+    if (!view.outlineOffsets.has(section)) {
+      const range = quoteRange(view.layer, section.anchor);
+      const rects = range ? rectangles(range, view.sheet) : [];
+      view.outlineOffsets.set(section, rects[0]?.y ?? null);
+    }
+    return view.outlineOffsets.get(section);
+  }
+
+  function updateOutlinePage() {
+    if (sidebar.hidden || outline.hidden || !page || !outlineEntries.length) return;
+    const view = views.get(page);
+    const slotPage = placeholders[page - 1];
+    const pageHeight = view?.sheet?.offsetHeight || slotPage.offsetHeight;
+    const probe = (scroll.scrollTop - slotPage.offsetTop + scroll.clientHeight / 3 + 2) / pageHeight;
+    if (preferredSection?.page !== page) preferredSection = null;
+    let current, firstOnPage;
+    let resolved = false;
+    for (const section of outlineEntries) {
+      if (section.page > page) break;
+      if (section.page < page) {
+        current = section;
+        continue;
+      }
+      firstOnPage ??= section;
+      const offset = outlineOffset(section, view);
+      if (offset != null) {
+        resolved = true;
+        if (offset <= probe) current = section;
+      }
+    }
+    if (preferredSection && outlineOffset(preferredSection, view) == null) {
+      current = preferredSection;
+    } else if (!resolved && firstOnPage) {
+      current = firstOnPage;
+    }
+    current ??= firstOnPage;
+    if (current === activeSection) return;
+    activeSection?.button.removeAttribute("aria-current");
+    activeSection = current;
+    if (!current) return;
+    current.button.setAttribute("aria-current", "location");
+    for (let parent = current.parent; parent; parent = parent.parent) setBranch(parent, true);
+    const bounds = current.button.getBoundingClientRect();
+    const visible = outline.getBoundingClientRect();
+    if (bounds.top < visible.top || bounds.bottom > visible.bottom) {
+      outline.scrollTop += bounds.top - visible.top - (outline.clientHeight - bounds.height) / 2;
+    }
+  }
+
+  function showPanel(tab, open) {
+    panelTab = tab;
+    sidebar.hidden = !open;
+    outline.hidden = !open || tab !== "outline";
+    rail.hidden = !open || tab !== "thumbnails";
+    if (rail.hidden) thumbnailQueue.clear();
+    for (const button of sidebarTabs) {
+      const selected = button.dataset.tab === tab;
+      button.setAttribute("aria-selected", String(selected));
+      button.tabIndex = selected ? 0 : -1;
+    }
+  }
+
+  function switchTab(tab) {
+    if (tab === panelTab) return;
+    showPanel(tab, !sidebar.hidden);
+    component.setStateValue("panel_tab", tab);
+    updateOutlinePage();
+    updateThumbnailPage(true);
+  }
+
+  for (const button of sidebarTabs) {
+    button.onclick = () => switchTab(button.dataset.tab);
+    button.onkeydown = (event) => {
+      if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+      event.preventDefault();
+      const nextButton = event.key === "Home" ? sidebarTabs[0] :
+        event.key === "End" ? sidebarTabs.at(-1) : sidebarTabs.find((item) => item !== button);
+      switchTab(nextButton.dataset.tab);
+      nextButton.focus();
+    };
   }
 
   async function renderThumbnails() {
@@ -560,6 +703,7 @@ function createReader(root) {
     scroll.scrollTop = placeholders[page - 1].offsetTop;
     renderWindow();
     showFocus();
+    updateOutlinePage();
     updateThumbnailPage();
     reportPage(immediate);
   }
@@ -577,11 +721,15 @@ function createReader(root) {
         if (placeholders[middle].offsetTop <= top) low = middle;
         else high = middle - 1;
       }
-      if (page === low + 1) return;
+      if (page === low + 1) {
+        updateOutlinePage();
+        return;
+      }
       page = low + 1;
       pendingFocus = null;
       setStatus("");
       renderWindow();
+      updateOutlinePage();
       updateThumbnailPage();
       reportPage();
     });
@@ -607,6 +755,8 @@ function createReader(root) {
     thumbnailButtons = [];
     thumbnailPage = null;
     rail.replaceChildren();
+    activeSection?.button.removeAttribute("aria-current");
+    activeSection = preferredSection = null;
     page = width = reportedPage = null;
     if (documentTask) void documentTask.destroy().catch(() => {});
     documentTask = null;
@@ -717,9 +867,22 @@ function createReader(root) {
       component = nextComponent;
       const previousData = data;
       data = component.data;
-      rail.hidden = !data.show_thumbnails;
-      rail.setAttribute("aria-label", data.labels.thumbnails);
-      if (rail.hidden) thumbnailQueue.clear();
+      showPanel(data.panel_tab ?? "outline", Boolean(data.panel_open));
+      sidebar.setAttribute("aria-label", data.labels.navigation_panel);
+      find("[data-sidebar-tabs]").setAttribute("aria-label", data.labels.navigation_panel);
+      for (const [button, panel] of [[sidebarTabs[0], outline], [sidebarTabs[1], rail]]) {
+        const id = component.key + "-" + button.dataset.tab;
+        button.id = id + "-tab";
+        panel.id = id + "-panel";
+        button.setAttribute("aria-controls", panel.id);
+        panel.setAttribute("aria-labelledby", button.id);
+      }
+      if (JSON.stringify(previousData?.outline) !== JSON.stringify(data.outline)) buildOutline();
+      else if (previousData?.labels.collapse !== data.labels.collapse) {
+        for (const section of outlineEntries) {
+          if (!section.disclosure.hidden) setBranch(section, !section.children.hidden);
+        }
+      }
       for (const element of root.querySelectorAll("[data-label]")) {
         element.textContent = data.labels[element.dataset.label];
       }
@@ -739,10 +902,12 @@ function createReader(root) {
       } else {
         if (pdf && (previousData?.zoom_percent !== data.zoom_percent
             || previousData?.fit_width !== data.fit_width
-            || previousData?.show_thumbnails !== data.show_thumbnails)) {
+            || previousData?.panel_open !== data.panel_open
+            || previousData?.panel_tab !== data.panel_tab)) {
           layoutPages();
           updateThumbnailPage(true);
         }
+        updateOutlinePage();
         acceptFocus();
         if (pendingFocus && pdf && previousData?.focus_request?.nonce !== data.focus_request?.nonce) {
           // Python already knows the page for a jump it requested.

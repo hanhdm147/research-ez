@@ -127,7 +127,7 @@ Step 4 (2026-12-09, spec `docs/specs/step4-synthesis-screen.md`):
   and digits of the text differ from the original (a Python check makes "format only" enforceable). Step 4 MVP
   takes (1) only, as part of the thematic map item; (2) waits until after Dec 22.
 
-- **FB-163** `done` (Hân, 2026-12-09) P2 – Reader PDF viewer: continuous scrolling in a fixed-height PDF.js component with a seven-page render window, plus a current-page box, 50–200% zoom, Fit width, and a collapsed-by-default rail with lazy, cached thumbnails. View controls persist per paper for the session. Page box, Prev/Next, search, hypothesis/evidence jumps, and page-text cards are wired. Verified in Chrome at 1366 × 768 with a 45-page fixture.
+- **FB-163** `done` (Hân, 2026-12-09) P2 – Reader PDF viewer: continuous scrolling with a seven-page render window, a live page box, 50–200% zoom, and Fit width. The collapsible navigation panel defaults to Outline, shows the current section, and jumps to PDF bookmarks or saved hypotheses. Thumbnails renders cached previews on demand. View settings persist per paper for the session. AppTests cover the component state, and Chrome at 1366 × 768 was used to verify the panel with a 45-page fixture.
 
 ### Research EZ Scout (2026-12-04): ideas from Hân's external reviews, after Dec 15
 

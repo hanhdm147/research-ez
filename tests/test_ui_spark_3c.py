@@ -167,20 +167,21 @@ def test_pdf_toolbar_fit_width_restores_manual_zoom(scroll_reader):
 
 def test_pdf_thumbnail_jump_updates_page_box(scroll_reader):
     at, iid = scroll_reader
-    rail = f"rd_thumbnails_{iid}"
-    assert not at.toggle(key=rail).value
-    at.toggle(key=rail).set_value(True).run()
-    [component] = at.get("bidi_component")
-    assert json.loads(component.proto.json)["show_thumbnails"]
-    # AppTest does not execute CCv2 JavaScript. Supply the state a thumbnail click emits.
     [project] = library.list_projects()
-    at.session_state[f"rm_pdf_annotator_{project['id']}_{iid}"] = {
+    component_key = f"rm_pdf_annotator_{project['id']}_{iid}"
+    at.session_state[component_key] = {"panel_tab": "thumbnails"}
+    at.run()
+    [component] = at.get("bidi_component")
+    assert json.loads(component.proto.json)["panel_tab"] == "thumbnails"
+    # AppTest does not execute CCv2 JavaScript. Supply the state a thumbnail click emits.
+    at.session_state[component_key] = {
+        "panel_tab": "thumbnails",
         "visible_page": {"page_num": 28, "event_id": "thumbnail-28"},
     }
     at.run()
     assert not at.exception
     assert at.number_input(key=f"rd_pg_{iid}").value == 28
-    assert at.toggle(key=rail).value
+    assert at.toggle(key=f"rd_pdf_panel_{iid}").value
 
 
 def test_pdf_toolbar_settings_are_per_paper(scroll_reader):
@@ -190,16 +191,73 @@ def test_pdf_toolbar_settings_are_per_paper(scroll_reader):
     library.assign_papers_to_project([other], project["id"])
     library.attach_pdf(other, _make_pdf_bytes("A different PDF."))
     at.button(key=f"rd_zoom_in_{iid}").click().run()
-    at.toggle(key=f"rd_thumbnails_{iid}").set_value(True).run()
+    at.toggle(key=f"rd_pdf_panel_{iid}").set_value(False).run()
 
     at.selectbox(key="rd_pick").set_value(other).run()
     assert not at.exception
     [component] = at.get("bidi_component")
     payload = json.loads(component.proto.json)
-    assert payload["zoom_percent"] == 100 and payload["fit_width"] and not payload["show_thumbnails"]
+    assert payload["zoom_percent"] == 100 and payload["fit_width"] and payload["panel_open"]
 
     at.selectbox(key="rd_pick").set_value(iid).run()
     assert not at.exception
     [component] = at.get("bidi_component")
     payload = json.loads(component.proto.json)
-    assert payload["zoom_percent"] == 110 and not payload["fit_width"] and payload["show_thumbnails"]
+    assert payload["zoom_percent"] == 110 and not payload["fit_width"] and not payload["panel_open"]
+
+
+@pytest.fixture
+def bookmarked_reader(matrix_env):
+    import pymupdf
+
+    with pymupdf.open() as doc:
+        for heading in ("Abstract", "1. Introduction", "1.1 Context", "References"):
+            doc.new_page().insert_text((72, 120), heading)
+        doc.set_toc([[1, "Abstract", 1], [1, "1. Introduction", 2],
+                     [2, "1.1 Context", 3], [1, "References", 4]])
+        return _reader(doc.tobytes())
+
+
+def test_pdf_outline_is_default_and_previews_are_disabled(bookmarked_reader):
+    at, iid = bookmarked_reader
+    assert at.toggle(key=f"rd_pdf_panel_{iid}").value
+    [component] = at.get("bidi_component")
+    payload = json.loads(component.proto.json)
+    assert payload["panel_open"] and payload["panel_tab"] == "outline"
+    assert 'data-thumbnails role="tabpanel" hidden' in (FRONT / "index.html").read_text(encoding="utf-8")
+    assert [(entry["level"], entry["title"], entry["page"]) for entry in payload["outline"]] == [
+        (1, "Abstract", 1), (1, "1. Introduction", 2), (2, "1.1 Context", 3), (1, "References", 4),
+    ]
+
+
+def test_pdf_outline_jump_updates_page_box(bookmarked_reader):
+    at, iid = bookmarked_reader
+    [project] = library.list_projects()
+    # Simulate the page-state event emitted by the CCv2 outline entry.
+    at.session_state[f"rm_pdf_annotator_{project['id']}_{iid}"] = {
+        "visible_page": {"page_num": 3, "event_id": "outline-context"},
+    }
+    at.run()
+    assert not at.exception
+    assert at.number_input(key=f"rd_pg_{iid}").value == 3
+    [component] = at.get("bidi_component")
+    payload = json.loads(component.proto.json)
+    assert payload["initial_page"] == 3 and payload["panel_tab"] == "outline"
+
+
+def test_pdf_outline_reuses_saved_hypotheses(scroll_reader):
+    at, _ = scroll_reader
+    [component] = at.get("bidi_component")
+    assert json.loads(component.proto.json)["outline"] == [
+        {"level": 1, "title": "H1", "page": 40, "anchor": "Evidence on page 40."},
+    ]
+
+
+@pytest.mark.parametrize("language", LANG_NAMES)
+def test_pdf_outline_missing_message(matrix_env, language):
+    at, _ = _reader(v2_lang=language)
+    [component] = at.get("bidi_component")
+    payload = json.loads(component.proto.json)
+    assert payload["panel_tab"] == "outline" and not payload["outline"]
+    message = payload["labels"]["no_outline"]
+    assert message == V2_TEXT[language]["rd_no_outline"] and "?" not in message

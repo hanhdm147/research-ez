@@ -35,7 +35,7 @@ import core.db as db
 from components.pdf_annotator import render_pdf_annotator
 from core import library_storage as library
 from core import llm_speed_guard as speed
-from core import reader  # noqa: F401 - kept reachable from Screen 3 for Package C3 & feature wiring
+from core import reader
 from core import reader_matrix_store as mstore
 from core import scout_store as store
 from services import reader_team_graph as team
@@ -241,6 +241,28 @@ def _pdf_page_ratios(path: str, mtime: float) -> list[float]:
 
 
 @st.cache_data(show_spinner=False, max_entries=48)
+def _pdf_bookmarks(path: str, mtime: float) -> list[tuple[int, str, int]]:
+    return reader.read_toc(path)
+
+
+def _pdf_outline(path: Path, total: int, fields: list[dict]) -> list[dict]:
+    bookmarks = _pdf_bookmarks(str(path), path.stat().st_mtime)
+    outline = [
+        {"level": level, "title": title, "page": page, "anchor": title}
+        for level, title, page in bookmarks
+        if title.strip() and 1 <= page <= total
+    ]
+    if outline:
+        return outline
+    return [
+        {"level": 1, "title": row["label"] or f"H{row['idx'] + 1}", "page": row["page"],
+         "anchor": row["quote"] if row["verify"] in ON_PAGE else ""}
+        for row in fields
+        if row["field"] == "hypothesis" and row["page"] and 1 <= row["page"] <= total
+    ]
+
+
+@st.cache_data(show_spinner=False, max_entries=48)
 def _pdf_search(path: str, term: str, mtime: float) -> list[dict]:
     from core.pdf_view import search_pdf
 
@@ -269,8 +291,8 @@ def _pdf_toolbar(bar, iid: str, total: int) -> dict:
     bar.button("+", key=f"rd_zoom_in_{iid}", help=t("rd_zoom_in"),
                disabled=shown_zoom >= 200, on_click=step_zoom, args=(10,))
     fit_width = bar.toggle(t("rd_fit_width"), value=True, key=fit_key, persist_state="session")
-    thumbnails = bar.toggle(t("rd_thumbnails"), key=f"rd_thumbnails_{iid}", persist_state="session")
-    return {"zoom_percent": zoom, "fit_width": fit_width, "show_thumbnails": thumbnails}
+    panel_open = bar.toggle(t("rd_pdf_panel"), value=True, key=f"rd_pdf_panel_{iid}", persist_state="session")
+    return {"zoom_percent": zoom, "fit_width": fit_width, "panel_open": panel_open}
 
 
 def _pdf_navigation(bar, item: dict, path: Path, total: int, fields: list[dict]) -> None:
@@ -894,6 +916,9 @@ def _pdf_annotator_labels() -> Dict[str, str]:
         "empty": t("rm_pdf_empty"),
         "quote_missing": t("rm_pdf_quote_missing"),
         "thumbnails": t("rd_thumbnails"),
+        "outline": t("rd_outline"),
+        "no_outline": t("rd_no_outline"),
+        "navigation_panel": t("rd_pdf_panel"),
     }
 
 
@@ -1487,7 +1512,12 @@ def _render_read_tab(project: Dict[str, Any], item: Dict[str, Any]) -> None:
                  or st.session_state.get("rm_pdf_focus_request") or st.session_state.get(f"rm_pdf_focus_{iid}"))
     pk = _pg_key(iid)
     component_key = f"rm_pdf_annotator_{pid}_{iid}"
-    visible = st.session_state.get(component_key, {}).get("visible_page")
+    component_state = st.session_state.get(component_key, {})
+    tab_key = f"rd_panel_tab_{iid}"
+    if component_state.get("panel_tab") in ("outline", "thumbnails"):
+        st.session_state[tab_key] = component_state["panel_tab"]
+    panel_tab = st.session_state.get(tab_key, "outline")
+    visible = component_state.get("visible_page")
     visible = visible if isinstance(visible, dict) else {}
     visible_page = visible.get("page_num")
     seen_key = f"rd_visible_seen_{iid}"
@@ -1517,6 +1547,10 @@ def _render_read_tab(project: Dict[str, Any], item: Dict[str, Any]) -> None:
         with navigation:
             toolbar = st.container(horizontal=True, vertical_alignment="center", gap="xxsmall", key=f"rd_bar_{iid}")
             settings = _pdf_toolbar(toolbar, iid, len(ratios))
+            settings.update(
+                panel_tab=panel_tab,
+                outline=_pdf_outline(path, len(ratios), fields),
+            )
             _pdf_navigation(toolbar, item, path, len(ratios), fields)
     with workspace:
         event = render_pdf_annotator(

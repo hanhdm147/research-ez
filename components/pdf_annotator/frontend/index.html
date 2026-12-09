@@ -12,7 +12,17 @@
   </div>
   <div class="rezc-pdf-status" data-status role="status" hidden></div>
   <div class="rezc-pdf-body">
-    <nav class="rezc-pdf-thumbnails" data-thumbnails hidden></nav>
+    <aside class="rezc-pdf-sidebar" data-sidebar hidden>
+      <div class="rezc-pdf-sidebar-tabs" data-sidebar-tabs role="tablist">
+        <button type="button" role="tab" data-tab="outline" data-label="outline"></button>
+        <button type="button" role="tab" data-tab="thumbnails" data-label="thumbnails"></button>
+      </div>
+      <div class="rezc-pdf-outline" data-outline role="tabpanel" hidden>
+        <p data-outline-empty data-label="no_outline"></p>
+        <div data-outline-tree></div>
+      </div>
+      <div class="rezc-pdf-thumbnails" data-thumbnails role="tabpanel" hidden></div>
+    </aside>
     <div class="rezc-pdf-scroll" data-scroll tabindex="0" role="region">
       <div data-sheet></div>
     </div>

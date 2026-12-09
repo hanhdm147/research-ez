@@ -25,6 +25,9 @@ _LABELS = {
     "load_error": "The PDF could not be displayed.",
     "empty": "No PDF to display.",
     "thumbnails": "Thumbnails",
+    "outline": "Outline",
+    "no_outline": "No outline in this PDF.",
+    "navigation_panel": "PDF navigation",
     "quote_missing": "The quote could not be located on this page.",
 }
 
@@ -62,6 +65,8 @@ def render_pdf_annotator(
     """
     layout = {"page_ratios": page_ratios, "page_radius": 3} if page_ratios is not None else {}
     callbacks = {"on_visible_page_change": on_visible_page_change} if on_visible_page_change else {}
+    if viewer_settings is not None:
+        callbacks["on_panel_tab_change"] = lambda: None
     result = _mount(
         data={
             "pdf_base64": pdf_base64,
