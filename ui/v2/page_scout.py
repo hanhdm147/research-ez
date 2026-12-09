@@ -1129,16 +1129,50 @@ def _criteria_line(criteria) -> str:
     return " · ".join(part for part in parts if part)
 
 
-def _query_difference(first: str, query: str, index: int) -> str:
-    """FB-160: one line saying how a suggested query differs from the first one."""
-    if index == 0:
-        return t("sc_kw_core")
-    core = {term.lower() for term in sr.query_terms(first)}
-    terms = sr.query_terms(query)
-    extra = [term for term in terms if term.lower() not in core]
-    if len(extra) < len(terms) and extra:
-        return t("sc_kw_adds", extra=_md_escape(" + ".join(extra)))
-    return t("sc_kw_other")
+def _query_groups(options: list[str], anchor: str) -> dict[str, list[tuple[int, str, str]]]:
+    """Keep full queries for search and show each shared phrase once in the picker."""
+    terms = {
+        i: sr.query_terms(query) for i, query in enumerate(options)
+        if not re.search(r"(?:AND|OR|NOT)", query)
+    }
+    phrases = {part.casefold(): part for parts in terms.values() for part in parts}
+    anchor = sr.clean_term(anchor)
+    if anchor:
+        phrases[anchor.casefold()] = anchor
+    # A long idea can produce bare queries with a shared leading phrase.
+    for parts in terms.values():
+        if parts:
+            words = parts[0].split()
+            for n in range(2, len(words)):
+                phrase = " ".join(words[:n])
+                phrases.setdefault(phrase.casefold(), phrase)
+
+    remaining = set(terms)
+    groups = {}
+    candidates = []
+    for phrase in phrases.values():
+        pattern = re.compile(rf"(?<!\w){re.escape(phrase)}(?!\w)", re.I)
+        matches = {i for i, parts in terms.items() if any(pattern.search(part) for part in parts)}
+        if len(matches) > 1:
+            candidates.append((phrase, pattern, matches))
+
+    # Use the named anchor first, then the largest groups and most specific phrases.
+    candidates.sort(key=lambda entry: (entry[0] == anchor, len(entry[2]), len(entry[0])), reverse=True)
+    for phrase, pattern, matches in candidates:
+        members = matches & remaining
+        if len(members) < 2:
+            continue
+        groups[phrase] = [
+            (i, options[i], " + ".join(
+                modifier for part in terms[i] if (modifier := pattern.sub("", part).strip())
+            ))
+            for i in sorted(members)
+        ]
+        remaining.difference_update(members)
+    grouped = {i for entries in groups.values() for i, _, _ in entries}
+    if ungrouped := [(i, query, "") for i, query in enumerate(options) if i not in grouped]:
+        groups[""] = ungrouped
+    return dict(sorted(groups.items(), key=lambda entry: entry[1][0][0]))
 
 
 def _keyword_picker(thread_id: str, idea: str, pending: Dict) -> None:
@@ -1164,12 +1198,23 @@ def _keyword_picker(thread_id: str, idea: str, pending: Dict) -> None:
         given = bool(pending.get("given"))     # FB-160: suggestions start with one tick; the user's own, with all
         if not options and not pending.get("custom_queries"):
             st.info(t("sc_kw_none"))
-        selected = []
-        for i, query in enumerate(options):
-            if st.checkbox(query, value=given or i == 0, key=f"sc_query_{thread_id}_{i}"):
-                selected.append(query)
-            if not given and len(options) > 1:
-                st.caption(_query_difference(options[0], query, i))
+        groups = {"": [(i, query, "") for i, query in enumerate(options)]} if given else _query_groups(
+            options, pending.get("anchor") or idea
+        )
+        picked = {}
+        for root, entries in groups.items():
+            if root:
+                st.caption(t("sc_kw_group", phrase=_md_escape(root)))
+            for i, query, modifier in entries:
+                label = (modifier or t("sc_kw_group_core")) if root else query
+                if st.checkbox(_md_escape(label), value=given or i == 0, key=f"sc_query_{thread_id}_{i}"):
+                    picked[i] = query
+                if not given and (root or len(options) > 1):
+                    if root and modifier:
+                        st.caption(t("sc_kw_adds", extra=_md_escape(modifier)))
+                    else:
+                        st.caption(t("sc_kw_core" if root or i == 0 else "sc_kw_other"))
+        selected = [picked[i] for i in sorted(picked)]
         custom = st.text_area(t("sc_kw_custom"), value="\n".join(pending.get("custom_queries") or []),
                               key=f"sc_query_custom_{thread_id}",
                               placeholder=t("sc_query_placeholder"))
@@ -1180,7 +1225,7 @@ def _keyword_picker(thread_id: str, idea: str, pending: Dict) -> None:
         combined = chosen
         if chosen:      # the key follows the choice, so a new tick redraws the list; edits stay until then
             digest = hashlib.md5("\n".join(chosen).encode("utf-8")).hexdigest()[:8]
-            edited = st.text_area(t("sc_kw_final"), value="\n".join(chosen),
+            edited = st.text_area(t("sc_kw_final", max=ss.MAX_QUERIES), value="\n".join(chosen),
                                   key=f"sc_query_final_{thread_id}_{digest}")
             combined = list(dict.fromkeys(q.strip() for q in edited.splitlines() if q.strip()))
         interpretations = {}

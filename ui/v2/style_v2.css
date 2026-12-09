@@ -417,6 +417,65 @@ body:has([data-testid="stDialog"]) #rez-page-scroll { display: none; }
   border-radius: 14px;
   padding: 6px 10px;
 }
+/* The native Reader actions and component navigation occupy the same desktop grid row. */
+.st-key-rd_read_region { container-type: inline-size; }
+.st-key-rd_read_workspace .rezc-pdf-annotator { height: 620px; }
+.st-key-rd_head_bottom { padding-block: 4px; }
+.st-key-rd_head_bottom :is([data-testid="stPopoverButton"], .st-key-rm_read_mode button) {
+  padding-inline: 8px;
+}
+.st-key-rd_head_bottom :is([data-testid="stPopoverButton"], .st-key-rm_read_mode button) p {
+  font-size: 0.8125rem;
+  white-space: nowrap;
+}
+@container (min-width: 925px) {
+  .st-key-rd_read_workspace {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .st-key-rd_read_workspace > [data-testid="stLayoutWrapper"]:has(.st-key-rd_head_bottom) {
+    grid-area: 1 / 1;
+    z-index: 1;
+    align-self: start;
+    justify-self: end;
+    width: max-content;
+    max-width: 54%;
+  }
+  .st-key-rd_read_workspace > [class*="st-key-rm_pdf_annotator_"] { grid-area: 1 / 1; }
+  .st-key-rd_read_workspace .rezc-pdf-toolbar {
+    min-height: 48px;
+    padding: 4px 0;
+    width: 46%;
+  }
+  .st-key-rd_read_workspace .rezc-pdf-toolbar select { max-width: 105px; }
+  .st-key-rd_read_workspace .rezc-pdf-toolbar input { width: 3rem; }
+  .st-key-rd_read_workspace .rezc-pdf-toolbar label span { position: absolute; clip-path: inset(50%); }
+}
+
+/* Settings uses the same runtime tokens as the other Spark screens. */
+[data-testid="stMainBlockContainer"]:has(.st-key-v2_settings_view) .st-key-page_head {
+  padding-block: 10px;
+  margin-bottom: 0;
+}
+[data-testid="stMainBlockContainer"]:has(.st-key-v2_settings_view) .rez-title {
+  font-size: 1.6rem;
+}
+.st-key-v2_settings_view [data-testid="stButtonGroup"] button[aria-checked="false"] {
+  background: var(--rez-card);
+  border-color: var(--rez-border);
+  color: var(--rez-heading);
+}
+.st-key-v2_settings_view [data-testid="stButtonGroup"] button p { color: inherit; }
+.st-key-v2_settings_view [data-testid="stButtonGroup"] button[aria-checked="true"] p {
+  color: var(--rez-pill-text);
+}
+.stVerticalBlock.st-key-set_privacy {
+  padding: 8px 12px;
+  border: 1px solid var(--rez-border-soft);
+  border-radius: 12px;
+  background: var(--rez-surface-subtle);
+}
+
 /* verbatim quotes: a serif frame with a forest edge, so they never look like app text */
 [class*="st-key-rd_quote_"], .st-key-rv_quote, .st-key-ev_quote_box {
   background: var(--rez-quote-bg);

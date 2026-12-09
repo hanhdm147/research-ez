@@ -487,7 +487,7 @@ def build_graph(api_key: str, ask: Optional[Ask] = None, client: Optional[oa.Cli
                     "trend_done": True, "log": [_ev("confirm_keywords", "sc_field_confirmed")]}
         options = list(state.get("keyword_options") or [])
         interpretations = state.get("acronym_interpretations") or {}
-        answer = interrupt({"kind": "keywords", "options": options, "min": 1,
+        answer = interrupt({"kind": "keywords", "options": options, "min": 1, "anchor": state.get("anchor"),
                             "acronym_interpretations": interpretations,
                             "given": bool(state.get("queries_given")),
                             "custom_queries": state.get("retry_queries") or []})

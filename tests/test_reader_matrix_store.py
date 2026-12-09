@@ -621,7 +621,7 @@ def test_c2_i18n_keys_complete_in_vi_en_zh():
             assert val and MARK not in val, (lang, key)
 
 
-def test_c2_apptest_full_width_pdf_pill_bar_and_deduped_events(matrix_env, monkeypatch):
+def test_c2_apptest_full_width_pdf_columns_menu_and_deduped_events(matrix_env, monkeypatch):
     from streamlit.testing.v1 import AppTest
     from streamlit.util import calc_hash
 
@@ -633,7 +633,7 @@ def test_c2_apptest_full_width_pdf_pill_bar_and_deduped_events(matrix_env, monke
     library.assign_papers_to_project([p1], pid)
     library.attach_pdf(p1, _make_pdf_bytes("Full width reader PDF text on page 1."))
 
-    # 1. When project has 0 tables, Read tab shows 1-line banner + `+ Create table now` button & 100%-width PDF component
+    # 1. When project has 0 tables, Columns menu shows the notice and `+ Create table now` button & 100%-width PDF component
     at = AppTest.from_file(str(ROOT / "APP_v2.py"), default_timeout=60)
     at.session_state["v2_lang"] = VI
     at._page_hash = calc_hash("reader")
@@ -655,20 +655,20 @@ def test_c2_apptest_full_width_pdf_pill_bar_and_deduped_events(matrix_env, monke
     at.segmented_control(key="rm_top_tab").set_value("read").run()
     assert not at.exception, [e.value for e in at.exception]
 
-    # Popover pills exist for each custom column (no left-side panel) and allow inline edit + clear
-    pop_labels = [p.proto.popover.label for p in at.get("popover")]
-    assert any("5. Lý thuyết" in lbl and "✓" not in lbl for lbl in pop_labels)
-    assert any("6. Phương pháp" in lbl for lbl in pop_labels)
+    # The Columns menu contains the inline editors for all custom columns.
+    columns_menu = at.get_by_key(f"rd_columns_{p1}")
+    labels = [block.label for block in columns_menu.get("expander")]
+    assert any("5. Lý thuyết" in label and "✓" not in label for label in labels)
+    assert any("6. Phương pháp" in label for label in labels)
 
     at.text_area(key=f"rm_qf_txt_{tid}_{c1_id}_{p1}").set_value("Resource-based view").run()
     at.button(key=f"rm_qf_save_{tid}_{c1_id}_{p1}").click().run()
     assert not at.exception, [e.value for e in at.exception]
 
-    # Pill label now displays `✓` checkmark
-    pop_labels_after = [p.proto.popover.label for p in at.get("popover")]
-    assert any("5. Lý thuyết ✓" in lbl for lbl in pop_labels_after)
+    labels = [block.label for block in at.get_by_key(f"rd_columns_{p1}").get("expander")]
+    assert any("5. Lý thuyết ✓" in label for label in labels)
 
-    # Clear cell via pill popover button
+    # Clear the cell from the same editor
     at.button(key=f"rm_qf_clear_{tid}_{c1_id}_{p1}").click().run()
     assert not at.exception, [e.value for e in at.exception]
     assert mstore.get_matrix_grid(tid, pid)["rows"][0]["cells"][c1_id]["content"] == ""

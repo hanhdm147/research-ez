@@ -25,9 +25,10 @@ Reported by Hân:
   from Hân is needed). Related defects found: FB-139, FB-140.
   Update: the failure path is fixed (phase 4a: no second search, a dismissible translated notice) and the
   Reader's no-table notice no longer pushes the PDF down (phase 4c). Open: compare with the screenshot.
-- **FB-135** `partly done` (2026-12-09, phase 3c) P1 – The PDF reader has too many buttons, and "next page" exists only at the top.
+- **FB-135** `done` (2026-12-09, phase 5 leftovers) P1 – The PDF reader has too many buttons, and "next page" exists only at the top.
   Walk (1366 x 768): about 20 controls in five rows above the page, the page starts near y = 325, and after
-  scrolling down no page button is visible.
+  scrolling down no page button is visible. Phase 5 groups the controls into two desktop rows and keeps
+  page navigation at the bottom of the PDF.
 - **FB-136** `done` (2026-12-09, phase 4b; not measured with the real API) P1 – Idea chat merges keywords, so the search returns too few results. Code: OpenAlex
   ANDs the words of one query; a pair anchor "k1 + k2" puts both in every query
   (`core/scout_relevance.py` `_pair_queries`); confirmed queries set `exact_queries`, which switches off the
@@ -105,14 +106,13 @@ Found in the phase 2 check (2026-12-08, 1366 x 768); the first three are also in
 
 From the phase 2 review (Antigravity) and Hân (2026-12-08):
 
-- **FB-160** `partly done` (2026-12-09, phase 4b) P1 – Keyword step of Idea chat (HITL #1), linked to FB-136 and FB-142: all 5 suggested
+- **FB-160** `done` (2026-12-09, phase 5 leftovers) P1 – Keyword step of Idea chat (HITL #1), linked to FB-136 and FB-142: all 5 suggested
   queries start ticked (`value=True`, `ui/v2/page_scout.py`) although the title asks for 1-2, and 4 of 5 repeat
   "quiet quitting", so the user cannot tell which to pick. Hân's screenshot. Direction for phase 4: start with
   none or one ticked, group by core term + modifier without repeats, say why each option differs, and make the
   stated limit match the behaviour.
-  Built (phase 4b): one suggestion starts ticked, each says how it differs from the first, the exact list to
-  be searched is shown and editable. Open: the queries themselves can still repeat the core term (they are
-  searched as written; no grouping).
+  Phase 5 shows the root once per group, lists each modifier and its effect, and displays the accepted
+  limit of 1–5 editable search lines. The confirmed lines still contain the complete queries.
 - **FB-161** `done` (2026-12-09, phase 4b) P2 – Chat popup: at the keyword step the chat scrolls to the bottom, so the title and the
   explanation of the choice are out of view at 1366 x 768. Walk (phase 3a); handle with FB-160.
 

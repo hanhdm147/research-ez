@@ -107,15 +107,15 @@ def render() -> None:
         st.session_state["v2_settings_view"] = "api"
     view = st.segmented_control(t("set_view"), VIEWS, key="v2_settings_view", label_visibility="collapsed",
                                 format_func=lambda v: t("set_view_" + v)) or "api"
+    with st.container(key="set_privacy", gap=None):
+        st.caption(t("pf_privacy"))
     if view == "prefs":
         _view_prefs()
         return
     busy = st.session_state.get("job") is not None
     if busy:
         st.info(t("set_busy"))
-    st.caption(t("pf_privacy"))   # FB-48: what leaves this computer
-    with st.container(border=True, key="set_api_box"):
-        render_api_settings(API_TEXT.get(lang()) or API_TEXT[EN], busy, expand_backup=expand_backup)
+    render_api_settings(API_TEXT.get(lang()) or API_TEXT[EN], busy, expand_backup=expand_backup, main_card=True)
     _sjr_box()      # Research EZ Scout: optional official SJR file, next to the API keys
     _proxy_box()    # Research EZ Scout: library proxy prefix for "Open via library"
     from ui.v2.pending_ui import zotero_settings_box

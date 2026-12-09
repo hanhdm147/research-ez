@@ -257,8 +257,8 @@ def test_reader_compact_header(tmp_db, monkeypatch):
     keys = {b.key for b in at.button}
     assert not any(k and k.startswith("stepper_") for k in keys)          # no duplicate top nav
     assert at.selectbox(key="rd_pick") is not None
-    labels = [p.proto.popover.label for p in at.get("popover")]
-    assert V2_TEXT[EN]["rd_cite_links"] in labels
+    meta = next(p for p in at.get("popover") if p.proto.popover.label == V2_TEXT[EN]["rm_more_menu"])
+    assert V2_TEXT[EN]["rd_cite_links"] in [p.label for p in meta.get("expander")]
     from ui.v2.page_reader import PANE_H
     assert PANE_H == 680
 

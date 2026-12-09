@@ -393,13 +393,19 @@ def _render_backup_llm(text: Dict[str, str], busy: bool, expanded: bool = False)
 
 
 # ------------------------------------------------------------ the whole block
-def render_api_settings(text: Dict[str, str], busy: bool, expand_backup: bool = False) -> Dict:
+def render_api_settings(
+    text: Dict[str, str], busy: bool, expand_backup: bool = False, *, main_card: bool = False
+) -> Dict:
     """Main AI key (Gemini / OpenRouter), optional Backup AI key (6 providers), OpenAlex and Tavily.
     Returns {openrouter_key, openrouter_choice, gemini_key, gemini_choice, openalex_key, ...}."""
     if not os.path.exists(ENV_PATH):
         open(ENV_PATH, "a", encoding="utf-8").close()  # set_key needs the file to exist
 
-    _render_main_llm(text, busy)
+    if main_card:
+        with st.container(border=True, key="set_main_ai"):
+            _render_main_llm(text, busy)
+    else:
+        _render_main_llm(text, busy)
     _render_backup_llm(text, busy, expanded=expand_backup)
 
     st.divider()

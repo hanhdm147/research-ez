@@ -879,7 +879,7 @@ def _pdf_annotator_labels() -> Dict[str, str]:
     }
 
 
-def _render_thin_column_pill_bar(
+def _render_column_details(
     project: Dict[str, Any],
     item: Dict[str, Any],
     active_tid: Optional[int],
@@ -888,14 +888,6 @@ def _render_thin_column_pill_bar(
 ) -> None:
     pid = int(project["id"])
     iid = item["item_id"]
-
-    st.html(
-        "<style>"
-        "[class*='st-key-rm_pill_strip_']{min-height:36px;padding:1px 0 3px 0}"
-        "[class*='st-key-rm_pill_strip_'] button{min-height:32px!important;height:34px!important;"
-        "padding:0.12rem 0.6rem!important;border-radius:999px!important;font-size:0.8rem!important}"
-        "</style>"
-    )
 
     if active_tid is None or not cols:
         strip = st.container(horizontal=True, vertical_alignment="center", key=f"rm_pill_strip_empty_{pid}")
@@ -915,13 +907,6 @@ def _render_thin_column_pill_bar(
         )
         return
 
-    pill_row = st.container(
-        horizontal=True,
-        vertical_alignment="center",
-        gap="xsmall",
-        wrap=False,
-        key=f"rm_pill_strip_{pid}_{active_tid}_{iid}",
-    )
     for idx, col in enumerate(cols):
         cid = int(col["id"])
         c_order = int(col["col_order"])
@@ -933,7 +918,7 @@ def _render_thin_column_pill_bar(
         tick = " ✓" if has_data else ""
         pill_label = f"{dot} {c_order}. {_short_col_name(col['name'])}{tick}"
 
-        with pill_row.popover(pill_label, key=f"rm_pill_pop_{active_tid}_{cid}_{iid}"):
+        with st.expander(pill_label, key=f"rm_pill_pop_{active_tid}_{cid}_{iid}"):
             st.markdown(f"**{dot} {c_order}. {col['name']}**")
             if col.get("ai_hint"):
                 st.caption(col["ai_hint"])
@@ -1323,11 +1308,7 @@ def _render_minimized_reader_team(thread_id: str) -> None:
             st.rerun()
 
 
-def _render_read_tab(project: Dict[str, Any], papers: List[Dict[str, Any]]) -> None:
-    pid = int(project["id"])
-    tables = mstore.list_matrix_tables(pid)
-    active_tid = _sync_active_table(pid, tables)
-
+def _pick_reader_paper(header, papers: List[Dict[str, Any]]) -> Dict[str, Any]:
     marks = {"read": "✅ ", "skimmed": "👀 "}
     labels = {
         p["item_id"]: (
@@ -1343,20 +1324,28 @@ def _render_read_tab(project: Dict[str, Any], papers: List[Dict[str, Any]]) -> N
         st.session_state["rd_current"] = cur
     st.session_state["rd_pick"] = cur
 
-    # 1-row compact paper + table + status + key star + citation/note popovers + mode bar
-    bar = st.container(horizontal=True, vertical_alignment="center", gap="xsmall", key="rd_head_bottom")
-    pick = bar.selectbox(
+    pick = header.selectbox(
         t("rd_pick"),
         list(labels),
         format_func=labels.__getitem__,
         key="rd_pick",
         label_visibility="collapsed",
-        width=240,
+        width=210,
         on_change=lambda: st.session_state.update(rd_current=st.session_state.get("rd_pick")),
     )
-    item = next((p for p in papers if p["item_id"] == pick), papers[0])
-    iid = item["item_id"]
+    return next(p for p in papers if p["item_id"] == pick)
 
+
+def _render_read_tab(project: Dict[str, Any], item: Dict[str, Any]) -> None:
+    pid = int(project["id"])
+    tables = mstore.list_matrix_tables(pid)
+    active_tid = _sync_active_table(pid, tables)
+
+    iid = item["item_id"]
+    region = st.container(key="rd_read_region", gap=None)
+    workspace = region.container(key="rd_read_workspace", gap=None)
+    bar = workspace.container(horizontal=True, vertical_alignment="center", gap="xxsmall", key="rd_head_bottom",
+                              width="content")
     if tables:
         tmap = {int(tb["id"]): tb for tb in tables}
         tpick_key = f"rm_read_table_pick_{pid}"
@@ -1371,7 +1360,7 @@ def _render_read_tab(project: Dict[str, Any], papers: List[Dict[str, Any]]) -> N
             format_func=lambda tid: _table_option_label(tmap[tid]),
             key=tpick_key,
             label_visibility="collapsed",
-            width=160,
+            width=122,
             on_change=_on_read_table_change,
         )
     else:
@@ -1382,8 +1371,26 @@ def _render_read_tab(project: Dict[str, Any], papers: List[Dict[str, Any]]) -> N
             key=f"rm_read_no_table_{pid}",
             label_visibility="collapsed",
             disabled=True,
-            width=160,
+            width=122,
         )
+
+    # Index PDF pages locally with PyMuPDF (pure Python, 0 AI calls)
+    path = _paper_pdf(item)
+    if path is not None:
+        from core.pdf_view import page_count
+
+        if page_count(str(path)):
+            item = _index_managed_pdf(item, path)
+
+    cols: List[Dict[str, Any]] = []
+    paper_cells: Dict[int, Dict[str, Any]] = {}
+    if active_tid is not None:
+        grid = mstore.get_matrix_grid(active_tid, pid, papers_dir=PAPERS_DIR)
+        cols = grid["custom_columns"]
+        row_match = next((r for r in grid["rows"] if r["paper_id"] == iid), None)
+        paper_cells = (row_match or {}).get("cells") or {}
+
+    columns_menu = bar.popover(t("rm_columns_menu", n=len(cols)), key=f"rd_columns_{iid}")
 
     # FB-135: the less used controls sit in one menu, so this bar stays on one line
     more = bar.popover(t("rm_more_menu"), key=f"rd_more_{iid}")
@@ -1432,8 +1439,8 @@ def _render_read_tab(project: Dict[str, Any], papers: List[Dict[str, Any]]) -> N
             )
             store.set_item(iid, note=note_val)
             st.toast(t("lr_saved"))
-    with bar.popover(t("rd_cite_links"), key=f"rd_cite_{iid}"):
-        links_row(item, iid)
+        with st.expander(t("rd_cite_links"), key=f"rd_cite_{iid}"):
+            links_row(item, iid)
 
     mode_key = "rm_read_mode"
     if requested_mode := st.session_state.pop("rm_read_mode_request", None):
@@ -1449,24 +1456,8 @@ def _render_read_tab(project: Dict[str, Any], papers: List[Dict[str, Any]]) -> N
         label_visibility="collapsed",
     ) or "manual"
 
-    # Index PDF pages locally with PyMuPDF (pure Python, 0 AI calls)
-    path = _paper_pdf(item)
-    if path is not None:
-        from core.pdf_view import page_count
-
-        if page_count(str(path)):
-            item = _index_managed_pdf(item, path)
-
-    cols: List[Dict[str, Any]] = []
-    paper_cells: Dict[int, Dict[str, Any]] = {}
-    if active_tid is not None:
-        grid = mstore.get_matrix_grid(active_tid, pid, papers_dir=PAPERS_DIR)
-        cols = grid["custom_columns"]
-        row_match = next((r for r in grid["rows"] if r["paper_id"] == iid), None)
-        paper_cells = (row_match or {}).get("cells") or {}
-
-    # Thin 1-row column progress pill bar directly above the 100%-width PDF reader
-    _render_thin_column_pill_bar(project, item, active_tid, cols, paper_cells)
+    with columns_menu:
+        _render_column_details(project, item, active_tid, cols, paper_cells)
 
     pdf_b64 = _cached_pdf_base64(str(path), path.stat().st_mtime) if (path and path.is_file()) else ""
     annotations = mstore.list_pdf_annotations(pid, iid, table_id=active_tid)
@@ -1476,16 +1467,17 @@ def _render_read_tab(project: Dict[str, Any], papers: List[Dict[str, Any]]) -> N
     focus_req = (st.session_state.pop(focus_key, None) or st.session_state.get("rm_pdf_focus_request")
                  or st.session_state.get(f"rm_pdf_focus_{iid}"))
 
-    event = render_pdf_annotator(
-        pdf_b64,
-        cols,
-        annotations,
-        labels=_pdf_annotator_labels(),
-        initial_page=initial_page,
-        focus_request=focus_req,
-        height=620,
-        key=f"rm_pdf_annotator_{pid}_{iid}",
-    )
+    with workspace:
+        event = render_pdf_annotator(
+            pdf_b64,
+            cols,
+            annotations,
+            labels=_pdf_annotator_labels(),
+            initial_page=initial_page,
+            focus_request=focus_req,
+            height=620,
+            key=f"rm_pdf_annotator_{pid}_{iid}",
+        )
     col_by_id = {int(c["id"]): c for c in cols}
     _handle_pdf_annotator_event(
         event,
@@ -1520,7 +1512,7 @@ def _resolve_active_project(projects: List[Dict[str, Any]]) -> Dict[str, Any]:
 
 
 def render() -> None:
-    st.html("<style>[data-testid='stMainBlockContainer']{padding-top:3.3rem}</style>")
+    st.html("<style>[data-testid='stMainBlockContainer']{padding-top:3rem}</style>")
     if toast_msg := st.session_state.pop("rm_toast", None):
         st.toast(toast_msg)
 
@@ -1560,42 +1552,39 @@ def render() -> None:
     if st.session_state.get(tab_key) not in ("read", "matrix"):
         st.session_state[tab_key] = "read"
 
+    pdf_papers = mstore.list_project_pdf_papers(active_pid, papers_dir=PAPERS_DIR)
+
     # Compact 1-row top bar (`1366x768`: no tall banner)
     head = st.container(key="rd_head")
-    top = head.container(horizontal=True, horizontal_alignment="distribute", vertical_alignment="center", key="rd_head_top")
-    left_grp = top.container(horizontal=True, vertical_alignment="center", key="rm_top_left")
-    left_grp.markdown(f"**{t('nav_reader')}**", width="content")
-    left_grp.selectbox(
+    top = head.container(horizontal=True, vertical_alignment="center", gap="xsmall", key="rd_head_top")
+    top.html(
+        f'<span class="rez-step-pill"><b>3</b>{escape(t("step_short_reader"))} · 3/{STEPS}</span>',
+        width="content",
+    )
+    top.selectbox(
         t("rm_project_picker"),
         list(project_map),
         format_func=lambda pid: project_map[pid]["name"],
         key="rm_project_select",
         label_visibility="collapsed",
-        width=210,
+        width=170,
         on_change=_on_project_change,
     )
-    with left_grp:
-        help_tip("rm_help_short", "page_reader")
-
-    right_grp = top.container(horizontal=True, vertical_alignment="center", key="rm_top_right")
+    item = _pick_reader_paper(top, pdf_papers) if pdf_papers and st.session_state[tab_key] == "read" else None
     tab_labels = {
         "read": t("rm_tab_read"),
         "matrix": t("rm_tab_matrix", n=len(tables)),
     }
-    active_tab = right_grp.segmented_control(
+    active_tab = top.segmented_control(
         t("rm_tab_switcher"),
         ("read", "matrix"),
         key=tab_key,
         format_func=tab_labels.__getitem__,
         label_visibility="collapsed",
     ) or "read"
-    right_grp.html(
-        f'<span class="rez-step-pill"><b>3</b>{escape(t("step_short_reader"))} · 3/{STEPS}</span>',
-        width="content",
-    )
+    with top:
+        help_tip("rm_help_short", "page_reader")
 
-    # Check if selected project has any papers with local PDFs
-    pdf_papers = mstore.list_project_pdf_papers(active_pid, papers_dir=PAPERS_DIR)
     if not pdf_papers:
         empty_state(
             "📄",
@@ -1607,5 +1596,5 @@ def render() -> None:
 
     if active_tab == "matrix":
         _render_matrix_tab(chosen_project)
-    else:
-        _render_read_tab(chosen_project, pdf_papers)
+    elif item is not None:
+        _render_read_tab(chosen_project, item)

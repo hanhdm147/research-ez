@@ -951,8 +951,10 @@ add("sc_kw_adds", "Hẹp hơn: ý chính kèm thêm \"{extra}\".", "Narrower: th
     "較窄：核心主題加上「{extra}」。")
 add("sc_kw_other", "Cách gọi hoặc góc nhìn khác với ý đầu.", "A different term or angle from the first one.",
     "與第一項不同的用詞或角度。")
-add("sc_kw_final", "Sẽ tìm đúng các dòng này (mỗi dòng một truy vấn, sửa được)",
-    "These exact lines will be searched (one query per line, editable)", "將完全依下列各行搜尋（每行一個查詢，可編輯）")
+add("sc_kw_group", "Cụm từ chung: {phrase}", "Shared phrase: {phrase}", "共同詞組：{phrase}")
+add("sc_kw_group_core", "Chỉ tìm cụm từ chung", "Shared phrase only", "僅搜尋共同詞組")
+add("sc_kw_final", "Truy vấn sẽ tìm (từ 1 đến {max} dòng, có thể sửa)",
+    "Queries to search (1–{max} editable lines)", "將執行的查詢（1 至 {max} 行，可編輯）")
 add("sc_kw_none", "Không có AI key nên chưa gợi ý được truy vấn tiếng Anh từ ý này. Hãy tự gõ ở ô bên dưới.",
     "Without an AI key no English query could be suggested for this idea. Type your own below.",
     "沒有 AI 金鑰，無法為此想法建議英文查詢。請在下方自行輸入。")
@@ -1412,9 +1414,10 @@ add("sc_field_banner", "Lượt quét đang chờ bạn xác nhận tiêu chí t
     "The scan is waiting for you to confirm the criteria before it searches.", "掃描正在等您確認條件後才會搜尋。")
 add("sc_field_open_btn", "Xác nhận tiêu chí", "Confirm the criteria", "確認條件")
 add("ph_choose", "Chọn…", "Choose…", "請選擇…")
-add("rm_more_menu", "Chi tiết", "Details", "詳情")
-add("rm_mode_manual", "Đọc thủ công", "Manual reading", "手動閱讀")
-add("rm_mode_team", "Trò chuyện REZC Team", "Chat with REZC Team", "與 REZC Team 對話")
+add("rm_more_menu", "Ghi chú & thông tin", "Meta & notes", "資料與筆記")
+add("rm_columns_menu", "Cột ({n})", "Columns ({n})", "欄位（{n}）")
+add("rm_mode_manual", "Đọc", "Read", "閱讀")
+add("rm_mode_team", "Nhóm AI", "AI Team", "AI 團隊")
 add("rm_team_role_alvin", "Điều phối", "Coordinator", "協調")
 add("rm_team_role_mimi", "Soi PDF", "PDF inspection", "檢查 PDF")
 add("rm_team_role_bella", "Biên tập", "Editor", "編輯")
@@ -1468,8 +1471,8 @@ add("rm_pdf_next_page", "Trang sau", "Next page", "下一頁")
 add("rm_pdf_page", "Trang", "Page", "頁碼")
 add("rm_pdf_document", "Tài liệu PDF", "PDF document", "PDF 文件")
 add("rm_pdf_column", "Cột gán", "Target column", "指派欄位")
-add("rm_pdf_highlight", "Tô & gán cột", "Highlight & assign", "反白並填入欄位")
-add("rm_pdf_translate", "Dịch đoạn chọn", "Translate", "翻譯選取段落")
+add("rm_pdf_highlight", "Gán cột", "Assign", "填入欄位")
+add("rm_pdf_translate", "Dịch", "Translate", "翻譯")
 add("rm_pdf_translations", "Bản dịch đã lưu trên trang", "Saved translations on page", "本頁已儲存翻譯")
 add("rm_pdf_tr_note", "Bản dịch", "Translation", "翻譯註解")
 add("rm_pdf_collapse", "Thu gọn", "Collapse", "收合")
