@@ -69,14 +69,14 @@ Found in the walk:
   control, and so does the keyword step. Open: the Reader team dialog (phase 3c).
 - **FB-147** `done` (2026-12-08, phase 3a) P2 – At 1366 x 768 the review table scrolls inside a 430 px box and shows about two
   papers; the Save button is below it. Walk.
-- **FB-148** `open` P1 – Reader team without an AI key: the fallback copies the first sentence of page 1 into
+- **FB-148** `done` (fix/fb148-fb151) P1 – Reader team without an AI key: the fallback copies the first sentence of page 1 into
   the "Theory" cell and marks it "verified p.1"; the skip button says "already filled by hand" although the
   cell is empty. Walk. Accuracy risk.
 - **FB-149** `done` (2026-12-09, phase 3c) P2 – Synthesis table: column "2. Paper title" comes before "1. No."; the internal name
   "Package C2" is visible; the hint refers to a "Read with AI" button that the screen does not show. Walk.
 - **FB-150** `partly done` (2026-12-09, phase 3d) P2 – English Streamlit defaults inside VI / zh-TW screens ("Choose options", "Upload",
   "200MB per file"). Walk.
-- **FB-151** `open` P2 – Settings: "Save" / "Check key" are enabled on empty fields and answer "Invalid key".
+- **FB-151** `done` (fix/fb148-fb151) P2 – Settings: "Save" / "Check key" are enabled on empty fields and answer "Invalid key".
   Walk.
 - **FB-152** `done` (2026-12-09, phase 3b) P2 – Library project view: filter labels are cut off at 1366 px ("PDF: ...",
   "Key only..."); in dark the selected tab has low contrast. Walk.

@@ -303,6 +303,6 @@ def test_speed_wire_bella_extracts_a_verified_page_cited_draft(pdf):
     assert stages == [STAGE_PRIMARY, STAGE_BACKUP, STAGE_FALLBACK]
     assert [call["provider"] for call in calls] == ["reader-test-primary", "reader-test-backup"]
     assert all(call["timeout"] == 12 and call["disable_thinking"] for call in calls)
-    assert draft["is_fast_fallback"] and draft["verified"]
+    assert draft["is_fast_fallback"] and not draft["verified"]
     assert draft["page_num"] == 2 and "(p.2)" in draft["draft_text"]
     assert QUOTE in draft["evidence_quote"]

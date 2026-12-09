@@ -280,11 +280,15 @@ def build_reader_team_graph(llm_fn: Callable[[str, str], str] | None, checkpoint
 
     def verify_quote(state: ReaderTeamState) -> dict:
         draft = dict(state["current_draft"])
-        result = verify_evidence_quote(draft["evidence_quote"], state["pages"], draft["page_num"])
-        draft.update(verified=result["verified"], page_num=result["page_num"])
+        excerpt = draft.get("is_fast_fallback")
+        if not excerpt:
+            result = verify_evidence_quote(draft["evidence_quote"], state["pages"], draft["page_num"])
+            draft.update(verified=result["verified"], page_num=result["page_num"])
         key = "verified" if draft["verified"] else "unverified"
-        message = _message("leo", "verify_quote", _say(state, key, page=draft["page_num"]),
+        message = _message("leo", "verify_quote", "" if excerpt else _say(state, key, page=draft["page_num"]),
                            draft["column_id"], draft["page_num"], draft["evidence_quote"] or None)
+        if excerpt:
+            message["text_key"] = "rm_team_unverified_excerpt"
         return {"current_draft": draft, "messages": [*state["messages"], message],
                 "status": "awaiting_review", "active_agent": "user", "user_feedback": ""}
 

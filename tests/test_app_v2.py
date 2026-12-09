@@ -531,6 +531,41 @@ def test_settings_show_the_api_block(empty_db):
     assert API_TEXT[EN]["llm_main_header"] in "\n".join(str(h.value) for h in at.subheader)
 
 
+@pytest.mark.parametrize(("env_name", "check"), [
+    ("GEMINI_API_KEY", "llm_main_check"),
+    ("LLM_BACKUP_API_KEY", "llm_backup_check"),
+    ("OPENALEX_API_KEY", None),
+    ("TAVILY_API_KEY", None),
+])
+def test_settings_key_actions_follow_input(empty_db, tmp_path, monkeypatch, env_name, check):
+    from ui import api_settings
+
+    monkeypatch.setattr(api_settings, "ENV_PATH", str(tmp_path / "test.env"))
+    monkeypatch.setenv("LLM_PRIMARY_PROVIDER", "gemini")
+    monkeypatch.delenv(env_name, raising=False)
+    at = _app()
+    _goto(at, "settings")
+    assert not at.exception
+
+    save, remove = f"save_{env_name}", f"rm_{env_name}"
+    actions = [save, remove] + ([check] if check else [])
+    assert all(at.button(key=key).proto.disabled for key in actions)
+
+    at.text_input(key=f"in_{env_name}").set_value("test-key").run()
+    assert not at.button(key=save).proto.disabled
+    assert at.button(key=remove).proto.disabled
+    if check:
+        assert not at.button(key=check).proto.disabled
+
+    monkeypatch.setenv(env_name, "saved-test-key")
+    monkeypatch.setattr(api_settings, "fetch_openalex_budget", lambda _: None)
+    at.run()
+    assert not at.button(key=remove).proto.disabled
+    at.text_input(key=f"in_{env_name}").set_value("   ").run()
+    assert not at.exception
+    assert all(at.button(key=key).proto.disabled for key in actions)
+
+
 @pytest.mark.parametrize(("url_path", "show_children"), [
     ("", True), ("scout-history", True), ("scout-idea", True), ("scout-field", True),
     ("reader", True), ("litreview", True), ("settings", True),

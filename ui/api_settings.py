@@ -187,13 +187,13 @@ def key_section(text: Dict[str, str], env_name: str, header: str, checker, cache
     st.caption(text["key_status_ok"] if current else text["key_status_missing"])
 
     new_key = st.text_input(text["key_label"], value=current, type="password", key=f"in_{env_name}",
-                            disabled=busy)
+                            disabled=busy, live=True).strip()
+    actions_disabled = busy or not new_key
     col_save, col_remove = st.columns(2)
 
     if col_save.button(text["btn_save_key"], key=f"save_{env_name}", width="stretch",
-                       disabled=busy):
-        new_key = new_key.strip()
-        result = checker(new_key) if new_key else (False, "empty key")
+                       disabled=actions_disabled):
+        result = checker(new_key)
         # Accept both styles: True/False, or (True/False, "detail")
         ok, detail = result if isinstance(result, tuple) else (bool(result), "no detail (old checker)")
         if ok:
@@ -210,7 +210,7 @@ def key_section(text: Dict[str, str], env_name: str, header: str, checker, cache
                 st.code(detail, language=None)  # the real error from the provider
 
     if col_remove.button(text["btn_remove_key"], key=f"rm_{env_name}", width="stretch",
-                         disabled=busy or not current):
+                         disabled=actions_disabled or not current):
         unset_key(ENV_PATH, env_name)
         os.environ.pop(env_name, None)
         cache_to_clear.clear()
@@ -272,10 +272,11 @@ def _render_main_llm(text: Dict[str, str], busy: bool) -> None:
     st.caption(text["key_status_ok"] if current else text["key_status_missing"])
 
     new_key = st.text_input(text["key_label"], value=current, type="password", key=f"in_{env_name}",
-                            disabled=busy)
+                            disabled=busy, live=True).strip()
+    actions_disabled = busy or not new_key
     c_check, c_save, c_rm = st.columns(3)
-    if c_check.button(text["btn_check_key"], key="llm_main_check", width="stretch", disabled=busy):
-        ok, detail = llm.check_provider_key(prov, new_key.strip())
+    if c_check.button(text["btn_check_key"], key="llm_main_check", width="stretch", disabled=actions_disabled):
+        ok, detail = llm.check_provider_key(prov, new_key)
         if ok:
             st.success(text["key_check_ok"].format(detail=detail))
         else:
@@ -283,16 +284,15 @@ def _render_main_llm(text: Dict[str, str], busy: bool) -> None:
             with st.expander("Details", key="llm_main_check_det"):
                 st.code(detail, language=None)
 
-    if c_save.button(text["btn_save_key"], key=f"save_{env_name}", width="stretch", disabled=busy):
-        cleaned = new_key.strip()
-        ok, detail = llm.check_provider_key(prov, cleaned)
+    if c_save.button(text["btn_save_key"], key=f"save_{env_name}", width="stretch", disabled=actions_disabled):
+        ok, detail = llm.check_provider_key(prov, new_key)
         if ok:
             set_key(ENV_PATH, "LLM_PRIMARY_PROVIDER", prov)
             os.environ["LLM_PRIMARY_PROVIDER"] = prov
-            set_key(ENV_PATH, env_name, cleaned)
+            set_key(ENV_PATH, env_name, new_key)
             if env_name == "GEMINI_API_KEY":
                 set_key(ENV_PATH, "GEMINI_USE_VERTEX", os.environ.get("GEMINI_USE_VERTEX", "0"))
-            os.environ[env_name] = cleaned
+            os.environ[env_name] = new_key
             cache_to_clear.clear()
             st.success(f"{text['key_saved']} ({detail})")
             st.rerun()
@@ -302,7 +302,7 @@ def _render_main_llm(text: Dict[str, str], busy: bool) -> None:
                 st.code(detail, language=None)
 
     if c_rm.button(text["btn_remove_key"], key=f"rm_{env_name}", width="stretch",
-                   disabled=busy or not current):
+                   disabled=actions_disabled or not current):
         unset_key(ENV_PATH, env_name)
         os.environ.pop(env_name, None)
         cache_to_clear.clear()
@@ -337,7 +337,8 @@ def _render_backup_llm(text: Dict[str, str], busy: bool, expanded: bool = False)
         current = os.getenv("LLM_BACKUP_API_KEY", "")
         st.caption(text["key_status_ok"] if (current and cfg["provider"]) else text["key_status_missing"])
         b_key = st.text_input(text["key_label"], value=current, type="password",
-                              key="in_LLM_BACKUP_API_KEY", disabled=busy)
+                              key="in_LLM_BACKUP_API_KEY", disabled=busy, live=True).strip()
+        actions_disabled = busy or not b_key
         b_url, b_model = "", ""
         if prov == "custom":
             b_url = st.text_input(text["llm_custom_url"], value=os.getenv("CUSTOM_LLM_BASE_URL", ""),
@@ -347,8 +348,8 @@ def _render_backup_llm(text: Dict[str, str], busy: bool, expanded: bool = False)
                                     placeholder="gpt-4o-mini",
                                     key="in_CUSTOM_LLM_MODEL", disabled=busy)
         c_check, c_save, c_rm = st.columns(3)
-        if c_check.button(text["btn_check_key"], key="llm_backup_check", width="stretch", disabled=busy):
-            ok, detail = llm.check_provider_key(prov, b_key.strip(), b_url.strip(), b_model.strip())
+        if c_check.button(text["btn_check_key"], key="llm_backup_check", width="stretch", disabled=actions_disabled):
+            ok, detail = llm.check_provider_key(prov, b_key, b_url.strip(), b_model.strip())
             if ok:
                 st.success(text["key_check_ok"].format(detail=detail))
             else:
@@ -356,14 +357,14 @@ def _render_backup_llm(text: Dict[str, str], busy: bool, expanded: bool = False)
                 with st.expander("Details", key="llm_backup_check_det"):
                     st.code(detail, language=None)
 
-        if c_save.button(text["btn_save_key"], key="save_LLM_BACKUP_API_KEY", width="stretch", disabled=busy):
-            cleaned = b_key.strip()
-            ok, detail = llm.check_provider_key(prov, cleaned, b_url.strip(), b_model.strip())
+        if c_save.button(text["btn_save_key"], key="save_LLM_BACKUP_API_KEY", width="stretch",
+                         disabled=actions_disabled):
+            ok, detail = llm.check_provider_key(prov, b_key, b_url.strip(), b_model.strip())
             if ok:
                 set_key(ENV_PATH, "LLM_BACKUP_PROVIDER", prov)
-                set_key(ENV_PATH, "LLM_BACKUP_API_KEY", cleaned)
+                set_key(ENV_PATH, "LLM_BACKUP_API_KEY", b_key)
                 os.environ["LLM_BACKUP_PROVIDER"] = prov
-                os.environ["LLM_BACKUP_API_KEY"] = cleaned
+                os.environ["LLM_BACKUP_API_KEY"] = b_key
                 if prov == "custom":
                     set_key(ENV_PATH, "CUSTOM_LLM_BASE_URL", b_url.strip())
                     set_key(ENV_PATH, "CUSTOM_LLM_MODEL", b_model.strip())
@@ -382,7 +383,7 @@ def _render_backup_llm(text: Dict[str, str], busy: bool, expanded: bool = False)
                     st.code(detail, language=None)
 
         if c_rm.button(text["btn_remove_key"], key="rm_LLM_BACKUP_API_KEY", width="stretch",
-                       disabled=busy or not current):
+                       disabled=actions_disabled or not current):
             for k in ("LLM_BACKUP_PROVIDER", "LLM_BACKUP_API_KEY", "CUSTOM_LLM_BASE_URL", "CUSTOM_LLM_MODEL"):
                 unset_key(ENV_PATH, k)
                 os.environ.pop(k, None)
