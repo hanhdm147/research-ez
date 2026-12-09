@@ -37,7 +37,7 @@ One row per module: `| module | reason |`. The test reads the first column.
 | table_auditor | Counts how many relationships a results table should yield (extraction QA). Extraction of relationships is hidden in the Scout. Tests only. |
 | zotero_sync | Zotero sync into the OLD relationship library (papers table, PDFs, citekey renames). That library was cut in the 2026-12-04 pivot; the Scout imports Zotero collections into the shortlist with core/scout_zotero.py instead (FB-72), which reuses zotero_local_api / zotero_snapshot / zotero_models / zotero_dedup. |
 
-Unfrozen on 2026-12-04 (pending-features batch, `docs/specs/pending-features.md`): `screening` (PRISMA 2020
+Unfrozen on 2026-12-04 (pending-features batch, `docs/specs/archive/pending-features.md`): `screening` (PRISMA 2020
 diagram on Screen 3 and in the advisor packet, FB-71, via `core/scout_prisma.py`), `zotero_local_api`,
 `zotero_snapshot`, `zotero_models`, `zotero_dedup` ("Import from Zotero" on Screen 1, FB-72).
 
@@ -45,5 +45,5 @@ diagram on Screen 3 and in the advisor packet, FB-71, via `core/scout_prisma.py`
 
 Modules reached only through `APP.py` or the hidden pages (Library, Fix, Evidence, Model, Review,
 Normalize, Map, Gaps) count as wired: they still open by their links and are covered by the older
-AppTests. `tests/test_feature_wiring.py::test_scout_screens_reach` lists the modules reached from the
-three Scout screens and Settings alone, so the difference stays visible.
+AppTests. `tests/test_feature_wiring.py::test_scout_screens_reach` lists the modules reached from Scout & Shortlist, Key Paper Reader, Lit Review & Gaps, Settings, and shared navigation.
+The Library is the second workspace step and is included in the full entry-point wiring check.

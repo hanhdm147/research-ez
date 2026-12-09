@@ -1,8 +1,8 @@
 # Plan: Spark look everywhere, then UX fixes (screens 1-3, Settings, sidebar)
 
-*Proposed 2026-12-08, waiting for Hân's approval. No app code has changed. Demo: Dec 15.*
+*Done as of 2026-12-09. The remaining UX follow-up is tracked in the [feedback backlog](../feedback_backlog.md). The phase instructions below record the original plan.*
 Inputs: [../ux/flow_map.md](../ux/flow_map.md), FB-134 to FB-154 in [../feedback_backlog.md](../feedback_backlog.md),
-`docs/specs/ui-spark.md` (the existing Spark rules), pack `exports/gemini_pack_2026-12-08.zip` (not in git).
+`docs/specs/archive/ui-spark.md` (the existing Spark rules), pack `exports/gemini_pack_2026-12-08.zip` (not in git).
 
 ## 1. Rules for every phase
 
@@ -58,7 +58,7 @@ Paste one prompt per new chat. Replace nothing except the parts in <angle bracke
 ### Phase 0: Claude thread (hotfix)
 
 ```text
-Run phase 0 of docs/plans/ui_spark_sync.md on branch fix/demo-blockers. Fix only FB-138 (st.warning has no help=
+Run phase 0 of docs/archive/ui_spark_sync.md on branch fix/demo-blockers. Fix only FB-138 (st.warning has no help=
 in ui/v2/page_scout_library.py), FB-141 (disabled primary buttons readable in light and dark) and FB-143 (progress
 text for sc_node_confirm_keywords in 3 languages). Allowed files: ui/v2/page_scout_library.py, ui/v2/style_v2.css,
 ui/v2/theme_tokens.py, ui/v2/i18n_scout.py, tests/test_scout_library_ui.py, tests/test_ui_theme.py.
@@ -68,7 +68,7 @@ Write the failing tests first. Do not push before I say so.
 ### Phase 0: Codex Plus (review, read only)
 
 ```text
-Review branch fix/demo-blockers against main in the Research EZ repository. Read AGENTS.md, docs/plans/ui_spark_sync.md
+Review branch fix/demo-blockers against main in the Research EZ repository. Read AGENTS.md, docs/archive/ui_spark_sync.md
 (phase 0) and docs/specs/ui-spark-sync.md. Do not edit, commit or push.
 
 Check: only the allowed files of the phase changed; each acceptance criterion, with file:line evidence;
@@ -108,7 +108,7 @@ Say when you are unsure whether Streamlit can do something. Do not invent Stream
 ### Phase 1: Claude thread (tests first, then integration)
 
 ```text
-Phase 1 of docs/plans/ui_spark_sync.md. First, on branch ui/p2-theme, write failing AppTests / guard tests for:
+Phase 1 of docs/archive/ui_spark_sync.md. First, on branch ui/p2-theme, write failing AppTests / guard tests for:
 - save Gemini's document (attached) as docs/specs/ui-spark-sync.md after checking every Streamlit claim against the
   installed 1.67 and every colour pair for contrast; list what you removed and why
 - config.toml equals the tokens; contrast of all pairs including disabled buttons
@@ -121,7 +121,7 @@ and give me one set of PowerShell git commands.
 ### Phase 2: Antigravity Pro (implement)
 
 ```text
-You implement phase 2 of docs/plans/ui_spark_sync.md in the Research EZ repository (Streamlit 1.67, Python 3.14).
+You implement phase 2 of docs/archive/ui_spark_sync.md in the Research EZ repository (Streamlit 1.67, Python 3.14).
 
 Task: Apply the shared Spark theme of docs/specs/ui-spark-sync.md: tokens, shared CSS, sidebar, page header, step bar.
 
@@ -155,7 +155,7 @@ acceptance criterion met / not met, test output, what you did not try.
 ### Phase 2: Codex Plus (review, read only)
 
 ```text
-Review branch ui/p2-theme against main in the Research EZ repository. Read AGENTS.md, docs/plans/ui_spark_sync.md
+Review branch ui/p2-theme against main in the Research EZ repository. Read AGENTS.md, docs/archive/ui_spark_sync.md
 (phase 2) and docs/specs/ui-spark-sync.md. Do not edit, commit or push.
 
 Check: only the allowed files of the phase changed; each acceptance criterion, with file:line evidence;
@@ -168,7 +168,7 @@ Report findings ordered by severity, each with a concrete way to reproduce. Say 
 ### Phase 3a: Claude thread (tests first, then integration)
 
 ```text
-Phase 3a of docs/plans/ui_spark_sync.md. First, on branch ui/p3a-scout, write failing AppTests / guard tests for:
+Phase 3a of docs/archive/ui_spark_sync.md. First, on branch ui/p3a-scout, write failing AppTests / guard tests for:
 - at 1366 x 768 at least 5 papers of the review table are visible and Save stays visible (FB-147)
 - one progress display per job, one close control per dialog (FB-146)
 - popup forms readable in dark theme (FB-153)
@@ -183,7 +183,7 @@ and give me one set of PowerShell git commands.
 ### Phase 3a: Antigravity Pro (implement)
 
 ```text
-You implement phase 3a of docs/plans/ui_spark_sync.md in the Research EZ repository (Streamlit 1.67, Python 3.14).
+You implement phase 3a of docs/archive/ui_spark_sync.md in the Research EZ repository (Streamlit 1.67, Python 3.14).
 
 Task: Screen 1 (hub, idea chat, field search, history, locked, review table, popups): apply the spec. Layout and look only.
 
@@ -214,7 +214,7 @@ acceptance criterion met / not met, test output, what you did not try.
 ### Phase 3a: Codex Plus (review, read only)
 
 ```text
-Review branch ui/p3a-scout against main in the Research EZ repository. Read AGENTS.md, docs/plans/ui_spark_sync.md
+Review branch ui/p3a-scout against main in the Research EZ repository. Read AGENTS.md, docs/archive/ui_spark_sync.md
 (phase 3a) and docs/specs/ui-spark-sync.md. Do not edit, commit or push.
 
 Check: only the allowed files of the phase changed; each acceptance criterion, with file:line evidence;
@@ -227,7 +227,7 @@ Report findings ordered by severity, each with a concrete way to reproduce. Say 
 ### Phase 3b: Claude thread (tests first, then integration)
 
 ```text
-Phase 3b of docs/plans/ui_spark_sync.md. First, on branch ui/p3b-library, write failing AppTests / guard tests for:
+Phase 3b of docs/archive/ui_spark_sync.md. First, on branch ui/p3b-library, write failing AppTests / guard tests for:
 - same page header style as the other screens
 - filter labels fully visible at 1366 px in 3 languages; selected tab readable in dark (FB-152)
 - hard-coded colours in page_scout_library.py replaced by CSS variables
@@ -240,7 +240,7 @@ and give me one set of PowerShell git commands.
 ### Phase 3b: Antigravity Pro (implement)
 
 ```text
-You implement phase 3b of docs/plans/ui_spark_sync.md in the Research EZ repository (Streamlit 1.67, Python 3.14).
+You implement phase 3b of docs/archive/ui_spark_sync.md in the Research EZ repository (Streamlit 1.67, Python 3.14).
 
 Task: Screen 2 (Library dashboard, project view, paper dialog, citation expansion): apply the spec.
 
@@ -269,7 +269,7 @@ acceptance criterion met / not met, test output, what you did not try.
 ### Phase 3b: Codex Plus (review, read only)
 
 ```text
-Review branch ui/p3b-library against main in the Research EZ repository. Read AGENTS.md, docs/plans/ui_spark_sync.md
+Review branch ui/p3b-library against main in the Research EZ repository. Read AGENTS.md, docs/archive/ui_spark_sync.md
 (phase 3b) and docs/specs/ui-spark-sync.md. Do not edit, commit or push.
 
 Check: only the allowed files of the phase changed; each acceptance criterion, with file:line evidence;
@@ -282,7 +282,7 @@ Report findings ordered by severity, each with a concrete way to reproduce. Say 
 ### Phase 3c: Claude thread (tests first, then integration)
 
 ```text
-Phase 3c of docs/plans/ui_spark_sync.md. First, on branch ui/p3c-reader, write failing AppTests / guard tests for:
+Phase 3c of docs/archive/ui_spark_sync.md. First, on branch ui/p3c-reader, write failing AppTests / guard tests for:
 - at 1366 x 768 at most two control rows above the page; less used controls move into one menu
 - previous / next page also below the page (FB-135)
 - columns in order 1, 2, 3; no internal names; the hint names only controls that exist (FB-149)
@@ -296,7 +296,7 @@ and give me one set of PowerShell git commands.
 ### Phase 3c: Antigravity Pro (implement)
 
 ```text
-You implement phase 3c of docs/plans/ui_spark_sync.md in the Research EZ repository (Streamlit 1.67, Python 3.14).
+You implement phase 3c of docs/archive/ui_spark_sync.md in the Research EZ repository (Streamlit 1.67, Python 3.14).
 
 Task: Screen 3 (Reader, PDF annotator, team dialog, synthesis table): apply the spec and cut the controls above the PDF.
 
@@ -327,7 +327,7 @@ acceptance criterion met / not met, test output, what you did not try.
 ### Phase 3c: Codex Plus (review, read only)
 
 ```text
-Review branch ui/p3c-reader against main in the Research EZ repository. Read AGENTS.md, docs/plans/ui_spark_sync.md
+Review branch ui/p3c-reader against main in the Research EZ repository. Read AGENTS.md, docs/archive/ui_spark_sync.md
 (phase 3c) and docs/specs/ui-spark-sync.md. Do not edit, commit or push.
 
 Check: only the allowed files of the phase changed; each acceptance criterion, with file:line evidence;
@@ -340,7 +340,7 @@ Report findings ordered by severity, each with a concrete way to reproduce. Say 
 ### Phase 3d: Claude thread (tests first, then integration)
 
 ```text
-Phase 3d of docs/plans/ui_spark_sync.md. First, on branch ui/p3d-settings, write failing AppTests / guard tests for:
+Phase 3d of docs/archive/ui_spark_sync.md. First, on branch ui/p3d-settings, write failing AppTests / guard tests for:
 - Save / Check disabled while the field is empty (FB-151)
 - Streamlit default placeholders replaced where Streamlit allows it; list the ones it does not (FB-150)
 - keys are never displayed, logged or changed by the restyle
@@ -353,7 +353,7 @@ and give me one set of PowerShell git commands.
 ### Phase 3d: Antigravity Pro (implement)
 
 ```text
-You implement phase 3d of docs/plans/ui_spark_sync.md in the Research EZ repository (Streamlit 1.67, Python 3.14).
+You implement phase 3d of docs/archive/ui_spark_sync.md in the Research EZ repository (Streamlit 1.67, Python 3.14).
 
 Task: Settings: apply the spec.
 
@@ -382,7 +382,7 @@ acceptance criterion met / not met, test output, what you did not try.
 ### Phase 3d: Codex Plus (review, read only)
 
 ```text
-Review branch ui/p3d-settings against main in the Research EZ repository. Read AGENTS.md, docs/plans/ui_spark_sync.md
+Review branch ui/p3d-settings against main in the Research EZ repository. Read AGENTS.md, docs/archive/ui_spark_sync.md
 (phase 3d) and docs/specs/ui-spark-sync.md. Do not edit, commit or push.
 
 Check: only the allowed files of the phase changed; each acceptance criterion, with file:line evidence;
@@ -395,7 +395,7 @@ Report findings ordered by severity, each with a concrete way to reproduce. Say 
 ### Phase 4a: Claude thread (tests first, then integration)
 
 ```text
-Phase 4a of docs/plans/ui_spark_sync.md. First, on branch ux/p4a-scout-state, write failing AppTests / guard tests for:
+Phase 4a of docs/archive/ui_spark_sync.md. First, on branch ux/p4a-scout-state, write failing AppTests / guard tests for:
 - Save is disabled with zero ticks
 - each search page keeps its own pending table; nothing is dropped without a question
 - no second search starts while one runs
@@ -410,7 +410,7 @@ and give me one set of PowerShell git commands.
 ### Phase 4a: Codex Plus (implement)
 
 ```text
-You implement phase 4a of docs/plans/ui_spark_sync.md in the Research EZ repository (Streamlit 1.67, Python 3.14).
+You implement phase 4a of docs/archive/ui_spark_sync.md in the Research EZ repository (Streamlit 1.67, Python 3.14).
 
 Task: Fix FB-134, FB-139, FB-140, FB-144, FB-145 (Scout state and errors).
 
@@ -441,7 +441,7 @@ acceptance criterion met / not met, test output, what you did not try.
 ### Phase 4a: Antigravity Pro (review, read only)
 
 ```text
-Review branch ux/p4a-scout-state against main in the Research EZ repository. Read AGENTS.md, docs/plans/ui_spark_sync.md
+Review branch ux/p4a-scout-state against main in the Research EZ repository. Read AGENTS.md, docs/archive/ui_spark_sync.md
 (phase 4a) and docs/specs/ui-spark-sync.md. Do not edit, commit or push.
 
 Check: only the allowed files of the phase changed; each acceptance criterion, with file:line evidence;
@@ -454,7 +454,7 @@ Report findings ordered by severity, each with a concrete way to reproduce. Say 
 ### Phase 4b: Claude thread (tests first, then integration)
 
 ```text
-Phase 4b of docs/plans/ui_spark_sync.md. First, on branch ux/p4b-keywords, write failing AppTests / guard tests for:
+Phase 4b of docs/archive/ui_spark_sync.md. First, on branch ux/p4b-keywords, write failing AppTests / guard tests for:
 - the user sees the exact queries and can edit them before the search
 - two keywords follow Hân's rule; a search that finds fewer than the minimum offers a broader one
 - a sentence idea without an AI key gives at least two editable queries
@@ -469,7 +469,7 @@ and give me one set of PowerShell git commands.
 ### Phase 4b: Codex Plus (implement)
 
 ```text
-You implement phase 4b of docs/plans/ui_spark_sync.md in the Research EZ repository (Streamlit 1.67, Python 3.14).
+You implement phase 4b of docs/archive/ui_spark_sync.md in the Research EZ repository (Streamlit 1.67, Python 3.14).
 
 Task: Fix FB-136 and FB-142 (queries from the idea chat). Hân's decision on combined keywords: <paste>.
 
@@ -500,7 +500,7 @@ acceptance criterion met / not met, test output, what you did not try.
 ### Phase 4b: Antigravity Pro (review, read only)
 
 ```text
-Review branch ux/p4b-keywords against main in the Research EZ repository. Read AGENTS.md, docs/plans/ui_spark_sync.md
+Review branch ux/p4b-keywords against main in the Research EZ repository. Read AGENTS.md, docs/archive/ui_spark_sync.md
 (phase 4b) and docs/specs/ui-spark-sync.md. Do not edit, commit or push.
 
 Check: only the allowed files of the phase changed; each acceptance criterion, with file:line evidence;
@@ -513,7 +513,7 @@ Report findings ordered by severity, each with a concrete way to reproduce. Say 
 ### Phase 4c: Claude thread (tests first, then integration)
 
 ```text
-Phase 4c of docs/plans/ui_spark_sync.md. First, on branch ux/p4c-reader, write failing AppTests / guard tests for:
+Phase 4c of docs/archive/ui_spark_sync.md. First, on branch ux/p4c-reader, write failing AppTests / guard tests for:
 - the no-key fallback is labelled as a raw excerpt, never "verified", and is not saved without approval
 - the skip button text matches the state of the cell
 - every Reader notice can be dismissed and does not shrink the PDF
@@ -526,7 +526,7 @@ and give me one set of PowerShell git commands.
 ### Phase 4c: Codex Plus (implement)
 
 ```text
-You implement phase 4c of docs/plans/ui_spark_sync.md in the Research EZ repository (Streamlit 1.67, Python 3.14).
+You implement phase 4c of docs/archive/ui_spark_sync.md in the Research EZ repository (Streamlit 1.67, Python 3.14).
 
 Task: Fix FB-148 and, once Han sends the screenshot, the rest of FB-134 on the Reader.
 
@@ -555,7 +555,7 @@ acceptance criterion met / not met, test output, what you did not try.
 ### Phase 4c: Antigravity Pro (review, read only)
 
 ```text
-Review branch ux/p4c-reader against main in the Research EZ repository. Read AGENTS.md, docs/plans/ui_spark_sync.md
+Review branch ux/p4c-reader against main in the Research EZ repository. Read AGENTS.md, docs/archive/ui_spark_sync.md
 (phase 4c) and docs/specs/ui-spark-sync.md. Do not edit, commit or push.
 
 Check: only the allowed files of the phase changed; each acceptance criterion, with file:line evidence;
@@ -568,7 +568,7 @@ Report findings ordered by severity, each with a concrete way to reproduce. Say 
 ### Phase 5: Claude thread (converge)
 
 ```text
-Run phase 5 of docs/plans/ui_spark_sync.md: compare main with every acceptance criterion of phases 0-4 (met / not
+Run phase 5 of docs/archive/ui_spark_sync.md: compare main with every acceptance criterion of phases 0-4 (met / not
 met), re-run the click walk of docs/ux/flow_map.md in 3 languages, take light and dark screenshots, update the
 flow map, backlog and handoff. Fix nothing without asking; list what is left for after Dec 15.
 ```

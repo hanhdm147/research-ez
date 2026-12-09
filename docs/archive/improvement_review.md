@@ -180,7 +180,7 @@ Covered by A3, A4 and A7. One more note: `THRESHOLD = 85` with `partial_ratio` a
 ### C5 · Small clean-ups · L / S
 - `core/extract_common.py:4` still says it is used by `core/extract_mistral.py`; `core/schema.py:1` says "force Gemini" (both providers use it).
 - `NormalizedVariable` and `NormalizationList` (`core/schema.py:72–80`) are not used anywhere (Step 3 v1 leftovers).
-- `check_relationships.py`, `check_verify.py`, `smoke_test_langgraph.py` could move to `scripts/` (update the commands in `CLAUDE.md` and the handoff).
+- The two ad hoc database checks were retired. The LangGraph smoke test remains at the repository root.
 - `eval/test_step2a.py` imports `TestedRelationship`, and pytest warns that it tries to collect it as a test class; import it under another name (`from core.schema import TestedRelationship as Rel`).
 
 ## 9. Suggested order with the Step 6 queue

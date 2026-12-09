@@ -1543,7 +1543,7 @@ for _lang, _table in _PENDING_TEXT.items():
     V2_TEXT[_lang].update(_table)
 
 
-# ------------------------------------------------------------------ label budget (docs/ui_v2.md)
+# ------------------------------------------------------------------ label budget (docs/archive/ui_v2.md)
 # Visual width units (WU): Latin letter / digit 1.0, Vietnamese letter with marks 1.05,
 # full-width CJK 1.9, space / thin punctuation 0.5, emoji / icon 2.0 (combining marks 0).
 # Budgets per UI slot, matched by key prefix (first match wins). Checked by tests/test_app_v2.py.

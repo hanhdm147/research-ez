@@ -1,4 +1,4 @@
-"""Phase 3a (docs/specs/ui-spark-3a.md): Screen 1 look and layout.
+"""Phase 3a (docs/specs/archive/ui-spark-3a.md): Screen 1 look and layout.
 
 Approved by Hân on 2026-12-08 and locked.
 AppTest runs no CSS: the pixel criteria (papers visible, Save in sight) were measured in a real browser.

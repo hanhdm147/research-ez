@@ -2,7 +2,7 @@
 # Docs: https://docs.streamlit.io/develop/api-reference/configuration/config.toml
 #
 # Both a light and a dark theme are defined, so the theme switch in the app menu
-# (top right, "Settings") keeps working. Colours: "Spark" (FB-91, docs/specs/ui-spark.md);
+# (top right, "Settings") keeps working. Colours: "Spark" (FB-91, docs/specs/archive/ui-spark.md);
 # they must match ui/v2/theme_tokens.py (tests/test_ui_theme.py checks it).
 # The sidebar is dark forest in both themes, so it gets a full colour set (Streamlit theming guide).
 # Badge palette: yellow = Tier 1, blue = forest (Tier 2, verified), gray = Tier 3, green = supported,

@@ -1,7 +1,7 @@
 # Spec: Screen 1 UX, batch 2 (FB-97 to FB-110)
 
 Status: draft 2026-12-05, waiting for Hân's approval (spec + test list in one message).
-Follows `docs/specs/scout-chat.md` (FB-93..96, commit 49b87c6). Scope: **Screen 1 only** (Scout & Shortlist,
+Follows `docs/specs/archive/scout-chat.md` (FB-93..96, commit 49b87c6). Scope: **Screen 1 only** (Scout & Shortlist,
 the chat dialog, MiMi's trend sources). Screens 2 and 3 must not change, except that their tests keep passing.
 
 ## 1. Goals

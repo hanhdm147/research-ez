@@ -1,5 +1,5 @@
 """FB-97 (Hân 2026-12-05): search relevance. Anchored queries, topic-match ranking and intake invariants.
-Tests T1-T6 of exports/external_ai_search_relevance.md (= T1-T3 of docs/specs/scout-ux-2.md), written by
+Tests T1-T6 of exports/external_ai_search_relevance.md (= T1-T3 of docs/specs/archive/scout-ux-2.md), written by
 Hân's external AI and adapted to the real test helpers. Offline: fake LLM and fake OpenAlex client."""
 
 from __future__ import annotations

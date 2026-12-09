@@ -1,6 +1,6 @@
 """Research EZ Scout: the agent team (LangGraph, supervisor pattern) with human approval. No UI text.
 
-FB-95 / FB-96 (Hân 2026-12-05, spec docs/specs/scout-chat.md): the user writes an idea in plain words; four
+FB-95 / FB-96 (Hân 2026-12-05, spec docs/specs/archive/scout-chat.md): the user writes an idea in plain words; four
 named agents work on it and the UI shows their work as a chat.
 
     START -> intake (Alvin) -> confirm_keywords (You: HITL #1) -> coordinator (Alvin)

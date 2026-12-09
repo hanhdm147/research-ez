@@ -10,7 +10,7 @@ What a card holds (plain dict, JSON-ready: lists, no sets):
               per-paper vote (one paper = one vote, so a paper with many rows cannot outweigh the
               others), a verdict code and a strength code.
   mediated    MEDIATION rows of X -> Y, kept apart from the direct rows (known issue G1 in
-              docs/improvement_review.md: a mediation row reports the INDIRECT effect X -> M -> Y,
+              docs/archive/improvement_review.md: a mediation row reports the INDIRECT effect X -> M -> Y,
               so mixing it with direct rows can fake a conflict). Grouped by mediator.
   chains      X -> Z and Z -> Y both tested as direct rows (in any papers): an indirect path
               built from separate tests, with the implied sign when every test agrees.

@@ -1,5 +1,5 @@
 """FB-93..FB-96 (Han 2026-12-05): idea box, agent team (LangGraph supervisor), chat with the agents,
-uppercase headings, sticky header, one help component. Test list locked in docs/specs/scout-chat.md, section 8.
+uppercase headings, sticky header, one help component. Test list locked in docs/specs/archive/scout-chat.md, section 8.
 No network: fake LLM, fake OpenAlex client, fake HTTP sessions."""
 
 from __future__ import annotations

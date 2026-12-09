@@ -20,12 +20,20 @@ streamlit run APP_v2.py                         # APP.py = classic tools, embedd
 
 ## Product decisions (change only if Hân says so)
 
-- Core flow, three screens: Scout & Shortlist, Key Paper Reader, Lit Review & Gaps.
+- Core workflow has four steps: Scout & Shortlist, Library, Key Paper Reader, and Lit Review & Gaps.
 - Agent flows use LangGraph; human approval before anything is accepted.
 - Search stays broad; journal tiers rank and badge results (`core/journal_tiers.py`).
 - The official SCImago (SJR) file is never committed or redistributed.
 - The LLM reads and writes text; gaps come from Python over `approved = 1` rows and confirmed variables.
 - Page numbers are PDF page numbers. Prefer a better prompt to more manual steps for the user.
+
+## Agent roles
+
+- Gemini handles specifications and design. It has no repository write access.
+- Codex implements the approved work.
+- Antigravity performs read-only review.
+- Claude owns locked tests, prompts, verification, and integration.
+- One agent may write to a folder at a time.
 
 ## Code rules
 
@@ -45,7 +53,7 @@ streamlit run APP_v2.py                         # APP.py = classic tools, embedd
 - One small step: state it and its completion criteria, wait for approval, then code.
 - UI / accuracy remarks go to `docs/feedback_backlog.md` (FB-xx), built later as one batch with a spec in
   `docs/specs/`; Hân approves spec and test list together before coding.
-- Change only what the task needs. One agent writes in this folder at a time.
+- Change only what the task needs.
 - Test on a temporary DB (`db.DB_PATH`); say what was not tried with real APIs. For errors, explain the
   cause in plain words first.
 - After each milestone and at the end of a batch: walk the real app in a browser on a throw-away DB as a

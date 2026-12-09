@@ -1,5 +1,8 @@
 # Research Gap Copilot – Guidebook
 
+This guidebook records the original design.
+See the [Project Handoff](Research_Gap_Copilot_Handoff.md) for the current state.
+
 *Version 0.2 · 14/11/2026 · based on Gemini's design report, checked and revised*
 *(English translation, 01/12/2026. The project is now called **Research EZ**. For the current state, read `Research_Gap_Copilot_Handoff.md`; when they disagree: code > handoff > guidebook.)*
 

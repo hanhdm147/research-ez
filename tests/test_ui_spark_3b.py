@@ -1,4 +1,4 @@
-"""Phase 3b (docs/plans/ui_spark_sync.md): Library look. Pixel criteria are checked in a real browser."""
+"""Phase 3b (docs/archive/ui_spark_sync.md): Library look. Pixel criteria are checked in a real browser."""
 
 from __future__ import annotations
 

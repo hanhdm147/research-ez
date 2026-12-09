@@ -1,5 +1,5 @@
-"""Visual redesign "Scholarly calm" (FB-89), "Research Lab" v2 (FB-90, docs/specs/ui-redesign.md) and "Spark"
-(FB-91, docs/specs/ui-spark.md AC1-AC11)."""
+"""Visual redesign "Scholarly calm" (FB-89), "Research Lab" v2 (FB-90, docs/specs/archive/ui-redesign.md) and "Spark"
+(FB-91, docs/specs/archive/ui-spark.md AC1-AC11)."""
 
 from __future__ import annotations
 

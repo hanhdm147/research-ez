@@ -1,4 +1,4 @@
-"""Phase 3d, the part outside Settings (docs/plans/ui_spark_sync.md): no English default placeholder (FB-150).
+"""Phase 3d, the part outside Settings (docs/archive/ui_spark_sync.md): no English default placeholder (FB-150).
 
 Settings belongs to another branch (fix/fb148-fb151) and is not touched here.
 """

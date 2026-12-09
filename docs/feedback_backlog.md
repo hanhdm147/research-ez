@@ -12,7 +12,7 @@ Finished items are in [feedback_archive.md](feedback_archive.md).
 
 ### UI Spark sync and UX walk (2026-12-08): screens 1-3, Settings, sidebar
 
-Plan: [plans/ui_spark_sync.md](plans/ui_spark_sync.md). Flow map and test matrix: [ux/flow_map.md](ux/flow_map.md).
+Plan: [archive/ui_spark_sync.md](archive/ui_spark_sync.md). Flow map and test matrix: [ux/flow_map.md](ux/flow_map.md).
 Screen 4 "Review & gaps" is out of scope. Items are open unless marked otherwise. "Walk" = reproduced in the real app
 or in AppTest on a throw-away database with a fake OpenAlex client and no API keys; "code" = read in the
 code only. Priority: **P0** breaks or blocks the demo, **P1** wrong behaviour, **P2** polish.
@@ -116,12 +116,23 @@ From the phase 2 review (Antigravity) and Hân (2026-12-08):
 - **FB-161** `done` (2026-12-09, phase 4b) P2 – Chat popup: at the keyword step the chat scrolls to the bottom, so the title and the
   explanation of the choice are out of view at 1366 x 768. Walk (phase 3a); handle with FB-160.
 
+Step 4 (2026-12-09, spec `docs/specs/step4-synthesis-screen.md`):
+
+- **FB-162** `open` (Hân, 2026-12-09) P2 – Users paste messy content into the Reader synthesis matrix (mixed
+  separators, casing, spacing, different spellings of the same label). Wanted: normalize the table by
+  presentation only, never by content, so the table is uniform. Direction: (1) deterministic cleanup first
+  (whitespace, separators, casing, trailing punctuation, splitting multi-value cells, unifying labels against the
+  sub-cluster list), shown as a before / after preview the user applies, with one undo; (2) optional AI
+  suggestions later, shown as a per-cell before / after diff, never auto-applied, and rejected when the letters
+  and digits of the text differ from the original (a Python check makes "format only" enforceable). Step 4 MVP
+  takes (1) only, as part of the thematic map item; (2) waits until after Dec 22.
+
 ### Research EZ Scout (2026-12-04): ideas from Hân's external reviews, after Dec 15
 
 Logged on 2026-12-04 while the Scout pivot was built (Hân approved the pivot the same day). Done in the
 Scout batch: tiers, Key Paper Scout, reader, gap framing, OA PDF fetch, library proxy / DOI / Scholar
 links, APA 7 copy, advisor packet (see the Handoff, section 2g). Pending-features batch (2026-12-04,
-spec `docs/specs/pending-features.md`): FB-64, 65, 66, 67, 68, 71, 72 done; FB-63 was already done.
+spec `docs/specs/archive/pending-features.md`): FB-64, 65, 66, 67, 68, 71, 72 done; FB-63 was already done.
 Remaining ideas, all free and local:
 
 - **FB-63** `open` – keyboard shortcuts on the review cards (`K` keep, `N` next). Checked 2026-12-04:
@@ -150,8 +161,8 @@ Remaining ideas, all free and local:
 
 
 ### FB-10 to FB-22 · From the external review of 2026-12-03 · done except FB-16 (evaluation, Hân's answer key first)
-Sources: `docs/external_review_2026-12-03.md` (part 1: where the project is wrong) and
-`docs/external_review_2026-12-03_part2.md` (part 2: the standard PhD process mapped onto the app), each
+Sources: `docs/archive/external_review_2026-12-03.md` (part 1: where the project is wrong) and
+`docs/archive/external_review_2026-12-03_part2.md` (part 2: the standard PhD process mapped onto the app), each
 with our check against the code and the database. Priority: **P1** = needed for gap accuracy or a fair
 evaluation, **P2** = UX / model builder, **P3** = clean-up. FB-09 (builder entry point) is folded into
 FB-17 and FB-18.
@@ -250,7 +261,7 @@ are the ones used in the project chat.
   card, research model). The three UI languages stay (Hân, 2026-12-03).
 
 ### FB-34 to FB-42 · Features borrowed from other tools · FB-36, 37, 38, 39, 40, 42 done (batch A/B); FB-41 in part (toggle, no alias badges); FB-34, FB-35 open
-Source: `docs/borrowed_features.md` (Hân, 2026-12-03: do them in this batch where they fit).
+Source: `docs/archive/borrowed_features.md` (Hân, 2026-12-03: do them in this batch where they fit).
 - **FB-34 (Elicit):** quote + one-line AI rationale on every flagged row (prompt field `rationale`).
 - **FB-35 (NotebookLM-style chips):** `[Citekey, p.X]` chips on gap cards and hypotheses open the PDF page
   with the quote boxed.

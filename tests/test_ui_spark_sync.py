@@ -1,4 +1,4 @@
-"""Phase 2 of docs/plans/ui_spark_sync.md: the shared Spark theme (docs/specs/ui-spark-sync.md, sections 0 and 1).
+"""Phase 2 of docs/archive/ui_spark_sync.md: the shared Spark theme (docs/specs/ui-spark-sync.md, sections 0 and 1).
 
 Locked once Hân approves the list: the implementer makes these pass without editing them.
 Run from the project root:  python -m pytest tests/test_ui_spark_sync.py -q

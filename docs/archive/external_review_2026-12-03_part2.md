@@ -2,7 +2,7 @@
 
 Source: the same external AI's answer to a second prompt (the accepted literature-review → gap →
 hypotheses → research-model process, mapped onto Research EZ), pasted by Hân on 2026-12-03. Part 1 of the
-review: `docs/external_review_2026-12-03.md`. Below: our check against the code, then the answer
+review: `docs/archive/external_review_2026-12-03.md`. Below: our check against the code, then the answer
 verbatim. Backlog: FB-10 to FB-22 in `docs/feedback_backlog.md`.
 
 ## Part A. Check against the code

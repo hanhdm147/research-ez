@@ -1,7 +1,7 @@
 # Phase 3a: Screen 1 "Scout" look and layout (approved)
 
 Drafted and built 2026-12-08, overnight, at Hân's request. Hân approved Q1 and the tests on 2026-12-08.
-Sources: `docs/plans/ui_spark_sync.md` (phase 3a), `ui-spark-sync.md` sections 2, 3.1-3.4, 4 and 5,
+Sources: `docs/archive/ui_spark_sync.md` (phase 3a), `../ui-spark-sync.md` sections 2, 3.1-3.4, 4 and 5,
 FB-146, FB-147, FB-153, FB-154. Branch: `ui/p3a-scout`, cut from `main` after phase 2 is merged.
 
 ## 1. Goal
@@ -75,7 +75,7 @@ only the titles change.
 - Logic: FB-134, 139 (Save with 0 picks), 140, 144, 145 (field search asks twice, extra chat box) are phase 4a.
 - Keywords: FB-136, 142, 160 are phase 4b.
 - The Reader team popup of FB-146 (`ui/v2/page_reader.py`) moves to phase 3c.
-- New button labels of `ui-spark-sync.md` section 4.2 and dismissible notices (see Q3).
+- New button labels of `../ui-spark-sync.md` section 4.2 and dismissible notices (see Q3).
 
 ## 9. Questions for Hân (one answer each)
 

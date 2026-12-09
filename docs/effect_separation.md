@@ -8,7 +8,7 @@ Prompt v3.1 stores a mediation row with the sign of the **indirect** effect (rul
 `core/graph.py` counts `direct` and `mediation` rows together in the X → Y cell (`COUNTED_ROLES`).
 So a positive indirect effect next to a negative direct effect (competitive mediation / suppression),
 or next to a non-significant direct effect (full mediation), shows as ⚡ "mixed" or as a false
-contradiction. Same issue as G1 in `docs/improvement_review.md`; PR #4 (`core/evidence.py`) already
+contradiction. Same issue as G1 in `docs/archive/improvement_review.md`; PR #4 (`core/evidence.py`) already
 keeps mediation rows apart in the evidence card. This module does the same for counting and for
 contradiction detection, with a finer label per row.
 

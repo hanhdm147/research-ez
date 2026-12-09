@@ -6,7 +6,7 @@ dialog shows each real step as a bubble (ui/v2/scout_chat.py); the run stops at 
 and may write "What makes you curious about this RQ?"; optional snowball round; kept papers go to the
 shortlist used by Screens 2 and 3. A pending review survives a restart (SQLite checkpointer).
 
-Batch 2 (FB-97..FB-112, spec docs/specs/scout-ux-2.md): anchored search (core/scout_relevance.py); prompt examples,
+Batch 2 (FB-97..FB-112, spec docs/specs/archive/scout-ux-2.md): anchored search (core/scout_relevance.py); prompt examples,
 "Let's chat!" and "Search settings" above the team strip; "Chat history" that
 reopens any run's table (pending: normal review; done: Keep adds straight to the shortlist); review table
 without a tick column: a click on a row opens a popup (paper info, Motivation / Research question with a

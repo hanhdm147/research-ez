@@ -856,7 +856,7 @@ add("chat_sc_topic_low",
     "Honest note: only {on_topic}/{shown} papers mention \"{anchor}\" in the title or abstract. I put them first and tagged the rest Off-topic 🐧",
     "老實說：只有 {on_topic}/{shown} 篇在標題或摘要提到「{anchor}」。我把它們排在前面，其餘標為偏離主題 🐧")
 
-# FB-98..FB-112 (Hân 05/12, Screen 1 batch 2, spec docs/specs/scout-ux-2.md)
+# FB-98..FB-112 (Hân 05/12, Screen 1 batch 2, spec docs/specs/archive/scout-ux-2.md)
 add("sc_close_btn", "Đóng", "Close", "關閉")
 add("sc_pop_title", "Thông tin bài báo", "Paper details", "論文資訊")
 add("sc_topic_match", "Khớp chủ đề {p}%", "Topic match {p}%", "主題相符 {p}%")

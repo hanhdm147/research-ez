@@ -1,4 +1,4 @@
-"""UI of the pending-features batch (2026-12-04, spec docs/specs/pending-features.md), called from the Scout
+"""UI of the pending-features batch (2026-12-04, spec docs/specs/archive/pending-features.md), called from the Scout
 screens, Settings and the sidebar. Layout changed after the design review of 2026-12-05 (dialogs instead of
 expanders / one mixed popover):
 

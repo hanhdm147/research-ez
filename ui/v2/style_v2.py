@@ -2,10 +2,10 @@
 
 The CSS uses var(--rez-*) colours; css_vars() of ui/v2/theme_tokens.py defines them for the
 theme that is active in the browser (st.context.theme.type: "light" or "dark"), so one CSS file
-serves both themes ("Spark" FB-91, docs/specs/ui-spark.md).
+serves both themes ("Spark" FB-91, docs/specs/archive/ui-spark.md).
 
 cjk=True (Traditional Chinese interface) adds a taller line height, so the thick strokes of
-CJK characters do not touch button borders (label-budget rules, docs/ui_v2.md).
+CJK characters do not touch button borders (label-budget rules, docs/archive/ui_v2.md).
 """
 
 from __future__ import annotations

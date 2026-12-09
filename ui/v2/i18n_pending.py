@@ -1,4 +1,4 @@
-"""UI text of the pending-features batch (2026-12-04, spec docs/specs/pending-features.md): PRISMA 2020 diagram
+"""UI text of the pending-features batch (2026-12-04, spec docs/specs/archive/pending-features.md): PRISMA 2020 diagram
 (FB-71), reading streak (FB-64), Markdown / Obsidian export (FB-65), new papers since the last search (FB-66),
 advisor meeting .ics (FB-67), Zotero import (FB-72) and push (FB-68), privacy notice (FB-48).
 Same keys in the 3 languages, same str.format params. Merged into V2_TEXT by ui/v2/i18n.py.

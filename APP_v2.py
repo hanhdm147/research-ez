@@ -1,27 +1,15 @@
-"""Research EZ Scout - one interface for the whole workflow (Workspace + System menu groups).
+"""Research EZ Scout Streamlit entry point.
 
-The workspace follows four steps: Scout & Shortlist, Library, Key Paper Reader, and Lit Review & Gaps.
-Older screens remain reachable by their links.
+The Workspace sidebar lists the four steps in order: Scout & Shortlist, Library,
+Key Paper Reader, and Lit Review & Gaps. Scout expands to Idea chat, Field search,
+Chat history, and Locked features. Settings is under System, and the
+language switch is at the bottom of the sidebar.
 
-    streamlit run APP_v2.py          (or the "Research EZ v2.bat" launcher)
+The four-step bar links the workspace pages. The first three steps also offer a
+Next step button. The classic tools are embedded through ui/classic_embed.py,
+and hidden routes remain registered for direct links.
 
-Screens (st.navigation, sidebar; four linear workspace steps since redesign step 7, FB-54):
-  Workspace  1 Papers                     scope | list & progress | import PDF | AI analysis (+ pre-check);
-                                          find papers under "More"
-             2 Audit & Harmonize          flagged rows | spot-check | variables -> constructs | roles
-             3 Lit Review Table & Gaps    one filter bar | study table (themes) | map | gaps | TCCM table
-             4 Model Studio               model studio | approved gap -> model, Word / Excel
-  System     Settings                     API keys & models | preferences
-A clickable stepper on top and a "Next step ->" button at the bottom lead from one screen to the
-next; nothing is locked. Home was removed (old links open Papers).
-The earlier Review, Normalize, Map and Gaps pages stay as hidden pages (old links work);
-ui/v2/common.ALIASES sends go("review") etc. to the screen that holds them now.
-The tools of the classic APP.py (upload, find, AI jobs, tables, chat) are drawn inside these
-screens by ui/classic_embed.py (one section at a time, nothing copied). APP.py still runs on
-its own. A sidebar monitor follows a running AI job from every screen (ui/v2/jobs.py).
-
-All processing comes from core/; UI text is in ui/v2/i18n.py in the same 3 languages as
-APP.py. Design and limits: docs/ui_v2.md, docs/ui_unified_plan.md.
+Run with: streamlit run APP_v2.py
 """
 
 from pathlib import Path

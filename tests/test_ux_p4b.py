@@ -1,4 +1,4 @@
-"""Phase 4b (docs/plans/ui_spark_sync.md): queries from the Idea chat (FB-136, FB-142, FB-160, FB-161)."""
+"""Phase 4b (docs/archive/ui_spark_sync.md): queries from the Idea chat (FB-136, FB-142, FB-160, FB-161)."""
 
 from __future__ import annotations
 

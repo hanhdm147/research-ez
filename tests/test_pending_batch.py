@@ -1,4 +1,4 @@
-"""Tests of the pending-features batch (2026-12-04, spec docs/specs/pending-features.md, section 5).
+"""Tests of the pending-features batch (2026-12-04, spec docs/specs/archive/pending-features.md, section 5).
 
 No network: fake OpenAlex client, fake Zotero readers, fake HTTP session for the Zotero Web API.
   1-2  PRISMA 2020 diagram from the Scout log (FB-71): counts add up, broken counts -> no diagram, AppTest + packet

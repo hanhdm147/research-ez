@@ -1,4 +1,4 @@
-"""Design tokens of the "Spark" look (FB-91, docs/specs/ui-spark.md; earlier: "Scholarly calm" FB-89,
+"""Design tokens of the "Spark" look (FB-91, docs/specs/archive/ui-spark.md; earlier: "Scholarly calm" FB-89,
 "Research Lab" FB-90).
 
 One place for every colour of the light and dark themes:

@@ -1,77 +1,54 @@
-# Research EZ
+# Research EZ Scout
 
-A local Streamlit app that helps PhD students do a literature review and find research gaps, with a citation for every claim.
+A local Streamlit app for PhD literature reviews. It is an AIoT Product Development Practice
+course project at National Central University. The pilot topic is algorithm aversion and
+human-algorithm collaboration.
 
-Most literature tools treat **one paper as one row**. Research EZ treats **one tested relationship (X → Y) as the basic unit**: which paper tested it, how each variable was measured, what the result was, and the exact quote and page. Once variable names are normalized into standard constructs, gaps are **counted from the data in Python**, not invented by the AI. Every AI output is checked against the PDF text and approved by the user.
+## Four steps
 
-Course project for *AIoT產品發展實作* (AIoT Product Development Practice, NCU, Fall 2026). Pilot topic: algorithm aversion / human-algorithm collaboration.
+1. **Scout & Shortlist** — Search OpenAlex with a LangGraph agent, rank results by journal tier,
+   and choose which papers to keep.
+2. **Library** — Organize saved papers into projects, attach PDFs, and find related papers through
+   their citations.
+3. **Key Paper Reader** — Read the PDF and review draft extractions of motivation, research
+   questions, and hypotheses alongside their source pages.
+4. **Lit Review & Gaps** — Build a literature table, review gaps identified by paper authors,
+   draft a Gap Framing Card, and export the review.
 
-## The three screens
+## Setup and run on Windows
 
-| Screen | What it does |
-|---|---|
-| Scout & Shortlist | A LangGraph agent team searches OpenAlex, ranks by journal tier; you approve the shortlist |
-| Key Paper Reader | Motivation, research question, hypotheses, limitations and future research, checked against PDF pages |
-| Lit Review & Gaps | Literature table, author-stated gap leads, Gap Framing Card, exports |
-
-The earlier pipeline (tested relationships, variable normalization, knowledge graph, gap map) is still available from the app. Current state: `Research_Gap_Copilot_Handoff.md`; design: `Research_Gap_Copilot_Guidebook.md`.
-
-## Setup (Windows, PowerShell)
+In PowerShell with Python 3.14:
 
 ```powershell
 cd C:\path\to\research-gap-copilot
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
-pip install -r requirements.txt
-copy .env.example .env    # then fill in your API keys in .env
-```
-
-If `Activate.ps1` is blocked, run `Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass` first.
-
-API keys (all can be entered in the app's sidebar, which saves them to `.env`):
-- **OpenRouter** (main LLM provider; only free `:free` models are used)
-- **Gemini** (fallback LLM provider)
-- **OpenAlex** (free key, for finding papers)
-
-## Run
-
-```powershell
+python -m pip install -r requirements.txt
 streamlit run APP_v2.py
 ```
 
-The interface is available in Vietnamese, English and Traditional Chinese (language bar at the top).
+Under **System** in the sidebar, open **Settings → API & models**. Add an **OpenAlex** key
+for paper search and an **OpenRouter** or **Gemini** key for AI features. Settings saves keys
+locally in `.env`. Use the language switch at the bottom of the sidebar to choose Vietnamese,
+English, or Traditional Chinese.
 
 ## Tests
 
 ```powershell
+python -m pytest tests/test_repo_guards.py -q
 python -m pytest tests eval -q
 python smoke_test_langgraph.py
 ```
 
-Extraction quality is measured with `eval/run_eval.py` against hand-checked answer keys in `eval/gold/`.
+The extraction evaluation uses `eval/run_eval.py` and hand-checked answer keys in `eval/gold/`.
 
 ## Project structure
 
-```
-APP_v2.py, ui/  Streamlit interface (APP.py holds the classic tools)
-core/           search, reading, quote check, database, graph, gaps
-eval/           evaluation harness, answer keys, results
-tests/          automated tests (pytest + Streamlit AppTest)
-```
+- `APP_v2.py` and `ui/v2/` — Main entry point, pages, and translations. `APP.py` holds the classic tools.
+- `core/` — Search, reading, evidence checks, gap analysis, and SQLite storage.
+- `tests/` and `eval/` — pytest and Streamlit AppTest coverage, plus the evaluation harness.
 
-## Not in this repository
+See the [project handoff](Research_Gap_Copilot_Handoff.md) for the current state.
+The project is licensed under [AGPL-3.0](LICENSE).
 
-- `.env` (API keys), the SQLite database (`*.db`) and the PDFs in `data/papers/` are kept local only (see `.gitignore`). The database stores page text from copyrighted papers.
-
-## License
-
-Research EZ Scout is free software for students and researchers, released under the
-**GNU Affero General Public License v3.0** (AGPL-3.0); the full text is in [`LICENSE`](LICENSE).
-The app uses PyMuPDF, which is licensed under the AGPL-3.0 (or a paid Artifex licence), so the app
-keeps the same licence: you may use, change and share it for free, and anyone who shares a changed
-version, or runs one as a web service for others, must publish its source code under the AGPL-3.0 too.
-There are no commercial plans.
-
-## Author
-
-Huynh Dang Minh Han, PhD student in Business Administration, National Central University (Taiwan).
+Huynh Dang Minh Han, PhD student in Business Administration, National Central University.

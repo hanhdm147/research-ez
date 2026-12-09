@@ -1,4 +1,4 @@
-"""Screen 1 UX batch 2 (Hân 2026-12-05, FB-98..112, spec docs/specs/scout-ux-2.md, tests T5-T17).
+"""Screen 1 UX batch 2 (Hân 2026-12-05, FB-98..112, spec docs/specs/archive/scout-ux-2.md, tests T5-T17).
 Offline: fake LLM, fake OpenAlex client, temporary DB. T1-T4 (FB-97) are in test_scout_relevance.py."""
 
 from __future__ import annotations

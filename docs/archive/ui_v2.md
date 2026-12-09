@@ -1,7 +1,7 @@
 # The interface: one menu for the whole workflow (APP_v2.py)
 
 `APP_v2.py` is the interface: every tool of the classic `APP.py` is inside its screens, so there is
-no "Classic view" to switch to any more (unified-interface plan: `docs/ui_unified_plan.md`).
+no "Classic view" to switch to any more (unified-interface plan: `docs/archive/ui_unified_plan.md`).
 
 ```powershell
 cd C:\Users\hanhd\research-gap-copilot

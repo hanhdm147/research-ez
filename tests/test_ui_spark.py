@@ -1,4 +1,4 @@
-"""Visual redesign "Spark" (FB-91, docs/specs/ui-spark.md): sidebar, shapes, pills, Reader header,
+"""Visual redesign "Spark" (FB-91, docs/specs/archive/ui-spark.md): sidebar, shapes, pills, Reader header,
 Lit Review export row, language switch, next action. The palette / contrast checks are in test_ui_theme.py.
 
 Run from the project root:  python -m pytest tests/test_ui_spark.py -q

@@ -1,4 +1,4 @@
-"""Phase 4c (docs/plans/ui_spark_sync.md): the Reader notice (rest of FB-134). FB-148 is on another branch."""
+"""Phase 4c (docs/archive/ui_spark_sync.md): the Reader notice (rest of FB-134). FB-148 is on another branch."""
 
 from __future__ import annotations
 

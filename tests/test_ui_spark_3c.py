@@ -1,4 +1,4 @@
-"""Phase 3c (docs/plans/ui_spark_sync.md): Reader look. The PDF component is checked in a real browser."""
+"""Phase 3c (docs/archive/ui_spark_sync.md): Reader look. The PDF component is checked in a real browser."""
 
 from __future__ import annotations
 

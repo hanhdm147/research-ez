@@ -57,29 +57,29 @@ Finished items moved from [feedback_backlog.md](feedback_backlog.md) on 2026-12-
     reader carry X / Y; older reads are counted and the user is told to Re-extract them.
   - Not planned (KG review): a cross-paper construct map and GraphRAG (rejected in earlier reviews); a
     per-paper mini model only if the reader's X / Y stay clean (static graphviz, optional).
-- **FB-89** `done` (visual redesign, Hân 2026-12-04, spec `docs/specs/ui-redesign.md`) – look "Scholarly
+- **FB-89** `done` (visual redesign, Hân 2026-12-04, spec `docs/specs/archive/ui-redesign.md`) – look "Scholarly
   calm": white cards with a soft shadow on a tinted page, navy headings, a sidebar pill for the open screen, a
   2 px keyboard focus ring, captions at 4.5:1 or more (Streamlit's 0.6 caption fade removed), Reader text at
   most 75 characters per line, the step bar no longer hidden under the header. Palette from ui-ux-pro-max-skill
   "Research Lab" (MIT); layout idea from the Mazer and Sneat dashboards (MIT, via ThemeWagon); no code or
   assets copied. Tokens in `ui/v2/theme_tokens.py`; `tests/test_ui_theme.py` checks contrast in both themes.
 - **FB-90** `done` (Hân 2026-12-04 evening: "the interface is ugly"; design by an external AI, applied after
-  checking it against Streamlit 1.67, spec `docs/specs/ui-redesign.md` v2) – "Research Lab" dashboard look: header
+  checking it against Streamlit 1.67, spec `docs/specs/archive/ui-redesign.md` v2) – "Research Lab" dashboard look: header
   card with breadcrumb and step pills (no emoji H1), KPI tiles on Screens 1 and 3, tier badges with icons, Reader
   toolbar strip and pill hypothesis jumps, sidebar brand mark (`st.logo`), Nunito / Noto Sans TC web fonts with an
   offline fallback. Dropped from the proposal: dark primary #3B82F6 (contrast), st.markdown injection, moving
   the export buttons (layout change).
 Design note for FB-01 and FB-05 to FB-08 (external AI proposal, adopt / change / to check):
-`docs/design_extraction_v5_and_model_builder.md`.
+`docs/archive/design_extraction_v5_and_model_builder.md`.
 
 ### FB-01 · Duplicate relationships in one paper (mediation hypotheses drawn as extra direct edges) · done (batch 1)
-- **FB-91** `done` (Hân 2026-12-04 night: redesign in the Spark Admin v1.0.0 look, detailed brief; spec `docs/specs/ui-spark.md`) – forest / lime palette with a dark sidebar in both themes, badge palette in `config.toml`, 4 stat cards with a dark featured card, step pills with a lime number, two-row Reader header with tier and step pills, result pills and `§` verified chips, serif quote frame, export buttons beside the review table title, language switch at the end of the sidebar. Contrast adjustments listed in the Handoff 2g.
+- **FB-91** `done` (Hân 2026-12-04 night: redesign in the Spark Admin v1.0.0 look, detailed brief; spec `docs/specs/archive/ui-spark.md`) – forest / lime palette with a dark sidebar in both themes, badge palette in `config.toml`, 4 stat cards with a dark featured card, step pills with a lime number, two-row Reader header with tier and step pills, result pills and `§` verified chips, serif quote frame, export buttons beside the review table title, language switch at the end of the sidebar. Contrast adjustments listed in the Handoff 2g.
 - **FB-92** `done 2026-12-05` (Hân pasted an external AI's answers to the four design questions of the pending-features walk) – (a) PRISMA: keep the official layout; compact on-screen SVG (narrower boxes, zero "registers" / "other reasons" lines left out, database-only variant without other-methods records), **Expand** opens a large dialog with the full diagram, exports keep the full version; (b) Screen 1: "Import from Zotero" and "Check new" are secondary buttons on the Run Scout row that open right-side drawers (`st.dialog(position="right")`), "Check new" hidden until a saved search exists; (c) Screen 3 export bar: Excel, Advisor packet, an "Other files" popover (.bib, Markdown .zip) and Meeting (.ics) / Send to Zotero buttons that open dialogs; (d) sidebar: reading streak cut, "You read x/N · AI read n" with a thin bar; the Screen 3 card "Read in full" renamed "Read by AI" (same count and words as the Screen 1 card).
-- **FB-93** `done 2026-12-05` (Hân 2026-12-05, Screen 1 walk) – all section headings in UPPERCASE. Reverses the 04/12 "no ALL CAPS" rule: check that stacked Vietnamese marks (Ấ, Ể, Ỗ) are not clipped and that zh-TW (no letter case) still looks right. Spec `docs/specs/scout-chat.md`.
-- **FB-94** `done 2026-12-05` (Hân 2026-12-05) – the page header "Scout & Shortlist" stays fixed at the top while scrolling; the (?) help icons are misaligned and hard to see: one consistent, aligned, more visible help component everywhere. Spec `docs/specs/scout-chat.md`.
-- **FB-95** `done 2026-12-05` (Hân 2026-12-05) – remove the Topic input and the "one query per line" box; one box "Chat with the AI agents about your idea" where the user writes the idea in plain words (about 200 words), e.g. young employees who neither work hard nor quit, or "AI for online selling". Redesign the LangGraph agent with named roles (coordinator, trend / evidence finder on web data, OpenAlex query builder, ranking); end goal: the papers the user should read. Keep the human review (interrupt) and the tiers / ranking. Spec `docs/specs/scout-chat.md`.
-- **FB-96** `done 2026-12-05` (Hân 2026-12-05) – humanise and gamify: "Run Scout" becomes "Let's chat!"; a click opens a chat popup where named agents with roles (e.g. MiMi · Trend finder, Alvin · Coordinator) talk to each other while the real LangGraph steps run, so the wait feels short and LangGraph is visible (the advisor cares about it). Chat-bubble look from Hân's reference image. Spec `docs/specs/scout-chat.md`.
-- **FB-97** `done 2026-12-05` (Hân 2026-12-05, Screen 1 walk, highest priority) – search relevance: the papers do not follow the idea. Idea "tôi muốn tìm hiểu về các hướng nghiên cứu mới trong du lịch tâm linh" (new research directions in spiritual tourism, run `Rfa3026b0da`) gave concepts `technology acceptance; sustainable tourism management; visitor experience; digital transformation`, first query bare `"technology acceptance"`, and 24 of 25 shown papers were generic TAM / UTAUT papers (1 on religious heritage sites). Diagnosis 2026-12-05: (1) the intake prompt pushes "established management / IS constructs" and invented a technology angle the idea never had, and "spiritual tourism" was not even a concept; (2) `clean_queries` puts concepts[0] alone as query 1 (no anchor to the core topic) and the Tier-1 basket pass reuses query 1; (3) relevance is normalised per query (best hit of every query = 1.0), so an off-topic query ranks as high as an on-topic one; (4) tier + citations (45 % of the score) then favour classic TAM papers; (5) the broaden step strips the quotes. MiMi's trend term is a symptom (it shows concepts[0]), not the cause. Done by Hân's external AI (prompt `exports/external_ai_search_relevance.md`), integrated and tested here. Spec `docs/specs/scout-ux-2.md`. Result: real check on 7 ideas, 7/7 at 100 % on-topic in the top 25 (`eval/results/scout_relevance_2026-12-05.md`).
+- **FB-93** `done 2026-12-05` (Hân 2026-12-05, Screen 1 walk) – all section headings in UPPERCASE. Reverses the 04/12 "no ALL CAPS" rule: check that stacked Vietnamese marks (Ấ, Ể, Ỗ) are not clipped and that zh-TW (no letter case) still looks right. Spec `docs/specs/archive/scout-chat.md`.
+- **FB-94** `done 2026-12-05` (Hân 2026-12-05) – the page header "Scout & Shortlist" stays fixed at the top while scrolling; the (?) help icons are misaligned and hard to see: one consistent, aligned, more visible help component everywhere. Spec `docs/specs/archive/scout-chat.md`.
+- **FB-95** `done 2026-12-05` (Hân 2026-12-05) – remove the Topic input and the "one query per line" box; one box "Chat with the AI agents about your idea" where the user writes the idea in plain words (about 200 words), e.g. young employees who neither work hard nor quit, or "AI for online selling". Redesign the LangGraph agent with named roles (coordinator, trend / evidence finder on web data, OpenAlex query builder, ranking); end goal: the papers the user should read. Keep the human review (interrupt) and the tiers / ranking. Spec `docs/specs/archive/scout-chat.md`.
+- **FB-96** `done 2026-12-05` (Hân 2026-12-05) – humanise and gamify: "Run Scout" becomes "Let's chat!"; a click opens a chat popup where named agents with roles (e.g. MiMi · Trend finder, Alvin · Coordinator) talk to each other while the real LangGraph steps run, so the wait feels short and LangGraph is visible (the advisor cares about it). Chat-bubble look from Hân's reference image. Spec `docs/specs/archive/scout-chat.md`.
+- **FB-97** `done 2026-12-05` (Hân 2026-12-05, Screen 1 walk, highest priority) – search relevance: the papers do not follow the idea. Idea "tôi muốn tìm hiểu về các hướng nghiên cứu mới trong du lịch tâm linh" (new research directions in spiritual tourism, run `Rfa3026b0da`) gave concepts `technology acceptance; sustainable tourism management; visitor experience; digital transformation`, first query bare `"technology acceptance"`, and 24 of 25 shown papers were generic TAM / UTAUT papers (1 on religious heritage sites). Diagnosis 2026-12-05: (1) the intake prompt pushes "established management / IS constructs" and invented a technology angle the idea never had, and "spiritual tourism" was not even a concept; (2) `clean_queries` puts concepts[0] alone as query 1 (no anchor to the core topic) and the Tier-1 basket pass reuses query 1; (3) relevance is normalised per query (best hit of every query = 1.0), so an off-topic query ranks as high as an on-topic one; (4) tier + citations (45 % of the score) then favour classic TAM papers; (5) the broaden step strips the quotes. MiMi's trend term is a symptom (it shows concepts[0]), not the cause. Done by Hân's external AI (prompt `exports/external_ai_search_relevance.md`), integrated and tested here. Spec `docs/specs/archive/scout-ux-2.md`. Result: real check on 7 ideas, 7/7 at 100 % on-topic in the top 25 (`eval/results/scout_relevance_2026-12-05.md`).
 - **FB-98** `done 2026-12-05` (Hân 2026-12-05) – the two example buttons go into a closed expander "Chat guide" ("Hướng dẫn trò chuyện"); "Example 1" becomes "Complex prompt" ("Câu lệnh phức tạp"), "Example 2" "Basic prompt" ("Câu lệnh cơ bản").
 - **FB-99** `done 2026-12-05` (Hân 2026-12-05) – "Search options" renamed "Search settings" ("Thiết lập tìm kiếm"); the "Let's chat!" button and the settings move above the agent team strip.
 - **FB-100** `done 2026-12-05` (Hân 2026-12-05) – "Check new" becomes "Chat history" ("Tra cứu lịch sử trò chuyện"): every run is named "Search of DD month MM year YYYY at HH:MM (1–2 keywords)" ("Lượt tìm ngày DD tháng MM năm YYYY lúc HH:MM (1–2 từ khóa)"); the button "Open history" ("Tra cứu lịch sử") reopens that run's review table; a date filter on top for when the history grows. Storage: none added (the LangGraph checkpoint already holds each run's shown rows). The new-since check now opens from a link at the bottom of this drawer.
@@ -377,7 +377,7 @@ Design note for FB-01 and FB-05 to FB-08 (external AI proposal, adopt / change /
   and native / family toggle on the map. Details in the handoff, section 2e. Open: AI theme clustering (FB-56,
   step 9), Phase-2 study-table fields.
 - **Logged:** 2026-12-04 (Hân found the flow messy; redesign agreed with an external AI). Design note:
-  `docs/design_ui_redesign_2026-12-04.md`. Principle: the app automates the researcher's *know-what*
+  `docs/archive/design_ui_redesign_2026-12-04.md`. Principle: the app automates the researcher's *know-what*
   (finding, extracting, counting, summarising, formatting); the researcher keeps the *know-why*
   (judging quality, choosing gaps, theoretical argument, construct alias decisions).
 - **FB-54 · four linear screens:** Papers → Audit & Harmonize → Lit Review Table & Gaps → Model Studio;
@@ -462,7 +462,7 @@ Batch 2 (2026-12-03):
 | FB-116 | Match the 2025 SJR import by normalized ISSN and title, and cap estimated quartiles at T3. |
 | FB-117 | Compact the sidebar and remove repeated startup work when changing pages. |
 
-Specification: [Scout final polish](specs/scout-final-polish.md).
+Specification: [Scout final polish](specs/archive/scout-final-polish.md).
 
 ## Scout layout and page scrolling (06/12)
 
@@ -475,7 +475,7 @@ Specification: [Scout final polish](specs/scout-final-polish.md).
 | FB-122 | Frame the chat Hide button and move the background-run notice below it. |
 | FB-123 | Put equal-size subdued example buttons on the search-tip and character-count row. |
 
-Specification: [Scout layout and page scrolling](specs/scout-layout-scroll.md).
+Specification: [Scout layout and page scrolling](specs/archive/scout-layout-scroll.md).
 
 ## Library Package 1 (06/12)
 
@@ -483,7 +483,7 @@ Specification: [Scout layout and page scrolling](specs/scout-layout-scroll.md).
 | --- | --- |
 | FB-124 | Build the SQLite and local PDF backend for Library Package 1. |
 
-Specification: [Library backend](specs/library-backend.md).
+Specification: [Library backend](specs/archive/library-backend.md).
 
 
 ## Library Package 2 (06/12)
@@ -492,7 +492,7 @@ Specification: [Library backend](specs/library-backend.md).
 | --- | --- |
 | FB-125 | Add the Library screen with four KPIs, project and paper management, PDF actions, and a placeholder for Package 3. Fit the existing theme at 1366×768 across all three languages. |
 
-Specification: [Library Package 2](specs/library-package-2.md).
+Specification: [Library Package 2](specs/archive/library-package-2.md).
 
 ## Library Package 3 (06/12/2026)
 
@@ -513,7 +513,7 @@ Specification: [Library Package 2](specs/library-package-2.md).
 | --- | --- |
 | FB-128 | Number the four workspace sidebar screens in order, compact the Library paper filters and selection controls, emphasize a populated Inbox, and pass up to five selected project papers to Snowballing. |
 
-Specification: [Library workflow and compact layout](specs/library-compact-workflow.md).
+Specification: [Library workflow and compact layout](specs/archive/library-compact-workflow.md).
 
 
 ## Library Project Dashboard and Reader handoff (07/12/2026)
@@ -522,17 +522,17 @@ Specification: [Library workflow and compact layout](specs/library-compact-workf
 | --- | --- |
 | FB-129 | Add project cards, an Inbox banner, compact project workspaces, a paper detail dialog with notes and PDF acquisition, and one-click handoff to the Reader. |
 
-Specification: [Library Project Dashboard and Reader handoff](specs/library-project-dashboard.md).
+Specification: [Library Project Dashboard and Reader handoff](specs/archive/library-project-dashboard.md).
 
 ## Library Citation Explorer (07/12/2026)
 
 | ID | Feedback |
 | --- | --- |
 | FB-130 | Add a project selector, replace the citation graph with a compact timeline, and review and save individual suggestions through a paper details dialog. Label Scout provenance “B1: Find and select papers.” |
-| FB-131 | B1 Citation Explorer: keep the breadcrumb project, use compact searchable seed chips, show an interactive radial topic-similarity map, and paginate 20 results with inline save and discard. See specs/library-citation-explorer-b1.md. |
-| FB-132 | B2 Library UX: simplify the dashboard, separate rank filtering from sorting, compact document rows, and refine the similarity map and its selected-paper action. See specs/library-ux-b2.md. |
+| FB-131 | B1 Citation Explorer: keep the breadcrumb project, use compact searchable seed chips, show an interactive radial topic-similarity map, and paginate 20 results with inline save and discard. See specs/archive/library-citation-explorer-b1.md. |
+| FB-132 | B2 Library UX: simplify the dashboard, separate rank filtering from sorting, compact document rows, and refine the similarity map and its selected-paper action. See specs/archive/library-ux-b2.md. |
 | FB-133 | B2-Map: composite similarity scoring, square sector radar, and a persistent quick-inspection panel. See specs/library-sector-radar.md. |
 
-Specification: [B1](specs/library-citation-explorer-b1.md).
+Specification: [B1](specs/archive/library-citation-explorer-b1.md).
 
-Specification: [Library Citation Explorer](specs/library-citation-explorer.md).
+Specification: [Library Citation Explorer](specs/archive/library-citation-explorer.md).

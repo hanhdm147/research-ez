@@ -1,4 +1,4 @@
-"""Phase 4a (docs/plans/ui_spark_sync.md): Screen 1 state and errors (FB-139, FB-140, FB-144, FB-145)."""
+"""Phase 4a (docs/archive/ui_spark_sync.md): Screen 1 state and errors (FB-139, FB-140, FB-144, FB-145)."""
 
 from __future__ import annotations
 

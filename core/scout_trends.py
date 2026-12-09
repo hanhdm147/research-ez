@@ -1,6 +1,6 @@
 """Trend evidence for the Scout's trend finder (MiMi, FB-95). Python only, no UI text, no LLM.
 
-Three free sources (checked 2026-12-05, docs/specs/scout-chat.md section 4):
+Three free sources (checked 2026-12-05, docs/specs/archive/scout-chat.md section 4):
 - OpenAlex: works per publication year for a search term (`/works?search=...&group_by=publication_year`,
   the search price, live call checked). Uses the existing OpenAlex client.
 - GDELT DOC 2.0: news volume over the last year (`mode=timelinevol&timespan=1y`, no key; GDELT asks for at
