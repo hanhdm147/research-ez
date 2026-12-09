@@ -27,6 +27,7 @@ add("sb_scout", "Danh sách chọn: {n} bài · có PDF {pdf} · đã đọc {re
 
 # FB-90 ("Research Lab" look): short step pills in the header card and the KPI tiles
 add("step_short_scout", "Tìm & chọn", "Scout", "搜尋篩選")
+add("step_short_scout_library", "Thư viện", "Library", "文獻庫")
 add("step_short_reader", "Đọc", "Read", "閱讀")
 add("step_short_litreview", "Tổng quan & gap", "Review & gaps", "回顧與缺口")
 add("kpi_shortlist", "Bài đã chọn", "Shortlisted", "候選論文")

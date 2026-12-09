@@ -13,7 +13,7 @@ Finished items are in [feedback_archive.md](feedback_archive.md).
 ### UI Spark sync and UX walk (2026-12-08): screens 1-3, Settings, sidebar
 
 Plan: [plans/ui_spark_sync.md](plans/ui_spark_sync.md). Flow map and test matrix: [ux/flow_map.md](ux/flow_map.md).
-Screen 4 "Review & gaps" is out of scope. Nothing below is fixed yet. "Walk" = reproduced in the real app
+Screen 4 "Review & gaps" is out of scope. Items are open unless marked otherwise. "Walk" = reproduced in the real app
 or in AppTest on a throw-away database with a fake OpenAlex client and no API keys; "code" = read in the
 code only. Priority: **P0** breaks or blocks the demo, **P1** wrong behaviour, **P2** polish.
 
@@ -30,27 +30,30 @@ Reported by Hân:
   ANDs the words of one query; a pair anchor "k1 + k2" puts both in every query
   (`core/scout_relevance.py` `_pair_queries`); confirmed queries set `exact_queries`, which switches off the
   automatic broadening (`core/scout_agent.py`). Not measured with the real OpenAlex API.
-- **FB-137** `open` P1 – The UI is inconsistent and ugly. Walk: the sidebar numbers four steps but the page
+- **FB-137** `partly done` P1 – The UI is inconsistent and ugly. Walk: the sidebar numbers four steps but the page
   header shows three; the Reader is titled "3." with the pill "2/3"; "Next step" on screen 1 jumps to the
   Reader and skips the Library; Library headers differ from the other screens; emoji and Material icons are
   mixed; hex colours are hard-coded outside `ui/v2/theme_tokens.py`.
+  Phase 2 (2026-12-08, `ui/p2-theme`): four-step bar, shared Spark tokens, Material icons in the sidebar and
+  no hex colours in `style_v2.css`. Still open: the Library keeps its own header with the step bar in a
+  separate row above it, and now has two ways forward (phase 3b).
 
 Found in the walk:
 
-- **FB-138** `open` P0 – "Download open-access copy" that fails (for example HTTP 403) crashes the paper
+- **FB-138** `done` (2026-12-08, `fix/demo-blockers`) P0 – "Download open-access copy" that fails (for example HTTP 403) crashes the paper
   dialog with a traceback: `st.warning(..., help=)` does not exist (`ui/v2/page_scout_library.py:345`). Walk.
 - **FB-139** `open` P1 – "Save 0 picks" is enabled; it reports success, saves nothing and closes the review
   table. Walk.
 - **FB-140** `open` P1 – Opening Idea chat while a Field search table waits for review (or the reverse)
   silently drops the table and its ticks (`_render_run` in `ui/v2/page_scout.py`). Walk. By code, a job of
   the other mode is also no longer followed, so a second search can start while one is running.
-- **FB-141** `open` P0 – Disabled primary buttons are unreadable: white label on a white surface in light
+- **FB-141** `done` (2026-12-08, `fix/demo-blockers`) P0 – Disabled primary buttons are unreadable: white label on a white surface in light
   (keyword confirm button in Idea chat; "Read N ready papers" in the Library); in dark the disabled Library
   button looks enabled. Walk.
 - **FB-142** `open` P1 – Idea chat without an AI key: an English sentence gave 0 suggested queries; a
   Vietnamese idea gave the single word "employees" and asked for the meaning of "AI". The box says "choose
   1-2 keywords" while up to 5 queries are accepted. Walk.
-- **FB-143** `open` P2 – The progress card shows the raw key `sc_node_confirm_keywords` (no text in any
+- **FB-143** `done` (2026-12-08, `fix/demo-blockers`) P2 – The progress card shows the raw key `sc_node_confirm_keywords` (no text in any
   language). Walk.
 - **FB-144** `open` P1 – When OpenAlex fails, the chat popup says nothing; the page behind it shows the raw
   English exception, and the entered criteria are reset. Walk.
@@ -81,6 +84,26 @@ Found in the walk:
   in dark. Cause: `st.context.theme.type` is stale until a rerun (Streamlit issue #11920). Fix: `.stApp` takes
   its colours from `light-dark()` in `ui/v2/theme_tokens.py`. Still server-chosen: dialogs and popovers drawn
   outside `.stApp` (right after any rerun) and the graph and classic-tools colours. Hân's screenshot.
+  Update (2026-12-08, `ui/p2-theme`): dialogs and popovers now follow too (`body[data-rez-theme]`), checked in
+  the browser in both directions; the graph and classic-tools colours are still server-chosen.
+
+Found in the phase 2 check (2026-12-08, 1366 x 768); the first three are also in the version before phase 2:
+
+- **FB-156** `open` P2 – Field search: after switching VI to EN, "Scan mode" and "Minimum journal tier" keep
+  the Vietnamese values. Walk.
+- **FB-157** `open` P2 – Screen 4 in Vietnamese: the export buttons overlap the table heading. Out of scope of
+  the UI sync. Walk.
+- **FB-158** `open` P2 – Reader header: the "?" button wraps to a line of its own (seen in EN and VI). Walk.
+- **FB-159** `done` (2026-12-08, `ui/p2-theme`) P2 – The reduced-motion rule covered `.stApp` only, not dialogs and
+  popovers drawn outside it. Code.
+
+From the phase 2 review (Antigravity) and Hân (2026-12-08):
+
+- **FB-160** `open` P1 – Keyword step of Idea chat (HITL #1), linked to FB-136 and FB-142: all 5 suggested
+  queries start ticked (`value=True`, `ui/v2/page_scout.py`) although the title asks for 1-2, and 4 of 5 repeat
+  "quiet quitting", so the user cannot tell which to pick. Hân's screenshot. Direction for phase 4: start with
+  none or one ticked, group by core term + modifier without repeats, say why each option differs, and make the
+  stated limit match the behaviour.
 
 ### Research EZ Scout (2026-12-04): ideas from Hân's external reviews, after Dec 15
 

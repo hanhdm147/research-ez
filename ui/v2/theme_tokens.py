@@ -14,6 +14,8 @@ badge texts darkened where the template's colours fell below WCAG 4.5:1. No text
 
 from __future__ import annotations
 
+import re
+
 # Streamlit theme keys that config.toml must repeat for [theme.light] / [theme.dark]
 THEME_KEYS = ["primaryColor", "backgroundColor", "secondaryBackgroundColor", "textColor", "linkColor",
               "borderColor", "dataframeHeaderBackgroundColor"]
@@ -34,7 +36,7 @@ LIGHT = {
     "secondaryBackgroundColor": "#EEF2F0",
     "textColor": "#0B130F",
     "linkColor": "#166534",
-    "borderColor": "#CBD5D0",
+    "borderColor": "#7D8C85",
     "dataframeHeaderBackgroundColor": "#F8FAF9",
     # sidebar (config.toml [theme.light.sidebar]): Spark's dark forest in both themes
     "sidebarBackgroundColor": "#051C12",
@@ -53,6 +55,7 @@ LIGHT = {
     "badge_red_bg": "#FEE2E2", "badge_red_text": "#991B1B",           # not supported
     "badge_orange_bg": "#FFEDD5", "badge_orange_text": "#9A3412",     # partial / warning
     # extra tokens (CSS variables)
+    "avatarBackground": "#FFFFFF",
     "card": "#FFFFFF",
     "cardShadow": "0 10px 30px rgba(11, 19, 15, 0.04)",
     "cardShadowHover": "0 20px 50px rgba(11, 19, 15, 0.08)",
@@ -89,7 +92,42 @@ LIGHT = {
     "btnDisabledText": "#4F6359",
     "btnDisabledBorder": "#CBD5D0",
     "tierOnBg": "#DCE3DF",
-    "tierOnBorder": "#94A39C",
+    "tierOnBorder": "#7D8C85",
+    "btnSecondaryHoverBg": "#EEF2F0",
+    "btnTertiaryText": "#072F1F",
+    "btnTertiaryHoverBg": "rgba(7,47,31,0.06)",
+    "btnDangerBg": "#B91C1C",
+    "btnDangerHover": "#991B1B",
+    "btnDangerText": "#FFFFFF",
+    "btnDangerOutlineText": "#991B1B",
+    "btnDangerOutlineBg": "#FEF2F2",
+    "btnDangerOutlineBorder": "#B91C1C",
+    "tabActiveBg": "#E6F4EE",
+    "tabActiveText": "#072F1F",
+    "tabActiveBorder": "#072F1F",
+    "tableHeaderDarkBg": "#072F1F",
+    "tableHeaderDarkText": "#FFFFFF",
+    "chatCanvasBg": "#EAF3EF",
+    "chatFormBg": "#FFFFFF",
+    "chatBubbleBotBg": "#FFFFFF",
+    "chatBubbleUserBg": "#072F1F",
+    "chatBubbleUserText": "#FFFFFF",
+    "chatTraceBg": "#DCE8E2",
+    "noticeInfoBg": "#E6F4EE",
+    "noticeInfoBorder": "#4E7A68",
+    "noticeWarnBg": "#FEF3C7",
+    "noticeWarnBorder": "#D97706",
+    "noticeErrorBg": "#FEE2E2",
+    "noticeErrorBorder": "#DC2626",
+    "noticeOkBg": "#DCFCE7",
+    "noticeOkBorder": "#16A34A",
+    "railPrimary": "#072F1F",
+    "railSecondary": "#166534",
+    "railNeutral": "#4F6359",
+    "progressTrack": "#E4ECE8",
+    "progressFill": "#072F1F",
+    "tooltipBg": "#FFFFFF",
+    "tooltipBorder": "#7D8C85",
 }
 
 DARK = {
@@ -98,7 +136,7 @@ DARK = {
     "secondaryBackgroundColor": "#152D23",
     "textColor": "#EDF3F0",
     "linkColor": "#B4F105",
-    "borderColor": "#1F3A2E",
+    "borderColor": "#537666",
     "dataframeHeaderBackgroundColor": "#12281F",
     "sidebarBackgroundColor": "#05120C",
     "sidebarSecondaryBackgroundColor": "#152D23",
@@ -114,6 +152,7 @@ DARK = {
     "badge_green_bg": "#0F3A24", "badge_green_text": "#86EFAC",
     "badge_red_bg": "#3F1515", "badge_red_text": "#FCA5A5",
     "badge_orange_bg": "#3B2210", "badge_orange_text": "#FDBA74",
+    "avatarBackground": "#FFFFFF",
     "card": "#0E2119",
     "cardShadow": "0 10px 30px rgba(0, 0, 0, 0.30)",
     "cardShadowHover": "0 20px 50px rgba(0, 0, 0, 0.40)",
@@ -150,7 +189,42 @@ DARK = {
     "btnDisabledText": "#9DB2A8",
     "btnDisabledBorder": "#2A4A3C",
     "tierOnBg": "#254537",
-    "tierOnBorder": "#3D6B56",
+    "tierOnBorder": "#537666",
+    "btnSecondaryHoverBg": "#1D3B2E",
+    "btnTertiaryText": "#D1DFD8",
+    "btnTertiaryHoverBg": "rgba(180,241,5,0.10)",
+    "btnDangerBg": "#C81E1E",
+    "btnDangerHover": "#A61B1B",
+    "btnDangerText": "#FFFFFF",
+    "btnDangerOutlineText": "#FCA5A5",
+    "btnDangerOutlineBg": "#2E1414",
+    "btnDangerOutlineBorder": "#F87171",
+    "tabActiveBg": "#1E4635",
+    "tabActiveText": "#EDF3F0",
+    "tabActiveBorder": "#B4F105",
+    "tableHeaderDarkBg": "#152D23",
+    "tableHeaderDarkText": "#EDF3F0",
+    "chatCanvasBg": "#0B1B14",
+    "chatFormBg": "#0E2119",
+    "chatBubbleBotBg": "#132B21",
+    "chatBubbleUserBg": "#1A3E30",
+    "chatBubbleUserText": "#FFFFFF",
+    "chatTraceBg": "#173227",
+    "noticeInfoBg": "#12352A",
+    "noticeInfoBorder": "#4D8A73",
+    "noticeWarnBg": "#3A2F0B",
+    "noticeWarnBorder": "#F59E0B",
+    "noticeErrorBg": "#3F1515",
+    "noticeErrorBorder": "#F87171",
+    "noticeOkBg": "#0F3A24",
+    "noticeOkBorder": "#4ADE80",
+    "railPrimary": "#B4F105",
+    "railSecondary": "#4ADE80",
+    "railNeutral": "#9DB2A8",
+    "progressTrack": "#1F3A2E",
+    "progressFill": "#B4F105",
+    "tooltipBg": "#152D23",
+    "tooltipBorder": "#537666",
 }
 
 THEMES = {"light": LIGHT, "dark": DARK}
@@ -181,6 +255,28 @@ TEXT_PAIRS = [
     ("textColor", "btnSecondaryBg"),
     ("btnDisabledText", "btnDisabledBg"),
     ("textColor", "tierOnBg"),
+    ("textColor", "btnSecondaryHoverBg"),
+    ("btnTertiaryText", "backgroundColor"),
+    ("btnTertiaryText", "card"),
+    ("btnDangerText", "btnDangerBg"),
+    ("btnDangerText", "btnDangerHover"),
+    ("btnDangerOutlineText", "btnDangerOutlineBg"),
+    ("tabActiveText", "tabActiveBg"),
+    ("tableHeaderDarkText", "tableHeaderDarkBg"),
+    ("textColor", "chatCanvasBg"),
+    ("caption", "chatCanvasBg"),
+    ("textColor", "chatFormBg"),
+    ("caption", "chatFormBg"),
+    ("textColor", "chatBubbleBotBg"),
+    ("chatBubbleUserText", "chatBubbleUserBg"),
+    ("textColor", "chatTraceBg"),
+    ("caption", "chatTraceBg"),
+    ("textColor", "noticeInfoBg"),
+    ("textColor", "noticeWarnBg"),
+    ("textColor", "noticeErrorBg"),
+    ("textColor", "noticeOkBg"),
+    ("textColor", "tooltipBg"),
+    ("linkColor", "chatBubbleBotBg"),
     # sidebar
     ("sidebarTextColor", "sidebarBackgroundColor"),
     ("sidebarMuted", "sidebarBackgroundColor"),
@@ -201,9 +297,15 @@ TEXT_PAIRS = [
     ("badge_orange_text", "badge_orange_bg"),
 ]
 
+# Dialogs, popovers and menus: Streamlit adds them to <body>, outside .stApp, with no color-scheme of their own.
+# page_scroll_controls() (style_v2.py) copies the scheme of .stApp to body[data-rez-theme].
+PORTALS = "body[data-rez-theme] > div:not(#root)"
+
 # CSS variable name -> token
 CSS_VARS = {
     "--rez-bg": "backgroundColor",
+    "--rez-avatar-bg": "avatarBackground",
+    "--rez-link": "linkColor",
     "--rez-card": "card",
     "--rez-card-shadow": "cardShadow",
     "--rez-card-shadow-hover": "cardShadowHover",
@@ -252,7 +354,64 @@ CSS_VARS = {
     "--rez-verified-text": "badge_blue_text",
     "--rez-tier-on-bg": "tierOnBg",
     "--rez-tier-on-border": "tierOnBorder",
+    "--rez-btn-secondary-hover": "btnSecondaryHoverBg",
+    "--rez-btn-tertiary-text": "btnTertiaryText",
+    "--rez-btn-tertiary-hover": "btnTertiaryHoverBg",
+    "--rez-btn-danger-bg": "btnDangerBg",
+    "--rez-btn-danger-hover": "btnDangerHover",
+    "--rez-btn-danger-text": "btnDangerText",
+    "--rez-btn-danger-outline-text": "btnDangerOutlineText",
+    "--rez-btn-danger-outline-bg": "btnDangerOutlineBg",
+    "--rez-btn-danger-outline-border": "btnDangerOutlineBorder",
+    "--rez-tab-active-bg": "tabActiveBg",
+    "--rez-tab-active-text": "tabActiveText",
+    "--rez-tab-active-border": "tabActiveBorder",
+    "--rez-table-head-dark-bg": "tableHeaderDarkBg",
+    "--rez-table-head-dark-text": "tableHeaderDarkText",
+    "--rez-chat-canvas": "chatCanvasBg",
+    "--rez-chat-form-bg": "chatFormBg",
+    "--rez-chat-bot-bg": "chatBubbleBotBg",
+    "--rez-chat-user-bg": "chatBubbleUserBg",
+    "--rez-chat-user-text": "chatBubbleUserText",
+    "--rez-chat-trace-bg": "chatTraceBg",
+    "--rez-notice-info-bg": "noticeInfoBg",
+    "--rez-notice-info-border": "noticeInfoBorder",
+    "--rez-notice-warn-bg": "noticeWarnBg",
+    "--rez-notice-warn-border": "noticeWarnBorder",
+    "--rez-notice-err-bg": "noticeErrorBg",
+    "--rez-notice-err-border": "noticeErrorBorder",
+    "--rez-notice-ok-bg": "noticeOkBg",
+    "--rez-notice-ok-border": "noticeOkBorder",
+    "--rez-rail-primary": "railPrimary",
+    "--rez-rail-secondary": "railSecondary",
+    "--rez-rail-neutral": "railNeutral",
+    "--rez-prog-track": "progressTrack",
+    "--rez-prog-fill": "progressFill",
+    "--rez-tooltip-bg": "tooltipBg",
+    "--rez-tooltip-border": "tooltipBorder",
 }
+
+
+STRUCTURE = {
+    **{f"--rez-sp-{i}": (f"{i * 4}px",) * 2 for i in range(1, 6)},
+    "--rez-rad-outer": ("20px",) * 2,
+    "--rez-rad-inner": ("12px",) * 2,
+    "--rez-rad-chip": ("8px",) * 2,
+    "--rez-rad-pill": ("999px",) * 2,
+    "--rez-dur-fast": ("120ms",) * 2,
+    "--rez-dur-base": ("180ms",) * 2,
+    "--rez-dur-slow": ("260ms",) * 2,
+    "--rez-ease-spring": ("cubic-bezier(0.22,1,0.36,1)",) * 2,
+    "--rez-card-bevel": ("inset 0 1px 0 rgba(255,255,255,0.85)", "inset 0 1px 0 rgba(255,255,255,0.06)"),
+    "--rez-card-layer": ("0 1px 2px rgba(11,19,15,0.05), 0 8px 24px rgba(11,19,15,0.04)",
+                         "0 1px 2px rgba(0,0,0,0.45), 0 8px 24px rgba(0,0,0,0.32)"),
+    "--rez-btn-bevel": ("inset 0 1px 0 rgba(255,255,255,0.16), 0 1px 2px rgba(5,28,18,0.16)",
+                        "inset 0 1px 0 rgba(255,255,255,0.22), 0 1px 2px rgba(0,0,0,0.35)"),
+    "--rez-btn-active": ("inset 0 2px 4px rgba(5,28,18,0.22)", "inset 0 2px 4px rgba(0,0,0,0.35)"),
+    "--rez-focus-glow": ("0 0 0 3px rgba(7,47,31,0.16)", "0 0 0 3px rgba(180,241,5,0.22)"),
+}
+
+_COLOUR = re.compile(r"(?:rgba?\([^()]*\)|#[0-9a-fA-F]{3,8})")
 
 
 def tokens(theme_type: str | None) -> dict:
@@ -264,10 +423,10 @@ def _either(light: str, dark: str) -> str:
     """One CSS value that picks `light` or `dark` by the color-scheme of the element using it."""
     if light == dark:
         return light
-    head, sep, tail = light.partition("rgba(")
-    if sep and head:  # a shadow: light-dark() takes colours only, the offsets are the same in both themes
-        return f"{head}light-dark(rgba({tail}, rgba({dark.partition('rgba(')[2]})"
-    return f"light-dark({light}, {dark})"
+    # Keep shadow offsets and layer separators outside light-dark().
+    dark_colours = iter(_COLOUR.findall(dark))
+    return _COLOUR.sub(lambda match: f"light-dark({match[0]}, {next(dark_colours)})", light)
+
 
 
 def css_vars(theme_type: str | None) -> str:
@@ -275,15 +434,20 @@ def css_vars(theme_type: str | None) -> str:
 
     st.context.theme.type is stale after the theme changes without a rerun (OS switch, app menu; Streamlit
     issue #11920), which left light buttons under light text. Streamlit sets color-scheme on .stApp at once,
-    so light-dark() there is always right. :root still covers what Streamlit draws outside .stApp (dialogs).
+    so light-dark() there is always right. The portals outside .stApp (see PORTALS) follow the same scheme once
+    the browser script has marked <body>; :root is the fallback before that.
     The forest sidebar reports "dark" in both themes, hence color-scheme: inherit.
     """
-    tk = tokens(theme_type)
-    body = " ".join(f"{name}: {tk[key]};" for name, key in CSS_VARS.items())
-    follow = " ".join(f"{name}: {_either(LIGHT[key], DARK[key])};" for name, key in CSS_VARS.items())
+    values = {name: (LIGHT[key], DARK[key]) for name, key in CSS_VARS.items()} | STRUCTURE
+    side = int(theme_type == "dark")
+    body = " ".join(f"{name}: {pair[side]};" for name, pair in values.items())
+    follow = " ".join(f"{name}: {_either(*pair)};" for name, pair in values.items())
     return (":root { " + body + " }\n"
             ".stApp { " + follow + " }\n"
-            '.stApp [data-testid="stSidebar"] { color-scheme: inherit; }\n')
+            '.stApp [data-testid="stSidebar"] { color-scheme: inherit; }\n'
+            f'body[data-rez-theme="light"] > div:not(#root) {{ color-scheme: light; }}\n'
+            f'body[data-rez-theme="dark"] > div:not(#root) {{ color-scheme: dark; }}\n'
+            + PORTALS + " { " + follow + " }\n")
 
 
 def page_background(theme_type: str | None) -> str:

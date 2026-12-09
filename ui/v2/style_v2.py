@@ -53,7 +53,11 @@ def apply_v2_style(cjk: bool = False) -> None:
 
 
 def page_scroll_controls(top_label: str, bottom_label: str) -> None:
-    """Render client-side shortcuts for the page scroll area."""
+    """Render client-side shortcuts for the page scroll area.
+
+    The same script copies the color-scheme of .stApp to body[data-rez-theme], so dialogs and popovers follow a
+    theme change that happens without a rerun (theme_tokens.PORTALS).
+    """
     import streamlit as st
 
     top, bottom = escape(top_label), escape(bottom_label)
@@ -65,6 +69,19 @@ def page_scroll_controls(top_label: str, bottom_label: str) -> None:
         + """
         <script>
         (() => {
+          const app = document.querySelector(".stApp");
+          if (app) {
+            const syncTheme = () => {
+              const scheme = getComputedStyle(app).colorScheme;
+              if (scheme === "light" || scheme === "dark") document.body.dataset.rezTheme = scheme;
+            };
+            window.rezThemeWatch?.disconnect();
+            window.rezThemeWatch = new MutationObserver(syncTheme);
+            // a theme change swaps the style class of .stApp
+            window.rezThemeWatch.observe(app, {attributes: true, attributeFilter: ["class", "style"]});
+            syncTheme();
+          }
+
           const controls = document.getElementById("rez-page-scroll");
           const block = controls?.closest('[data-testid="stMainBlockContainer"]');
           if (!block) return;

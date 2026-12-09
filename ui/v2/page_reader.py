@@ -1519,7 +1519,7 @@ def render() -> None:
         top = head.container(horizontal=True, vertical_alignment="center", key="rd_head_top")
         top.markdown(f"**{t('nav_reader')}**", width="content")
         top.html(
-            f'<span class="rez-step-pill"><b>3</b>{escape(t("step_short_reader"))} · 2/{STEPS}</span>',
+            f'<span class="rez-step-pill"><b>3</b>{escape(t("step_short_reader"))} · 3/{STEPS}</span>',
             width="content",
         )
         with top:
@@ -1579,7 +1579,7 @@ def render() -> None:
         label_visibility="collapsed",
     ) or "read"
     right_grp.html(
-        f'<span class="rez-step-pill"><b>2</b>{escape(t("step_short_reader"))} · 2/{STEPS}</span>',
+        f'<span class="rez-step-pill"><b>3</b>{escape(t("step_short_reader"))} · 3/{STEPS}</span>',
         width="content",
     )
 
