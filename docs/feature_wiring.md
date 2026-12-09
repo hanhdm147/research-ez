@@ -41,6 +41,8 @@ Unfrozen on 2026-12-04 (pending-features batch, `docs/specs/archive/pending-feat
 diagram on Screen 3 and in the advisor packet, FB-71, via `core/scout_prisma.py`), `zotero_local_api`,
 `zotero_snapshot`, `zotero_models`, `zotero_dedup` ("Import from Zotero" on Screen 1, FB-72).
 
+The Lit Review & Gaps Thematic map tab reaches `core/thematic_map.py` through its matrix controls.
+
 ## Wired only through the hidden classic pages
 
 Modules reached only through `APP.py` or the hidden pages (Library, Fix, Evidence, Model, Review,

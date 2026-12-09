@@ -79,10 +79,8 @@ def test_skeleton_download_matches_core(matrix_env):
     assert "## Personal (1 paper)" in tm.citation_skeleton(rws, tm.taxonomy(rws))
 
 
-def test_gap_card_pillars_problem_boxes_and_linter(matrix_env, monkeypatch):
-    import socket
-
-    monkeypatch.setattr(socket.socket, "connect", lambda *a, **k: (_ for _ in ()).throw(AssertionError("network")))
+def test_gap_card_pillars_problem_boxes_and_linter(matrix_env):
+    # no AI call: the conftest network guard fails the test on any outside connection
     pid, *_ = _seed()
     cid = store.save_card({"title": "My gap", "contribution": "This is the first study of trust.",
                            "pillars": ["context"], "problem": {"pattern": "p"}})

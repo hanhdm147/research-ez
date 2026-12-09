@@ -12,9 +12,9 @@ from typing import Dict, List
 
 import streamlit as st
 
-from core import framing, library_storage
+from core import evidence_explorer, framing, gap_lint, library_storage
 from core import scout_store as store
-from ui.v2 import pending_ui
+from ui.v2 import page_thematic, pending_ui
 from ui.v2.common import go, kpi_row, page_header, t
 from ui.v2.components import open_evidence
 from ui.v2.page_reader import VERIFY_STATUS, verify_badge
@@ -69,6 +69,52 @@ def _table(items: List[Dict]) -> None:
     n_abs = sum(1 for r in rows if r["rq_from"] == "abstract")
     if n_abs:
         st.caption(t("lr_abstract_only", n=n_abs))
+
+
+def _evidence(items: List[Dict]) -> None:
+    rows = evidence_explorer.hypothesis_rows(items)
+    outcomes = evidence_explorer.y_table(rows)
+    st.caption(t("s4_ev_matching"))
+    if not outcomes:
+        st.info(t("s4_ev_empty"))
+        return
+    st.markdown(f"#### {t('s4_ev_outcomes')}")
+    _evidence_counts(outcomes, "y")
+    names = {row["yk"]: row["name"] for row in outcomes}
+    if st.session_state.get("lr_ev_y") not in names:
+        st.session_state["lr_ev_y"] = next(iter(names))
+    yk = st.selectbox(t("s4_ev_pick"), list(names), format_func=names.get, key="lr_ev_y")
+    st.markdown(f"#### {t('s4_ev_predictors')}")
+    _evidence_counts(evidence_explorer.x_for_y(rows, yk), "x")
+    st.markdown(f"#### {t('s4_ev_conflicts')}")
+    conflicts = evidence_explorer.outcome_conflicts(rows)
+    if not conflicts:
+        st.caption(t("s4_ev_no_conflicts"))
+    page_index = 0
+    for conflict in conflicts:
+        with st.container(border=True):
+            st.markdown(f"**{conflict['x']} → {conflict['y']}**")
+            for result, camp in conflict["camps"].items():
+                st.caption(t("rd_res_" + result))
+                for entry in camp:
+                    citation, page = st.columns([4, 1], vertical_alignment="center")
+                    citation.markdown(f"**{entry['citation']}**  \n{entry['quote'] or ''}")
+                    if entry["citekey"] and entry["page"] and page.button(
+                        t("s4_ev_page", page=entry["page"]), key=f"lr_ev_pdf_{page_index}"
+                    ):
+                        open_evidence(entry["citekey"], entry["page"], entry["quote"] or "")
+                    page_index += 1
+
+
+def _evidence_counts(rows: List[Dict], side: str) -> None:
+    records = []
+    for row in rows:
+        record = {t("s4_ev_" + side): row["name"],
+                  **{t("s4_ev_" + key): row[key] for key in ("papers", "hyps", "first_year", "latest_year")}}
+        if side == "y":
+            record[t("s4_ev_emerging")] = "✓" if row["emerging"] else ""
+        records.append(record)
+    st.dataframe(records, hide_index=True, alt=t("s4_ev_" + side))
 
 
 def _hyp_lookup(items: List[Dict]) -> None:
@@ -175,12 +221,30 @@ def _new_card(leads: List[Dict]) -> None:
         st.rerun()
 
 
+_PROBLEM_BOXES = ("pattern", "assumption", "tension", "alternative")
+
+
+def _card_synthesis(card: Dict) -> Dict:
+    cid = card["card_id"]
+    return {
+        "pillars": [pillar for pillar in gap_lint.PILLARS if st.session_state[f"lr_pillar_{cid}_{pillar}"]],
+        "problem": {box: st.session_state[f"lr_prob_{cid}_{box}"] for box in _PROBLEM_BOXES},
+    }
+
+
+def _save_card_synthesis(card: Dict) -> None:
+    # Persist these fields on change so navigation between tabs keeps the edits.
+    store.save_card(dict(card, **_card_synthesis(card)))
+
+
 def _card(c: Dict) -> None:
     cid = c["card_id"]
     qs = framing.resolve_quotes(c["quotes"])
     with st.container(border=True, key=f"lr_card_{cid}"):
         st.text_input(t("lr_card_title"), value=c.get("title") or "", key=f"lr_ct_{cid}",
                       placeholder=t("lr_card_title_ph"))
+        if c["cluster"]:
+            st.caption(t("s4_card_cluster", name=c["cluster"]))
         if framing.weak_gap(qs):
             _weak_actions(cid, qs)
         st.markdown(f"**1. {t('lr_col_known')}**")
@@ -222,13 +286,24 @@ def _card(c: Dict) -> None:
         st.text_input(t("lr_col_contribution"), value=c.get("contribution") or "", key=f"lr_co_{cid}",
                       label_visibility="collapsed", placeholder=t("lr_contribution_ph"))
         st.caption(t("lr_user_only"))
+        st.markdown(f"**{t('s4_card_pillars')}**")
+        pillars = st.container(horizontal=True)
+        for pillar in gap_lint.PILLARS:
+            pillars.checkbox(t("s4_pillar_" + pillar), value=pillar in c["pillars"],
+                             key=f"lr_pillar_{cid}_{pillar}", on_change=_save_card_synthesis, args=(c,))
+        st.markdown(f"**{t('s4_card_problem')}**")
+        for box in _PROBLEM_BOXES:
+            st.text_area(t("s4_prob_" + box), value=c["problem"][box], key=f"lr_prob_{cid}_{box}",
+                         on_change=_save_card_synthesis, args=(c,))
+        edited = dict(c, **_card_synthesis(c))
+        edited.update(title=st.session_state[f"lr_ct_{cid}"], known=st.session_state[known_key],
+                      known_source=st.session_state.get(f"lr_ks_{cid}") or c.get("known_source") or "user",
+                      rq_scope=st.session_state[f"lr_rq_{cid}"], contribution=st.session_state[f"lr_co_{cid}"])
+        for code in dict.fromkeys(finding["code"] for finding in gap_lint.lint(edited)):
+            st.caption(t("s4_lint_" + code))
         row = st.container(horizontal=True)
         if row.button(t("lr_save_card"), key=f"lr_sv_{cid}", type="primary"):
-            store.save_card({"card_id": cid, "title": st.session_state.get(f"lr_ct_{cid}", ""), "quotes": c["quotes"],
-                             "known": st.session_state.get(known_key, ""),
-                             "known_source": st.session_state.get(f"lr_ks_{cid}") or c.get("known_source") or "user",
-                             "rq_scope": st.session_state.get(f"lr_rq_{cid}", ""),
-                             "contribution": st.session_state.get(f"lr_co_{cid}", "")})
+            store.save_card(edited)
             st.toast(t("lr_saved"))
         if row.button(t("lr_delete_card"), key=f"lr_del_{cid}"):
             store.delete_card(cid)
@@ -320,9 +395,11 @@ def render() -> None:
             if not scope and st.button(t("rd_go_scout"), key="lr_go_scout", type="primary"):
                 go("scout")
     with thematic:
-        st.caption(t("s4_thematic_empty"))
+        pinned_ids = page_thematic.render(scope, projects)
     with evidence:
-        _hyp_lookup(items)
+        evidence_items = items if pinned_ids is None else [item for item in items if item["item_id"] in pinned_ids]
+        _evidence(evidence_items)
+        _hyp_lookup(evidence_items)
     with gaps:
         leads = _leads(items)
         st.markdown(f"#### {t('lr_cards_title')}")

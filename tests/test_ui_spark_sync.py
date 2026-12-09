@@ -281,8 +281,3 @@ def test_sidebar_icons_are_one_family(tmp_db):
     assert len(icons) == 9
     assert all(icon.startswith(":material/") for icon in icons), icons
 
-
-def test_screen4_source_is_untouched():
-    """Screen 4 is out of scope of the UI sync. Remove this pin after phase 5."""
-    source = (ROOT / "ui" / "v2" / "page_litreview.py").read_bytes().replace(b"\r\n", b"\n")
-    assert hashlib.sha256(source).hexdigest() == "1d1b6c2639eda8eb06ce7d32684ece98bbb293af6b50777e10757cd90784dfc2"

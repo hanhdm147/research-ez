@@ -70,6 +70,10 @@ def _ensure_tables(conn) -> None:
     conn.execute("""CREATE TABLE IF NOT EXISTS framing_cards (
         card_id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT, quotes TEXT, known TEXT, known_source TEXT,
         rq_scope TEXT, contribution TEXT, created_at TEXT, updated_at TEXT)""")
+    have_cards = {row[1] for row in conn.execute("PRAGMA table_info(framing_cards)")}
+    for column in ("cluster", "pillars", "problem"):
+        if column not in have_cards:
+            conn.execute(f"ALTER TABLE framing_cards ADD COLUMN {column} TEXT")
     conn.execute("CREATE TABLE IF NOT EXISTS scout_prefs (key TEXT PRIMARY KEY, value TEXT)")
     # one-line drafts made after the review opened ("Draft the next 15", UX review 04/12)
     conn.execute("CREATE TABLE IF NOT EXISTS scout_drafts (run_id TEXT, item_id TEXT, motivation TEXT, rq TEXT, "
@@ -513,18 +517,28 @@ def ref(f: Dict) -> str:
 
 
 # ------------------------------------------------------------------ gap framing cards
+_PROBLEM_BOXES = ("pattern", "assumption", "tension", "alternative")
+
+
 def save_card(card: Dict) -> int:
     ensure_tables()
     conn = db.get_connection()
     vals = (card.get("title") or "", json.dumps(card.get("quotes") or []), card.get("known") or "",
             card.get("known_source") or "", card.get("rq_scope") or "", card.get("contribution") or "")
+    synthesis = (card.get("cluster") or "", json.dumps(card.get("pillars") or []),
+                 json.dumps(card.get("problem") or {}))
     if card.get("card_id"):
+        supplied = tuple(value if key in card else None
+                         for key, value in zip(("cluster", "pillars", "problem"), synthesis))
         conn.execute("UPDATE framing_cards SET title = ?, quotes = ?, known = ?, known_source = ?, rq_scope = ?, "
-                     "contribution = ?, updated_at = ? WHERE card_id = ?", vals + (_now(), card["card_id"]))
+                     "contribution = ?, cluster = COALESCE(?, cluster), pillars = COALESCE(?, pillars), "
+                     "problem = COALESCE(?, problem), updated_at = ? WHERE card_id = ?",
+                     vals + supplied + (_now(), card["card_id"]))
         cid = card["card_id"]
     else:
         cur = conn.execute("INSERT INTO framing_cards (title, quotes, known, known_source, rq_scope, contribution, "
-                           "created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)", vals + (_now(), _now()))
+                           "cluster, pillars, problem, created_at, updated_at) "
+                           "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", vals + synthesis + (_now(), _now()))
         cid = cur.lastrowid
     conn.commit()
     conn.close()
@@ -534,10 +548,14 @@ def save_card(card: Dict) -> int:
 def list_cards() -> List[Dict]:
     out = _rows("SELECT * FROM framing_cards ORDER BY card_id")
     for c in out:
-        try:
-            c["quotes"] = json.loads(c.get("quotes") or "[]")
-        except ValueError:
-            c["quotes"] = []
+        for key, empty in (("quotes", []), ("pillars", []), ("problem", {})):
+            try:
+                decoded = json.loads(c.get(key) or "null")
+            except ValueError:
+                decoded = None
+            c[key] = decoded if isinstance(decoded, type(empty)) else empty
+        c["cluster"] = c.get("cluster") or ""
+        c["problem"] = {box: c["problem"].get(box) or "" for box in _PROBLEM_BOXES}
     return out
 
 

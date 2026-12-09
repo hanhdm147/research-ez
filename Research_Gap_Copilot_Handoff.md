@@ -80,6 +80,8 @@ Product rules shared by all agents are in `AGENTS.md`. Further decisions:
 
 ## 7. Next steps (in order)
 
+**Step 4 built (09/12, branch `step4/all`, spec `docs/specs/step4-synthesis-screen.md`):** project selector and four tabs (`lr_tab`) on Lit Review; thematic map from the Reader matrix (`core/thematic_map.py`, `ui/v2/page_thematic.py`: sub-cluster / cluster tagging, health warnings, pin, Markdown skeleton, format-only Clean table with undo, FB-162); evidence explorer (`core/evidence_explorer.py`: Y table, X for Y, outcome conflicts); gap card pillars, four-box problematization and weak-claim linter (`core/gap_lint.py`, new `framing_cards` columns). No AI call in any of it. Not tried: real PDFs and real API runs; AI table normalization (FB-162 part 2) is later.
+
 **FB-148 / FB-151:** Wired in Reader and Settings with AppTest coverage. Reader labels local fallback excerpts as unverified and records skipping an empty cell as a skip. Settings disables key actions for blank inputs.
 
 1. **UI follow-up.** Spark sync is implemented across Scout, Library, Reader, Settings, and the sidebar. The four-step navigation, grouped query picker, two-row Reader controls, bottom PDF paging, and Settings refresh have AppTest coverage. Open items are in [the feedback backlog](docs/feedback_backlog.md):

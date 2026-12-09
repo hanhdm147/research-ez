@@ -131,8 +131,3 @@ def test_review_table_rows_are_compact():                                       
     row = _rules('[class*="st-key-sc_row_"] button p')
     assert "-webkit-line-clamp: 2" in row
 
-
-def test_screen4_is_untouched():
-    from test_ui_spark_sync import test_screen4_source_is_untouched
-
-    test_screen4_source_is_untouched()
