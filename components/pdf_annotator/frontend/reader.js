@@ -109,6 +109,20 @@ function createReader(root) {
   const find = (selector) => root.querySelector(selector);
   const scroll = find("[data-scroll]");
   const slot = find("[data-sheet]");
+  const rail = find("[data-thumbnails]");
+  const thumbnailQueue = new Set();
+  const thumbnailCache = new Map();
+  let thumbnailButtons = [];
+  let thumbnailPage, thumbnailTask;
+  let renderingThumbnails = false;
+  const thumbnailObserver = new IntersectionObserver((entries) => {
+    for (const entry of entries) {
+      const image = entry.target.firstElementChild;
+      if (entry.isIntersecting && !image.hasAttribute("src")) thumbnailQueue.add(image);
+      else thumbnailQueue.delete(image);
+    }
+    void renderThumbnails();
+  }, {root: rail, rootMargin: "160px 0px"});
   const previous = [...root.querySelectorAll("[data-previous]")];    // above and below the page
   const next = [...root.querySelectorAll("[data-next]")];
   const pageInput = find("[data-page]");
@@ -333,6 +347,10 @@ function createReader(root) {
     addMarks(view.focus, rects, "", true);
     scroll.scrollTop = view.sheet.parentElement.offsetTop +
       Math.max(0, rects[0].y * view.sheet.offsetHeight - scroll.clientHeight / 3);
+    if (scroll.scrollWidth > scroll.clientWidth) {
+      const left = view.sheet.getBoundingClientRect().left - scroll.getBoundingClientRect().left;
+      scroll.scrollLeft += left + rects[0].x * view.sheet.offsetWidth - scroll.clientWidth / 4;
+    }
     const layer = view.focus;
     flashTimer = setTimeout(() => layer.replaceChildren(), 2400);
   }
@@ -428,18 +446,91 @@ function createReader(root) {
     updateTranslations();
   }
 
+  async function renderThumbnails() {
+    if (renderingThumbnails) return;
+    renderingThumbnails = true;
+    while (pdf && !rail.hidden && thumbnailQueue.size) {
+      const image = thumbnailQueue.values().next().value;
+      thumbnailQueue.delete(image);
+      if (image.hasAttribute("src")) continue;
+      const activePdf = pdf;
+      try {
+        const target = Number(image.parentElement.dataset.thumbnailPage);
+        const pdfPage = await activePdf.getPage(target);
+        if (pdf !== activePdf || rail.hidden || !image.isConnected) continue;
+        const base = pdfPage.getViewport({scale: 1});
+        const viewport = pdfPage.getViewport({scale: Math.min(108 / base.width, 144 / base.height)});
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.ceil(viewport.width);
+        canvas.height = Math.ceil(viewport.height);
+        thumbnailTask = pdfPage.render({canvasContext: canvas.getContext("2d"), viewport});
+        await thumbnailTask.promise;
+        if (pdf !== activePdf || !image.isConnected) continue;
+        image.src = canvas.toDataURL("image/webp", 0.8);
+        thumbnailCache.set(image, true);
+        if (thumbnailCache.size > 64) {
+          const oldest = thumbnailCache.keys().next().value;
+          thumbnailCache.delete(oldest);
+          oldest.removeAttribute("src");
+        }
+      } catch {
+        // The page number remains available as a jump even if its preview fails.
+      } finally {
+        thumbnailTask = null;
+      }
+    }
+    renderingThumbnails = false;
+  }
+
+  function prepareThumbnails() {
+    thumbnailButtons = placeholders.map((_, index) => {
+      const button = document.createElement("button");
+      const image = document.createElement("img");
+      const label = document.createElement("span");
+      button.type = "button";
+      button.dataset.thumbnailPage = index + 1;
+      image.alt = "";
+      label.textContent = index + 1;
+      button.append(image, label);
+      button.onclick = () => goTo(index + 1, true);
+      return button;
+    });
+    rail.replaceChildren(...thumbnailButtons);
+    for (const button of thumbnailButtons) thumbnailObserver.observe(button);
+  }
+
+  function updateThumbnailPage(reveal = false) {
+    if (rail.hidden || !pdf) return;
+    if (!thumbnailButtons.length) prepareThumbnails();
+    if (thumbnailPage === page && !reveal) return;
+    thumbnailButtons[thumbnailPage - 1]?.removeAttribute("aria-current");
+    const current = thumbnailButtons[page - 1];
+    thumbnailPage = page;
+    if (!current) return;
+    current.setAttribute("aria-current", "page");
+    const top = current.offsetTop;
+    if (top < rail.scrollTop || top + current.offsetHeight > rail.scrollTop + rail.clientHeight) {
+      rail.scrollTop = top - (rail.clientHeight - current.offsetHeight) / 2;
+    }
+  }
+
   function layoutPages() {
-    const newWidth = scroll.clientWidth;
+    const zoom = data.fit_width ? 1 : (data.zoom_percent ?? 100) / 100;
+    const newWidth = Math.round(scroll.clientWidth * zoom);
     if (!newWidth || !placeholders.length) return;
     const current = placeholders[page - 1];
     const offset = current && width ? (scroll.scrollTop - current.offsetTop) / width : 0;
+    const horizontalRange = scroll.scrollWidth - scroll.clientWidth;
+    const horizontalOffset = horizontalRange > 0 ? scroll.scrollLeft / horizontalRange : 0.5;
     if (newWidth !== width) {
       for (const view of views.values()) release(view);
       selection = null;
       width = newWidth;
       placeholders.forEach((placeholder, index) => {
+        placeholder.style.width = width + "px";
         placeholder.style.height = width * (data.page_ratios?.[index] ?? Math.SQRT2) + "px";
       });
+      scroll.scrollLeft = horizontalOffset * (scroll.scrollWidth - scroll.clientWidth);
     }
     // Leave enough room to align the final page with the top of the viewport.
     slot.style.paddingBottom = Math.max(0, scroll.clientHeight - placeholders.at(-1).offsetHeight) + "px";
@@ -447,16 +538,18 @@ function createReader(root) {
     if (page) renderWindow();
   }
 
-  function reportPage() {
+  function reportPage(immediate = false) {
     clearTimeout(reportTimer);
     if (!data.page_ratios?.length || page === reportedPage) return;
-    reportTimer = setTimeout(() => {
+    const publish = () => {
       reportedPage = page;
-      component.setStateValue("visible_page", page);
-    }, 250);
+      component.setStateValue("visible_page", {page_num: page, event_id: nextEventId()});
+    };
+    if (immediate) publish();
+    else reportTimer = setTimeout(publish, 250);
   }
 
-  function goTo(requestedPage) {
+  function goTo(requestedPage, immediate = false) {
     if (!pdf) return;
     const target = Math.max(1, Math.min(pdf.numPages, Math.trunc(requestedPage) || 1));
     if (pendingFocus && Number(pendingFocus.page_num) !== target) pendingFocus = null;
@@ -467,7 +560,8 @@ function createReader(root) {
     scroll.scrollTop = placeholders[page - 1].offsetTop;
     renderWindow();
     showFocus();
-    reportPage();
+    updateThumbnailPage();
+    reportPage(immediate);
   }
 
   function onScroll() {
@@ -488,6 +582,7 @@ function createReader(root) {
       pendingFocus = null;
       setStatus("");
       renderWindow();
+      updateThumbnailPage();
       reportPage();
     });
   }
@@ -505,6 +600,13 @@ function createReader(root) {
     scrollFrame = null;
     for (const view of views.values()) release(view);
     placeholders = [];
+    thumbnailObserver.disconnect();
+    thumbnailTask?.cancel();
+    thumbnailQueue.clear();
+    thumbnailCache.clear();
+    thumbnailButtons = [];
+    thumbnailPage = null;
+    rail.replaceChildren();
     page = width = reportedPage = null;
     if (documentTask) void documentTask.destroy().catch(() => {});
     documentTask = null;
@@ -615,6 +717,9 @@ function createReader(root) {
       component = nextComponent;
       const previousData = data;
       data = component.data;
+      rail.hidden = !data.show_thumbnails;
+      rail.setAttribute("aria-label", data.labels.thumbnails);
+      if (rail.hidden) thumbnailQueue.clear();
       for (const element of root.querySelectorAll("[data-label]")) {
         element.textContent = data.labels[element.dataset.label];
       }
@@ -632,6 +737,12 @@ function createReader(root) {
         source = data.pdf_base64;
         void openDocument();
       } else {
+        if (pdf && (previousData?.zoom_percent !== data.zoom_percent
+            || previousData?.fit_width !== data.fit_width
+            || previousData?.show_thumbnails !== data.show_thumbnails)) {
+          layoutPages();
+          updateThumbnailPage(true);
+        }
         acceptFocus();
         if (pendingFocus && pdf && previousData?.focus_request?.nonce !== data.focus_request?.nonce) {
           // Python already knows the page for a jump it requested.

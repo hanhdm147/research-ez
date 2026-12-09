@@ -247,14 +247,34 @@ def _pdf_search(path: str, term: str, mtime: float) -> list[dict]:
     return search_pdf(path, term)
 
 
-def _pdf_navigation(item: dict, path: Path, total: int, fields: list[dict]) -> None:
-    iid = item["item_id"]
+def _pdf_toolbar(bar, iid: str, total: int) -> dict:
     pk = _pg_key(iid)
-    bar = st.container(horizontal=True, vertical_alignment="center", key=f"rd_bar_{iid}")
+    zoom_key = f"rd_zoom_percent_{iid}"
+    fit_key = f"rd_fit_width_{iid}"
+    zoom = st.session_state.get(zoom_key, 100)
+    shown_zoom = 100 if st.session_state.get(fit_key, True) else zoom
+
+    def step_zoom(delta: int) -> None:
+        st.session_state[zoom_key] = min(200, max(50, shown_zoom + delta))
+        st.session_state[fit_key] = False
+
     bar.number_input(
-        t("rd_page_of", n=total), min_value=1, max_value=total, step=1, key=pk, width=135,
-        on_change=lambda: _goto_page(iid, st.session_state[pk]),
+        t("rd_page_of", n=total), min_value=1, max_value=total, step=1, key=pk, width=96,
+        label_visibility="collapsed", on_change=lambda: _goto_page(iid, st.session_state[pk]),
     )
+    bar.caption(f"/ {total}", width="content")
+    bar.button("−", key=f"rd_zoom_out_{iid}", help=t("rd_zoom_out"),
+               disabled=shown_zoom <= 50, on_click=step_zoom, args=(-10,))
+    bar.caption(f"{shown_zoom}%", width="content")
+    bar.button("+", key=f"rd_zoom_in_{iid}", help=t("rd_zoom_in"),
+               disabled=shown_zoom >= 200, on_click=step_zoom, args=(10,))
+    fit_width = bar.toggle(t("rd_fit_width"), value=True, key=fit_key, persist_state="session")
+    thumbnails = bar.toggle(t("rd_thumbnails"), key=f"rd_thumbnails_{iid}", persist_state="session")
+    return {"zoom_percent": zoom, "fit_width": fit_width, "show_thumbnails": thumbnails}
+
+
+def _pdf_navigation(bar, item: dict, path: Path, total: int, fields: list[dict]) -> None:
+    iid = item["item_id"]
     term = bar.text_input(t("rd_search"), key=f"rd_search_{iid}", placeholder=t("rd_search_ph"),
                           label_visibility="collapsed", width=210).strip()
     if len(term) >= 2:
@@ -272,8 +292,8 @@ def _pdf_navigation(item: dict, path: Path, total: int, fields: list[dict]) -> N
         with st.expander(t("rd_evidence_cards"), key=f"rd_evidence_cards_{iid}"):
             for field in fields:
                 kind, idx, page = field["field"], field["idx"], field["page"]
-                prefix = f"H{idx + 1} ? " if kind == "hypothesis" else ""
-                st.markdown(f"**{t('rd_f_' + kind)}** ? {escape(field['text'])}")
+                prefix = f"H{idx + 1} · " if kind == "hypothesis" else ""
+                st.markdown(f"**{t('rd_f_' + kind)}** · {escape(field['text'])}")
                 if page and 1 <= page <= total:
                     label = verify_badge(field) if field["verify"] in ON_PAGE else f"p.{page}"
                     st.button(prefix + label, key=f"rd_field_jump_{iid}_{kind}_{idx}", type="tertiary",
@@ -873,6 +893,7 @@ def _pdf_annotator_labels() -> Dict[str, str]:
         "load_error": t("rm_pdf_load_error"),
         "empty": t("rm_pdf_empty"),
         "quote_missing": t("rm_pdf_quote_missing"),
+        "thumbnails": t("rd_thumbnails"),
     }
 
 
@@ -1466,17 +1487,21 @@ def _render_read_tab(project: Dict[str, Any], item: Dict[str, Any]) -> None:
                  or st.session_state.get("rm_pdf_focus_request") or st.session_state.get(f"rm_pdf_focus_{iid}"))
     pk = _pg_key(iid)
     component_key = f"rm_pdf_annotator_{pid}_{iid}"
+    visible = st.session_state.get(component_key, {}).get("visible_page")
+    visible = visible if isinstance(visible, dict) else {}
+    visible_page = visible.get("page_num")
+    seen_key = f"rd_visible_seen_{iid}"
+    visible_event = visible.get("event_id")
+    if (visible_event and visible_event != st.session_state.get(seen_key)
+            and isinstance(visible_page, int) and 1 <= visible_page <= len(ratios)):
+        st.session_state[seen_key] = visible_event
+        st.session_state[pk] = visible_page
     initial_page = max(1, min(len(ratios) or 1, int(st.session_state.get(pk) or 1)))
     if focus_req and ratios and focus_req.get("nonce") != st.session_state.get(f"rd_focus_seen_{iid}"):
         initial_page = max(1, min(len(ratios), int(focus_req["page_num"])))
         st.session_state[f"rd_focus_seen_{iid}"] = focus_req["nonce"]
     if ratios and st.session_state.get(pk) != initial_page:
         st.session_state[pk] = initial_page
-
-    def sync_page() -> None:
-        page = st.session_state.get(component_key, {}).get("visible_page")
-        if isinstance(page, int) and 1 <= page <= len(ratios):
-            st.session_state[pk] = page
 
     from core.pdf_view import HEX
 
@@ -1487,9 +1512,12 @@ def _render_read_tab(project: Dict[str, Any], item: Dict[str, Any]) -> None:
         if field["field"] in HEX and field["verify"] in ON_PAGE and field["quote"]
     )
 
+    settings = None
     if ratios:
         with navigation:
-            _pdf_navigation(item, path, len(ratios), fields)
+            toolbar = st.container(horizontal=True, vertical_alignment="center", gap="xxsmall", key=f"rd_bar_{iid}")
+            settings = _pdf_toolbar(toolbar, iid, len(ratios))
+            _pdf_navigation(toolbar, item, path, len(ratios), fields)
     with workspace:
         event = render_pdf_annotator(
             pdf_b64,
@@ -1501,7 +1529,8 @@ def _render_read_tab(project: Dict[str, Any], item: Dict[str, Any]) -> None:
             height=620,
             key=component_key,
             page_ratios=ratios,
-            on_visible_page_change=sync_page,
+            on_visible_page_change=lambda: None,
+            viewer_settings=settings,
         )
     if ratios:
         with region:

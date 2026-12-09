@@ -390,6 +390,10 @@ add("px_bad", "Tiền tố phải bắt đầu bằng https:// hoặc http://", 
 # ---------------------------------------------------------------- Screen 2: viewer (split layout)
 add("rd_prev", "Trang trước", "Previous page", "上一頁")
 add("rd_next", "Trang sau", "Next page", "下一頁")
+add("rd_zoom_out", "Thu nhỏ", "Zoom out", "縮小")
+add("rd_zoom_in", "Phóng to", "Zoom in", "放大")
+add("rd_fit_width", "Vừa chiều rộng", "Fit width", "符合寬度")
+add("rd_thumbnails", "Ảnh thu nhỏ", "Thumbnails", "縮圖")
 add("rd_page_of", "Trang (trên {n})", "Page (of {n})", "頁（共 {n} 頁）")
 add("rd_zoom", "Thu phóng", "Zoom", "縮放")
 add("rd_search", "Tìm trong PDF", "Search in the PDF", "在 PDF 中搜尋")
@@ -397,7 +401,7 @@ add("rd_search_ph", "🔎 Tìm trong PDF, vd: sample size", "🔎 Search the PDF
 add("rd_search_none", "Không thấy trong PDF.", "Not found in the PDF.", "PDF 中找不到。")
 add("rd_marks_missing", "{n} câu trích của trang này chưa được tô (không tìm thấy nguyên văn).",
     "{n} quotes of this page could not be boxed (exact words not found).", "本頁有 {n} 句引文無法標示（找不到原文）。")
-add("rd_evidence_cards", "Th? d?n ch?ng", "Evidence cards", "????")
+add("rd_evidence_cards", "Thẻ dẫn chứng", "Evidence cards", "證據卡片")
 add("rd_drawer", "📝 Chữ của trang này: chọn hoặc dán một câu vào thẻ", "📝 Page text: pick or paste a sentence into the card",
     "📝 本頁文字：挑選或貼上一句加入卡片")
 add("rd_drawer_help", "Câu được thêm với trang {page}; nếu có nguyên văn trên trang thì được tô màu và đánh dấu đã kiểm.",

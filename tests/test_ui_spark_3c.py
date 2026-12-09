@@ -61,6 +61,8 @@ def test_synthesis_table_keeps_number_before_title(matrix_env):                 
 def test_no_internal_name_and_no_missing_button_in_hints(language):             # FB-149
     text = V2_TEXT[language]
     assert "C2" not in text["rm_col_legend_caption"]
+    for key in ("rd_zoom_in", "rd_zoom_out", "rd_fit_width", "rd_thumbnails", "rd_evidence_cards"):
+        assert text[key] and "?" not in text[key]
     assert V2_TEXT[language]["rd_read"].split(" ", 1)[1] not in text["next_step_empty_reader"]
 
 
@@ -134,3 +136,70 @@ def test_pdf_scroll_search_result_jumps_to_matching_page(scroll_reader):
     assert at.number_input(key=f"rd_pg_{iid}").value == 45
     [component] = at.get("bidi_component")
     assert json.loads(component.proto.json)["focus_request"]["quote_text"] == "Evidence on page 45."
+
+
+def test_pdf_toolbar_zoom_steps_and_persists_on_rerun(scroll_reader):
+    at, iid = scroll_reader
+    at.button(key=f"rd_zoom_in_{iid}").click().run()
+    [component] = at.get("bidi_component")
+    payload = json.loads(component.proto.json)
+    assert payload["zoom_percent"] == 110 and not payload["fit_width"]
+    at.run()
+    [component] = at.get("bidi_component")
+    assert json.loads(component.proto.json)["zoom_percent"] == 110
+    at.button(key=f"rd_zoom_out_{iid}").click().run()
+    [component] = at.get("bidi_component")
+    assert json.loads(component.proto.json)["zoom_percent"] == 100
+
+
+def test_pdf_toolbar_fit_width_restores_manual_zoom(scroll_reader):
+    at, iid = scroll_reader
+    at.button(key=f"rd_zoom_in_{iid}").click().run()
+    fit = f"rd_fit_width_{iid}"
+    at.toggle(key=fit).set_value(True).run()
+    [component] = at.get("bidi_component")
+    assert json.loads(component.proto.json)["fit_width"]
+    at.toggle(key=fit).set_value(False).run()
+    [component] = at.get("bidi_component")
+    payload = json.loads(component.proto.json)
+    assert payload["zoom_percent"] == 110 and not payload["fit_width"]
+
+
+def test_pdf_thumbnail_jump_updates_page_box(scroll_reader):
+    at, iid = scroll_reader
+    rail = f"rd_thumbnails_{iid}"
+    assert not at.toggle(key=rail).value
+    at.toggle(key=rail).set_value(True).run()
+    [component] = at.get("bidi_component")
+    assert json.loads(component.proto.json)["show_thumbnails"]
+    # AppTest does not execute CCv2 JavaScript. Supply the state a thumbnail click emits.
+    [project] = library.list_projects()
+    at.session_state[f"rm_pdf_annotator_{project['id']}_{iid}"] = {
+        "visible_page": {"page_num": 28, "event_id": "thumbnail-28"},
+    }
+    at.run()
+    assert not at.exception
+    assert at.number_input(key=f"rd_pg_{iid}").value == 28
+    assert at.toggle(key=rail).value
+
+
+def test_pdf_toolbar_settings_are_per_paper(scroll_reader):
+    at, iid = scroll_reader
+    [project] = library.list_projects()
+    other = library.save_library_paper("Other paper")["item_id"]
+    library.assign_papers_to_project([other], project["id"])
+    library.attach_pdf(other, _make_pdf_bytes("A different PDF."))
+    at.button(key=f"rd_zoom_in_{iid}").click().run()
+    at.toggle(key=f"rd_thumbnails_{iid}").set_value(True).run()
+
+    at.selectbox(key="rd_pick").set_value(other).run()
+    assert not at.exception
+    [component] = at.get("bidi_component")
+    payload = json.loads(component.proto.json)
+    assert payload["zoom_percent"] == 100 and payload["fit_width"] and not payload["show_thumbnails"]
+
+    at.selectbox(key="rd_pick").set_value(iid).run()
+    assert not at.exception
+    [component] = at.get("bidi_component")
+    payload = json.loads(component.proto.json)
+    assert payload["zoom_percent"] == 110 and not payload["fit_width"] and payload["show_thumbnails"]

@@ -24,6 +24,7 @@ _LABELS = {
     "loading": "Loading PDF…",
     "load_error": "The PDF could not be displayed.",
     "empty": "No PDF to display.",
+    "thumbnails": "Thumbnails",
     "quote_missing": "The quote could not be located on this page.",
 }
 
@@ -48,6 +49,7 @@ def render_pdf_annotator(
     *,
     page_ratios: list[float] | None = None,
     on_visible_page_change: Callable[[], None] | None = None,
+    viewer_settings: dict | None = None,
 ) -> dict | None:
     """Mount the reader and return a one-rerun annotation event, if any.
 
@@ -69,6 +71,7 @@ def render_pdf_annotator(
             "initial_page": initial_page,
             "focus_request": focus_request,
             **layout,
+            **(viewer_settings or {}),
         },
         key=key,
         width="stretch",
