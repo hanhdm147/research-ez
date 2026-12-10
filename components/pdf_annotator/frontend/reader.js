@@ -144,6 +144,10 @@ function createReader(root) {
   const outlineTree = find("[data-outline-tree]");
   const outlineEmpty = find("[data-outline-empty]");
   const rail = find("[data-thumbnails]");
+  const notes = find("[data-notes]");
+  const progress = find("[data-progress]");
+  const emptyColumns = find("[data-empty-columns]");
+  let noteFilter = null;
   let panelTab, activeSection, preferredSection;
   let outlineEntries = [];
   const thumbnailQueue = new Set();
@@ -359,12 +363,12 @@ function createReader(root) {
   function showFocus() {
     const view = views.get(Number(pendingFocus?.page_num));
     if (!view?.ready) return;
-    const {quote_text: quote, quiet} = pendingFocus;
+    const {quote_text: quote, quiet, rects: saved} = pendingFocus;
     pendingFocus = null;
     clearTimeout(flashTimer);
     for (const active of views.values()) active.focus?.replaceChildren();
-    const range = quoteRange(view.layer, quote);
-    const rects = range ? rectangles(range, view.sheet) : [];
+    const range = saved?.length ? null : quoteRange(view.layer, quote);
+    const rects = saved?.length ? saved : range ? rectangles(range, view.sheet) : [];
     if (!rects.length) {
       if (quote && !quiet) setStatus("quote_missing");
       return;
@@ -487,7 +491,7 @@ function createReader(root) {
   function buildOutline() {
     const tree = document.createDocumentFragment();
     const stack = [];
-    const entries = (data.outline ?? []).map((entry) => {
+    const entries = mapSections().map((entry, index) => {
       while (stack.length && stack.at(-1).level >= entry.level) stack.pop();
       const parent = stack.at(-1);
       const wrapper = document.createElement("div");
@@ -514,7 +518,11 @@ function createReader(root) {
         parent.disclosure.hidden = false;
         setBranch(parent, true);
       }
-      row.append(disclosure, button);
+      const marks = document.createElement("span");
+      marks.className = "rezc-pdf-dots";
+      section.marks = marks;
+      section.index = index;
+      row.append(disclosure, button, marks);
       wrapper.append(row, children);
       (parent?.children ?? tree).append(wrapper);
       stack.push(section);
@@ -525,6 +533,95 @@ function createReader(root) {
     outlineEntries = entries.sort((first, second) => first.page - second.page);
     activeSection = preferredSection = null;
     for (const view of views.values()) view.outlineOffsets = null;
+  }
+
+  function mapSections() {
+    return data.reading_map?.sections ?? data.outline ?? [];
+  }
+
+  function columnById(id) {
+    return data.columns.find((item) => item.id === id);
+  }
+
+  function dot(color) {
+    const mark = document.createElement("i");
+    if (/^#[a-f\d]{6}$/i.test(color)) mark.style.backgroundColor = color;
+    return mark;
+  }
+
+  function updateMap() {
+    const map = data.reading_map;
+    progress.hidden = sidebar.hidden || !map?.total || !rail.hidden;
+    progress.querySelector("progress").max = map?.total || 1;
+    progress.querySelector("progress").value = map?.done ?? 0;
+    progress.querySelector("small").textContent = map?.summary ?? "";
+    const sections = mapSections();
+    for (const section of outlineEntries) {
+      const ids = sections[section.index]?.column_ids ?? [];
+      section.marks.replaceChildren(...ids.map((id) => {
+        const mark = dot(columnById(id)?.color_hex);
+        mark.title = columnById(id)?.name ?? "";
+        return mark;
+      }));
+      if (!ids.length && map?.total) section.marks.textContent = data.labels.map_empty;
+    }
+    emptyColumns.replaceChildren();
+    const empty = (map?.empty_columns ?? []).map(columnById).filter(Boolean);
+    if (!empty.length) return;
+    const title = document.createElement("p");
+    title.textContent = data.labels.map_empty_columns;
+    emptyColumns.append(title, ...empty.map((column) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.append(dot(column.color_hex), `${column.col_order}. ${column.name}`);
+      button.setAttribute("aria-pressed", String(column.id === data.active_column_id));
+      button.onclick = () => component.setStateValue("picked_column", {column_id: column.id, event_id: nextEventId()});
+      return button;
+    }));
+  }
+
+  function updateNotes() {
+    const all = data.annotations.filter((item) => item.kind !== "evidence");
+    const ids = [...new Set(all.map((item) => item.column_id).filter((id) => id != null))];
+    if (noteFilter != null && !ids.includes(noteFilter)) noteFilter = null;
+    const chips = document.createElement("div");
+    chips.className = "rezc-pdf-chips";
+    for (const id of ids.length ? [null, ...ids] : []) {
+      const chip = document.createElement("button");
+      chip.type = "button";
+      if (id == null) chip.textContent = data.labels.map_all;
+      else {
+        chip.append(dot(columnById(id)?.color_hex), String(columnById(id)?.col_order ?? ""));
+        chip.title = columnById(id)?.name ?? "";
+      }
+      chip.setAttribute("aria-pressed", String(noteFilter === id));
+      chip.onclick = () => {
+        noteFilter = id;
+        updateNotes();
+      };
+      chips.append(chip);
+    }
+    const items = all.filter((item) => noteFilter == null || item.column_id === noteFilter).map((item) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "rezc-pdf-note";
+      const head = document.createElement("small");
+      head.append(dot(item.color_hex), `p.${item.page_num}`, item.mark === "key" ? " ★" : "");
+      const body = document.createElement("span");
+      body.textContent = item.quote_text;
+      button.append(head, body);
+      button.onclick = () => {
+        pendingFocus = {page_num: item.page_num, quote_text: item.quote_text, rects: savedRectangles(item)};
+        goTo(Number(item.page_num), true);
+      };
+      return button;
+    });
+    if (!items.length) {
+      const none = document.createElement("p");
+      none.textContent = data.labels.map_no_notes;
+      items.push(none);
+    }
+    notes.replaceChildren(chips, ...items);
   }
 
   function outlineOffset(section, view) {
@@ -583,6 +680,7 @@ function createReader(root) {
     panelTab = tab;
     sidebar.hidden = !open;
     outline.hidden = !open || tab !== "outline";
+    notes.hidden = !open || tab !== "notes";
     rail.hidden = !open || tab !== "thumbnails";
     if (rail.hidden) thumbnailQueue.clear();
     for (const button of sidebarTabs) {
@@ -596,17 +694,21 @@ function createReader(root) {
     if (tab === panelTab) return;
     showPanel(tab, !sidebar.hidden);
     component.setStateValue("panel_tab", tab);
+    updateMap();
     updateOutlinePage();
     updateThumbnailPage(true);
   }
 
   for (const button of sidebarTabs) {
-    button.onclick = () => switchTab(button.dataset.tab);
+    // The thumbnail button is a toggle: pressing it again returns to the section map.
+    button.onclick = () => switchTab(button.dataset.tab === "thumbnails" && panelTab === "thumbnails"
+      ? "outline" : button.dataset.tab);
     button.onkeydown = (event) => {
       if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
       event.preventDefault();
-      const nextButton = event.key === "Home" ? sidebarTabs[0] :
-        event.key === "End" ? sidebarTabs.at(-1) : sidebarTabs.find((item) => item !== button);
+      const step = event.key === "ArrowLeft" ? sidebarTabs.length - 1 : 1;
+      const nextButton = event.key === "Home" ? sidebarTabs[0] : event.key === "End" ? sidebarTabs.at(-1)
+        : sidebarTabs[(sidebarTabs.indexOf(button) + step) % sidebarTabs.length];
       switchTab(nextButton.dataset.tab);
       nextButton.focus();
     };
@@ -1120,14 +1222,18 @@ function createReader(root) {
       showPanel(data.panel_tab ?? "outline", Boolean(data.panel_open));
       sidebar.setAttribute("aria-label", data.labels.navigation_panel);
       find("[data-sidebar-tabs]").setAttribute("aria-label", data.labels.navigation_panel);
-      for (const [button, panel] of [[sidebarTabs[0], outline], [sidebarTabs[1], rail]]) {
+      sidebarTabs[2].setAttribute("aria-label", data.labels.thumbnails);
+      sidebarTabs[2].title = data.labels.thumbnails;
+      for (const [button, panel] of [[sidebarTabs[0], outline], [sidebarTabs[1], notes], [sidebarTabs[2], rail]]) {
         const id = component.key + "-" + button.dataset.tab;
         button.id = id + "-tab";
         panel.id = id + "-panel";
         button.setAttribute("aria-controls", panel.id);
         panel.setAttribute("aria-labelledby", button.id);
       }
-      if (JSON.stringify(previousData?.outline) !== JSON.stringify(data.outline)) buildOutline();
+      const shape = (value) => JSON.stringify((value?.reading_map?.sections ?? value?.outline ?? [])
+        .map((entry) => [entry.level, entry.title, entry.page, entry.anchor]));
+      if (!previousData || shape(previousData) !== shape(data)) buildOutline();
       else if (previousData?.labels.collapse !== data.labels.collapse) {
         for (const section of outlineEntries) {
           if (!section.disclosure.hidden) setBranch(section, !section.children.hidden);
@@ -1136,6 +1242,8 @@ function createReader(root) {
       for (const element of root.querySelectorAll("[data-label]")) {
         element.textContent = data.labels[element.dataset.label];
       }
+      updateMap();
+      updateNotes();
       for (const [element, key] of [...previous.map((button) => [button, "previous_page"]),
         ...next.map((button) => [button, "next_page"]), [scroll, "document"]]) {
         element.setAttribute("aria-label", data.labels[key]);

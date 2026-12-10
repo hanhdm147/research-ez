@@ -1807,3 +1807,20 @@ add("rm_pdf_prompt_paper", "Bài báo", "Paper", "論文")
 add("rm_pdf_prompt_page", "Trang PDF", "PDF page", "PDF 頁碼")
 add("rm_pdf_prompt_quote", "Trích đoạn", "Quote", "引文")
 add("rm_toast_marked", "Đã lưu phần tô sáng (p.{page}).", "Highlight saved (p.{page}).", "已儲存標示 (p.{page})。")
+
+# Screen 3 redesign, batch R3: reading map
+add("rm_map_tab", "Bản đồ mục", "Section map", "章節地圖")
+add("rm_map_notes", "Ghi chép ({n})", "Notes ({n})", "筆記（{n}）")
+add("rm_map_summary", "{done}/{total} cột · {excerpts} đoạn trích", "{done}/{total} columns · {excerpts} excerpts",
+    "{done}/{total} 欄 · {excerpts} 段摘錄")
+add("rm_map_empty", "trống", "empty", "空")
+add("rm_map_empty_columns", "Cột còn trống", "Empty columns", "尚未填寫的欄位")
+add("rm_map_all", "Tất cả", "All", "全部")
+add("rm_map_no_notes", "Chưa có ghi chép cho bài này.", "No notes for this paper yet.", "本文尚無筆記。")
+add("rm_suggest", "Gợi ý: {col}", "Suggestion: {col}", "建議：{col}")
+add("rm_suggest_help", "Mục đang đọc thường điền vào cột này. Bấm để chọn.",
+    "This section usually fills that column. Press to choose it.", "目前章節通常對應此欄位。按一下即可選取。")
+# Matching words only (all three languages are searched), comma separated.
+add("rm_suggest_words_method", "phương pháp,mẫu,dữ liệu", "method,sample,data,participant", "方法,樣本,資料,數據")
+add("rm_suggest_words_limits", "hạn chế,hướng nghiên cứu", "limitation,future", "限制,未來")
+

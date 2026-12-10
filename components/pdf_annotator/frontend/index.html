@@ -12,12 +12,16 @@
     <aside class="rezc-pdf-sidebar" data-sidebar hidden>
       <div class="rezc-pdf-sidebar-tabs" data-sidebar-tabs role="tablist">
         <button type="button" role="tab" data-tab="outline" data-label="outline"></button>
-        <button type="button" role="tab" data-tab="thumbnails" data-label="thumbnails"></button>
+        <button type="button" role="tab" data-tab="notes" data-label="notes_tab"></button>
+        <button type="button" role="tab" data-tab="thumbnails" class="rezc-pdf-thumb-toggle">&#9638;</button>
       </div>
+      <div class="rezc-pdf-progress" data-progress hidden><progress max="1" value="0"></progress><small></small></div>
       <div class="rezc-pdf-outline" data-outline role="tabpanel" hidden>
         <p data-outline-empty data-label="no_outline"></p>
         <div data-outline-tree></div>
+        <div data-empty-columns></div>
       </div>
+      <div class="rezc-pdf-notes" data-notes role="tabpanel" hidden></div>
       <div class="rezc-pdf-thumbnails" data-thumbnails role="tabpanel" hidden></div>
     </aside>
     <div class="rezc-pdf-scroll" data-scroll tabindex="0" role="region">

@@ -38,7 +38,7 @@ from core import scout_store as store
 from core.pdf_text_clean import clean_quote
 from ui.v2.common import STEPS, empty_state, go, help_tip, lang, open_view, t
 from ui.v2.components import PAPERS_DIR, pdf_path
-from ui.v2.i18n import VI, ZH
+from ui.v2.i18n import LANG_NAMES, VI, ZH, translate
 from ui.v2.page_scout import tier_badge
 
 VERIFY_STATUS = {
@@ -871,6 +871,43 @@ def _cached_pdf_base64(paper_path: str, mtime: float) -> str:
 PDF_MENU_LABELS = ("menu_assign_last", "menu_assign_to", "menu_note", "menu_note_placeholder", "menu_highlight_only", "menu_key_quote", "menu_copy_cite", "menu_copy_prompt", "menu_translate", "menu_scholar", "menu_remove", "copied", "copy_failed", "truncated", "prompt_paper", "prompt_page", "prompt_quote")
 
 
+def _sections(outline: List[Dict[str, Any]], total: int) -> List[Dict[str, Any]]:
+    """Outline entries with their last page; a PDF without an outline is cut into page ranges."""
+    if not outline:
+        step = max(1, -(-total // 8))
+        return [{"level": 1, "title": f"p.{first}–{min(total, first + step - 1)}", "page": first, "anchor": "",
+                 "end": min(total, first + step - 1)} for first in range(1, total + 1, step)]
+    out = []
+    for index, entry in enumerate(outline):
+        following = next((later["page"] for later in outline[index + 1:] if later["level"] <= entry["level"]),
+                         total + 1)
+        out.append({**entry, "end": max(entry["page"], following - 1)})
+    return out
+
+
+def _reading_map(outline, total, cols, annotations, paper_cells) -> Dict[str, Any]:
+    """Coverage of the active table for one paper, sent to the left panel of the viewer."""
+    excerpts = [a for a in annotations if a.get("kind") == "highlight" and a.get("column_id") is not None]
+    sections = _sections(outline, total)
+    for section in sections:
+        section["column_ids"] = sorted({a["column_id"] for a in excerpts
+                                        if section["page"] <= a["page_num"] <= section["end"]})
+    empty = [int(c["id"]) for c in cols
+             if not str((paper_cells.get(int(c["id"])) or {}).get("content") or "").strip()]
+    return {"sections": sections, "done": len(cols) - len(empty), "total": len(cols), "excerpts": len(excerpts),
+            "empty_columns": empty}
+
+
+def _suggested_column(sections, page: int, cols) -> Optional[int]:
+    """The column the current section usually fills (Method/Sample or Limitation/Future), else None."""
+    title = next((s["title"] for s in reversed(sections) if s["page"] <= page), "").lower()
+    for group in ("method", "limits"):
+        words = [word for code in LANG_NAMES for word in translate(code, "rm_suggest_words_" + group).split(",")]
+        if any(word in title for word in words):
+            return next((int(c["id"]) for c in cols if any(word in c["name"].lower() for word in words)), None)
+    return None
+
+
 def _translate_target() -> str:
     return {VI: "vi", ZH: "zh-TW"}.get(lang(), "en")
 
@@ -895,7 +932,11 @@ def _pdf_annotator_labels() -> Dict[str, str]:
         "empty": t("rm_pdf_empty"),
         "quote_missing": t("rm_pdf_quote_missing"),
         "thumbnails": t("rd_thumbnails"),
-        "outline": t("rd_outline"),
+        "outline": t("rm_map_tab"),
+        "map_empty": t("rm_map_empty"),
+        "map_empty_columns": t("rm_map_empty_columns"),
+        "map_all": t("rm_map_all"),
+        "map_no_notes": t("rm_map_no_notes"),
         "no_outline": t("rd_no_outline"),
         "navigation_panel": t("rd_pdf_panel"),
     }
@@ -1124,6 +1165,7 @@ def _render_read_tab(project: Dict[str, Any], item: Dict[str, Any]) -> None:
         paper_cells = (row_match or {}).get("cells") or {}
 
     path_ok = bool(path and path.is_file())
+    suggestion = col_key = None
     right = bar.container(horizontal=True, vertical_alignment="center", gap="xxsmall",
                           horizontal_alignment="right", key=f"rd_note_controls_{iid}")
     active_col = None
@@ -1150,11 +1192,16 @@ def _render_read_tab(project: Dict[str, Any], item: Dict[str, Any]) -> None:
     if cols:
         by_id = {int(c["id"]): c for c in cols}
         col_key = f"rm_active_col_{active_tid}"
+        picked = st.session_state.get(f"rm_pdf_annotator_{pid}_{iid}", {}).get("picked_column")
+        if isinstance(picked, dict) and picked.get("event_id") != st.session_state.get(f"rm_picked_seen_{iid}"):
+            st.session_state[f"rm_picked_seen_{iid}"] = picked.get("event_id")
+            st.session_state[f"rm_sticky_col_{active_tid}"] = picked.get("column_id")
         if (sticky := st.session_state.pop(f"rm_sticky_col_{active_tid}", None)) in by_id:
             st.session_state[col_key] = sticky
         # Reassigning keeps the sticky choice alive while another paper or view is shown.
         st.session_state[col_key] = (st.session_state.get(col_key)
                                      if st.session_state.get(col_key) in by_id else next(iter(by_id)))
+        suggestion = right.container(width="content", key=f"rm_suggest_slot_{iid}")
         active_col = right.selectbox(
             t("rm_pdf_column"),
             list(by_id),
@@ -1240,7 +1287,7 @@ def _render_read_tab(project: Dict[str, Any], item: Dict[str, Any]) -> None:
     component_key = f"rm_pdf_annotator_{pid}_{iid}"
     component_state = st.session_state.get(component_key, {})
     tab_key = f"rd_panel_tab_{iid}"
-    if component_state.get("panel_tab") in ("outline", "thumbnails"):
+    if component_state.get("panel_tab") in ("outline", "notes", "thumbnails"):
         st.session_state[tab_key] = component_state["panel_tab"]
     panel_tab = st.session_state.get(tab_key, "outline")
     visible = component_state.get("visible_page")
@@ -1271,7 +1318,17 @@ def _render_read_tab(project: Dict[str, Any], item: Dict[str, Any]) -> None:
     settings = None
     if ratios:
         settings = _pdf_toolbar(toolbar, iid, len(ratios))
-        settings.update(panel_tab=panel_tab, outline=_pdf_outline(path, len(ratios), fields),
+        outline = _pdf_outline(path, len(ratios), fields)
+        reading_map = _reading_map(outline, len(ratios), cols, annotations, paper_cells)
+        reading_map["summary"] = t("rm_map_summary", done=reading_map["done"], total=reading_map["total"],
+                                   excerpts=reading_map["excerpts"])
+        suggested = _suggested_column(reading_map["sections"], initial_page, cols) if outline else None
+        if suggestion is not None and suggested is not None and suggested != active_col:
+            name = next(c["name"] for c in cols if int(c["id"]) == suggested)
+            suggestion.button(t("rm_suggest", col=_short_col_name(name, 12)), key=f"rm_suggest_{iid}",
+                              type="tertiary", help=t("rm_suggest_help"),
+                              on_click=st.session_state.update, args=({f"rm_sticky_col_{active_tid}": suggested},))
+        settings.update(reading_map=reading_map, panel_tab=panel_tab, outline=outline,
                         active_column_id=active_col,
                         assign_request=st.session_state.pop(f"rm_assign_req_{iid}", None),
                         cite=_citation_props(item), translate_to=_translate_target())
@@ -1282,7 +1339,8 @@ def _render_read_tab(project: Dict[str, Any], item: Dict[str, Any]) -> None:
             pdf_b64,
             cols,
             annotations,
-            labels=_pdf_annotator_labels(),
+            labels={**_pdf_annotator_labels(), "notes_tab": t(
+                "rm_map_notes", n=sum(a.get("kind") != "evidence" for a in annotations))},
             initial_page=initial_page,
             focus_request=focus_req,
             height=620,

@@ -28,6 +28,11 @@ _LABELS = {
     "outline": "Outline",
     "no_outline": "No outline in this PDF.",
     "navigation_panel": "PDF navigation",
+    "notes_tab": "Notes",
+    "map_empty": "empty",
+    "map_empty_columns": "Empty columns",
+    "map_all": "All",
+    "map_no_notes": "No notes for this paper yet.",
     "quote_missing": "The quote could not be located on this page.",
     "menu_assign_last": "Assign to current column",
     "menu_assign_to": "Assign to column…",
@@ -87,6 +92,7 @@ def render_pdf_annotator(
     callbacks = {"on_visible_page_change": on_visible_page_change} if on_visible_page_change else {}
     if viewer_settings is not None:
         callbacks["on_panel_tab_change"] = lambda: None
+        callbacks["on_picked_column_change"] = lambda: None
     if pdf_id and key:
         callbacks["on_pdf_cached_change"] = lambda: None
         layout = {**layout, "pdf_id": pdf_id}
