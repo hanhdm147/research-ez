@@ -274,9 +274,9 @@ def test_reader_team_translations_preserve_utf8(language):
         VI: "Soi PDF", EN: "PDF inspection", ZH: "檢查 PDF",
     }[language]
     assert translations["rm_team_view_pdf"] == {
-        VI: "📄 Xem trên PDF · Trang {page}",
-        EN: "📄 View in PDF · Page {page}",
-        ZH: "📄 查看 PDF · 第 {page} 頁",
+        VI: "Xem trên PDF · Trang {page}",
+        EN: "View in PDF · Page {page}",
+        ZH: "查看 PDF · 第 {page} 頁",
     }[language]
     assert translations["rm_team_verified"] == {
         VI: "✓ Đã kiểm p.{page}", EN: "✓ Verified on p.{page}", ZH: "✓ 已查證第 {page} 頁",

@@ -21,8 +21,8 @@ CSS = (ROOT / "ui" / "v2" / "style_v2.css").read_text(encoding="utf-8")
 
 def test_spark_rules():                                             # AC3, AC6
     assert "min-width: 260px" in CSS and "max-width: 260px" in CSS                         # sidebar width
-    assert '[aria-current="page"]::before' in CSS and "width: 4px" in CSS                  # lime bar
-    assert "rgba(255, 255, 255, 0.07)" in CSS                                              # active link background
+    assert "box-shadow: inset 3px 0 var(--rez-lime)" in CSS                  # lime bar
+    assert "color-mix(in srgb, var(--rez-lime) 10%, transparent)" in CSS                  # active child tint
     assert "border-radius: 20px" in CSS and "border-radius: 18px" in CSS                   # cards, tables
     assert "rez-kpi-feature" in CSS and "var(--rez-feature-bg)" in CSS                    # featured card
     assert "st-key-v2_lang_pick" in CSS and 'button[aria-checked="true"]' in CSS              # language pills

@@ -188,10 +188,10 @@ def test_no_hex_colour_in_the_stylesheet():
 
 
 def test_reduced_motion_is_respected():
-    block = re.search(r"@media \(prefers-reduced-motion: reduce\)\s*\{(.*?\})\s*\}", CSS_NO_COMMENTS, flags=re.S)
-    assert block, "no reduced-motion block"
+    blocks = re.findall(r"@media \(prefers-reduced-motion: reduce\)\s*\{(.*?\})\s*\}", CSS_NO_COMMENTS, flags=re.S)
+    assert blocks, "no reduced-motion block"
     for line in ("animation-duration: 0.01ms !important", "transition-duration: 0.01ms !important"):
-        assert line in block.group(1)
+        assert line in " ".join(blocks)
 
 
 def _bodies(*parts):

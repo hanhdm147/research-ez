@@ -51,7 +51,7 @@ def _picker(monkeypatch, language=EN, options=OPTIONS):
 
 
 def _final(at, thread):
-    return next(a for a in at.text_area if a.key.startswith(f"sc_query_final_{thread}_"))
+    return next(a for a in at.text_area if a.key.startswith(f"sc_query_final_{thread}"))
 
 
 @pytest.mark.parametrize("language", LANG_NAMES)

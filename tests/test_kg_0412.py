@@ -78,7 +78,7 @@ def test_map_shown_in_snowball_round(tmp_db, monkeypatch):
     assert not at.exception, [e.value for e in at.exception]
     assert at.session_state["sc_values"]["__pending__"]["round"] == 2
     labels = [e.label for e in at.expander]
-    assert any(l.startswith("🕸️ Citation map") for l in labels), labels
+    assert any(l.startswith("Citation map") for l in labels), labels
     shown = at.session_state["sc_values"]["shown"]
     assert any(1 <= (r.get("tier_tier") or 0) <= 2 for r in shown)
     assert len(at.get("echarts_chart")) == 1                                   # the map is drawn

@@ -234,7 +234,7 @@ def test_13_chat_messages(monkeypatch):
     assert chat.nodes_done(events)[:3] == ["intake", "coordinator", "trend_finder"]
     strip = chat.graph_strip_html(["intake"], "trend_finder")           # Section 12: 5 compact pills on 1 row, no arrows
     assert all(V2_TEXT[EN]["sc_layer_" + n] in strip for n, _ in chat.STRIP)
-    assert "rez-arrow" not in strip and "Editor" in strip
+    assert "rez-arrow" not in strip and "Summarize" in strip
     assert "rez-node-hitl" in chat.graph_strip_html(["intake"], None, hitl="keywords")
     assert "rez-node-hitl" in chat.graph_strip_html(["intake", "trend_finder"], None, hitl="review")
 
@@ -498,7 +498,7 @@ def test_26_section12_css_single_row_strip_and_trace():
     css = (ROOT / "ui" / "v2" / "style_v2.css").read_text(encoding="utf-8")
     strip = css.split(".rez-strip {", 1)[1].split("}", 1)[0]
     assert "grid-template-columns: repeat(5," in strip
-    assert "overflow-x: auto" in strip
+    assert "minmax(0, 1fr)" in strip                    # batch E: five pills shrink to fit, no sideways scroll
     stage = css.split(".st-key-sc_chat_scroll {", 1)[1].split("}", 1)[0]
     assert "overflow-y: auto" in stage
     assert ".rez-node-hitl" in css and ".rez-trace" in css

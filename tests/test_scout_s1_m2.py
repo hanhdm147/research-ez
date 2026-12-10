@@ -14,11 +14,11 @@ def test_workspace_routes(tmp_db, language):
               "scout_history": "history", "scout_locked": "locked"}
     assert {b.key for b in at.button if b.key and b.key.startswith("sc_hub_open_")} == {
         f"sc_hub_open_{route}" for route in routes}
-    markdown = [link.proto.label for link in at.sidebar.get("page_link")]
     strings = V2_TEXT[language]
-    keys = ("sc_hub_idea", "sc_hub_field_search", "nav_scout_history", "sc_hub_locked")
-    assert markdown[1:5] == [strings[key] for key in keys]
-    assert strings["nav_scout_zotero"] not in markdown
+    keys = ("sc_nav_idea", "sc_nav_field", "nav_scout_history", "sc_nav_locked")
+    children = [b.label for b in at.sidebar.button if b.key.startswith("sb_go_")]
+    assert children == [strings[key] for key in keys]
+    assert strings["nav_scout_zotero"] not in children
     for route, view in routes.items():
         at.button(key=f"sc_hub_open_{route}").click().run()
         assert not at.exception

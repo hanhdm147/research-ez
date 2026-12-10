@@ -170,7 +170,7 @@ def test_t7_keep_from_a_finished_run(scout):
 # ------------------------------------------------------------------ T9 FB-103 / 104 / 105
 def test_t9_chat_title_no_gdelt_links(tmp_db, monkeypatch):
     from ui.v2 import scout_chat as chat
-    assert V2_TEXT[VI]["sc_chat_title"] == "Trò chuyện cùng Research EZ Scout Team"
+    assert V2_TEXT[VI]["sc_chat_title"] == "Trò chuyện cùng nhóm trợ lý"
     assert "GDELT" not in " ".join(V2_TEXT[l]["chat_sc_trend_web_skip"] for l in LANG_NAMES)
     src = (ROOT / "ui" / "v2" / "page_scout.py").read_text(encoding="utf-8")
     assert "news_fetch=None" in src                                          # MiMi makes no GDELT call

@@ -57,7 +57,7 @@ def test_css_vars_cover_css():
 
 def test_css_has_rules():                                           # AC3-AC6
     assert "st-key-sc_form" in CSS and "var(--rez-card)" in CSS            # AC3 cards
-    assert '[class*="_active"] a::before' in CSS and "var(--rez-lime)" in CSS  # AC4 sidebar: active lime bar
+    assert '[class*="st-key-sb_child_"][class*="_active"] button::after' in CSS and "var(--rez-lime)" in CSS  # AC4 sidebar: active lime bar
     assert ":focus-visible" in CSS and "var(--rez-focus)" in CSS            # AC5 focus ring
     assert "72ch" in CSS and "st-key-rd_left_" in CSS                      # AC6 reading width (v2: 72ch)
     assert "opacity: 1" in CSS                                            # AC2 captions not faded

@@ -22,5 +22,5 @@ def test_no_table_notice_takes_no_extra_row_and_can_be_dismissed(tmp_db, monkeyp
     assert V2_TEXT[language]["rm_manual_no_table"] in _all_text(at)                     # said in the toolbar row
     next(b for b in at.button if (b.key or "").startswith("rm_notable_close_")).click().run()
     assert V2_TEXT[language]["rm_manual_no_table"] not in _all_text(at)
-    assert V2_TEXT[language]["rm_c2_no_table_banner"] in _all_text(at)                  # the short line and the button stay
+    assert any((b.key or "").startswith("rm_c2_go_matrix_") for b in at.button)         # the create button stays
     assert MISSING.split("{")[0] not in _all_text(at)

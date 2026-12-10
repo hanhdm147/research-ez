@@ -80,6 +80,8 @@ Product rules shared by all agents are in `AGENTS.md`. Further decisions:
 
 ## 7. Next steps (in order)
 
+**UX audit batches A–F (10/12, branch `feat/ux-f-sidebar`, local commits, not pushed or merged):** done, spec `docs/specs/ux-audit-2026-12-10.md`. Walked on a temporary DB at 1366 × 768 in VI / EN / 繁體, light and dark (not every screen in every combination); sidebar alignment and the clipped Library step bar fixed. Not tried: real AI / Tavily / Zotero calls, real PDFs. Open from the walk: FB-166 (wrong "With PDF" count, fix first), FB-167, FB-168, FB-169 (3 tests still fail until Hân decides). Older open items: FB-134, FB-137, FB-150, FB-156, FB-157 (no overlap seen in this walk), FB-162 part 2.
+
 **FB-165 Reader speed (10/12, branch `claude/project-thread-c7jv79`):** The Reader page drops the `stMainBlockContainer:has()` rules (`reader_css` in `ui/v2/style_v2.py`); never add a `:has()` anchored on a page-wide container that can reach the Reader. The PDF bytes are sent once (`pdf_id` / `pdf_cached`). The sidebar and top bar stay visible; the `rd_expand` button hides and restores them (replaces FB-164 focus mode). Open: PDF.js still comes from a CDN, so the first PDF needs the internet.
 
 **Calm motion (10/12, `feat/motion`):** Wired hover and press feedback across v2 and the Reader component, with reduced-motion handling. Scout preview and Reader selection popup entrances were omitted because reruns can recreate them. Spec: `docs/specs/motion.md`.

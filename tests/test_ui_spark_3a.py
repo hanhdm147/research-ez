@@ -23,10 +23,10 @@ from ui.v2.i18n import EN, LANG_NAMES, V2_TEXT  # noqa: E402
 CSS = re.sub(r"/\*.*?\*/", "", (ROOT / "ui" / "v2" / "style_v2.css").read_text(encoding="utf-8"), flags=re.S)
 
 # A6: the title says what the agent does in core/scout_agent.py (AGENT_OF)
-ROLES = {"alvin": ("Điều phối", "Coordinator", "協調員"),
-         "mimi": ("Kiểm xu hướng", "Trend checker", "趨勢查核"),
-         "leo": ("Tìm bài", "Searcher", "檢索員"),
-         "bella": ("Biên tập & xếp hạng", "Editor & ranker", "編輯與排名")}
+ROLES = {"alvin": ("Hiểu ý tưởng", "Understand idea", "理解構想"),
+         "mimi": ("Xem xu hướng", "Check trend", "檢視趨勢"),
+         "leo": ("Tìm bài", "Search papers", "搜尋文獻"),
+         "bella": ("Tóm tắt & xếp hạng", "Summarize & rank", "摘要與排序")}
 
 
 def _rules(selector_part: str) -> str:

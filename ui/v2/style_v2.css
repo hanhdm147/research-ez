@@ -1372,3 +1372,27 @@ body:has([data-testid="stDialog"]) #rez-page-scroll { display: none; }
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* Batch F fix: left-align every sidebar label so icons line up in one column, and keep the section captions
+   clear of the first row.
+   The button wraps icon + label in div > span flex boxes that center them, and the caption container has a
+   negative bottom margin (it assumes a spaced paragraph) that pulls the first row over the caption. */
+[class*="st-key-sb_step"] button > div,
+[class*="st-key-sb_step"] button > div > span,
+.st-key-sidebar_nav [class*="st-key-sb_child_"] button > div,
+.st-key-sidebar_nav [class*="st-key-sb_child_"] button > div > span {
+  width: 100%; min-width: 0; justify-content: flex-start;
+}
+.st-key-sidebar_nav [data-testid="stCaptionContainer"] { margin-bottom: 0; }
+.st-key-sidebar_nav [data-testid="stCaptionContainer"] p { margin: 10px 8px 4px; line-height: 1.4; }
+.st-key-sidebar_nav [class*="st-key-sb_step_row_"],
+.st-key-sidebar_nav [class*="st-key-sb_child_"] { margin: 1px 0; }
+/* The longest label ("4. Tổng quan & khoảng trống") fits without an ellipsis, icons align with the logo. */
+.st-key-sidebar_nav { width: calc(100% + 16px); margin-inline: -8px; }
+.st-key-sidebar_nav [class*="st-key-sb_toggle_"] button { width: 28px; }
+.st-key-sidebar_nav [class*="st-key-sb_step_row_"] [class*="st-key-sb_step_"] button { padding-right: 2px; }
+.st-key-sidebar_nav [class*="st-key-sb_step_row_"] button p { font-size: 12px; }
+/* Library header also holds "New project" and "Add papers": the other steps show their number only (the
+   tooltip names them), so the step bar is never clipped at 1366 px. */
+.st-key-page_head_tools:has(.st-key-help_page_scout_library) .st-key-stepper [data-testid="stBaseButton-tertiary"] p { font-size: 0; }
+.st-key-page_head_tools:has(.st-key-help_page_scout_library) .st-key-stepper [data-testid="stBaseButton-tertiary"] strong { margin-right: 0; }

@@ -48,7 +48,7 @@ def test_download_buttons_set_their_label_colour():
 
 
 def test_reduced_motion_covers_dialogs_and_popovers():
-    block = re.search(r"@media \(prefers-reduced-motion: reduce\)\s*\{(.*?)\{", CSS, flags=re.S).group(1)
+    block = " ".join(re.findall(r"@media \(prefers-reduced-motion: reduce\)\s*\{(.*?)\{", CSS, flags=re.S))
     for selector in (".stApp *", '[role="dialog"] *', "body > div:not(#root) *"):
         assert selector in block
 

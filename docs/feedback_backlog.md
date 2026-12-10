@@ -131,6 +131,19 @@ Step 4 (2026-12-09, spec `docs/specs/step4-synthesis-screen.md`):
 - **FB-164** `replaced by FB-165` (Hân, 2026-12-10) P2 – Reader focus mode with the sidebar and controls revealed on hover. Removed the same day: it felt slow.
 - **FB-163** `done` (Hân, 2026-12-09) P2 – Reader PDF viewer: continuous scrolling with a seven-page render window, a live page box, 50–200% zoom, and Fit width. The collapsible navigation panel defaults to Outline, shows the current section, and jumps to PDF bookmarks or saved hypotheses. Thumbnails renders cached previews on demand. View settings persist per paper for the session. AppTests cover the component state, and Chrome at 1366 × 768 was used to verify the panel with a 45-page fixture.
 
+UX walk after batches A–F (2026-12-10, no API keys, temporary DB):
+
+- **FB-166** `open` P1 – The "With PDF" stat card (Scout screens and Lit Review) counts papers with a citekey, not
+  papers with an attached PDF (`ui/v2/common.py` `scout_status_bar`, `core/scout_store.py` `n_with_pdf`). Seen: 1 on
+  the card while the Library showed 3 ready to read.
+- **FB-167** `open` P2 – Right after a language switch, the "Review scope" box keeps the previous language until the
+  user leaves the screen (same family as FB-156).
+- **FB-168** `open` P2 – Idea chat without an AI key: the whole typed sentence is the main keyword, so every result
+  shows 0% topic match and is flagged off-topic.
+- **FB-169** `open` (decision for Hân) P2 – Batch A removed the line under each keyword suggestion that said how it
+  differs (FB-160). `test_one_suggestion_is_ticked_and_each_says_how_it_differs` fails in three languages until the
+  lines come back or Hân drops that requirement.
+
 ### Research EZ Scout (2026-12-04): ideas from Hân's external reviews, after Dec 15
 
 Logged on 2026-12-04 while the Scout pivot was built (Hân approved the pivot the same day). Done in the

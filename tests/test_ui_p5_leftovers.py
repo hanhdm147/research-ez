@@ -14,7 +14,7 @@ def test_keyword_group_shows_root_once_and_advertises_limit(tmp_db, monkeypatch,
     at, thread, _ = _picker(monkeypatch, language)
     labels = [at.checkbox(key=f"sc_query_{thread}_{i}").label for i in range(3)]
     assert all("quiet quitting" not in label.lower() for label in labels)
-    assert labels[1] == "young employees"
+    assert labels[1] == "+ young employees"
     assert sum("quiet quitting" in caption.value.lower() for caption in at.caption) == 1
     assert str(MAX_QUERIES) in _final(at, thread).label
     at.checkbox(key=f"sc_query_{thread}_1").check().run()
