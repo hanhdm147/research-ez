@@ -26,7 +26,7 @@ def _export_box() -> None:
     from core.decision_log import decision_rows, to_csv, to_json
     from core.model_studio import to_bib
     with st.container(border=True, key="set_export_box"):
-        st.markdown(f"**🧾 {t('dl_title')}**")
+        st.markdown(f"**{t('dl_title')}**")
         st.caption(t("dl_body"))
         rows = decision_rows()
         row = st.container(horizontal=True)
@@ -40,8 +40,7 @@ def _export_box() -> None:
 def _sjr_box() -> None:
     """Optional official SCImago file (local only, git-ignored): status with its data year, uploader, remove."""
     from core import journal_tiers as jt
-    with st.container(border=True, key="set_sjr_box"):
-        st.markdown(f"**{t('sjr_title')}**")
+    with st.expander(t("set_optional_sjr"), expanded=False, key="set_sjr_box"):
         st.markdown(t("sjr_body", page=jt.SJR_PAGE, download=jt.SJR_DOWNLOAD))
         info = jt.sjr_status()
         if info:
@@ -65,8 +64,7 @@ def _sjr_box() -> None:
 
 def _proxy_box() -> None:
     from core import scout_store as store
-    with st.container(border=True, key="set_proxy_box"):
-        st.markdown(f"**{t('px_title')}**")
+    with st.expander(t("set_optional_proxy"), expanded=False, key="set_proxy_box"):
         st.caption(t("px_body"))
         if "px_value" not in st.session_state:
             st.session_state["px_value"] = store.get_pref("library_proxy")
@@ -84,22 +82,21 @@ def _view_prefs() -> None:
     st.caption(t("set_scope_moved"))   # FB-54: the scope fields are on Screen 1 now
     _export_box()
     with st.container(border=True, key="set_lang_box"):
-        st.markdown(f"**🌐 {t('set_lang_title')}**")
+        st.markdown(f"**{t('set_lang_title')}**")
         st.caption(t("set_lang_body"))
     with st.container(border=True, key="set_data_box"):
-        st.markdown(f"**🗄️ {t('set_data_title')}**")
+        st.markdown(f"**{t('set_data_title')}**")
         size = os.path.getsize(db.DB_PATH) / 1e6 if os.path.exists(db.DB_PATH) else 0.0
         st.markdown(t("set_data_db", path=os.path.abspath(db.DB_PATH), mb=f"{size:.1f}",
                       papers=len(db.list_papers())))
         st.caption(t("set_data_body"))
-    with st.container(border=True, key="set_classic_box"):
-        st.markdown(f"**🗂️ {t('set_classic_title')}**")
+    with st.expander(t("set_optional_classic"), expanded=False, key="set_classic_box"):
         st.caption(t("set_classic_body"))
         st.code("streamlit run APP.py", language=None)
 
 
 def render() -> None:
-    page_header("⚙️", "nav_settings", "set_caption", help_page="settings")
+    page_header("", "nav_settings", "set_caption", help_page="settings")
     expand_backup = bool(st.session_state.get(OPEN_BACKUP_KEY))
     if expand_backup:
         st.session_state["v2_settings_view"] = "api"
@@ -119,4 +116,5 @@ def render() -> None:
     _sjr_box()      # Research EZ Scout: optional official SJR file, next to the API keys
     _proxy_box()    # Research EZ Scout: library proxy prefix for "Open via library"
     from ui.v2.pending_ui import zotero_settings_box
-    zotero_settings_box()   # FB-68: Zotero user id + key for "Send to Zotero"
+    with st.expander(t("set_optional_zotero"), expanded=False, key="set_zotero_optional"):
+        zotero_settings_box()

@@ -204,7 +204,7 @@ def test_library_help_filters_and_add_menu(library_ui):
     assert not any(b.key == "pf_zi_btn" for b in scout.button)
 
 
-def test_create_project_assign_inbox_and_move_between_projects(library_ui):
+def test_library_i18n_create_project_assign_unsorted_and_move_between_projects(library_ui):
     first = storage.save_library_paper("First paper")["item_id"]
     second = storage.save_library_paper("Second paper")["item_id"]
     at = _open()
@@ -216,7 +216,7 @@ def test_create_project_assign_inbox_and_move_between_projects(library_ui):
     assert (library_ui / project["folder_name"]).is_dir()
     _kpis(at, (1, 2, 2, 0))
 
-    assert "2 papers in Inbox" in " ".join(element.value for element in at.markdown)
+    assert "2 unsorted papers" in " ".join(element.value for element in at.markdown)
     at.button(key="ls_classify_now").click().run()
     assert at.session_state["ls_scope"] == "inbox"
     at.checkbox(key=f"ls_pick_{first}").check().run()

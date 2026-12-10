@@ -20,16 +20,16 @@ add("nav_scout_zotero", "Nhập từ Zotero", "Import from Zotero", "從 Zotero 
 add("sc_nav_expand", "Mở mục con của Tìm & chọn bài", "Expand Scout & Shortlist", "展開搜尋與篩選子選單")
 add("sc_nav_collapse", "Thu gọn mục con của Tìm & chọn bài", "Collapse Scout & Shortlist", "收合搜尋與篩選子選單")
 add("nav_reader", "3. Đọc bài chính", "3. Key Paper Reader", "3. 關鍵論文閱讀")
-add("nav_litreview", "4. Tổng quan & gap", "4. Lit Review & Gaps", "4. 文獻回顧與缺口")
+add("nav_litreview", "4. Tổng quan & khoảng trống", "4. Lit Review & Gaps", "4. 文獻回顧與缺口")
 add("sb_scout", "Danh sách chọn: {n} bài · có PDF {pdf} · đã đọc {read} · bài chính ⭐ {star} · thẻ gap {cards}",
     "Shortlist: {n} papers · PDF {pdf} · read {read} · key ⭐ {star} · gap cards {cards}",
     "候選清單：{n} 篇 · 有 PDF {pdf} · 已讀 {read} · 關鍵 ⭐ {star} · 缺口卡 {cards}")
 
 # FB-90 ("Research Lab" look): short step pills in the header card and the KPI tiles
-add("step_short_scout", "Tìm & chọn", "Scout", "搜尋篩選")
+add("step_short_scout", "Tìm & chọn", "Find", "搜尋篩選")
 add("step_short_scout_library", "Thư viện", "Library", "文獻庫")
 add("step_short_reader", "Đọc", "Read", "閱讀")
-add("step_short_litreview", "Tổng quan & gap", "Review & gaps", "回顧與缺口")
+add("step_short_litreview", "Tổng quan & khoảng trống", "Review & gaps", "回顧與缺口")
 add("kpi_shortlist", "Bài đã chọn", "Shortlisted", "候選論文")
 add("kpi_pdf", "Có PDF", "With PDF", "有 PDF")
 add("kpi_read", "Đã đọc bằng AI", "Read by AI", "已由 AI 閱讀")
@@ -54,24 +54,24 @@ add("sc_topic_needed", "Hãy nhập chủ đề (ít nhất 3 ký tự).", "Ente
 add("sc_years", "Năm xuất bản", "Publication years", "出版年份")
 add("sc_min_tier", "Hạng tạp chí tối thiểu", "Minimum journal tier", "最低期刊等級")
 add("sc_min_tier_help",
-    "Hạng 1 = FT50 (2026) / UTD24 / AIS-11. Hạng 2 = Na Uy cấp 2, ABDC A*/A, SJR Q1 (file chính thức). Hạng 3 = Na Uy cấp 1, ABDC B/C, tạp chí lõi CWTS, DOAJ hoặc Q1/Q2 ước tính. Tạp chí đạt nhiều tín hiệu thì lấy hạng cao nhất.",
+    "Tier 1 = FT50 (2026) / UTD24 / AIS-11. Tier 2 = Na Uy cấp 2, ABDC A*/A, SJR Q1 (file chính thức). Tier 3 = Na Uy cấp 1, ABDC B/C, tạp chí lõi CWTS, DOAJ hoặc Q1/Q2 ước tính. Tạp chí đạt nhiều tín hiệu thì lấy hạng cao nhất.",
     "Tier 1 = FT50 (2026) / UTD24 / AIS-11. Tier 2 = Norwegian level 2, ABDC A*/A, SJR Q1 (official file). Tier 3 = Norwegian level 1, ABDC B/C, CWTS core journal, DOAJ or estimated Q1/Q2. The highest tier among all signals wins.",
-    "第 1 級 = FT50（2026）/ UTD24 / AIS-11。第 2 級 = 挪威第 2 級、ABDC A*/A、SJR Q1（官方檔案）。第 3 級 = 挪威第 1 級、ABDC B/C、CWTS 核心期刊、DOAJ 或估計 Q1/Q2。多個訊號時取最高等級。")
-add("sc_tier_1", "Hạng 1", "Tier 1", "第 1 級")
-add("sc_tier_2", "Hạng 2", "Tier 2", "第 2 級")
-add("sc_tier_3", "Hạng 3", "Tier 3", "第 3 級")
+    "Tier 1 = FT50（2026）/ UTD24 / AIS-11。Tier 2 = 挪威第 2 級、ABDC A*/A、SJR Q1（官方檔案）。Tier 3 = 挪威第 1 級、ABDC B/C、CWTS 核心期刊、DOAJ 或估計 Q1/Q2。多個訊號時取最高等級。")
+add("sc_tier_1", "Tier 1", "Tier 1", "Tier 1")
+add("sc_tier_2", "Tier 2", "Tier 2", "Tier 2")
+add("sc_tier_3", "Tier 3", "Tier 3", "Tier 3")
 add("sc_tier_0", "Tìm mọi tạp chí", "All journals", "所有期刊")
-add("sc_tier_span_1", "Hạng 1", "Tier 1", "第 1 級")
-add("sc_tier_span_2", "Hạng 1–2", "Tier 1–2", "第 1–2 級")
-add("sc_tier_span_3", "Hạng 1–3", "Tier 1–3", "第 1–3 級")
+add("sc_tier_span_1", "Tier 1", "Tier 1", "Tier 1")
+add("sc_tier_span_2", "Tier 1–2", "Tier 1–2", "Tier 1–2")
+add("sc_tier_span_3", "Tier 1–3", "Tier 1–3", "Tier 1–3")
 add("sc_tier_span_0", "mọi tạp chí", "all journals", "所有期刊")
 add("sc_own_queries", "Truy vấn của bạn (tùy chọn)", "Your own queries (optional)", "自訂查詢（可選）")
 add("sc_own_queries_label", "Mỗi dòng một truy vấn; để trống thì AI lập truy vấn.",
     "One query per line; leave empty and the AI plans them.", "每行一個查詢；留空則由 AI 規劃。")
 add("sc_no_openalex", "Chưa có khóa OpenAlex: vào Cài đặt → Khóa API (miễn phí).",
     "No OpenAlex key yet: open Settings → API keys (free).", "尚未設定 OpenAlex 金鑰：請到「設定 → API 金鑰」（免費）。")
-add("sc_no_llm", "Chưa có khóa AI: agent vẫn chạy, nhưng truy vấn chỉ là chủ đề và không có tóm tắt Motivation / RQ.",
-    "No AI key: the agent still runs, but the query is the topic itself and there is no Motivation / RQ draft.",
+add("sc_no_llm", "Chưa có khóa AI: agent vẫn chạy, nhưng truy vấn chỉ là chủ đề và không có tóm tắt Lý do nghiên cứu / câu hỏi nghiên cứu.",
+    "No AI key: the agent still runs, but the query is the topic itself and there is no study rationale / research question draft.",
     "尚未設定 AI 金鑰：代理仍可執行，但查詢僅為主題本身，且不會產生動機／研究問題草稿。")
 add("sc_running", "Agent đang chạy…", "The agent is running…", "代理執行中…")
 add("sc_paused", "Agent đã dừng: đến lượt bạn duyệt", "The agent stopped: your review", "代理已暫停：輪到您審閱")
@@ -82,11 +82,11 @@ add("sc_node_plan_queries", "① Lập truy vấn (AI)", "① Plan queries (AI)"
 add("sc_node_search_openalex", "② Tìm trên OpenAlex", "② Search OpenAlex", "② 搜尋 OpenAlex")
 add("sc_node_score_and_draft", "③ Xếp hạng & tóm tắt", "③ Rank & draft", "③ 排序與草擬")
 add("sc_node_human_review", "④ Bạn duyệt", "④ Your review", "④ 您的審閱")
-add("sc_node_snowball", "⑤ Snowball trích dẫn", "⑤ Citation snowball", "⑤ 引用滾雪球")
+add("sc_node_snowball", "Mở rộng từ trích dẫn", "Expand from citations", "從引文拓展")
 add("sc_node_persist_library", "⑥ Lưu vào danh sách", "⑥ Save to shortlist", "⑥ 存入候選清單")
 add("sc_review_title_main", "Chọn bài để đọc kỹ", "Pick papers to read closely", "挑選要精讀的論文")
-add("sc_review_title_snow", "Vòng snowball: bài liên quan đến bài bạn chọn", "Snowball round: papers linked to your picks",
-    "滾雪球回合：與您所選論文相關的論文")
+add("sc_review_title_snow", "Bài tìm thêm từ trích dẫn của các bài đã chọn", "Papers linked by citations to your picks",
+    "透過引文連結至所選論文的文獻")
 add("sc_counter", "Đang hiện {shown} / {after} bài đạt {tier} (trong {unique} bài khác nhau) · {seconds} giây · ${cost}",
     "Showing {shown} / {after} papers at {tier} (of {unique} unique) · {seconds} s · ${cost}",
     "顯示 {shown} / {after} 篇符合 {tier} 的論文（共 {unique} 篇不重複）· {seconds} 秒 · ${cost}")
@@ -142,20 +142,20 @@ add("sc_rank_doaj", "Có tên trong danh mục tạp chí truy cập mở DOAJ."
 add("sc_badge_review", "Tổng quan", "Review", "綜述")
 add("sc_badge_seminal", "Kinh điển (>300 trích dẫn)", "Seminal (>300 cites)", "經典（>300 次引用）")
 add("sc_badge_recent", "Mới", "Recent", "最新")
-add("sc_badge_no_abstract", "Thiếu abstract", "No abstract", "缺少摘要")
+add("sc_badge_no_abstract", "Thiếu tóm tắt", "No paper summary", "缺少摘要")
 add("sc_cited_by_picks", "Được {n} bài bạn chọn trích dẫn", "Cited by {n} of your picks", "被您選的 {n} 篇引用")
 add("sc_cites_picks", "Trích dẫn {n} bài bạn chọn", "Cites {n} of your picks", "引用您選的 {n} 篇")
-add("sc_motivation", "Motivation", "Motivation", "研究動機")
+add("sc_motivation", "Lý do nghiên cứu", "Why the study was done", "研究原因")
 add("sc_rq", "Research question", "Research question", "研究問題（Research question）")   # FB-107
-add("sc_draft_note", "Motivation được tóm tắt bằng AI", "Motivation summarized by AI", "由 AI 摘要的研究動機")
-add("sc_abstract", "Abstract", "Abstract", "摘要")
-add("sc_no_abstract_text", "OpenAlex và Crossref đều không có abstract của bài này.",
-    "Neither OpenAlex nor Crossref has an abstract for this paper.", "OpenAlex 與 Crossref 都沒有這篇論文的摘要。")
-add("sc_curiosity", "Điều gì ở RQ này làm bạn tò mò? (tùy chọn)", "What makes you curious about this RQ? (optional)",
+add("sc_draft_note", "Lý do nghiên cứu được tóm tắt bằng AI", "AI summary of why the study was done", "由 AI 摘要的研究原因")
+add("sc_abstract", "Tóm tắt", "Paper summary", "摘要")
+add("sc_no_abstract_text", "OpenAlex và Crossref đều không có tóm tắt của bài này.",
+    "Neither OpenAlex nor Crossref has a paper summary for this paper.", "OpenAlex 與 Crossref 都沒有這篇論文的摘要。")
+add("sc_curiosity", "Điều gì ở câu hỏi nghiên cứu này làm bạn tò mò? (tùy chọn)", "What makes you curious about this research question? (optional)",
     "這個研究問題哪裡讓您好奇？（可選）")
 add("sc_curiosity_ph", "5–10 chữ", "5–10 words", "5–10 個字")
-add("sc_snow_toggle", "Tìm thêm bài trích dẫn / được trích dẫn bởi các bài đã chọn (snowball)",
-    "Also find papers cited by / citing my picks (snowball)", "同時尋找被所選論文引用或引用所選論文的論文（滾雪球）")
+add("sc_snow_toggle", "Mở rộng từ trích dẫn của các bài đã chọn",
+    "Expand from citations of selected papers", "從所選論文的引文拓展")
 add("sc_snow_toggle_help", "Một vòng duyệt nữa, chỉ với các bài liên kết nhiều nhất và đạt hạng tối thiểu.",
     "One more review round, only with the most linked papers that meet the minimum tier.",
     "再一輪審閱，只包含連結最多且達到最低等級的論文。")
@@ -171,8 +171,8 @@ add("sc_topic_now", "Chủ đề: {topic}", "Topic: {topic}", "主題：{topic}"
 add("sc_pending", "Có {n} lượt tìm đang chờ bạn duyệt.", "{n} search(es) wait for your review.", "有 {n} 次搜尋等待您審閱。")
 add("sc_pending_pick", "Lượt tìm", "Search", "搜尋")
 add("sc_pending_open", "Tiếp tục duyệt", "Resume review", "繼續審閱")
-add("sc_shortlist_now", "**Danh sách đã chọn: {n} bài** (Hạng 1: {t1} · bài chính ⭐ {star})",
-    "**Shortlist: {n} papers** (Tier 1: {t1} · key ⭐ {star})", "**候選清單：{n} 篇**（第 1 級：{t1} · 關鍵 ⭐ {star}）")
+add("sc_shortlist_now", "**Danh sách đã chọn: {n} bài** (Tier 1: {t1} · bài chính ⭐ {star})",
+    "**Shortlist: {n} papers** (Tier 1: {t1} · key ⭐ {star})", "**候選清單：{n} 篇**（Tier 1：{t1} · 關鍵 ⭐ {star}）")
 
 # agent / search event codes (live step log)
 add("ev_sc_queries_llm", "AI lập {n} truy vấn", "AI planned {n} queries", "AI 規劃了 {n} 個查詢")
@@ -183,10 +183,10 @@ add("ev_sc_search_done",
     "{returned} kết quả → {unique} bài khác nhau → {after_tier} đạt hạng → hiện {shown} · {seconds} giây · ${cost}",
     "{returned} hits → {unique} unique papers → {after_tier} at tier → {shown} shown · {seconds} s · ${cost}",
     "{returned} 筆結果 → {unique} 篇不重複 → {after_tier} 篇達等級 → 顯示 {shown} 篇 · {seconds} 秒 · ${cost}")
-add("ev_sc_abstracts_filled", "Crossref bổ sung {found} abstract", "Crossref filled {found} abstracts",
+add("ev_sc_abstracts_filled", "Crossref bổ sung {found} tóm tắt", "Crossref filled {found} paper summaries",
     "Crossref 補上 {found} 篇摘要")
-add("ev_sc_drafts_done", "AI nháp Motivation cho {n} / {of} bài (1 lần gọi)",
-    "AI drafted Motivation for {n} / {of} papers (1 call)", "AI 為 {n} / {of} 篇論文草擬研究動機（1 次呼叫）")
+add("ev_sc_drafts_done", "AI nháp Lý do nghiên cứu cho {n} / {of} bài (1 lần gọi)",
+    "AI drafted study rationale for {n} / {of} papers (1 call)", "AI 為 {n} / {of} 篇論文草擬研究原因（1 次呼叫）")
 add("ev_sc_drafts_failed", "AI chưa tóm tắt được ({err}); bạn vẫn duyệt được", "No AI drafts ({err}); you can still review",
     "AI 未能草擬（{err}）；您仍可審閱")
 add("ev_sc_drafts_skipped", "Không có khóa AI: bỏ qua tóm tắt {n} bài", "No AI key: {n} drafts skipped",
@@ -199,11 +199,11 @@ add("ev_sc_snowball_done", "Từ {seeds} bài đã chọn: {found} bài liên k�
 add("ev_sc_saved", "Đã lưu {n} bài vào danh sách", "Saved {n} papers to the shortlist", "已將 {n} 篇存入候選清單")
 add("ev_sc_searched", "{queries} truy vấn: {returned} kết quả, {unique} bài khác nhau",
     "{queries} queries: {returned} hits, {unique} unique", "{queries} 個查詢：{returned} 筆結果，{unique} 篇不重複")
-add("ev_sc_abstracts", "Crossref: {found} / {tried} abstract", "Crossref: {found} / {tried} abstracts",
+add("ev_sc_abstracts", "Crossref: {found} / {tried} tóm tắt", "Crossref: {found} / {tried} paper summaries",
     "Crossref：{found} / {tried} 篇摘要")
 add("ev_sc_from_cache", "Dùng kết quả đã lưu ngày {saved}", "Using the result saved on {saved}", "使用 {saved} 儲存的結果")
-add("ev_sc_snowball", "Snowball: {seeds} bài gốc, {linked} liên kết, {fetched} đã tải",
-    "Snowball: {seeds} seeds, {linked} linked, {fetched} fetched", "滾雪球：{seeds} 篇起點、{linked} 篇相關、已取得 {fetched} 篇")
+add("ev_sc_snowball", "mở rộng từ trích dẫn: {seeds} bài gốc, {linked} liên kết, {fetched} đã tải",
+    "citation expansion: {seeds} seeds, {linked} linked, {fetched} fetched", "引文拓展：{seeds} 篇起點、{linked} 篇相關、已取得 {fetched} 篇")
 
 # ---------------------------------------------------------------- Screen 2: Key Paper Reader
 add("rd_caption",
@@ -211,9 +211,9 @@ add("rd_caption",
     "PDFs only for your picks. The AI reads the key pages (one call per paper); every item has a page and is checked against the PDF.",
     "只需所選論文的 PDF。AI 閱讀重點頁面（每篇一次呼叫）；每個項目都有頁碼並與 PDF 核對。")
 add("help_page_reader",
-    "**2. Đọc bài chính**\n\n- Chọn bài, đưa PDF vào (tải bản truy cập mở hoặc tự tải lên).\n- **Đọc bằng AI**: Python chọn trang (mở đầu, giả thuyết/kết quả, hạn chế/kết luận), AI trả về Motivation, RQ, phương pháp, giả thuyết (được ủng hộ hay không), hạn chế, hướng nghiên cứu.\n- ✅ **Đã kiểm p.X**: câu trích có trên trang đó. ⚠ **Diễn giải, cần xem**: không tìm thấy nguyên văn.\n- 👁 mở trang PDF với câu được tô vàng; ✏️ sửa; ⭐ đánh dấu bài chính.",
-    "**2. Key Paper Reader**\n\n- Pick a paper, add its PDF (fetch the open-access copy or upload it).\n- **Read with AI**: Python picks the pages (introduction, hypotheses/results, limitations/conclusion); the AI returns Motivation, RQ, method, hypotheses (supported or not), limitations, future research.\n- ✅ **Verified p.X**: the quote is on that page. ⚠ **Paraphrased – check**: the exact words were not found.\n- 👁 opens the PDF page with the quote boxed; ✏️ edit; ⭐ mark a key paper.",
-    "**2. 關鍵論文閱讀**\n\n- 選擇論文並加入 PDF（取得開放取用版本或自行上傳）。\n- **用 AI 閱讀**：Python 選頁（引言、假設／結果、限制／結論），AI 回傳動機、研究問題、方法、假設（是否獲支持）、限制、未來研究。\n- ✅ **已核對 第 X 頁**：引文在該頁。⚠ **轉述，請檢查**：找不到原文。\n- 👁 開啟標示引文的 PDF 頁面；✏️ 編輯；⭐ 標記關鍵論文。")
+    "**3. Đọc bài chính**\n\n- Chọn bài, đưa PDF vào (tải bản truy cập mở hoặc tự tải lên).\n- **Đọc bằng AI**: Python chọn trang (mở đầu, giả thuyết/kết quả, hạn chế/kết luận), AI trả về Lý do nghiên cứu, câu hỏi nghiên cứu, phương pháp, giả thuyết (được ủng hộ hay không), hạn chế, hướng nghiên cứu.\n- ✅ **Đã kiểm p.X**: câu trích có trên trang đó. ⚠ **Diễn giải, cần xem**: không tìm thấy nguyên văn.\n- Mở trang PDF với câu được tô vàng; sửa;  ⭐ đánh dấu bài chính.",
+    "**3. Key Paper Reader**\n\n- Pick a paper, add its PDF (fetch the open-access copy or upload it).\n- **Read with AI**: Python picks the pages (introduction, hypotheses/results, limitations/conclusion); the AI returns study rationale, research question, method, hypotheses (supported or not), limitations, future research.\n- ✅ **Verified p.X**: the quote is on that page. ⚠ **Paraphrased – check**: the exact words were not found.\n- Open the PDF page with the quote boxed, edit the entry, or ⭐ mark a key paper.",
+    "**3. 關鍵論文閱讀**\n\n- 選擇論文並加入 PDF（取得開放取用版本或自行上傳）。\n- **用 AI 閱讀**：Python 選頁（引言、假設／結果、限制／結論），AI 回傳動機、研究問題、方法、假設（是否獲支持）、限制、未來研究。\n- ✅ **已核對 第 X 頁**：引文在該頁。⚠ **轉述，請檢查**：找不到原文。\n- 開啟標示引文的 PDF 頁面；編輯；⭐ 標記關鍵論文。")
 add("rd_empty", "Chưa có bài nào trong danh sách. Hãy trò chuyện với đội agent ở màn 1.", "The shortlist is empty. Chat with the agent team on screen 1.",
     "候選清單是空的。請在第 1 頁與代理團隊聊聊。")
 add("rd_go_scout", "← Mở màn 1. Tìm & chọn bài", "← Open 1. Scout & Shortlist", "← 開啟 1. 搜尋與篩選")
@@ -237,15 +237,15 @@ add("rd_link_scholar", "Google Scholar", "Google Scholar", "Google Scholar")
 add("rd_link_library", "Mở qua thư viện", "Open via library", "透過圖書館開啟")
 add("rd_apa", "Trích dẫn APA 7 (bấm biểu tượng để sao chép)", "APA 7 citation (click the icon to copy)",
     "APA 7 引用（點圖示複製）")
-add("rd_read", "🤖 Đọc bằng AI", "🤖 Read with AI", "🤖 用 AI 閱讀")
-add("rd_reread", "🤖 Đọc lại", "🤖 Read again", "🤖 重新閱讀")
+add("rd_read", "Đọc bằng AI", "Read with AI", "用 AI 閱讀")
+add("rd_reread", "Đọc lại", "Read again", "重新閱讀")
 add("rd_reading", "AI đang đọc các trang đã chọn… (model miễn phí: thường 1–2 phút)", "The AI is reading the selected pages… (free models: usually 1–2 minutes)", "AI 正在閱讀所選頁面…（免費模型：通常 1–2 分鐘）")
 add("rd_no_llm", "Chưa có khóa AI: vào Cài đặt → Khóa API.", "No AI key: open Settings → API keys.",
     "尚未設定 AI 金鑰：請到「設定 → API 金鑰」。")
 add("rd_failed", "AI chưa trả lời được: {err}", "The AI could not answer: {err}", "AI 無法回答：{err}")
 add("rd_pages_sent", "Trang PDF đã gửi: {pages}", "PDF pages sent: {pages}", "已送出的 PDF 頁：{pages}")
 add("rd_not_read", "Chưa đọc. Bấm \"Đọc bằng AI\".", "Not read yet. Click \"Read with AI\".", "尚未閱讀。請按「用 AI 閱讀」。")
-add("rd_f_motivation", "Motivation", "Motivation", "研究動機")
+add("rd_f_motivation", "Lý do nghiên cứu", "Why the study was done", "研究原因")
 add("rd_f_rq", "Câu hỏi nghiên cứu", "Research question", "研究問題")
 add("rd_f_method", "Phương pháp", "Method", "研究方法")
 add("rd_f_hypothesis", "Giả thuyết & kết quả", "Hypotheses & results", "假設與結果")
@@ -265,21 +265,21 @@ add("rd_res_unclear", "Chưa rõ", "Unclear", "不明")
 
 # ---------------------------------------------------------------- Screen 3: Lit Review & Gap Leads
 add("lr_caption",
-    "Bảng tổng quan, các gap do chính tác giả nêu (nguyên văn, có trang) và thẻ Gap Framing.",
-    "The review table, the gaps the authors state themselves (verbatim, with pages) and Gap Framing cards.",
-    "文獻總表、作者自己指出的缺口（原文、附頁碼），以及缺口框架卡。")
+    "Bảng tổng quan, các khoảng trống do chính tác giả nêu (nguyên văn, có trang) và thẻ khoảng trống.",
+    "The review table, the gaps the authors state themselves (verbatim, with pages) and gap cards.",
+    "文獻總表、作者自己指出的缺口（原文、附頁碼），以及缺口卡。")
 add("help_page_litreview",
-    "**3. Tổng quan & gap**\n\n- **Nhật ký tìm & lọc**: số bài ở mỗi bước (kiểu PRISMA).\n- **Bảng tổng quan**: trích dẫn, tạp chí, Motivation, RQ, giả thuyết & kết quả, phương pháp, hạn chế.\n- **Gap do tác giả nêu**: tick 2–3 câu, bấm **Tạo thẻ Gap Framing**.\n- Thẻ có 4 ô: *Điều đã biết* (AI có thể nháp 2 câu chỉ từ các câu đã chọn), *Khoảng trống* (chính các câu trích), *RQ & phạm vi* và *Đóng góp* (bạn tự viết; AI không viết).\n- Xuất Excel, BibTeX, ghi chú Markdown và lịch họp hoặc gửi sang Zotero.",
-    "**3. Lit Review & Gaps**\n\n- **Search & screening log**: counts at every step (PRISMA-style).\n- **Review table**: citation, journal, Motivation, RQ, hypotheses & results, method, limitations.\n- **Author-stated gaps**: tick 2–3 quotes, click **Create Gap Framing card**.\n- A card has 4 boxes: *What is known* (the AI may draft 2 sentences from the selected quotes only), *Observed gap* (the quotes themselves), *RQ & scope* and *Contribution* (you write them; the AI does not).\n- Export Excel, BibTeX, Markdown notes, or a meeting calendar file, or send to Zotero.",
-    "**3. 文獻回顧與缺口**\n\n- **搜尋與篩選紀錄**：每一步的數量（PRISMA 風格）。\n- **文獻總表**：引用、期刊、動機、研究問題、假設與結果、方法、限制。\n- **作者指出的缺口**：勾選 2–3 句，按**建立缺口框架卡**。\n- 卡片有 4 欄：*已知內容*（AI 可僅根據所選引文草擬 2 句）、*觀察到的缺口*（引文本身）、*研究問題與範圍*與*貢獻*（由您撰寫；AI 不寫）。\n- 匯出 Excel、BibTeX、Markdown 筆記或會議行事曆，或傳送到 Zotero。")
+    "**4. Tổng quan & khoảng trống**\n\n- **Nhật ký tìm & lọc**: số bài ở mỗi bước (kiểu PRISMA).\n- **Bảng tổng quan**: trích dẫn, tạp chí, Lý do nghiên cứu, câu hỏi nghiên cứu, giả thuyết & kết quả, phương pháp, hạn chế.\n- **Khoảng trống do tác giả nêu**: tick 2–3 câu, bấm **Tạo thẻ khoảng trống**.\n- Thẻ có 4 ô: *Điều đã biết* (AI có thể nháp 2 câu chỉ từ các câu đã chọn), *Khoảng trống* (chính các câu trích), *câu hỏi nghiên cứu & phạm vi* và *Đóng góp* (bạn tự viết; AI không viết).\n- Xuất Excel, BibTeX, ghi chú Markdown và lịch họp hoặc gửi sang Zotero.",
+    "**4. Lit Review & Gaps**\n\n- **Search & screening log**: counts at every step (PRISMA-style).\n- **Review table**: citation, journal, study rationale, research question, hypotheses & results, method, limitations.\n- **Author-stated gaps**: tick 2–3 quotes, click **Create gap card**.\n- A card has 4 boxes: *What is known* (the AI may draft 2 sentences from the selected quotes only), *Observed gap* (the quotes themselves), *research question & scope* and *Contribution* (you write them; the AI does not).\n- Export Excel, BibTeX, Markdown notes, or a meeting calendar file, or send to Zotero.",
+    "**4. 文獻回顧與缺口**\n\n- **搜尋與篩選紀錄**：每一步的數量（PRISMA 風格）。\n- **文獻總表**：引用、期刊、動機、研究問題、假設與結果、方法、限制。\n- **作者指出的缺口**：勾選 2–3 句，按**建立缺口卡**。\n- 卡片有 4 欄：*已知內容*（AI 可僅根據所選引文草擬 2 句）、*觀察到的缺口*（引文本身）、*研究問題與範圍*與*貢獻*（由您撰寫；AI 不寫）。\n- 匯出 Excel、BibTeX、Markdown 筆記或會議行事曆，或傳送到 Zotero。")
 add("lr_log_n_returned", "Kết quả OpenAlex", "OpenAlex hits", "OpenAlex 結果")
 add("lr_log_n_unique", "Bài khác nhau", "Unique papers", "不重複論文")
 add("lr_log_n_after_tier", "Đạt hạng", "At minimum tier", "達最低等級")
 add("lr_log_n_shown", "Đã xem", "Screened", "已篩選")
 add("lr_log_n_kept", "Giữ lại", "Kept", "保留")
-add("lr_log_n_snow_found", "Snowball tìm thấy", "Snowball found", "滾雪球找到")
-add("lr_log_n_snow_shown", "Snowball đã xem", "Snowball screened", "滾雪球已篩選")
-add("lr_log_n_snow_kept", "Snowball giữ lại", "Snowball kept", "滾雪球保留")
+add("lr_log_n_snow_found", "Tìm thêm từ trích dẫn", "Found via citations", "從引文找到")
+add("lr_log_n_snow_shown", "Đã lọc bài từ trích dẫn", "Screened from citations", "已篩選引文文獻")
+add("lr_log_n_snow_kept", "Đã giữ bài từ trích dẫn", "Kept from citations", "已保留引文文獻")
 add("lr_log_n_with_pdf", "Có PDF", "With PDF", "有 PDF")
 add("lr_log_n_read", "Đã đọc bằng AI", "Read by AI", "已由 AI 閱讀")   # same count and words as kpi_read (05/12)
 add("lr_log_n_key", "Bài chính", "Key papers", "關鍵論文")
@@ -288,11 +288,11 @@ add("lr_run_line", "{date} · {topic} · {queries} · {years} · {tier} · {retu
     "{date} · {topic} · {queries} · {years} · {tier} · {returned} hits → {kept} kept",
     "{date} · {topic} · {queries} · {years} · {tier} · {returned} 筆結果 → 保留 {kept}")
 add("lr_table_title", "Bảng tổng quan", "Review table", "文獻總表")
-add("lr_abstract_only", "{n} bài chưa đọc PDF: Motivation / RQ là nháp từ abstract.",
-    "{n} papers not read yet: their Motivation / RQ are abstract drafts.", "{n} 篇尚未閱讀 PDF：其動機／研究問題為摘要草稿。")
+add("lr_abstract_only", "{n} bài chưa đọc PDF: Lý do nghiên cứu / câu hỏi nghiên cứu là nháp từ tóm tắt.",
+    "{n} papers not read yet: the study rationale and research question are drafts based on the paper summary.", "{n} 篇尚未閱讀 PDF：其動機／研究問題為摘要草稿。")
 add("lr_col_citation", "Trích dẫn", "Citation", "引用")
 add("lr_col_journal", "Tạp chí", "Journal", "期刊")
-add("lr_col_motivation", "Motivation", "Motivation", "研究動機")
+add("lr_col_motivation", "Lý do nghiên cứu", "Why the study was done", "研究原因")
 add("lr_col_rq", "Câu hỏi nghiên cứu", "Research question", "研究問題")
 add("lr_col_hypotheses", "Giả thuyết & kết quả", "Key hypotheses & results", "主要假設與結果")
 add("lr_col_method", "Phương pháp", "Method", "研究方法")
@@ -303,9 +303,9 @@ add("lr_col_doi", "DOI", "DOI", "DOI")
 add("lr_col_key", "Bài chính", "Key paper", "關鍵論文")
 add("lr_col_known", "Điều đã biết", "What is known", "已知內容")
 add("lr_col_observed", "Khoảng trống quan sát được", "Observed gap", "觀察到的缺口")
-add("lr_col_rq_scope", "RQ & phạm vi", "RQ & scope", "研究問題與範圍")
+add("lr_col_rq_scope", "Câu hỏi nghiên cứu & phạm vi", "Research question & scope", "研究問題與範圍")
 add("lr_col_contribution", "Đóng góp", "Contribution", "貢獻")
-add("lr_col_card", "Thẻ Gap Framing", "Gap framing card", "缺口框架卡")
+add("lr_col_card", "Thẻ khoảng trống", "Gap card", "缺口卡")
 add("lr_col_quote", "Câu trích", "Quote", "引文")
 add("lr_col_page", "Trang PDF", "PDF page", "PDF 頁")
 add("lr_col_paper", "Bài", "Paper", "論文")
@@ -320,19 +320,19 @@ add("lr_leads_help", "Hạn chế và hướng nghiên cứu từ bảng ghi ch�
 add("lr_pick", "Chọn câu này", "Pick this quote", "選擇此引文")
 add("lr_picked", "Đã chọn {n} câu (tốt nhất 2–3, từ nhiều bài khác nhau).",
     "{n} quotes picked (best: 2–3, from different papers).", "已選 {n} 句（最好 2–3 句，來自不同論文）。")
-add("lr_cards_title", "Thẻ Gap Framing", "Gap Framing cards", "缺口框架卡")
-add("lr_cards_help", "Một trang nháp ý tưởng có bằng chứng. AI không viết RQ và Đóng góp.",
-    "A one-page, evidence-backed idea draft. The AI does not write the RQ or the Contribution.",
+add("lr_cards_title", "Thẻ khoảng trống", "Gap cards", "缺口卡")
+add("lr_cards_help", "Một trang nháp ý tưởng có bằng chứng. AI không viết câu hỏi nghiên cứu và Đóng góp.",
+    "A one-page, evidence-backed idea draft. The AI does not write the research question or the Contribution.",
     "一頁有證據支持的構想草稿。AI 不撰寫研究問題與貢獻。")
-add("lr_new_card", "➕ Tạo thẻ Gap Framing", "➕ Create Gap Framing card", "➕ 建立缺口框架卡")
+add("lr_new_card", "Tạo thẻ khoảng trống", "Create gap card", "建立缺口卡")
 add("lr_card_title", "Tên thẻ", "Card title", "卡片名稱")
 add("lr_card_title_ph", "vd: Né tránh thuật toán trong dịch vụ du lịch", "e.g. Algorithm aversion in tourism services",
     "例如：旅遊服務中的演算法厭惡")
 add("lr_weak_gap", "⚠ Gap còn yếu: mọi câu trích đều từ cùng một bài. Một gap mạnh hơn khi nhiều bài cùng nhắc tới.",
     "⚠ Weak gap: every quote comes from the same paper. A gap is stronger when several papers point to it.",
     "⚠ 缺口較弱：所有引文都來自同一篇論文。多篇論文共同指出的缺口更有力。")
-add("lr_draft_known", "🤖 Nháp \"Điều đã biết\" từ các câu này", "🤖 Draft \"What is known\" from these quotes",
-    "🤖 根據這些引文草擬「已知內容」")
+add("lr_draft_known", "Nháp \"Điều đã biết\" từ các câu này", "Draft \"What is known\" from these quotes",
+    "根據這些引文草擬「已知內容」")
 add("lr_draft_known_help", "Một lần gọi AI, tối đa 2 câu, chỉ dùng các câu trích đã chọn.",
     "One AI call, at most 2 sentences, using only the selected quotes.", "一次 AI 呼叫，最多 2 句，只使用所選引文。")
 add("lr_known_draft", "Nháp AI: {text}", "AI draft: {text}", "AI 草稿：{text}")
@@ -340,7 +340,7 @@ add("lr_use_draft", "Dùng nháp này", "Use this draft", "使用此草稿")
 add("lr_rq_ph", "Câu hỏi bạn thật sự muốn trả lời, và phạm vi (bối cảnh, đối tượng, phương pháp)",
     "The question you really want to answer, and its scope (context, population, method)",
     "您真正想回答的問題及其範圍（情境、對象、方法）")
-add("lr_contribution_ph", "Trả lời được RQ này thì đóng góp gì mới?", "If you answer this RQ, what is new?",
+add("lr_contribution_ph", "Trả lời được câu hỏi nghiên cứu này thì đóng góp gì mới?", "If you answer this research question, what is new?",
     "如果回答了這個研究問題，新的貢獻是什麼？")
 add("lr_user_only", "Ô 3 và 4 do bạn tự viết.", "Boxes 3 and 4 are yours to write.", "第 3、4 欄由您撰寫。")
 add("lr_save_card", "Lưu thẻ", "Save card", "儲存卡片")
@@ -348,10 +348,10 @@ add("lr_delete_card", "Xóa thẻ", "Delete card", "刪除卡片")
 add("lr_saved", "Đã lưu", "Saved", "已儲存")
 add("lr_export_title", "Xuất file", "Export", "匯出")
 add("lr_dl_xlsx", "Xuất Excel (.xlsx)", "Export Excel (.xlsx)", "匯出 Excel (.xlsx)")
-add("lr_dl_bib", "📚 .bib", "📚 .bib", "📚 .bib")
+add("lr_dl_bib", ".bib", ".bib", ".bib")
 
 # ---------------------------------------------------------------- Settings: SJR file, library proxy
-add("sjr_title", "📈 File SJR (tùy chọn)", "📈 SJR file (optional)", "📈 SJR 檔案（可選）")
+add("sjr_title", "File SJR (tùy chọn)", "SJR file (optional)", "SJR 檔案（可選）")
 add("sjr_body",
     "Không có file: app dùng **Q1 / Q2 ước tính** từ OpenAlex. Có file: tạp chí được gắn **SJR Q1 (chính thức)**.\n\n1. Mở [trang xếp hạng SCImago]({page}) (hoặc [tải ngay file mới nhất]({download})).\n2. Bấm **Download data** ở góc phải danh sách; trình duyệt lưu file `scimagojr <năm>.csv`.\n3. Kéo file đó vào ô bên dưới.\n\nFile chỉ nằm trên máy này (`data/sjr/`, không đưa lên GitHub): SCImago cần cho phép bằng văn bản trước khi phân phối dữ liệu của họ.",
     "Without a file the app uses an **estimated Q1 / Q2** from OpenAlex. With a file, journals get **SJR Q1 (official)**.\n\n1. Open the [SCImago journal ranking page]({page}) (or [download the latest file now]({download})).\n2. Click **Download data** at the top right of the list; the browser saves `scimagojr <year>.csv`.\n3. Drop that file below.\n\nThe file stays on this computer only (`data/sjr/`, never uploaded to GitHub): SCImago requires written permission to distribute its data.",
@@ -369,7 +369,7 @@ add("sjr_bad", "File này không giống file SCImago (cần cột Issn và SJR 
     "這不像 SCImago 檔案（需要 Issn 與 SJR Best Quartile 欄位）。")
 add("sjr_save", "Nạp file", "Load file", "載入檔案")
 add("sjr_remove", "Gỡ file", "Remove file", "移除檔案")
-add("px_title", "🏛️ Truy cập qua thư viện (tùy chọn)", "🏛️ Library access (optional)", "🏛️ 圖書館存取（可選）")
+add("px_title", "Truy cập qua thư viện (tùy chọn)", "Library access (optional)", "圖書館存取（可選）")
 add("px_body",
     "Dán tiền tố proxy của thư viện trường (EZproxy), vd. `https://ezproxy.truong.edu.vn/login?url=`. Nút **Mở qua thư viện** ở màn 3 sẽ mở DOI qua proxy với tài khoản trường của bạn.",
     "Paste your university library's proxy prefix (EZproxy), e.g. `https://ezproxy.university.edu/login?url=`. The **Open via library** button on screen 3 then opens the DOI through it with your own campus login.",
@@ -393,20 +393,20 @@ add("rd_thumbnails", "Ảnh thu nhỏ", "Thumbnails", "縮圖")
 add("rd_page_of", "Trang (trên {n})", "Page (of {n})", "頁（共 {n} 頁）")
 add("rd_zoom", "Thu phóng", "Zoom", "縮放")
 add("rd_search", "Tìm trong PDF", "Search in the PDF", "在 PDF 中搜尋")
-add("rd_search_ph", "🔎 Tìm trong PDF, vd: sample size", "🔎 Search the PDF, e.g. sample size", "🔎 搜尋 PDF，例如：sample size")
+add("rd_search_ph", "Tìm trong PDF, vd: sample size", "Search the PDF, e.g. sample size", "搜尋 PDF，例如：sample size")
 add("rd_search_none", "Không thấy trong PDF.", "Not found in the PDF.", "PDF 中找不到。")
 add("rd_marks_missing", "{n} câu trích của trang này chưa được tô (không tìm thấy nguyên văn).",
     "{n} quotes of this page could not be boxed (exact words not found).", "本頁有 {n} 句引文無法標示（找不到原文）。")
 add("rd_evidence_cards", "Thẻ dẫn chứng", "Evidence cards", "證據卡片")
-add("rd_drawer", "📝 Chữ của trang này: chọn hoặc dán một câu vào thẻ", "📝 Page text: pick or paste a sentence into the card",
-    "📝 本頁文字：挑選或貼上一句加入卡片")
+add("rd_drawer", "Chữ của trang này: chọn hoặc dán một câu vào thẻ", "Page text: pick or paste a sentence into the card",
+    "本頁文字：挑選或貼上一句加入卡片")
 add("rd_drawer_help", "Câu được thêm với trang {page}; nếu có nguyên văn trên trang thì được tô màu và đánh dấu đã kiểm.",
     "The sentence is added with page {page}; when its exact words are on the page it is boxed and marked verified.",
     "句子會標上第 {page} 頁；若頁面上有原文，會被標示並註記為已核對。")
 add("rd_pick_sentence", "Chọn một câu của trang", "Pick a sentence of the page", "挑選本頁的一句")
 add("rd_paste", "…hoặc dán câu bạn đã sao chép", "…or paste a sentence you copied", "…或貼上您複製的句子")
 add("rd_add_to", "Thêm vào", "Add to", "加入")
-add("rd_add", "➕ Thêm vào thẻ", "➕ Add to card", "➕ 加入卡片")
+add("rd_add", "Thêm vào thẻ", "Add to card", "加入卡片")
 add("rd_add_empty", "Hãy chọn hoặc dán một câu.", "Pick or paste a sentence first.", "請先挑選或貼上一句。")
 add("rd_note", "Ghi chú bên lề", "Margin note", "旁註")
 add("rd_note_ph", "Ý của bạn khi đọc bài này", "Your thoughts while reading this paper", "您閱讀這篇論文時的想法")
@@ -436,7 +436,7 @@ add("ev_llm_switch", "{provider} không dùng được, chuyển sang nhà cung 
     "{provider} is not available, trying the next provider ({err})", "{provider} 無法使用，改用下一個提供者（{err}）")
 
 # ---------------------------------------------------------------- UX review 04/12 (FB-75..79)
-add("rd_cite_links", "📎 Trích dẫn", "📎 Cite", "📎 引用")
+add("rd_cite_links", "Trích dẫn", "Cite", "引用")
 # background jobs (issue 1)
 add("bg_kind_scout", "Tìm bài", "Scout search", "搜尋論文")
 add("bg_kind_draft", "Nháp tóm tắt", "Drafting summaries", "草擬摘要")
@@ -480,13 +480,13 @@ add("sc_keep_help", "Giữ bài này rồi đóng cửa sổ; hàng của bài s
     "保留這篇並關閉視窗；該列會變淡。")
 add("sc_next_btn", "Bài kế (N)", "Next (N)", "下一篇 (N)")
 add("sc_show_more", "Hiện thêm {n} bài", "Show the next {n}", "再顯示 {n} 篇")
-add("sc_draft_motivation", "✨ Tóm tắt Motivation với AI", "✨ Summarize Motivation with AI", "✨ 使用 AI 摘要研究動機")
-add("sc_drafting_motivation", "Đang nháp Motivation…", "Drafting Motivation…", "正在草擬研究動機…")
-add("sc_draft_empty", "Chưa tạo được nháp Motivation từ abstract.",
-    "No Motivation draft was generated from the abstract.", "未能從摘要產生研究動機草稿。")
-add("sc_draft_needs_key", "Thêm khóa AI trong Cài đặt để nháp Motivation.",
-    "Add an AI key in Settings to draft Motivation.", "請在設定中新增 AI 金鑰以草擬研究動機。")
-add("rd_read_all", "📚 Đọc tất cả bài có PDF chưa đọc ({n})", "📚 Read all unread PDFs ({n})", "📚 閱讀所有未讀 PDF（{n}）")
+add("sc_draft_motivation", "Tóm tắt Lý do nghiên cứu với AI", "Summarize study rationale with AI", "使用 AI 摘要研究原因")
+add("sc_drafting_motivation", "Đang nháp Lý do nghiên cứu…", "Drafting study rationale…", "正在草擬研究原因…")
+add("sc_draft_empty", "Chưa tạo được nháp Lý do nghiên cứu từ tóm tắt.",
+    "No study rationale draft was generated from the paper summary.", "未能從摘要產生研究原因草稿。")
+add("sc_draft_needs_key", "Thêm khóa AI trong Cài đặt để nháp Lý do nghiên cứu.",
+    "Add an AI key in Settings to draft study rationale.", "請在設定中新增 AI 金鑰以草擬研究原因。")
+add("rd_read_all", "Đọc tất cả bài có PDF chưa đọc ({n})", "Read all unread PDFs ({n})", "閱讀所有未讀 PDF（{n}）")
 add("rd_read_all_help", "AI đọc lần lượt từng bài trong nền (~3 phút/bài với model miễn phí). Bạn vẫn dùng app bình thường.",
     "AI reads the papers one by one in the background (~3 min per paper with free models). You can keep using the app.",
     "AI 在背景逐篇閱讀（免費模型約每篇 3 分鐘）。您可繼續使用應用程式。")
@@ -506,15 +506,15 @@ add("lr_weak_other_toast", "Đã lọc 'Gợi ý khoảng trống' ở phía tr�
 add("lr_weak_citing", "2. Xem các bài trích dẫn bài này", "2. Check citing papers", "2. 查看引用此論文的文章")
 add("lr_weak_citing_help", "OpenAlex: các bài (hạng 2 trở lên) đã trích dẫn bài này, nhiều trích dẫn nhất trước. Một lần gọi, không dùng AI.",
     "OpenAlex: papers (Tier 2+) that cite this one, most cited first. One call, no AI.",
-    "OpenAlex：引用此論文的文章（第 2 級以上），被引次數多者優先。一次呼叫，不用 AI。")
-add("lr_citing_none", "Chưa thấy bài hạng 2 trở lên nào trích dẫn bài này.", "No Tier 2+ paper cites this one yet.",
-    "尚無第 2 級以上的論文引用此文。")
+    "OpenAlex：引用此論文的文章（Tier 2 以上），被引次數多者優先。一次呼叫，不用 AI。")
+add("lr_citing_none", "Chưa thấy bài Tier 2 trở lên nào trích dẫn bài này.", "No Tier 2+ paper cites this one yet.",
+    "尚無 Tier 2 以上的論文引用此文。")
 add("lr_weak_scout", "3. Tìm bài theo cụm từ này", "3. Scout this phrase", "3. 以此詞組搜尋")
 add("lr_weak_scout_help", "Mở màn 1 với chủ đề: {topic}", "Opens Screen 1 with the topic: {topic}", "開啟畫面 1，主題：{topic}")
 add("lr_filter_on", "Đang chỉ hiện trích dẫn của các bài khác (cho thẻ #{card}).",
     "Showing only the other papers' quotes (for card #{card}).", "僅顯示其他論文的引文（卡片 #{card}）。")
 add("lr_filter_off", "Hiện tất cả", "Show all", "顯示全部")
-add("lr_add_to_card", "➕ Thêm {n} trích dẫn vào thẻ #{card}", "➕ Add {n} quotes to card #{card}", "➕ 將 {n} 則引文加入卡片 #{card}")
+add("lr_add_to_card", "Thêm {n} trích dẫn vào thẻ #{card}", "Add {n} quotes to card #{card}", "將 {n} 則引文加入卡片 #{card}")
 # OA fallback (issue 4)
 add("rd_oa_try", "Có bản truy cập mở hợp pháp: app thử kho lưu trữ (repository) trước, rồi trang nhà xuất bản.",
     "A legal open-access copy exists: the app tries repositories first, then the publisher.",
@@ -538,20 +538,19 @@ add("ev_rd_item_cached", "♻️ {paper}: lấy từ bản đã đọc ({model})
     "♻️ {paper}: loaded from the saved read ({model}), no AI call", "♻️ {paper}：載入已儲存的閱讀結果（{model}），未呼叫 AI")
 
 # citation map after the snowball round (KG review 04/12, option 3)
-add("sc_map_title", "🕸️ Bản đồ trích dẫn ({n} bài)", "🕸️ Citation map ({n} papers)", "🕸️ 引用地圖（{n} 篇）")
-add("sc_map_help", "Chấm đậm = bài bạn đã chọn; chấm nhạt = bài Hạng 1–2 liên kết với chúng (trích dẫn hoặc được trích dẫn). "
-    "Trục ngang là năm. Bấm một chấm nhạt để mở thẻ của bài đó.",
+add("sc_map_title", "Bản đồ trích dẫn ({n} bài)", "Citation map ({n} papers)", "引用地圖（{n} 篇）")
+add("sc_map_help", "Chấm đậm = bài bạn đã chọn; chấm nhạt = bài Tier 1–2 liên kết với chúng (trích dẫn hoặc được trích dẫn). Trục ngang là năm. Bấm một chấm nhạt để mở thẻ của bài đó.",
     "Dark dots = your picks; light dots = Tier 1–2 papers linked to them (citing or cited). "
     "The horizontal axis is the year. Click a light dot to open its card.",
     "深色點＝您選的論文；淺色點＝與之相連的第 1–2 級期刊論文（引用或被引用）。橫軸為年份。點擊淺色點可開啟該論文卡片。")
 add("sc_map_seeds", "Bài bạn chọn", "Your picks", "您選的論文")
-add("sc_map_neigh", "Bài Hạng 1–2 liên kết", "Linked Tier 1–2 papers", "相連的第 1–2 級論文")
-add("sc_map_alt", "Bản đồ trích dẫn: {s} bài bạn chọn và {n} bài Hạng 1–2 liên kết, xếp theo năm",
+add("sc_map_neigh", "Bài Tier 1–2 liên kết", "Linked Tier 1–2 papers", "相連的 Tier 1–2 論文")
+add("sc_map_alt", "Bản đồ trích dẫn: {s} bài bạn chọn và {n} bài Tier 1–2 liên kết, xếp theo năm",
     "Citation map: {s} picks and {n} linked Tier 1–2 papers, laid out by year",
     "引用地圖：{s} 篇所選論文與 {n} 篇相連的第 1–2 級論文，依年份排列")
-add("sc_map_empty", "Chưa có bài Hạng 1–2 nào liên kết với các bài bạn chọn, nên chưa có bản đồ.",
+add("sc_map_empty", "Chưa có bài Tier 1–2 nào liên kết với các bài bạn chọn, nên chưa có bản đồ.",
     "No Tier 1–2 paper is linked to your picks yet, so there is no map.",
-    "目前沒有與您所選論文相連的第 1–2 級論文，因此沒有地圖。")
+    "目前沒有與您所選論文相連的 Tier 1–2 論文，因此沒有地圖。")
 add("sc_map_seed_clicked", "Đây là bài bạn đã chọn ở vòng trước.", "This is one of your picks from the first round.",
     "這是您在第一輪選的論文。")
 
@@ -585,10 +584,10 @@ add("sc_caption",
     "用自己的話描述想法：LangGraph 代理團隊（Alvin、MiMi、Leo、Bella）檢查趨勢、搜尋 OpenAlex、依期刊等級排序，然後停下來讓您挑選論文。")
 add("help_page_scout",
     "**1. Tìm & chọn bài**\n\n- Viết **ý tưởng** của bạn (ít nhất 3 từ, tối đa 2.000 ký tự) rồi bấm **Trò chuyện nào!**. Nếu Alvin đề xuất từ khóa, hãy chọn hoặc nhập 1–2 từ khóa rồi xác nhận. Bạn cũng có thể nhập từ khóa tiếng Anh để tìm ngay.\n- **MiMi** xem xu hướng trên OpenAlex và tìm nguồn web khi có Tavily. **Leo** tìm bài trên OpenAlex. **Bella** xếp hạng theo độ liên quan, hạng tạp chí và trích dẫn, rồi phác thảo động cơ nghiên cứu từ tóm tắt.\n- Chọn khoảng năm và hạng tạp chí trong **Thiết lập tìm kiếm**. Bấm vào một dòng để xem bài, chọn **Giữ** rồi lưu các bài đã chọn. Bạn có thể mở lại lượt tìm từ **Lịch sử trò chuyện**.\n- Đóng cửa sổ chat không dừng lượt tìm đang chạy.",
-    "**1. Scout & Shortlist**\n\n- Write your **idea** (at least 3 words, up to 2,000 characters) and press **Let's chat!**. If Alvin suggests keywords, select or enter 1–2 and confirm. You can also enter English keywords to search immediately.\n- **MiMi** checks OpenAlex trends and looks for web sources when Tavily is available. **Leo** searches OpenAlex. **Bella** ranks papers by relevance, journal tier and citations, then drafts research motivations from the abstracts.\n- Set the year range and journal tier under **Search settings**. Click a row to see the paper, choose **Keep**, then save your picks. You can reopen a search from **Chat history**.\n- Closing the chat window lets the search continue.",
-    "**1. 搜尋與篩選**\n\n- 寫下您的**想法**（至少 3 個詞，最多 2,000 字元），再按**來聊聊吧！**。如果 Alvin 提供關鍵字建議，請選擇或輸入 1–2 個關鍵字並確認。也可直接輸入英文關鍵字立即搜尋。\n- **MiMi** 查看 OpenAlex 的趨勢，並在 Tavily 可用時搜尋網路來源。**Leo** 在 OpenAlex 搜尋論文。**Bella** 依相關性、期刊等級及引用次數排序，再根據摘要撰寫研究動機。\n- 在**搜尋設定**中選擇年份範圍與期刊等級。點選一列查看論文，按**保留**後儲存選擇。您可從**搜尋紀錄**重新開啟先前的搜尋。\n- 關閉聊天視窗後，搜尋仍會繼續。")
-add("sc_run", "💬 Trò chuyện nào!", "💬 Let's chat!", "💬 來聊聊吧！")
-add("sc_idea_title", "Trò chuyện tìm ý tưởng cùng AI agent", "Chat with the AI agents about your idea", "與 AI 代理聊聊您的想法")
+    "**1. Scout & Shortlist**\n\n- Write your **idea** (at least 3 words, up to 2,000 characters) and press **Let's chat!**. If Alvin suggests keywords, select or enter 1–2 and confirm. You can also enter English keywords to search immediately.\n- **MiMi** checks OpenAlex trends and looks for web sources when Tavily is available. **Leo** searches OpenAlex. **Bella** ranks papers by relevance, journal tier and citations, then drafts study rationales from the paper summaries.\n- Set the year range and journal tier under **Search settings**. Click a row to see the paper, choose **Keep**, then save your picks. You can reopen a search from **Chat history**.\n- Closing the chat window lets the search continue.",
+    "**1. 搜尋與篩選**\n\n- 寫下您的**想法**（至少 3 個詞，最多 2,000 字元），再按**來聊聊吧！**。如果 Alvin 提供關鍵字建議，請選擇或輸入 1–2 個關鍵字並確認。也可直接輸入英文關鍵字立即搜尋。\n- **MiMi** 查看 OpenAlex 的趨勢，並在 Tavily 可用時搜尋網路來源。**Leo** 在 OpenAlex 搜尋論文。**Bella** 依相關性、期刊等級及引用次數排序，再根據摘要撰寫研究原因。\n- 在**搜尋設定**中選擇年份範圍與期刊等級。點選一列查看論文，按**保留**後儲存選擇。您可從**搜尋紀錄**重新開啟先前的搜尋。\n- 關閉聊天視窗後，搜尋仍會繼續。")
+add("sc_run", "Trò chuyện nào!", "Let's chat!", "來聊聊吧！")
+add("sc_idea_title", "Trò chuyện tìm ý tưởng cùng nhóm trợ lý", "Discuss your idea with the Assistant team", "與助理團隊討論您的構想")
 add("sc_idea_help",
     "Viết điều bạn quan sát hoặc quan tâm, bằng lời của bạn (tối thiểu 3 từ, tối đa 2000 ký tự). Không cần thuật ngữ: Alvin sẽ đổi ý tưởng thành các khái niệm học thuật tiếng Anh và truy vấn OpenAlex.",
     "Write what you observed or care about, in your own words (at least 3 words, up to 2000 characters). No jargon needed: Alvin turns the idea into English academic concepts and OpenAlex queries.",
@@ -618,22 +617,22 @@ add("sc_example_2_text",
     "我想研究線上零售中導入 AI 導購聊天機器人如何影響顧客信任與購買意願，特別是當顧客察覺對話對象是 AI 時。")
 add("sc_team_title", "Đội agent của bạn", "Your agent team", "您的代理團隊")
 add("sc_you", "Bạn", "You", "你")
-add("sc_role_alvin", "Điều phối", "Coordinator", "協調員")
-add("sc_role_mimi", "Kiểm xu hướng", "Trend checker", "趨勢查核")
-add("sc_role_leo", "Tìm bài", "Searcher", "檢索員")
-add("sc_role_bella", "Biên tập & xếp hạng", "Editor & ranker", "編輯與排名")
-add("sc_role_user", "Duyệt bài", "· Review", "· 審閱")
+add("sc_role_alvin", "Hiểu ý tưởng", "Understand idea", "理解構想")
+add("sc_role_mimi", "Xem xu hướng", "Check trend", "檢視趨勢")
+add("sc_role_leo", "Tìm bài", "Search papers", "搜尋文獻")
+add("sc_role_bella", "Tóm tắt & xếp hạng", "Summarize & rank", "摘要與排序")
+add("sc_role_user", "Bạn chọn bài", "You choose", "您來選擇")
 add("sc_does_alvin", "Hiểu ý tưởng, chia việc, hỏi bạn chọn bài", "Reads your idea, hands out the work, asks you to pick",
     "理解想法、分派工作、請您挑選")
 add("sc_does_mimi", "Hiện tượng có thật và đang tăng không?", "Is the phenomenon real and growing?", "這個現象真實且在成長嗎？")
 add("sc_does_leo", "Tìm bài trên OpenAlex", "Searches OpenAlex", "搜尋 OpenAlex")
-add("sc_does_bella", "Bổ sung abstract, nháp Motivation, xếp hạng", "Fills abstracts, drafts Motivation, ranks papers", "補齊摘要、草擬研究動機、依期刊排序")
+add("sc_does_bella", "Bổ sung tóm tắt, nháp Lý do nghiên cứu, xếp hạng", "Fills paper summaries, drafts study rationale, ranks papers", "補齊摘要、草擬研究原因、依期刊排序")
 add("sc_options", "Thiết lập tìm kiếm", "Search settings", "搜尋設定")   # FB-99
 add("sc_no_llm_idea",
-    "Chưa có khóa AI: các agent vẫn chạy nhưng tìm theo đúng chữ trong ý tưởng (nên viết bằng tiếng Anh), không có nháp Motivation.",
-    "No AI key: the agents still run but search the words of your idea as they are (write it in English), no Motivation drafts.",
-    "尚無 AI 金鑰：代理仍會執行，但直接以想法中的字詞搜尋（建議用英文），且沒有研究動機草稿。")
-add("sc_chat_title", "Trò chuyện cùng Research EZ Scout Team", "Chat with the Research EZ Scout Team", "與 Research EZ Scout Team 聊天")   # FB-103
+    "Chưa có khóa AI: các agent vẫn chạy nhưng tìm theo đúng chữ trong ý tưởng (nên viết bằng tiếng Anh), không có nháp Lý do nghiên cứu.",
+    "No AI key: the agents still run but search the words of your idea as they are (write it in English), no study rationale drafts.",
+    "尚無 AI 金鑰：代理仍會執行，但直接以想法中的字詞搜尋（建議用英文），且沒有研究原因草稿。")
+add("sc_chat_title", "Trò chuyện cùng nhóm trợ lý", "Chat with the Assistant team", "與助理團隊對話")   # FB-103
 add("sc_chat_typing", "{name} đang gõ…", "{name} is typing…", "{name} 正在輸入…")
 add("sc_chat_see", "Xem {n} bài đề xuất", "See the {n} papers", "查看 {n} 篇推薦論文")
 add("sc_chat_close", "Đóng", "Close", "關閉")
@@ -662,8 +661,8 @@ add("ev_sc_intake_fallback", "Không dùng AI: tìm theo chính chữ trong ý t
 add("ev_sc_hand_off", "Alvin giao việc cho {to}", "Alvin hands over to {to}", "Alvin 把工作交給 {to}")
 add("ev_sc_hand_off_broaden", "Chỉ {n} bài đạt hạng: Leo nới truy vấn", "Only {n} papers pass the tier: Leo broadens the queries",
     "只有 {n} 篇符合等級：Leo 放寬查詢")
-add("ev_sc_ask_user", "Vòng {round}: {n} bài chờ bạn chọn ({t1} bài Hạng 1)", "Round {round}: {n} papers wait for you ({t1} Tier 1)",
-    "第 {round} 輪：{n} 篇等您挑選（{t1} 篇第 1 級）")
+add("ev_sc_ask_user", "Vòng {round}: {n} bài chờ bạn chọn ({t1} bài Tier 1)", "Round {round}: {n} papers wait for you ({t1} Tier 1)",
+    "第 {round} 輪：{n} 篇等您挑選（{t1} 篇 Tier 1）")
 add("ev_sc_wrap_up", "Alvin lưu {n} bài đã chọn", "Alvin saves the {n} picks", "Alvin 儲存 {n} 篇選擇")
 add("ev_sc_trend_papers", "OpenAlex: {term} có {n0} bài năm {y0}, {n1} bài năm {y1} ({growth:+d}%)",
     "OpenAlex: {term} had {n0} papers in {y0}, {n1} in {y1} ({growth:+d}%)", "OpenAlex：{term} 在 {y0} 年 {n0} 篇，{y1} 年 {n1} 篇（{growth:+d}%）")
@@ -683,8 +682,8 @@ add("ev_sc_trend_news_skip", "Bỏ qua tin tức (GDELT không trả lời)", "N
 add("ev_sc_trend_web", "Web (Tavily): {n} nguồn: {titles}", "Web (Tavily): {n} sources: {titles}", "網路（Tavily）：{n} 個來源：{titles}")
 add("ev_sc_trend_web_skip", "Bỏ qua tìm web (chưa có khóa Tavily)", "Web search skipped (no Tavily key)", "略過網路搜尋（尚無 Tavily 金鑰）")
 add("ev_sc_search_broaden", "Tìm lại với {n} truy vấn rộng hơn", "Searching again with {n} broader queries", "以 {n} 個較寬的查詢重新搜尋")
-add("ev_sc_rank_done", "Xếp hạng {n} bài: {t1} Hạng 1, {t2} Hạng 2, {t3} Hạng 3", "Ranked {n} papers: {t1} Tier 1, {t2} Tier 2, {t3} Tier 3",
-    "已排序 {n} 篇：第 1 級 {t1}、第 2 級 {t2}、第 3 級 {t3}")
+add("ev_sc_rank_done", "Xếp hạng {n} bài: {t1} Tier 1, {t2} Tier 2, {t3} Tier 3", "Ranked {n} papers: {t1} Tier 1, {t2} Tier 2, {t3} Tier 3",
+    "已排序 {n} 篇：Tier 1 {t1}、Tier 2 {t2}、Tier 3 {t3}")
 
 # Persona chat lines (FB-96), written by Han's external AI from exports/prompt_scout_chat_persona_lines.md,
 # placeholders checked against the event params; the speaker of each key is fixed by AGENT_OF.
@@ -717,13 +716,13 @@ add("chat_sc_hand_off_leo",
     "Over to you, @{to}: please search OpenAlex for {term} using these {n} queries.",
     "換 @{to} 上場囉：麻煩用這 {n} 組搜尋詞，在 OpenAlex 找找 {term} 的論文。")
 add("chat_sc_hand_off_bella",
-    "Nhờ @{to} biên tập giúp mình {n} bài vừa lọc được: kiểm tra abstract, tóm tắt động lực nghiên cứu và sắp xếp theo hạng tạp chí nhé.",
-    "@{to}, could you edit and organize these {n} papers—fill missing abstracts, summarize Motivation, and sort by journal tier?",
-    "@{to}，麻煩幫我們整理這 {n} 篇論文：補齊摘要、摘要研究動機，並依期刊等級排好。")
+    "Nhờ @{to} biên tập giúp mình {n} bài vừa lọc được: kiểm tra tóm tắt, tóm tắt động lực nghiên cứu và sắp xếp theo hạng tạp chí nhé.",
+    "@{to}, could you edit and organize these {n} papers—fill missing paper summaries, summarize study rationale, and sort by journal tier?",
+    "@{to}，麻煩幫我們整理這 {n} 篇論文：補齊摘要、摘要研究原因，並依期刊等級排好。")
 add("chat_sc_hand_off_leo_snow",
-    "@{to} ơi, nhờ cậu chạy snowball lần theo trích dẫn từ {n} bài bạn vừa giữ nhé.",
-    "@{to}, please run a snowball search following citations from the {n} papers you kept.",
-    "@{to}，麻煩從你保留的這 {n} 篇論文出發，幫我做引用 snowball。")
+    "@{to} ơi, nhờ cậu tìm thêm từ trích dẫn từ {n} bài bạn vừa giữ nhé.",
+    "@{to}, please expand the search using citations from the {n} papers you kept.",
+    "@{to}，麻煩從你保留的這 {n} 篇論文出發，幫我做引文拓展。")
 add("chat_sc_hand_off_broaden",
     "Mới có {n} bài đạt hạng tạp chí (chưa đủ {min_found} bài). @{to} ơi, nhờ cậu nới nhẹ câu tìm kiếm thêm đúng 1 lần nữa rồi dừng nhé.",
     "Only {n} papers passed the journal tier filter (fewer than {min_found}). @{to}, please broaden the search once more and then stop.",
@@ -813,42 +812,42 @@ add("chat_sc_search_done_stop",
     "OpenAlex returned {returned} hits ({unique} unique), {after_tier} passing the journal tier — no broader anchored queries left, so keeping these {shown} papers 🐧",
     "OpenAlex 找到 {returned} 筆（不重複 {unique} 篇），{after_tier} 篇符合期刊等級——已無更寬的錨定搜尋詞，保留這 {shown} 篇 🐧")
 add("chat_sc_abstracts_filled",
-    "Mình vừa tra Crossref và bổ sung thêm được {found} abstract bị thiếu cho đủ thông tin rồi nhé!",
-    "I just checked Crossref and filled in {found} missing abstracts so you have fuller details!",
+    "Mình vừa tra Crossref và bổ sung thêm được {found} tóm tắt bị thiếu cho đủ thông tin rồi nhé!",
+    "I just checked Crossref and filled in {found} missing paper summaries so you have fuller details!",
     "我剛查了 Crossref 並補齊了 {found} 篇缺少的摘要，資訊更完整囉！")
 add("chat_sc_drafts_done",
-    "Mình đọc từng abstract thật (không tự suy diễn ngoài bài) và viết nháp xong Motivation cho {n}/{of} bài đầu tiên! 🐝",
-    "Reading only each paper's actual abstract, I drafted the Motivation summary for {n} of {of} top papers! 🐝",
-    "我只依據每篇論文的真實摘要（不憑空推測），為前 {of} 篇中的 {n} 篇寫好 Motivation（研究動機）草稿囉！🐝")
+    "Mình đọc từng tóm tắt thật (không tự suy diễn ngoài bài) và viết nháp xong Lý do nghiên cứu cho {n}/{of} bài đầu tiên! 🐝",
+    "Reading only each paper’s own summary, I drafted the study rationale summary for {n} of {of} top papers! 🐝",
+    "我只依據每篇論文的真實摘要（不憑空推測），為前 {of} 篇中的 {n} 篇寫好研究原因草稿囉！🐝")
 add("chat_sc_drafts_failed",
-    "AI tạm thời chưa viết nháp Motivation được ({err}), nhưng bạn vẫn xem bảng và duyệt bài bình thường nhé.",
-    "The AI could not draft Motivation summaries right now ({err}), though you can still review the papers normally.",
-    "AI 暫時無法草擬研究動機（{err}），但你還是可以直接審閱論文清單喔。")
+    "AI tạm thời chưa viết nháp Lý do nghiên cứu được ({err}), nhưng bạn vẫn xem bảng và duyệt bài bình thường nhé.",
+    "The AI could not draft study rationale summaries right now ({err}), though you can still review the papers normally.",
+    "AI 暫時無法草擬研究原因（{err}），但你還是可以直接審閱論文清單喔。")
 add("chat_sc_drafts_skipped",
-    "Chưa có khóa AI nên mình tạm bỏ qua {n} bản nháp Motivation nhé.",
-    "No AI key is set, so I skipped drafting Motivation for {n} papers.",
-    "尚未設定 AI 金鑰，這 {n} 篇的研究動機草稿就先跳過囉。")
+    "Chưa có khóa AI nên mình tạm bỏ qua {n} bản nháp Lý do nghiên cứu nhé.",
+    "No AI key is set, so I skipped drafting study rationale for {n} papers.",
+    "尚未設定 AI 金鑰，這 {n} 篇的研究原因草稿就先跳過囉。")
 add("chat_sc_rank_done",
-    "Xếp hạng xong {n} bài rồi nè: có {t1} bài T1 xịn sò, {t2} bài Tier 2 và {t3} bài Tier 3! 🐝",
-    "Ranked all {n} papers: {t1} shiny T1 hits, {t2} Tier 2, and {t3} Tier 3! 🐝",
-    "{n} 篇排序完成：{t1} 篇超讚的 T1、{t2} 篇 Tier 2、{t3} 篇 Tier 3！🐝")
+    "Xếp hạng xong {n} bài rồi nè: có {t1} bài Tier 1, {t2} bài Tier 2 và {t3} bài Tier 3! 🐝",
+    "Ranked all {n} papers: {t1} Tier 1 papers, {t2} Tier 2, and {t3} Tier 3! 🐝",
+    "{n} 篇排序完成：{t1} 篇 Tier 1 論文、{t2} 篇 Tier 2、{t3} 篇 Tier 3！🐝")
 add("chat_sc_review_done",
     "Mình đã duyệt xong vòng {round} và giữ lại {kept}/{shown} bài để đọc kỹ.",
     "I finished round {round} and kept {kept} of {shown} papers.",
     "我審完第 {round} 輪，從 {shown} 篇裡保留了 {kept} 篇。")
 add("chat_sc_snowball_done",
-    "Từ {seeds} bài bạn giữ, mình lần snowball thấy {found} bài liên quan, gồm {linked} bài nối chặt và chọn hiện {shown} bài 🐧",
-    "From your {seeds} kept papers, my snowball found {found} linked papers, {linked} strongly linked, with {shown} shown 🐧",
-    "從你保留的 {seeds} 篇出發，snowball 找到 {found} 篇相關文獻。其中 {linked} 篇高度關聯，已列出 {shown} 篇 🐧")
+    "Từ {seeds} bài bạn giữ, mình lần theo trích dẫn thấy {found} bài liên quan, gồm {linked} bài nối chặt và chọn hiện {shown} bài 🐧",
+    "From your {seeds} kept papers, I followed the citations and found {found} linked papers, {linked} strongly linked, with {shown} shown 🐧",
+    "從你保留的 {seeds} 篇出發，透過引文找到 {found} 篇相關文獻。其中 {linked} 篇高度關聯，已列出 {shown} 篇 🐧")
 
 # FB-97 (Hân 05/12): topic anchor and off-topic papers
 add("sc_badge_off_topic", "Lệch chủ đề", "Off-topic", "偏離主題")
-add("ev_sc_topic_low", "Chỉ {on_topic}/{shown} bài có \"{anchor}\" trong tên bài hoặc abstract; các bài còn lại bị đánh dấu lệch chủ đề",
-    "Only {on_topic}/{shown} papers mention \"{anchor}\" in the title or abstract; the others are marked off-topic",
+add("ev_sc_topic_low", "Chỉ {on_topic}/{shown} bài có \"{anchor}\" trong tên bài hoặc tóm tắt; các bài còn lại bị đánh dấu lệch chủ đề",
+    "Only {on_topic}/{shown} papers mention \"{anchor}\" in the title or paper summary; the others are marked off-topic",
     "僅 {on_topic}/{shown} 篇的標題或摘要提到「{anchor}」；其餘標為偏離主題")
 add("chat_sc_topic_low",
-    "Nói thật nhé: chỉ {on_topic}/{shown} bài nhắc đúng \"{anchor}\" trong tên bài hoặc abstract. Mình xếp các bài đó lên đầu, bài còn lại gắn nhãn Lệch chủ đề 🐧",
-    "Honest note: only {on_topic}/{shown} papers mention \"{anchor}\" in the title or abstract. I put them first and tagged the rest Off-topic 🐧",
+    "Nói thật nhé: chỉ {on_topic}/{shown} bài nhắc đúng \"{anchor}\" trong tên bài hoặc tóm tắt. Mình xếp các bài đó lên đầu, bài còn lại gắn nhãn Lệch chủ đề 🐧",
+    "Honest note: only {on_topic}/{shown} papers mention \"{anchor}\" in the title or paper summary. I put them first and tagged the rest Off-topic 🐧",
     "老實說：只有 {on_topic}/{shown} 篇在標題或摘要提到「{anchor}」。我把它們排在前面，其餘標為偏離主題 🐧")
 
 # FB-98..FB-112 (Hân 05/12, Screen 1 batch 2, spec docs/specs/archive/scout-ux-2.md)
@@ -863,7 +862,7 @@ add("sc_translate_fail", "Chưa dịch được ({err}). Bản tiếng Anh vẫn
 add("sc_filter_title", "Lọc dữ liệu", "Filter data", "篩選資料")
 add("sc_f_years", "Năm xuất bản", "Publication year", "出版年份")
 add("sc_f_tier", "Hạng tạp chí tối thiểu", "Minimum journal tier", "最低期刊等級")
-add("sc_f_abstract", "Có abstract", "Has an abstract", "有摘要")
+add("sc_f_abstract", "Có tóm tắt", "Has a paper summary", "有摘要")
 add("sc_f_on_topic", "Chỉ bài đúng chủ đề", "On-topic only", "僅限符合主題")
 add("sc_f_count", "Đang hiện {n} / {total} bài sau khi lọc", "Showing {n} / {total} papers after filtering", "篩選後顯示 {n} / {total} 篇")
 add("sc_f_reset", "Bỏ lọc", "Clear filters", "清除篩選")
@@ -874,7 +873,7 @@ add("sc_hist_view", "Đang xem lại **{name}**. Lượt này đã xong: bấm G
 add("sc_hist_added", "Đã thêm vào danh sách đã chọn: {title}", "Added to your shortlist: {title}", "已加入清單：{title}")
 add("sc_hist_removed", "Đã bỏ khỏi danh sách đã chọn: {title}", "Removed from your shortlist: {title}", "已從清單移除：{title}")
 add("sc_unkeep_btn", "Bỏ giữ", "Undo keep", "取消保留")
-add("sc_translated_note", "Bản dịch của AI (Motivation & Abstract).", "AI translation (Motivation & Abstract).", "AI 翻譯（研究動機與摘要）。")
+add("sc_translated_note", "Bản dịch của AI (Lý do nghiên cứu & Tóm tắt).", "AI translation (study rationale & Paper summary).", "AI 翻譯（研究原因與摘要）。")
 add("sc_hist_page_caption", "Xem lại các lượt trò chuyện đã lưu, mở lại bảng duyệt hoặc kiểm tra bài mới xuất bản.",
     "Browse saved chats, reopen any review table, or check for newly published papers.",
     "瀏覽已儲存的搜尋紀錄、重新開啟審閱表格，或檢查新發表的論文。")
@@ -882,8 +881,8 @@ add("sc_zi_page_caption", "Kết nối thư viện Zotero trên máy để nhậ
     "Connect your local Zotero library to import papers directly into your shortlist.",
     "連線本機 Zotero 書目庫，將論文直接匯入候選清單。")
 add("sc_matched", "Khớp với: {terms}", "Matched: {terms}", "相符詞：{terms}")
-add("sc_off_topic_note", "Bài này không có từ khóa chính của bạn trong tên bài hay abstract, nên được xếp sau các bài đúng chủ đề.",
-    "This paper does not mention your main topic in its title or abstract, so it is ranked after the on-topic papers.",
+add("sc_off_topic_note", "Bài này không có từ khóa chính của bạn trong tên bài hay tóm tắt, nên được xếp sau các bài đúng chủ đề.",
+    "This paper does not mention your main topic in its title or paper summary, so it is ranked after the on-topic papers.",
     "這篇論文的標題或摘要未提到您的主題，因此排在相符的論文之後。")
 add("sc_hist_back", "Về ô ý tưởng", "Back to the idea box", "回到想法框")
 add("pf_hist_btn", "Tra cứu lịch sử trò chuyện", "Chat history", "聊天紀錄查詢")
@@ -927,9 +926,9 @@ add("llm_where_intake",
     "Alvin could not reach the AI to analyze your idea, so the search used your raw words — the OpenAlex table is still here.",
     "Alvin 無法連線 AI 分析想法，因此先以原始字詞搜尋——OpenAlex 結果表仍完整保留。")
 add("llm_where_drafts",
-    "Bella chưa gọi được AI để nháp Motivation — bảng kết quả OpenAlex vẫn giữ nguyên để bạn duyệt.",
-    "Bella could not reach the AI to draft Motivation — the OpenAlex table is still here for you to review.",
-    "Bella 無法連線 AI 草擬研究動機——OpenAlex 結果表仍完整保留供您審閱。")
+    "Bella chưa gọi được AI để nháp Lý do nghiên cứu — bảng kết quả OpenAlex vẫn giữ nguyên để bạn duyệt.",
+    "Bella could not reach the AI to draft study rationales — the OpenAlex table is still here for you to review.",
+    "Bella 無法連線 AI 草擬研究原因——OpenAlex 結果表仍完整保留供您審閱。")
 add("llm_retry", "Thử lại", "Retry", "重試")
 add("llm_add_backup", "Thêm Khóa dự phòng", "Add a backup key", "新增備用金鑰")
 
@@ -1056,7 +1055,7 @@ add("trace_sc_saved", "Node: persist_library → SQLite shortlist ({n} bài) →
 
 # Library Package 2
 add("nav_scout_library", "2. Thư viện", "2. Library", "2. 文獻庫")
-add("ls_help", "Tổ chức bài đã lưu từ B1: Tìm và chọn bài vào dự án, gắn PDF và theo dõi tiến độ đọc. Bấm thẻ số liệu để lọc nhanh. Bấm lại thẻ đang chọn để bỏ lọc.", "Organize papers saved from B1: Find and select papers into projects, attach PDFs, and track reading. Click a KPI to filter and click it again to clear.", "將 B1: 尋找與選擇論文儲存的論文分配到專案、附加 PDF 並追蹤閱讀進度。點選指標可篩選，再點一次即可清除。")
+add("ls_help", "**2. Thư viện**\n\nTổ chức bài đã lưu từ Bước 1: Tìm và chọn bài vào dự án, gắn PDF và theo dõi tiến độ đọc. Bấm thẻ số liệu để lọc nhanh. Bấm lại thẻ đang chọn để bỏ lọc.", "**2. Library**\n\nOrganize papers saved from Step 1: Find and select papers into projects, attach PDFs, and track reading. Click a KPI to filter and click it again to clear.", "**2. 文獻庫**\n\n將步驟 1「尋找與選擇論文」儲存的論文分配到專案、附加 PDF 並追蹤閱讀進度。點選指標可篩選，再點一次即可清除。")
 add("ls_create", "Tạo dự án mới", "New project", "新增專案")
 add("ls_rename", "Đổi tên", "Rename", "重新命名")
 add("ls_rename_help", "Tên thư mục trên máy vẫn giữ nguyên để tránh lỗi khi file đang mở.", "The folder keeps its original name so open files remain accessible.", "本機資料夾保留原名，避免開啟中的檔案發生錯誤。")
@@ -1065,12 +1064,12 @@ add("ls_save", "Lưu", "Save", "儲存")
 add("ls_created", "Đã tạo dự án.", "Project created.", "已新增專案。")
 add("ls_renamed", "Đã đổi tên dự án.", "Project renamed.", "已重新命名專案。")
 add("ls_project_count", "Số dự án", "Projects", "專案數")
-add("ls_inbox_count", "Chờ phân loại", "Inbox", "待分類")
+add("ls_inbox_count", "Chờ phân loại", "Unsorted", "待分類")
 add("ls_missing_pdf_count", "Thiếu file PDF", "Missing PDF", "缺少 PDF")
 add("ls_ready_to_read_count", "Sẵn sàng đọc", "Ready to read", "可開始閱讀")
 add("ls_clear_quick", "Bỏ lọc nhanh", "Clear quick filter", "清除快速篩選")
 add("ls_documents", "Dự án & Tài liệu", "Projects & Papers", "專案與論文")
-add("ls_snowball_tab", "Mở rộng trích dẫn", "Citation Explorer", "引文探索")
+add("ls_snowball_tab", "Mở rộng từ trích dẫn", "Expand from citations", "從引文拓展")
 add("ls_sb_inbox", "Chọn dự án để tìm trích dẫn từ các bài trong dự án.", "Choose a project to explore citations from its papers.", "請選擇專案以探索其中論文的引文。")
 add("ls_sb_select_project", "Chọn dự án để tiếp tục.", "Choose a project to continue.", "請選擇專案以繼續。")
 add("ls_sb_empty_project", "Dự án chưa có bài. Hãy gán bài vào dự án để chọn hạt giống.", "This project is empty. Assign papers to the project to select seeds.", "此專案尚無論文。請先將論文分配至專案，以選擇種子論文。")
@@ -1096,13 +1095,13 @@ add("ls_sb_saved", "Đã có trong Thư viện", "Already in Library", "文獻�
 add("ls_sb_kept", "Đã giữ {count} bài vào dự án.", "Kept {count} papers in the project.", "已將 {count} 篇論文儲存至專案。")
 add("ls_scope", "Phạm vi", "Scope", "範圍")
 add("ls_all_papers", "Tất cả bài", "All papers", "所有論文")
-add("ls_scope_inbox", "Chờ phân loại (Inbox) · {count}", "Inbox · {count}", "待分類 · {count}")
+add("ls_scope_inbox", "Chờ phân loại · {count}", "Unsorted · {count}", "待分類 · {count}")
 add("ls_project_count_label", "{name} · {count}", "{name} · {count}", "{name} · {count}")
 add("ls_open_folder", "Mở thư mục", "Open folder", "開啟資料夾")
 add("ls_delete_project", "Xóa dự án", "Delete project", "刪除專案")
-add("ls_delete_project_help", "Các bài sẽ chuyển về Inbox. File PDF vẫn được giữ.", "Papers will return to Inbox. PDF files will be kept.", "論文將移回待分類，PDF 檔案會保留。")
+add("ls_delete_project_help", "Các bài sẽ chuyển về mục Chờ phân loại. File PDF vẫn được giữ.", "Papers will return to Unsorted. PDF files will be kept.", "論文將移回待分類，PDF 檔案會保留。")
 add("ls_confirm_delete", "Xác nhận xóa", "Confirm deletion", "確認刪除")
-add("ls_project_deleted", "Đã xóa dự án và chuyển bài về Inbox.", "Project deleted and papers returned to Inbox.", "已刪除專案，論文已移回待分類。")
+add("ls_project_deleted", "Đã xóa dự án và chuyển bài về mục Chờ phân loại.", "Project deleted and papers returned to Unsorted.", "已刪除專案，論文已移回待分類。")
 add("ls_search", "Tìm nhanh", "Quick search", "快速搜尋")
 add("ls_search_hint", "Tên bài, tác giả, tạp chí, DOI", "Title, author, journal, DOI", "標題、作者、期刊、DOI")
 add("ls_pdf", "Trạng thái PDF", "PDF status", "PDF 狀態")
@@ -1132,7 +1131,7 @@ add("ls_missing_pdf", "Chưa có PDF", "No PDF", "無 PDF")
 add("ls_unread", "Chưa đọc", "Unread", "未讀")
 add("ls_reading", "Đang đọc", "Reading", "閱讀中")
 add("ls_scout", "B1: Tìm và chọn bài", "B1: Find and select papers", "B1: 尋找與選擇論文")
-add("ls_snowball", "Mở rộng trích dẫn", "Citation Explorer", "引文探索")
+add("ls_snowball", "Mở rộng từ trích dẫn", "Expand from citations", "從引文拓展")
 add("ls_manual", "Tải lên", "Upload", "上傳")
 add("ls_newest", "Mới lưu nhất", "Recently saved", "最近儲存")
 add("ls_Q1", "Q1", "Q1", "Q1")
@@ -1191,7 +1190,7 @@ add("ls_map_seed_names", "Bài hạt giống liên kết · {names}", "Linked se
 
 # FB-129: Library project dashboard, detail dialog, and Reader handoff.
 add("ls_project_actions", "Thao tác", "Actions", "操作")
-add("ls_inbox_banner", "**{count} bài trong Inbox** đang chờ xếp vào dự án, gồm {scout_count} bài từ B1: Tìm và chọn bài.", "**{count} papers in Inbox** are waiting for a project, including {scout_count} from B1: Find and select papers.", "**{count} 篇待分類論文**尚未分配至專案，其中 {scout_count} 篇來自 B1: 尋找與選擇論文。")
+add("ls_inbox_banner", "**{count} bài chờ phân loại** chưa được xếp vào dự án, gồm {scout_count} bài từ Bước 1: Tìm và chọn bài.", "**{count} unsorted papers** are waiting for a project, including {scout_count} from Step 1: Find and select papers.", "**{count} 篇待分類論文**尚未分配至專案，其中 {scout_count} 篇來自步驟 1：尋找與選擇論文。")
 add("ls_classify_now", "Phân loại ngay", "Sort now", "立即分類")
 add("ls_project_stats", "PDF: {pdf_count}/{total_papers} · ⭐ Bài chính: {key_paper_count} · Đã đọc: {read_count}", "PDF: {pdf_count}/{total_papers} · ⭐ Key: {key_paper_count} · Read: {read_count}", "PDF：{pdf_count}/{total_papers} · ⭐ 關鍵論文：{key_paper_count} · 已讀：{read_count}")
 add("ls_open_project", "Mở dự án →", "Open project →", "開啟專案 →")
@@ -1220,10 +1219,10 @@ add("ls_read_ready", "Sang Mục 3: Đọc {count} bài sẵn sàng →", "Go to
 add("ls_snowball_fallback", "Không tải được bài này? Mở rộng trích dẫn để tìm bài thay thế →", "Can't get this PDF? Explore citations to find alternatives →", "無法取得 PDF？探索引文以尋找替代文獻 →")
 
 add("ls_sb_project", "Chọn dự án", "Choose project", "選擇專案")
-add("ls_sb_oa_only", "Có bản mở (OA)", "Open access (OA)", "開放取用（OA）")
+add("ls_sb_oa_only", "Có PDF miễn phí", "Free PDF available", "有免費 PDF")
 add("ls_sb_recent_only", "Bài mới (3 năm)", "Recent (3 years)", "近 3 年")
-add("ls_sb_oa_badge", "PDF mở", "Open PDF", "開放 PDF")
-add("ls_sb_oa_unavailable", "Chưa thấy bản mở (OA)", "No OA copy found", "未找到開放版本（OA）")
+add("ls_sb_oa_badge", "Có PDF miễn phí", "Free PDF available", "有免費 PDF")
+add("ls_sb_oa_unavailable", "Chưa tìm thấy PDF miễn phí", "No free PDF found", "未找到免費 PDF")
 add("ls_sb_links", "Liên kết", "Links", "連結")
 add("ls_sb_year_short", "Năm", "Year", "年份")
 add("ls_sb_year", "Năm xuất bản", "Publication year", "出版年份")
@@ -1234,16 +1233,16 @@ add("ls_sb_link_short", "Nối {count}/{seeds}", "Links {count}/{seeds}", "連�
 add("ls_sb_save", "Lưu vào dự án", "Save to project", "儲存至專案")
 add("ls_sb_unkeep", "Bỏ lưu", "Undo save", "取消儲存")
 add("ls_sb_discarded", "Đã bỏ trong phiên", "Discarded in this session", "已在此工作階段排除")
-add("ls_sb_original_abstract", "Abstract gốc", "Original abstract", "原始摘要")
-add("ls_sb_no_abstract", "OpenAlex chưa có abstract cho bài này.", "OpenAlex has no abstract for this paper.", "OpenAlex 沒有這篇文獻的摘要。")
+add("ls_sb_original_abstract", "Tóm tắt gốc", "Original paper summary", "原始摘要")
+add("ls_sb_no_abstract", "OpenAlex chưa có tóm tắt cho bài này.", "OpenAlex has no paper summary for this paper.", "OpenAlex 沒有這篇文獻的摘要。")
 add("ls_sb_doi", "DOI", "DOI", "DOI")
-add("ls_sb_open_access", "Bản mở (OA)", "Open access (OA)", "開放取用（OA）")
-add("ls_sb_help_oa", "**PDF bị khóa?** Bật **Có bản mở (OA)** để tìm bài thay thế có thể đọc ngay.", "**PDF locked?** Turn on **Open access (OA)** to find an alternative you can read now.", "**PDF 無法取用？** 開啟**開放取用（OA）**，找出可立即閱讀的替代文獻。")
+add("ls_sb_open_access", "Có PDF miễn phí", "Free PDF available", "有免費 PDF")
+add("ls_sb_help_oa", "**PDF bị khóa?** Bật **Có PDF miễn phí** để tìm bài thay thế có thể đọc ngay.", "**PDF locked?** Turn on **Free PDF available** to find an alternative you can read now.", "**PDF 無法取用？** 開啟**有免費 PDF**，找出可立即閱讀的替代文獻。")
 add("ls_sb_help_core", "**Tìm bài kinh điển.** Chọn 2–5 bài hạt giống rồi xem bài cốt lõi nối nhiều hạt giống.", "**Find foundational papers.** Pick 2–5 seed papers and look for core papers linked to several seeds.", "**尋找經典文獻。** 選擇 2–5 篇種子文獻，再查看連結多篇種子的核心文獻。")
 add("ls_sb_help_formula",
-    "**Cách tính điểm (0 token).** Có tóm tắt: 45% văn bản (tiêu đề + tóm tắt), 35% chủ đề (OpenAlex Topics/Concepts), 20% liên kết hạt giống. Thiếu tóm tắt: 25% tiêu đề, 55% chủ đề, 20% liên kết. Nếu cả hai phía đều thiếu chủ đề, chia tỷ lệ phần đó cho văn bản và liên kết.",
-    "**Similarity (0 tokens).** With an abstract: 45% text (title + abstract), 35% topics (OpenAlex Topics/Concepts), 20% seed links. Without an abstract: 25% title, 55% topics, 20% links. If both sides lack topics, redistribute that weight proportionally to text and links.",
-    "**相似度（0 token）。** 有摘要：45% 文字（標題＋摘要）、35% 主題（OpenAlex Topics/Concepts）、20% 種子連結。無摘要：25% 標題、55% 主題、20% 連結。若雙方皆無主題，將其權重按比例分配給文字與連結。")
+    "**Cách tính điểm. Chạy miễn phí trên máy này (không dùng AI).** Có tóm tắt: 45% văn bản (tiêu đề + tóm tắt), 35% chủ đề (OpenAlex Topics/Concepts), 20% liên kết hạt giống. Thiếu tóm tắt: 25% tiêu đề, 55% chủ đề, 20% liên kết. Nếu cả hai phía đều thiếu chủ đề, chia tỷ lệ phần đó cho văn bản và liên kết.",
+    "**Similarity. Runs free on this computer (no AI).** With a paper summary: 45% text (title + paper summary), 35% topics (OpenAlex Topics/Concepts), 20% seed links. Without a paper summary: 25% title, 55% topics, 20% links. If both sides lack topics, redistribute that weight proportionally to text and links.",
+    "**相似度。在此電腦上免費執行（不使用 AI）。** 有摘要：45% 文字（標題＋摘要）、35% 主題（OpenAlex Topics/Concepts）、20% 種子連結。無摘要：25% 標題、55% 主題、20% 連結。若雙方皆無主題，將其權重按比例分配給文字與連結。")
 add("ls_sb_help_zones",
     "**Ba vòng.** ≥60% rất gần chủ đề · 35%–59% liên quan · <35% mở rộng.",
     "**Three rings.** ≥60% very similar · 35%–59% related · <35% broader.",
@@ -1271,7 +1270,7 @@ add("ls_map_breakdown", "Văn bản {text}% · Chủ đề {topic}% · Liên k�
     "Text {text}% · Topics {topic}% · Links {link}% · {count}/{seeds} linked seeds: {names}",
     "文字 {text}% · 主題 {topic}% · 連結 {link}% · 連結 {count}/{seeds} 篇種子文獻：{names}")
 add("ls_map_fallback", "Đã điều chỉnh trọng số vì bài thiếu tóm tắt.",
-    "The weights were adjusted because this paper has no abstract.",
+    "The weights were adjusted because this paper has no paper summary.",
     "此文獻缺少摘要，已調整權重。")
 add("ls_sb_topic", "Tương đồng chủ đề", "Topic similarity", "主題相似度")
 add("ls_sb_similarity", "Tương đồng {pct}", "{pct} similar", "相似度 {pct}")
@@ -1298,18 +1297,9 @@ add("rm_tab_switcher", "Chế độ Mục 3", "Section 3 view", "第 3 節檢視
 add("rm_tab_read", "Đọc bài", "Read", "閱讀")
 add("rm_tab_matrix", "Bảng ghi chú ({n})", "Note tables ({n})", "筆記表 ({n})")
 add("rm_help_short",
-    "**3. Đọc bài chính (theo Dự án)**\n\n"
-    "- Chỉ hiển thị các bài trong dự án **đã có file PDF cục bộ** (bài gắn `⭐` đứng đầu).\n"
-    "- **Đọc bài**: Đọc thủ công với trình xem PDF cục bộ, đồng bộ trạng thái đọc & `⭐ Bài chính` với Mục 2 (0 token AI tự động).\n"
-    "- **Bảng tổng hợp**: Tạo nhiều bảng ma trận `4 + n` cột (tối đa 20 cột = 4 cố định + 16 tùy biến), sửa trực tiếp và xuất CSV / Excel.",
-    "**3. Key Paper Reader (by Project)**\n\n"
-    "- Shows only papers in the selected project **with a valid local PDF** (`⭐` key papers first).\n"
-    "- **Read paper**: Manual PDF reading synced two-way with Section 2 (`⭐ Key paper` & reading status; 0 automatic AI calls).\n"
-    "- **Synthesis tables**: Build multiple `4 + n` matrix tables (up to 20 columns = 4 fixed + 16 custom), edit inline, and export CSV / Excel.",
-    "**3. 關鍵論文閱讀（依專案）**\n\n"
-    "- 僅顯示所選專案中**已有本機 PDF 檔案**的論文（`⭐` 關鍵論文優先排列）。\n"
-    "- **閱讀論文**：本機 PDF 手動閱讀，與第 2 節雙向同步閱讀狀態與 `⭐ 關鍵論文`（開啟時 0 自動 AI 呼叫）。\n"
-    "- **綜合矩陣表**：建立多張 `4 + n` 矩陣表（最多 20 欄 = 4 固定欄 + 16 自訂欄），直接編輯並匯出 CSV / Excel。")
+    "**3. Đọc bài chính (theo Dự án)**\n\n- Chỉ hiển thị các bài trong dự án **đã có file PDF cục bộ** (bài gắn `⭐` đứng đầu).\n- **Đọc bài**: Đọc thủ công với trình xem PDF cục bộ, đồng bộ trạng thái đọc & `⭐ Bài chính` với Mục 2. Chạy miễn phí trên máy này (không dùng AI).\n- **Bảng tổng hợp**: Tạo nhiều bảng ma trận `4 + n` cột (tối đa 20 cột = 4 cố định + 16 tùy biến), sửa trực tiếp và xuất CSV / Excel.",
+    "**3. Key Paper Reader (by Project)**\n\n- Shows only papers in the selected project **with a valid local PDF** (`⭐` key papers first).\n- **Read paper**: Manual PDF reading synced two-way with Section 2 (`⭐ Key paper` & reading status). Runs free on this computer (no AI).\n- **Synthesis tables**: Build multiple `4 + n` matrix tables (up to 20 columns = 4 fixed + 16 custom), edit inline, and export CSV / Excel.",
+    "**3. 關鍵論文閱讀（依專案）**\n\n- 僅顯示所選專案中**已有本機 PDF 檔案**的論文（`⭐` 關鍵論文優先排列）。\n- **閱讀論文**：本機 PDF 手動閱讀，與第 2 節雙向同步閱讀狀態與 `⭐ 關鍵論文`（在此電腦上免費執行（不使用 AI））。\n- **綜合矩陣表**：建立多張 `4 + n` 矩陣表（最多 20 欄 = 4 固定欄 + 16 自訂欄），直接編輯並匯出 CSV / Excel。")
 add("rm_no_projects_title", "Chưa có dự án nào", "No projects yet", "尚無任何專案")
 add("rm_no_projects_body",
     "Hãy tạo dự án và gắn file PDF cho bài báo ở Mục 2: Thư viện trước khi đọc và lập bảng tổng hợp.",
@@ -1332,8 +1322,8 @@ add("rm_fixed_badges_label", "4 cột cố định (tự động điền, khóa 
 add("rm_tpl_tccm", "TCCM chuẩn (4+6)", "Standard TCCM (4+6)", "標準 TCCM (4+6)")
 add("rm_tpl_quant", "Định lượng & Giả thuyết (4+7)", "Quantitative & Hypotheses (4+7)", "量化與假設 (4+7)")
 add("rm_tpl_custom", "Tự tạo từ đầu (4+n)", "Custom from scratch (4+n)", "從頭自訂 (4+n)")
-add("rm_quick_tccm", "⚡ TCCM chuẩn 4+6", "⚡ Standard TCCM 4+6", "⚡ 標準 TCCM 4+6")
-add("rm_quick_quant", "⚡ Định lượng 4+7", "⚡ Quantitative 4+7", "⚡ 量化與假設 4+7")
+add("rm_quick_tccm", "TCCM chuẩn 4+6", "Standard TCCM 4+6", "標準 TCCM 4+6")
+add("rm_quick_quant", "Định lượng 4+7", "Quantitative 4+7", "量化與假設 4+7")
 add("rm_quick_custom", "✏️ Tự thiết kế 4+n", "✏️ Custom design 4+n", "✏️ 自訂設計 4+n")
 
 add("rm_preset_theory", "Lý thuyết", "Theory", "理論基礎")
@@ -1429,9 +1419,9 @@ add("rm_team_column", "Cột {order}. {name}", "Column {order}. {name}", "第 {o
 add("rm_team_verified", "✓ Đã kiểm p.{page}", "✓ Verified on p.{page}", "✓ 已查證第 {page} 頁")
 add("rm_team_unverified", "⚠ Cần đối chiếu PDF", "⚠ Check against the PDF", "⚠ 請核對 PDF")
 add("rm_team_unverified_excerpt", "Đoạn trích chưa xác minh", "Unverified excerpt", "未驗證的摘錄")
-add("rm_team_view_pdf", "📄 Xem trên PDF · Trang {page}", "📄 View in PDF · Page {page}", "📄 查看 PDF · 第 {page} 頁")
-add("rm_team_waiting", "💬 REZC Team · Đang chờ duyệt Cột {order}", "💬 REZC Team · Column {order} awaiting review", "💬 REZC Team · 第 {order} 欄待審核")
-add("rm_team_floating", "💬 REZC Team", "💬 REZC Team", "💬 REZC Team")
+add("rm_team_view_pdf", "Xem trên PDF · Trang {page}", "View in PDF · Page {page}", "查看 PDF · 第 {page} 頁")
+add("rm_team_waiting", "Nhóm trợ lý · Đang chờ duyệt Cột {order}", "Assistant team · Column {order} awaiting review", "助理團隊 · 第 {order} 欄待審核")
+add("rm_team_floating", "Nhóm trợ lý", "Assistant team", "助理團隊")
 add("rm_team_reopen", "Mở lại", "Reopen", "重新開啟")
 add("rm_team_draft", "Nội dung bản nháp", "Draft text", "草稿內容")
 add("rm_team_approve", "Lưu vào cột {order}", "Save to column {order}", "儲存至第 {order} 欄")
@@ -1439,8 +1429,8 @@ add("rm_team_unverified_hint", "Bấm Xem trên PDF để đối chiếu trướ
     "Click View on PDF to check before saving.", "請點選「在 PDF 檢視」核對後再儲存。")
 add("rm_team_skip", "Bỏ qua ô trống", "Skip empty cell", "略過空白儲存格")
 add("rm_team_refine", "Nhập ghi chú để Bella sửa bản nháp", "Ask Bella to revise the draft", "輸入備註，請 Bella 修改草稿")
-add("rm_team_no_key", "Thêm API key AI trong Cài đặt để dùng REZC Team.", "Add an AI API key in Settings to use REZC Team.", "請在設定中新增 AI API 金鑰以使用 REZC Team。")
-add("rm_team_error", "REZC Team gặp lỗi. Hãy thử lại.", "REZC Team encountered an error. Please retry.", "REZC Team 發生錯誤，請再試一次。")
+add("rm_team_no_key", "Thêm API key AI trong Cài đặt để dùng Nhóm trợ lý.", "Add an AI API key in Settings to use Assistant team.", "請在設定中新增 AI API 金鑰以使用助理團隊。")
+add("rm_team_error", "Nhóm trợ lý gặp lỗi. Hãy thử lại.", "Assistant team encountered an error. Please retry.", "助理團隊發生錯誤，請再試一次。")
 add("rm_team_retry", "Thử lại", "Retry", "重試")
 add("rm_manual_cell_box_title", "Điền nhanh vào bảng đang chọn", "Quick fill into active table", "快速填入當前矩陣表")
 add("rm_manual_no_table", "Dự án chưa có bảng tổng hợp. Chuyển sang tab **Bảng tổng hợp** để tạo bảng `4+n`.", "No synthesis table yet. Switch to **Synthesis tables** to create a `4+n` table.", "此專案尚無綜合矩陣表。請切換至**綜合矩陣表**分頁建立 `4+n` 表格。")
@@ -1462,11 +1452,11 @@ add("rm_c2_pill_clear", "Xóa nội dung ô", "Clear cell", "清除內容")
 add("rm_c2_pill_cleared", "Đã xóa nội dung ô \"{col}\".", "Cleared cell \"{col}\".", "已清除「{col}」欄內容。")
 add("rm_c2_toast_assigned", "Đã đưa vào Cột {k} · {col} (p.{page})", "Assigned to Column {k} · {col} (p.{page})", "已填入第 {k} 欄 · {col} (p.{page})")
 add("rm_c2_toast_translated", "Đã tạo chú thích dịch (p.{page}).", "Translation note added (p.{page}).", "已建立翻譯註解 (p.{page})。")
-add("rm_c2_toast_translated_cached", "Đã mở bản dịch đã lưu (0 token AI).", "Opened saved translation (0 AI tokens).", "已開啟已儲存的翻譯（0 AI token）。")
+add("rm_c2_toast_translated_cached", "Đã mở bản dịch đã lưu trên máy.", "Opened the locally saved translation.", "已開啟儲存在本機的翻譯。")
 add("rm_c2_toast_annot_deleted", "Đã xóa ghi chú trên PDF.", "Removed PDF annotation.", "已刪除 PDF 標註。")
 add("rm_c2_tr_no_key", "Chưa cấu hình API key AI ở mục Cài đặt nên chưa thể dịch đoạn văn.", "No AI API key configured in Settings; unable to translate quote.", "尚未在「設定」中配置 AI API 金鑰，無法翻譯段落。")
 add("rm_c2_tr_failed", "Chưa dịch được đoạn văn ({err}).", "Could not translate quote ({err}).", "無法翻譯段落（{err}）。")
-add("rm_c2_note_popover", "📝 Ghi chú bài", "📝 Paper note", "📝 論文筆記")
+add("rm_c2_note_popover", "Ghi chú bài", "Paper note", "論文筆記")
 
 # Localized labels passed into render_pdf_annotator (`VI / EN / 繁體中文`)
 add("rm_pdf_prev_page", "Trang trước", "Previous page", "上一頁")
@@ -1528,15 +1518,15 @@ add("sc_hub_idea", "Trò chuyện tìm ý tưởng", "Explore an idea with the t
 add("sc_hub_idea_short", "Tìm ý tưởng", "Idea search", "構想搜尋")
 add("sc_hub_field", "Bài theo lĩnh vực", "Papers by field", "依領域瀏覽論文")
 add("sc_hub_field_search", "Tìm bài theo lĩnh vực", "Find papers by field", "按領域搜尋論文")
-add("sc_hub_locked", "Các tính năng bị khóa", "Locked features", "受限功能")
+add("sc_hub_locked", "Chế độ miễn phí & kết nối", "Free mode & connections", "免費模式與連線狀態")
 add("sc_hub_idea_help", "Dùng khi bạn có ý tưởng và muốn chuyển nó thành truy vấn học thuật.",
     "Turn a research idea into academic search queries.", "將研究構想轉成學術查詢。")
 add("sc_hub_field_help", "Quét bài mới hoặc bài có nhiều trích dẫn trong các lĩnh vực bạn chọn.",
     "Scan for recent or highly cited work in your chosen fields.", "搜尋所選領域的最新或高被引論文。")
 add("sc_hub_history_help", "Mở lại các phiên tìm bài và xem kết quả đã lưu.",
     "Reopen searches and view their saved results.", "重新開啟搜尋並查看已儲存的結果。")
-add("sc_hub_locked_help", "Xem trạng thái cấu hình và những tính năng dùng được khi thiếu key.",
-    "See configuration status and what works without keys.", "查看設定狀態及無金鑰時仍可使用的功能。")
+add("sc_hub_locked_help", "Xem ứng dụng chạy miễn phí trên máy ra sao và khóa API nào đang kết nối.",
+    "See what runs free locally and which optional API keys are connected.", "檢視本機免費功能以及目前已連線的選用 API 金鑰。")
 add("sc_hub_ai", "Có AI", "AI configured", "已設定 AI")
 add("sc_hub_local", "Free-Local", "Free-Local", "免費本機模式")
 add("sc_hub_saved", "{n} phiên", "{n} sessions", "{n} 個工作階段")
@@ -1584,9 +1574,9 @@ add("sc_fallback_intro", "Ưu tiên làm việc miễn phí và lưu dữ liệu
 add("sc_fallback_without", "Khi thiếu cấu hình", "Without configuration", "缺少設定時")
 add("sc_fallback_option", "Phương án dự phòng", "Fallback option", "備援方式")
 add("sc_fallback_without_ai",
-    "Vẫn dùng bộ lọc lĩnh vực, SJR, Thư viện, Snowball, bản đồ tương đồng, đọc PDF thủ công, ma trận 4+n và CSV/XLSX.",
-    "Field filters, SJR, Library, Snowball, similarity maps, manual PDF reading, the 4+n matrix, and CSV/XLSX exports remain available.",
-    "可使用領域篩選、SJR、文獻庫、滾雪球、相似度圖譜、手動閱讀 PDF、4+n 矩陣與 CSV/XLSX 匯出。")
+    "Vẫn dùng bộ lọc lĩnh vực, SJR, Thư viện, mở rộng từ trích dẫn, bản đồ tương đồng, đọc PDF thủ công, ma trận 4+n và CSV/XLSX.",
+    "Field filters, SJR, Library, citation expansion, similarity maps, manual PDF reading, the 4+n matrix, and CSV/XLSX exports remain available.",
+    "可使用領域篩選、SJR、文獻庫、引文拓展、相似度圖譜、手動閱讀 PDF、4+n 矩陣與 CSV/XLSX 匯出。")
 add("sc_fallback_option_ai",
     "Phân tích ý tưởng phức tạp, Bella AI, tự điền và dịch PDF tạm khóa. Hướng dài hạn là endpoint OpenAI-compatible cục bộ (Ollama hoặc LM Studio).",
     "Advanced idea analysis, Bella AI, autofill and PDF translation pause. A local OpenAI-compatible endpoint such as Ollama or LM Studio is a future option.",
@@ -1613,9 +1603,9 @@ add("ev_sc_field_topics", "Chủ đề nổi bật · {topics}", "Common topics 
 
 add("sc_hub_ready", "AI + Dữ liệu chuẩn", "AI + Reference data", "AI＋標準資料")
 add("sc_hub_partial", "AI · Dữ liệu dự phòng", "AI · Fallback data", "AI・備援資料")
-add("sc_hub_limit_ai", "Thiếu AI key, khóa phân tích sâu và Motivation",
-    "No AI key: deep analysis and Motivation paused",
-    "缺少 AI 金鑰，暫停深度分析與研究動機摘要")
+add("sc_hub_limit_ai", "Cần khóa AI để phân tích sâu và tóm tắt lý do nghiên cứu",
+    "No AI key: deep analysis and study rationale paused",
+    "缺少 AI 金鑰，暫停深度分析與研究原因摘要")
 add("sc_hub_limit_openalex", "Thiếu OpenAlex key, dùng hạn mức công khai",
     "No OpenAlex key: public limits apply", "缺少 OpenAlex 金鑰，使用公開存取配額")
 add("sc_hub_limit_tavily", "Thiếu Tavily key, bỏ tra cứu web",
@@ -1624,7 +1614,7 @@ add("sc_hub_limit_sjr", "Thiếu SJR CSV, dùng hạng ước lượng",
     "No SJR CSV: journal ranks estimated", "缺少 SJR CSV，期刊等級可能採用估值")
 add("sc_hub_card_limit", "Đang dùng chế độ dự phòng cho {sources}.",
     "Using fallback mode for {sources}.", "以下來源使用備援模式：{sources}。")
-add("sc_hub_limit_link", "Xem tính năng bị khóa →", "See locked features →", "查看受限功能 →")
+add("sc_hub_limit_link", "Xem chế độ miễn phí & kết nối →", "See free mode & connections →", "查看免費模式與連線狀態 →")
 add("sc_hub_action_idea", "Bắt đầu trò chuyện →", "Start a conversation →", "開始對話 →")
 add("sc_hub_action_field", "Mở quét lĩnh vực →", "Open field scan →", "開啟領域搜尋 →")
 add("sc_hub_action_history", "Mở {n} phiên đã lưu →", "Open {n} saved sessions →", "開啟 {n} 個已儲存的工作階段 →")
@@ -1646,19 +1636,19 @@ add("chat_sc_field_start_estimated", "MiMi, dùng OpenAlex quét {fields} theo c
 add("ev_sc_field_start", "Quét {fields} theo chế độ {mode} ({journals} tạp chí trong danh mục).",
     "Scanning {fields} using {mode} ({journals} catalog journals).", "以「{mode}」模式搜尋 {fields}（目錄內有 {journals} 本期刊）。")
 add("sc_pop_field", "Lĩnh vực: {field}", "Field: {field}", "領域：{field}")
-add("sc_abstract_lookup", "Đang tìm abstract công khai…", "Looking for a public abstract…", "正在查找公開摘要…")
-add("sc_draft_locked", "Tạm khóa tóm tắt Motivation vì chưa có AI key. Xem hướng dẫn ở Các tính năng bị khóa.",
-    "Motivation summaries require an AI key. See Locked features for setup.",
-    "研究動機摘要需要 AI 金鑰。請至「受限功能」查看設定說明。")
-add("sc_draft_no_evidence", "Bài báo chưa công khai abstract nên chưa thể tóm tắt Motivation.",
-    "No public abstract is available to summarize the paper’s motivation.", "這篇論文尚無公開摘要，暫時無法整理研究動機。")
+add("sc_abstract_lookup", "Đang tìm tóm tắt công khai…", "Looking for a public paper summary…", "正在查找公開摘要…")
+add("sc_draft_locked", "Tạm khóa tóm tắt Lý do nghiên cứu vì chưa có AI key. Xem hướng dẫn ở Chế độ miễn phí & kết nối.",
+    "study rationale summaries require an AI key. See Free mode & connections for setup.",
+    "研究原因摘要需要 AI 金鑰。請至「免費模式與連線狀態」查看設定說明。")
+add("sc_draft_no_evidence", "Bài báo chưa công khai tóm tắt nên chưa thể tóm tắt Lý do nghiên cứu.",
+    "No public paper summary is available to summarize why the study was done.", "這篇論文尚無公開摘要，暫時無法整理研究原因。")
 add("sc_metadata_excerpt", "Đoạn mô tả công khai", "Public description excerpt", "公開描述摘錄")
-add("sc_hover_motivation", "✨ Motivation", "✨ Motivation", "✨ 研究動機")
-add("sc_hover_snippet", "📄 Tóm tắt nhanh", "📄 Quick summary", "📄 快速摘要")
+add("sc_hover_motivation", "Lý do nghiên cứu", "Why the study was done", "研究原因")
+add("sc_hover_snippet", "Tóm tắt nhanh", "Quick summary", "快速摘要")
 add("sc_hover_topics", "🏷️ Chủ đề", "🏷️ Topics", "🏷️ 主題")
-add("sc_hover_ai", "Bấm để xem chi tiết và tạo Motivation AI", "Click for details and AI Motivation", "點擊查看詳情並生成 AI 研究動機")
-add("sc_hover_abstract", "Bấm để xem abstract đầy đủ", "Click to see the full abstract", "點擊查看完整摘要")
-add("sc_hover_doi", "Chưa có abstract · Bấm để xem DOI", "No abstract yet · Click to see the DOI", "暫無摘要・點擊查看 DOI")
+add("sc_hover_ai", "Bấm để xem chi tiết và tạo Lý do nghiên cứu AI", "Click for details and AI study rationale", "點擊查看詳情並生成 AI 研究原因")
+add("sc_hover_abstract", "Bấm để xem tóm tắt đầy đủ", "Click to see the full paper summary", "點擊查看完整摘要")
+add("sc_hover_doi", "Chưa có tóm tắt · Bấm để xem DOI", "No paper summary yet · Click to see the DOI", "暫無摘要・點擊查看 DOI")
 add("sc_s2_tldr", "TL;DR · Semantic Scholar", "TL;DR · Semantic Scholar", "TL;DR・Semantic Scholar")
 
 add("s4_scope", "Phạm vi tổng quan", "Review scope", "文獻回顧範圍")
@@ -1666,7 +1656,7 @@ add("s4_all_papers", "Tất cả bài", "All papers", "所有論文")
 add("s4_tab_table", "Bảng và nhật ký", "Table and log", "表格與紀錄")
 add("s4_tab_thematic", "Bản đồ chủ đề", "Thematic map", "主題圖")
 add("s4_tab_evidence", "Bằng chứng", "Evidence", "證據")
-add("s4_tab_gaps", "Thẻ khoảng trống", "Gap cards", "研究缺口卡")
+add("s4_tab_gaps", "Thẻ khoảng trống", "Gap cards", "缺口卡")
 add("s4_no_papers", "Phạm vi này chưa có bài nào.", "There are no papers in this scope.", "此範圍內沒有論文。")
 add("s4_openalex_only", "Tìm kiếm chỉ dùng OpenAlex.", "The search used OpenAlex only, not Scopus or Web of Science.",
     "搜尋資料庫僅使用 OpenAlex。")
@@ -1786,3 +1776,10 @@ add("s4_card_deep_check", "Kiểm tra lập luận chuyên sâu (tùy chọn) ·
 add("lr_no_leads", "Mở Mục 3, chọn bảng ghi chú và điền cột Hạn chế.",
     "Open Step 3, choose a note table and fill a Limitations column.",
     "請開啟步驟 3，選擇筆記表並填寫「限制」欄位。")
+
+add("set_optional_sjr", "Tùy chọn · Dữ liệu xếp hạng tạp chí SJR (.csv)",
+    "Optional · SCImago SJR journal rankings (.csv)", "選用 · SCImago SJR 期刊排名檔 (.csv)")
+add("set_optional_proxy", "Tùy chọn · Liên kết thư viện trường (EZproxy)",
+    "Optional · University library link (EZproxy)", "選用 · 學校圖書館代理連結 (EZproxy)")
+add("set_optional_zotero", "Tùy chọn · Kết nối Zotero", "Optional · Zotero connection", "選用 · Zotero 連線設定")
+add("set_optional_classic", "Tùy chọn · Giao diện cũ 7 tab", "Optional · Classic 7-tab interface", "選用 · 傳統 7 分頁介面")

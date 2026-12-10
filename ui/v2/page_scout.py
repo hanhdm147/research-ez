@@ -129,16 +129,10 @@ def tier_span_label(tier: int) -> str:
 
 def tier_badge(row: Dict) -> str:
     tier = row.get("tier_tier", row.get("tier", 0)) or 0
-    signals = _rank_signals(row)
-    badge = row.get("tier_badge") or ", ".join(signals[:2])
-    if "(est.)" in badge and any(sig.startswith("SJR ") for sig in signals):
-        badge = next(sig for sig in signals if sig.startswith("SJR "))
     if tier == 0:
-        return f":gray-badge[{badge or t('sc_unranked')}]"
-    # icon + text + colour (never colour alone). FB-91 Spark palette (config.toml): T1 star amber ("yellow"),
-    # T2 diamond forest ("blue"), T3 dot neutral ("gray")
-    color, icon = {1: ("yellow", "★"), 2: ("blue", "◆"), 3: ("gray", "●")}.get(tier, ("gray", "●"))
-    return f":{color}-badge[{icon} T{tier} · {badge}]"
+        return f":gray-badge[{t('sc_unranked')}]"
+    color, icon = TIER_CHIP[tier]
+    return f":{color}-badge[{icon} {tier_label(tier)}]"
 
 
 def badge_line(row: Dict) -> str:
@@ -164,7 +158,7 @@ def _rank_signals(row: Dict) -> List[str]:
 def signals_help(row: Dict) -> str:
     signals = _rank_signals(row)
     tier = row.get("tier_tier", row.get("tier", 0)) or 0
-    lines = [f"- **T{tier}** · {t(f'sc_rank_t{tier}')}"] if tier in TIER_CHIP else []
+    lines = [f"- **{tier_label(tier)}** · {t(f'sc_rank_t{tier}')}"] if tier in TIER_CHIP else []
     for sig in signals:
         if "(est.)" in sig:
             key = "est"
@@ -179,7 +173,7 @@ def signals_help(row: Dict) -> str:
             lines.append(f"- **{sig}** · {t(label)}")
     if not lines:
         return t("sc_unranked_help")
-    return t("sc_signals", signals=", ".join(signals) or f"T{tier}") + "\n\n" + "\n".join(lines)
+    return t("sc_signals", signals=", ".join(signals) or tier_label(tier)) + "\n\n" + "\n".join(lines)
 
 
 # ------------------------------------------------------------------ live log
@@ -343,7 +337,7 @@ def _tier_picker(key: str, name: str, default: int, label_key: str, help_key: st
         cur = st.session_state[key] = default
     help_text = None
     if help_key:
-        descriptions = [f"- **T{n}** · {t(f'sc_rank_t{n}')}" for n in TIER_OPTIONS if n]
+        descriptions = [f"- **{tier_label(n)}** · {t(f'sc_rank_t{n}')}" for n in TIER_OPTIONS if n]
         help_text = "\n".join(descriptions) + "\n\n" + t(help_key)
     st.markdown(f"**{t(label_key)}**", help=help_text)
     row = st.container(horizontal=True, gap="small", key=f"tierpk_{name}_sel{cur}")
@@ -532,7 +526,7 @@ def _tier_chip(row: Dict) -> str:
     tier = int(row.get("tier_tier") or row.get("tier") or 0)
     if tier in TIER_CHIP:
         color, icon = TIER_CHIP[tier]
-        return f":{color}-badge[{icon} T{tier}]"
+        return f":{color}-badge[{icon} {tier_label(tier)}]"
     return ":gray-badge[—]"
 
 
@@ -767,7 +761,7 @@ def _pop_body(r: Dict, thread_id: str, rnd: int, history: bool, known: set, fiel
         else:
             st.caption(t("sc_no_abstract_text"))
             if topics := _paper_topics(r):
-                st.caption("🏷️ " + " · ".join(topics))
+                st.caption(" · ".join(topics))
         if r.get("doi"):
             st.link_button("DOI", "https://doi.org/" + quote(r["doi"], safe="/"), key=f"sc_pop_doi_{iid}")
     bar = st.container(horizontal=True, vertical_alignment="center", key="sc_pop_bar")
@@ -1458,7 +1452,7 @@ def _follow_job(mode: str = "idea") -> bool:
 
 def render_idea() -> None:
     _hub_back("idea")
-    page_header("🔭", "nav_scout", "sc_caption", step=1, help_page="scout", show_kpi=False)   # UX-3: KPI cards move to Library
+    page_header("", "nav_scout", "sc_caption", step=1, help_page="scout", show_kpi=False)   # UX-3: KPI cards move to Library
     config = _configuration()
     missing = [t("sc_connection_" + name) for name in ("ai", "tavily", "sjr") if not config[name]]
     if missing:
@@ -1585,7 +1579,7 @@ def render_history() -> None:
     and the "Check new papers" section, full width."""
     from ui.v2 import pending_ui
     _hub_back("history")
-    page_header("🕘", "nav_scout_history", "sc_hist_page_caption", step=1, show_kpi=False)
+    page_header("", "nav_scout_history", "sc_hist_page_caption", step=1, show_kpi=False)
     pending_ui.history_page()
 
 
@@ -1603,7 +1597,7 @@ def _configuration() -> Dict:
 
 def render() -> None:
     from ui.v2 import pending_ui
-    page_header("🔭", "nav_scout", "sc_hub_caption", step=1, show_kpi=False)
+    page_header("", "nav_scout", "sc_hub_caption", step=1, show_kpi=False)
     config = _configuration()
     saved = len(pending_ui.history_runs())
     missing = [name for name, ready in config.items() if not ready]
@@ -1619,7 +1613,7 @@ def render() -> None:
         ("scout_field", "sc_hub_field_search", "sc_hub_field_help", "radar", status, "sc_hub_action_field"),
         ("scout_history", "nav_scout_history", "sc_hub_history_help", "history",
          t("sc_hub_saved", n=saved), "sc_hub_action_history"),
-        ("scout_locked", "sc_hub_locked", "sc_hub_locked_help", "lock",
+        ("scout_locked", "sc_hub_locked", "sc_hub_locked_help", "power",
          t("sc_hub_connections", n=sum(config.values())), "sc_hub_action_locked"),
     )
     with st.container(key="sc_hub_grid", gap="small"):
@@ -1634,13 +1628,14 @@ def render() -> None:
                     st.caption(t(description))
                     if search and missing:
                         st.caption(t("sc_hub_card_limit", sources=", ".join(t("sc_connection_" + name) for name in missing)))
-                    if st.button(t(action, n=saved), key=f"sc_hub_open_{route}", type="primary" if search else "secondary"):
+                    button_type = "primary" if route == "scout_idea" else "secondary"
+                    if st.button(t(action, n=saved), key=f"sc_hub_open_{route}", type=button_type):
                         go(route)
 
 
 def render_field() -> None:
     _hub_back("field")
-    page_header("📡", "sc_hub_field_search", "sc_hub_field_help", step=1, show_kpi=False)
+    page_header("", "sc_hub_field_search", "sc_hub_field_help", step=1, show_kpi=False)
     _render_run("field_radar")
 
 
@@ -1658,7 +1653,7 @@ def _field_inputs(key: str, initial: radar.Criteria) -> radar.Criteria:
     tiers = (1, 2, 3, 0)
     tier_labels = {tier: tier_span_label(tier) for tier in tiers}
     tier = b.selectbox(t("sc_min_tier"), tiers, index=tiers.index(initial.min_tier),
-                       format_func=tier_labels.__getitem__, key=f"{key}_tier")
+                       format_func=tier_labels.__getitem__, key=f"{key}_tier", help=t("sc_min_tier_help"))
     year = date.today().year
     start, end = radar.year_range(initial.model_copy(update={"scan_mode": scan_mode}), year)
     start = max(1900, min(start or 1900, year))

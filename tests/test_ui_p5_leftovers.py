@@ -6,7 +6,7 @@ from core.scout_search import MAX_QUERIES
 from test_scout import _app, _fill_shortlist, _goto, tmp_db  # noqa: F401
 from test_ux_p4b import _final, _picker
 from test_ux_review_0412 import _pdf_item
-from ui.v2.i18n import LANG_NAMES, V2_TEXT
+from ui.v2.i18n import LANG_NAMES, VI, V2_TEXT
 
 
 @pytest.mark.parametrize("language", LANG_NAMES)
@@ -70,3 +70,89 @@ def test_settings_privacy_visible_on_both_views(tmp_db, monkeypatch, language):
     at.segmented_control(key="v2_settings_view").set_value("prefs").run()
     assert not at.exception
     assert at.get_by_key("set_privacy").caption[0].value == privacy
+
+
+@pytest.mark.parametrize("language", LANG_NAMES)
+def test_settings_optional_blocks_default_to_collapsed(tmp_db, language):
+    at = _app()
+    at.session_state["v2_lang"] = language
+    _goto(at, "settings")
+    strings = V2_TEXT[language]
+    sections = {expander.label: expander for expander in at.get("expander")}
+    for section in ("sjr", "proxy", "zotero"):
+        assert not sections[strings[f"set_optional_{section}"]].proto.expanded
+    assert at.get_by_key("set_main_ai")
+    at = _app()
+    at.session_state["v2_lang"] = language
+    at.session_state["v2_settings_view"] = "prefs"
+    _goto(at, "settings")
+    assert not at.exception
+    assert at.segmented_control(key="v2_settings_view").value == "prefs"
+    labels = [exp.label for exp in at.get("expander")]
+    assert strings["set_optional_classic"] in labels
+    classic = next(exp for exp in at.get("expander") if exp.label == strings["set_optional_classic"])
+    assert not classic.proto.expanded
+    assert classic.get("code")[0].value == "streamlit run APP.py"
+
+
+@pytest.mark.parametrize("language", LANG_NAMES)
+def test_hub_has_one_primary_action_and_free_mode_card(tmp_db, language):
+    at = _app()
+    at.session_state["v2_lang"] = language
+    at.run()
+    assert not at.exception
+    hub = at.get_by_key("sc_hub_grid")
+    assert [button.key for button in hub.button if button.proto.type == "primary"] == ["sc_hub_open_scout_idea"]
+    label = V2_TEXT[language]["sc_hub_locked"]
+    assert f":material/power: **{label}**" in [item.value for item in hub.markdown]
+    at.button(key="sc_hub_open_scout_locked").click().run()
+    assert label in [item.value for item in at.subheader]
+
+
+@pytest.mark.parametrize("language", LANG_NAMES)
+def test_i18n_workflow_help_and_tier_labels(tmp_db, language):
+    at = _app()
+    at.session_state["v2_lang"] = language
+    for number, route, help_key in (
+        (1, "scout-idea", "help_page_scout"),
+        (2, "scout-library", "ls_help"),
+        (3, "reader", "rm_help_short"),
+        (4, "litreview", "help_page_litreview"),
+    ):
+        _goto(at, route)
+        assert not at.exception
+        help_popovers = [pop for pop in at.get("popover") if (pop.key or "").startswith("help_")]
+        assert any(text.value.startswith(f"**{number}. ") and text.value == V2_TEXT[language][help_key]
+                   for pop in help_popovers for text in pop.markdown)
+
+    _goto(at, "scout-field")
+    tier = next(item for item in at.selectbox if item.key.endswith("_tier"))
+    assert tier.options[:3] == ["Tier 1", "Tier 1–2", "Tier 1–3"]
+    assert all(name in tier.proto.help for name in ("FT50", "UTD24", "AIS-11", "SJR Q1"))
+    if language == VI:
+        assert all(term not in value for key, value in V2_TEXT[language].items()
+                   if not key.startswith("trace_") for term in ("Inbox", "Snowball", "snowball"))
+
+
+@pytest.mark.parametrize("language", LANG_NAMES)
+def test_style_keeps_langgraph_strip_avatars_and_inline_trace(tmp_db, monkeypatch, language):
+    from ui.v2 import page_scout
+
+    at, _, _ = _picker(monkeypatch, language)
+    values = at.session_state["sc_values"]
+    events = [
+        {"node": "confirm_keywords", "code": "sc_keywords_ask", "params": {"n": 1, "options": "quiet quitting"}},
+        {"node": "confirm_keywords", "code": "sc_keywords_chosen", "params": {"n_queries": 1}},
+    ]
+    monkeypatch.setattr(page_scout, "_chat_events", lambda info: (events, False, "", values))
+    _goto(at, "scout-idea")
+    html = "\n".join(element.proto.body for element in at.get("html"))
+    assert html.count('class="rez-node rez-node-') == 5
+    assert all(label in html for label in ("State · HITL #1", "Tool Node", "HITL #2 · interrupt()"))
+    assert 'class="rez-node rez-node-on rez-node-hitl"' in html
+    assert 'class="rez-trace">Node: confirm_keywords' in html
+    assert 'class="rez-trace">Command(resume)' in html
+    assert "<img" in html and "rez-ava" in html
+    assert 'grid-template-columns: repeat(5, minmax(0, 1fr))' in html
+    assert 'transform: translateY(-2px)' not in html
+    assert 'min-width: 32px; min-height: 32px' in html or 'min-height: 32px; min-width: 32px' in html

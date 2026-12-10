@@ -326,11 +326,14 @@ def test_t13_no_translate_button_in_english(scout):
 
 
 # ------------------------------------------------------------------ T14 FB-102 CSS
-def test_t14_help_icon_lime_and_centred():
+def test_style_t14_help_icon_lime_and_centred():
     css = (ROOT / "ui" / "v2" / "style_v2.css").read_text(encoding="utf-8")
     start = css.index('[class*="st-key-help_"] [data-testid="stPopoverButton"] {')
     rule = css[start:css.index("}", start)]
-    assert "var(--rez-lime)" in rule and "justify-content: center" in rule and "border-radius: 50%" in rule
+    assert "width: 32px" in rule and "height: 32px" in rule and "justify-content: center" in rule
+    start = css.index('[class*="st-key-help_"] [data-testid="stPopoverButton"] p {')
+    pill = css[start:css.index("}", start)]
+    assert all(bit in pill for bit in ("width: 24px", "height: 24px", "var(--rez-lime)", "border-radius: 50%"))
     assert ".rez-links" in css
 
 

@@ -138,12 +138,12 @@ def test_logo_files():                                              # AC14
     assert "st.logo(" in (ROOT / "APP_v2.py").read_text(encoding="utf-8")
 
 
-def test_tier_badge_has_icon():                                     # AC12: never colour alone
+def test_style_tier_badge_has_icon():                                     # AC12: never colour alone
     from ui.v2.page_scout import tier_badge
 
-    assert tier_badge({"tier": 1, "tier_badge": "FT50"}).startswith(":yellow-badge[★ T1")      # FB-91 amber
-    assert tier_badge({"tier": 2, "tier_badge": "ABDC A"}).startswith(":blue-badge[◆ T2")
-    assert tier_badge({"tier": 3, "tier_badge": "NSD 1"}).startswith(":gray-badge[● T3")
+    assert tier_badge({"tier": 1, "tier_badge": "FT50"}).startswith(":yellow-badge[★ Tier 1")      # FB-91 amber
+    assert tier_badge({"tier": 2, "tier_badge": "ABDC A"}).startswith(":blue-badge[◆ Tier 2")
+    assert tier_badge({"tier": 3, "tier_badge": "NSD 1"}).startswith(":gray-badge[● Tier 3")
 
 
 @pytest.mark.parametrize("lang_name", ["🇻🇳 Tiếng Việt", "🇬🇧 English", "🇹🇼 繁體中文"])

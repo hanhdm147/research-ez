@@ -378,7 +378,7 @@ def test_sjr_csv_matches_multiple_issns_and_normalized_title(tmp_db, tmp_path):
 
 
 @pytest.mark.parametrize("language", LANG_NAMES)
-def test_popup_rank_help_explains_only_present_signals(language):
+def test_style_popup_rank_help_explains_only_present_signals(language):
     from streamlit.testing.v1 import AppTest
 
     at = AppTest.from_string("""
@@ -399,7 +399,8 @@ st.markdown(badge_line(row), help=signals_help(row))
     badge = at.markdown[0]
     translations = V2_TEXT[language]
     assert "Q1 (est.)" not in badge.value + badge.proto.help
-    assert f"**T1** · {translations['sc_rank_t1']}" in badge.proto.help
+    assert "Tier 1" in badge.value and "FT50" not in badge.value
+    assert f"**Tier 1** · {translations['sc_rank_t1']}" in badge.proto.help
     assert all(f"**{sig}** · {translations[f'sc_rank_{key}']}" in badge.proto.help for sig, key in signals.items())
     assert translations["sc_rank_est"] not in badge.proto.help
     assert translations["sc_rank_t2"] not in badge.proto.help
@@ -409,6 +410,7 @@ st.markdown(badge_line(row), help=signals_help(row))
     }
     at.run()
     badge = at.markdown[0]
-    assert "Q1 (est.)" in badge.value
+    assert "Tier 3" in badge.value and "Q1 (est.)" not in badge.value
+    assert "Q1 (est.)" in badge.proto.help
     assert translations["sc_rank_est"] in badge.proto.help
     assert translations["sc_rank_sjr"] not in badge.proto.help
