@@ -1,4 +1,5 @@
 .rezc-pdf-annotator {
+  position: relative;
   --rezc-motion-fast: 160ms;
   --rezc-motion-base: 180ms;
   --rezc-motion-ease: cubic-bezier(0.22, 1, 0.36, 1);
@@ -315,3 +316,45 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Right-click menu on selected text or on a saved highlight. */
+.rezc-pdf-annotator .rezc-pdf-menu {
+  position: absolute;
+  z-index: 20;
+  width: 17rem;
+  max-height: 100%;
+  overflow: auto;
+  padding: 0.25rem;
+  background: var(--st-background-color, #fff);
+  border: 1px solid var(--st-border-color, #a0a4ab);
+  border-radius: 0.5rem;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.22);
+}
+.rezc-pdf-annotator .rezc-pdf-menu button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  width: 100%;
+  min-height: 1.75rem;
+  padding: 0.15rem 0.5rem;
+  border-color: transparent;
+  text-align: start;
+  font-size: 0.8125rem;
+  cursor: pointer;
+}
+.rezc-pdf-annotator .rezc-pdf-menu button:is(:hover, :focus-visible) {
+  background: var(--st-secondary-background-color, #f2f4f7);
+}
+.rezc-pdf-annotator .rezc-pdf-menu span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rezc-pdf-annotator .rezc-pdf-menu i {
+  display: inline-block;
+  width: 0.65rem;
+  height: 0.65rem;
+  margin-inline-end: 0.35rem;
+  border-radius: 50%;
+}
+.rezc-pdf-annotator .rezc-pdf-menu kbd { font: 0.7rem/1 monospace; opacity: 0.6; white-space: nowrap; }
+.rezc-pdf-annotator .rezc-pdf-menu p { margin: 0.25rem 0.5rem 0; font-size: 0.72rem; opacity: 0.7; }
+.rezc-pdf-annotator .rezc-pdf-menu-columns { max-height: 11rem; overflow: auto; }
+.rezc-pdf-annotator .rezc-pdf-menu input { width: 100%; font-size: 0.8125rem; }

@@ -118,6 +118,22 @@ function addMarks(container, rects, color, focused = false) {
   return marks;
 }
 
+// Same rules as core/pdf_text_clean.clean_quote, for the commands that never reach Python.
+function cleanQuote(text) {
+  return text.replace(/\u00ad/g, "")
+    .replace(/(\p{L})-[ \t]*\r?\n\s*(?=\p{Ll})/gu, "$1")
+    .replace(/([\p{L}\p{N}])-[ \t]*\r?\n\s*(?=[\p{L}\p{N}])/gu, "$1-")
+    .replace(/\s+/g, " ").trim();
+}
+
+// Translation and Scholar pages: keep the address under the length browsers and sites accept.
+function externalUrl(prefix, text, suffix = "") {
+  const limit = 1800 - prefix.length - suffix.length;
+  let cut = text;
+  while (encodeURIComponent(cut).length > limit) cut = cut.slice(0, Math.floor(cut.length * 0.9));
+  return {url: prefix + encodeURIComponent(cut) + suffix, truncated: cut.length < text.length};
+}
+
 function createReader(root) {
   const find = (selector) => root.querySelector(selector);
   const scroll = find("[data-scroll]");
@@ -150,6 +166,7 @@ function createReader(root) {
   const status = find("[data-status]");
   const focusNonces = new Set();
   const assignNonces = new Set();
+  let menu, target;
   let component, data, source, pdfjs, pdf, documentTask;
   const views = new Map();
   let placeholders = [];
@@ -218,6 +235,7 @@ function createReader(root) {
     if (!view?.ready) return;
     view.saved.replaceChildren();
     view.overlays.replaceChildren();
+    view.hits = [];
     for (const annotation of data.annotations) {
       if (Number(annotation.page_num) !== view.page) continue;
       let rects = savedRectangles(annotation);
@@ -229,6 +247,7 @@ function createReader(root) {
       const color = annotation.color_hex || column?.color_hex;
       const safeColor = /^#[a-f\d]{6}$/i.test(color) ? color : "#fef08a";
       addMarks(view.saved, rects, safeColor);
+      if (annotation.kind === "highlight" && annotation.id != null) view.hits.push({annotation, rects});
 
       const anchor = rects[0];
       const colOrder = annotation.col_order ?? column?.col_order;
@@ -242,7 +261,7 @@ function createReader(root) {
         tag.style.backgroundColor = safeColor;
         if (colName) tag.title = colOrder ? `C${colOrder}: ${colName}` : colName;
         const labelSpan = document.createElement("span");
-        labelSpan.textContent = colOrder ? `[C${colOrder}]` : "•";
+        labelSpan.textContent = annotation.mark === "key" ? "★" : colOrder ? `[C${colOrder}]` : "•";
         tag.append(labelSpan);
         if (annotation.id != null) {
           const delBtn = document.createElement("button");
@@ -747,6 +766,7 @@ function createReader(root) {
   }
 
   function resetDocument() {
+    closeMenu();
     clearTimeout(reportTimer);
     cancelAnimationFrame(scrollFrame);
     scrollFrame = null;
@@ -823,7 +843,8 @@ function createReader(root) {
         candidate.layer.contains(range.startContainer) && candidate.layer.contains(range.endContainer));
       if (view) {
         // Range.toString() omits PDF.js line-break nodes. Native selection includes them.
-        const quote = native.toString().replace(/\s+/g, " ").trim();
+        // Line breaks stay in: Python and cleanQuote() need them to join hyphenated words.
+        const quote = native.toString().trim();
         const rects = rectangles(range, view.sheet);
         if (quote && rects.length) selection = {page_num: view.page, quote_text: quote, rects};
       }
@@ -845,27 +866,243 @@ function createReader(root) {
     else setTimeout(() => emit("assign_column"), 0);
   }
 
-  function emit(action, explicitColumn = null) {
+  function emit(action, explicitColumn = null, extra = {}) {
     if (!selection) return;
     const column = explicitColumn ?? activeColumn();
     if ((action === "assign_column" || action === "highlight") && !column) return;
     triggerEvent({
       action, ...selection, column_id: column?.id ?? null,
-      color_hex: column?.color_hex ?? "#FEF08A",
+      color_hex: column?.color_hex ?? "#FEF08A", ...extra,
     });
+    clearSelection();
+  }
+
+  function clearSelection() {
     selection = null;
     window.getSelection()?.removeAllRanges();
+    closeMenu();
     renderSelectionPopover();
     updateControls();
+  }
+
+  function selectedText() {
+    return selection?.quote_text ?? target?.quote_text ?? "";
+  }
+
+  function selectedPage() {
+    return selection?.page_num ?? Number(target?.page_num);
+  }
+
+  async function copy(text) {
+    try {
+      await navigator.clipboard.writeText(text);
+      setStatus("copied");
+    } catch {
+      setStatus("copy_failed");
+    }
+  }
+
+  function copyWithCitation() {
+    const cite = data.cite ?? {};
+    const source = [cite.author, cite.year, "p." + selectedPage()].filter(Boolean).join(", ");
+    void copy(`"${cleanQuote(selectedText())}" (${source})`);
+    closeMenu();
+  }
+
+  function copyAsPrompt() {
+    const {labels, cite = {}} = data;
+    void copy([`${labels.prompt_paper}: ${cite.title ?? ""}`, `${labels.prompt_page}: ${selectedPage()}`,
+      `${labels.prompt_quote}: "${cleanQuote(selectedText())}"`].join("\n"));
+    closeMenu();
+  }
+
+  function openExternal(prefix, suffix) {
+    const {url, truncated} = externalUrl(prefix, cleanQuote(selectedText()), suffix);
+    window.open(url, "_blank", "noopener");
+    closeMenu();
+    if (truncated) setStatus("truncated");
+  }
+
+  const translateSelection = () => openExternal(
+    `https://translate.google.com/?sl=auto&tl=${encodeURIComponent(data.translate_to ?? "en")}&text=`, "&op=translate");
+  const lookUpSelection = () => openExternal("https://scholar.google.com/scholar?q=", "");
+
+  function removeHighlight() {
+    if (target?.id == null) return;
+    triggerEvent({action: "unlink", annotation_id: target.id, page_num: Number(target.page_num)});
+    clearSelection();
+  }
+
+  function closeMenu() {
+    menu?.remove();
+    menu = null;
+    target = null;
+  }
+
+  function menuButton(label, hint, action, color) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.setAttribute("role", "menuitem");
+    const text = document.createElement("span");
+    if (color && /^#[a-f\d]{6}$/i.test(color)) {
+      const dot = document.createElement("i");
+      dot.style.backgroundColor = color;
+      text.append(dot);
+    }
+    text.append(label);
+    const key = document.createElement("kbd");
+    key.textContent = hint;
+    button.append(text, key);
+    button.onclick = (event) => {
+      event.stopPropagation();
+      action();
+    };
+    return button;
+  }
+
+  function askNote() {
+    if (!menu || !selection || !activeColumn()) return;
+    let input = menu.querySelector("input");
+    if (!input) {
+      input = document.createElement("input");
+      input.type = "text";
+      input.maxLength = 300;
+      input.placeholder = data.labels.menu_note_placeholder;
+      input.onkeydown = (event) => {
+        event.stopPropagation();
+        if (event.key === "Enter") emit("assign_column", null, {note: input.value});
+        if (event.key === "Escape") closeMenu();
+      };
+      menu.querySelector("[data-note]").after(input);
+    }
+    input.focus();
+  }
+
+  function openMenu(x, y, hit) {
+    closeMenu();
+    target = hit;
+    const {labels} = data;
+    menu = document.createElement("div");
+    menu.className = "rezc-pdf-menu";
+    menu.setAttribute("role", "menu");
+    // Keep the text selected while the menu is used; the note box still takes focus.
+    menu.onmousedown = (event) => { if (event.target.tagName !== "INPUT") event.preventDefault(); };
+    if (selection) {
+      const column = activeColumn();
+      if (column) {
+        menu.append(menuButton(labels.menu_assign_last, "Enter", () => emit("assign_column")));
+        const title = document.createElement("p");
+        title.textContent = labels.menu_assign_to;
+        const list = document.createElement("div");
+        list.className = "rezc-pdf-menu-columns";
+        data.columns.forEach((item, index) => list.append(menuButton(
+          `${item.col_order ? item.col_order + ". " : ""}${item.name}`, index < 9 ? String(index + 1) : "",
+          () => emit("assign_column", item), item.color_hex)));
+        menu.append(title, list);
+        const note = menuButton(labels.menu_note, "Shift+A", askNote);
+        note.dataset.note = "";
+        menu.append(note);
+      }
+      menu.append(
+        menuButton(labels.menu_highlight_only, "H", () => emit("highlight_only")),
+        menuButton(labels.menu_key_quote, "Q", () => emit("key_quote")),
+      );
+    }
+    menu.append(
+      menuButton(labels.menu_copy_cite, "Alt+C", copyWithCitation),
+      menuButton(labels.menu_copy_prompt, "Alt+Shift+C", copyAsPrompt),
+      menuButton(labels.menu_translate, "T", translateSelection),
+      menuButton(labels.menu_scholar, "S", lookUpSelection),
+    );
+    if (hit) menu.append(menuButton(labels.menu_remove, "Del", removeHighlight));
+    root.append(menu);
+    const box = root.getBoundingClientRect();
+    menu.style.left = Math.max(0, Math.min(x - box.left, box.width - menu.offsetWidth - 4)) + "px";
+    menu.style.top = Math.max(0, Math.min(y - box.top, box.height - menu.offsetHeight - 4)) + "px";
+  }
+
+  function highlightAt(x, y) {
+    for (const view of views.values()) {
+      if (!view.ready) continue;
+      const box = view.sheet.getBoundingClientRect();
+      if (x < box.left || x > box.right || y < box.top || y > box.bottom) continue;
+      const px = (x - box.left) / box.width;
+      const py = (y - box.top) / box.height;
+      return view.hits?.find(({rects}) => rects.some((rect) => px >= rect.x && px <= rect.x + rect.width
+        && py >= rect.y && py <= rect.y + rect.height))?.annotation ?? null;
+    }
+    return null;
+  }
+
+  function onContextMenu(event) {
+    if (!slot.contains(event.target)) return;
+    captureSelection();
+    const hit = highlightAt(event.clientX, event.clientY);
+    if (!selection && !hit) {
+      closeMenu();
+      return;                       // nothing of ours here: keep the browser's own menu
+    }
+    event.preventDefault();
+    openMenu(event.clientX, event.clientY, hit);
+  }
+
+  function onKeyDown(event) {
+    if (event.key === "Escape") return closeMenu();
+    if (event.ctrlKey || event.metaKey || event.repeat) return;
+    if (event.target.closest?.("input, textarea, select, [contenteditable='true']")) return;
+    if (document.querySelector('[role="dialog"]')) return;
+    const native = window.getSelection();
+    const inPdf = native && !native.isCollapsed && slot.contains(native.anchorNode);
+    if (!menu && !(selection && inPdf)) return;
+    const run = (action) => {
+      event.preventDefault();
+      action();
+    };
+    if (event.altKey) {
+      if (event.code === "KeyC") run(event.shiftKey ? copyAsPrompt : copyWithCitation);
+      return;
+    }
+    const key = event.key.toLowerCase();
+    if (event.shiftKey) {
+      if (key === "a" && selection) {
+        run(() => {
+          if (!menu) {
+            const box = native.getRangeAt(0).getBoundingClientRect();
+            openMenu(box.left, box.bottom, null);
+          }
+          askNote();
+        });
+      }
+      return;
+    }
+    if (key === "t") return run(translateSelection);
+    if (key === "s") return run(lookUpSelection);
+    if (key === "delete" && target) return run(removeHighlight);
+    if (!selection) return;
+    // Enter on a focused menu item presses that item.
+    if (key === "enter" && !event.target.closest?.("button")) run(() => emit("assign_column"));
+    else if (key === "h") run(() => emit("highlight_only"));
+    else if (key === "q") run(() => emit("key_quote"));
+    else if (/^[1-9]$/.test(key) && data.columns[Number(key) - 1]) {
+      run(() => emit("assign_column", data.columns[Number(key) - 1]));
+    }
+  }
+
+  function onOutsidePointer(event) {
+    if (menu && !menu.contains(event.target)) closeMenu();
   }
 
   for (const button of previous) button.onclick = () => goTo(page - 1);
   for (const button of next) button.onclick = () => goTo(page + 1);
   pageInput.onchange = () => goTo(Number(pageInput.value));
   root.onpointerup = (event) => {
-    if (event.target.closest?.(".rezc-pdf-pop")) return;
+    if (event.button === 2 || event.target.closest?.(".rezc-pdf-pop, .rezc-pdf-menu")) return;
     if (slot.contains(event.target)) captureSelection();
   };
+  root.oncontextmenu = onContextMenu;
+  document.addEventListener("keydown", onKeyDown);
+  document.addEventListener("pointerdown", onOutsidePointer);
+  scroll.addEventListener("scroll", closeMenu, {passive: true});
   root.onkeyup = (event) => {
     if (slot.contains(event.target) || event.target === scroll) captureSelection();
   };
@@ -949,6 +1186,9 @@ function createReader(root) {
       dead = true;
       observer.disconnect();
       scroll.removeEventListener("scroll", onScroll);
+      scroll.removeEventListener("scroll", closeMenu);
+      document.removeEventListener("keydown", onKeyDown);
+      document.removeEventListener("pointerdown", onOutsidePointer);
       resetDocument();
     },
   };

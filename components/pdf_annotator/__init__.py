@@ -29,6 +29,23 @@ _LABELS = {
     "no_outline": "No outline in this PDF.",
     "navigation_panel": "PDF navigation",
     "quote_missing": "The quote could not be located on this page.",
+    "menu_assign_last": "Assign to current column",
+    "menu_assign_to": "Assign to column…",
+    "menu_note": "Assign with my note",
+    "menu_note_placeholder": "One-line note, Enter to save",
+    "menu_highlight_only": "Highlight only",
+    "menu_key_quote": "Mark as key quote",
+    "menu_copy_cite": "Copy with citation",
+    "menu_copy_prompt": "Copy as AI prompt",
+    "menu_translate": "Translate (opens browser)",
+    "menu_scholar": "Google Scholar (opens browser)",
+    "menu_remove": "Remove highlight and its note",
+    "copied": "Copied.",
+    "copy_failed": "The browser blocked copying.",
+    "truncated": "Long text was shortened for the web page.",
+    "prompt_paper": "Paper",
+    "prompt_page": "PDF page",
+    "prompt_quote": "Quote",
 }
 
 _mount = st.components.v2.component(
@@ -57,7 +74,7 @@ def render_pdf_annotator(
 ) -> dict | None:
     """Mount the reader and return a one-rerun annotation event, if any.
 
-    Events contain action (assign_column and others), page_num, column_id,
+    Events contain action (assign_column, highlight_only, key_quote, unlink, ...), page_num, column_id,
     quote_text, color_hex and rects. Each rectangle has x, y, width and height
     as fractions of the displayed PDF page, measured from its top-left corner.
     Saved annotations can provide rects directly or in SQLite's rects_json.

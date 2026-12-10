@@ -35,8 +35,10 @@ from core import library_storage as library
 from core import reader
 from core import reader_matrix_store as mstore
 from core import scout_store as store
-from ui.v2.common import STEPS, empty_state, go, help_tip, open_view, t
+from core.pdf_text_clean import clean_quote
+from ui.v2.common import STEPS, empty_state, go, help_tip, lang, open_view, t
 from ui.v2.components import PAPERS_DIR, pdf_path
+from ui.v2.i18n import VI, ZH
 from ui.v2.page_scout import tier_badge
 
 VERIFY_STATUS = {
@@ -866,8 +868,16 @@ def _cached_pdf_base64(paper_path: str, mtime: float) -> str:
     return base64.b64encode(p.read_bytes()).decode("ascii")
 
 
+PDF_MENU_LABELS = ("menu_assign_last", "menu_assign_to", "menu_note", "menu_note_placeholder", "menu_highlight_only", "menu_key_quote", "menu_copy_cite", "menu_copy_prompt", "menu_translate", "menu_scholar", "menu_remove", "copied", "copy_failed", "truncated", "prompt_paper", "prompt_page", "prompt_quote")
+
+
+def _translate_target() -> str:
+    return {VI: "vi", ZH: "zh-TW"}.get(lang(), "en")
+
+
 def _pdf_annotator_labels() -> Dict[str, str]:
     return {
+        **{name: t("rm_pdf_" + name) for name in PDF_MENU_LABELS},
         "previous_page": t("rm_pdf_prev_page"),
         "next_page": t("rm_pdf_next_page"),
         "page": t("rm_pdf_page"),
@@ -974,6 +984,12 @@ def _render_column_details(
                 st.rerun()
 
 
+def _citation_props(item: Dict[str, Any]) -> Dict[str, Any]:
+    """What the browser needs for "copy with citation": short APA-style author, year and title."""
+    author = mstore.format_author_year({**item, "year": None})
+    return {"author": "" if author == "?" else author, "year": item.get("year"), "title": item.get("title") or ""}
+
+
 def _handle_pdf_annotator_event(
     event: Optional[Dict[str, Any]],
     *,
@@ -995,27 +1011,41 @@ def _handle_pdf_annotator_event(
     action = str(event.get("action") or "")
     page_num = max(1, int(event.get("page_num") or 1))
 
+    quote_text = clean_quote(str(event.get("quote_text") or ""))
     if action in ("assign_column", "highlight"):
         raw_cid = event.get("column_id")
-        if active_tid is not None and raw_cid is not None and int(raw_cid) in col_by_id:
+        if active_tid is not None and raw_cid is not None and int(raw_cid) in col_by_id and quote_text:
             cid = int(raw_cid)
             col = col_by_id[cid]
-            quote_text = str(event.get("quote_text") or "").strip()
-            if quote_text:
-                mstore.add_highlight_and_assign_cell(
-                    project_id,
-                    paper_id,
-                    active_tid,
-                    cid,
-                    page_num,
-                    quote_text,
-                    event.get("rects") or [],
-                    col.get("color_hex") or event.get("color_hex") or mstore.pastel_color_for(0),
-                )
-                msg = t("rm_c2_toast_assigned", k=col["col_order"], col=col["name"], page=page_num)
-                st.toast(msg)
-                st.session_state["rm_toast"] = msg
-                st.rerun()
+            mstore.add_highlight_and_assign_cell(
+                project_id,
+                paper_id,
+                active_tid,
+                cid,
+                page_num,
+                quote_text,
+                event.get("rects") or [],
+                col.get("color_hex") or event.get("color_hex") or mstore.pastel_color_for(0),
+                note=clean_quote(str(event.get("note") or "")),
+            )
+            st.session_state[f"rm_sticky_col_{active_tid}"] = cid      # the next Enter goes to the same column
+            msg = t("rm_c2_toast_assigned", k=col["col_order"], col=col["name"], page=page_num)
+            st.toast(msg)
+            st.session_state["rm_toast"] = msg
+            st.rerun()
+
+    elif action in ("highlight_only", "key_quote"):
+        if quote_text:
+            mstore.add_mark(project_id, paper_id, page_num, quote_text, event.get("rects") or [],
+                            "key" if action == "key_quote" else "plain")
+            st.session_state["rm_toast"] = t("rm_toast_marked", page=page_num)
+            st.rerun()
+
+    elif action == "unlink":
+        annot_id = event.get("annotation_id")
+        if annot_id is not None and mstore.unlink_annotation(int(annot_id), project_id, paper_id):
+            st.session_state["rm_toast"] = t("rm_c2_toast_annot_deleted")
+            st.rerun()
 
     elif action == "toggle_translation":
         annot_id = event.get("annotation_id")
@@ -1120,6 +1150,8 @@ def _render_read_tab(project: Dict[str, Any], item: Dict[str, Any]) -> None:
     if cols:
         by_id = {int(c["id"]): c for c in cols}
         col_key = f"rm_active_col_{active_tid}"
+        if (sticky := st.session_state.pop(f"rm_sticky_col_{active_tid}", None)) in by_id:
+            st.session_state[col_key] = sticky
         # Reassigning keeps the sticky choice alive while another paper or view is shown.
         st.session_state[col_key] = (st.session_state.get(col_key)
                                      if st.session_state.get(col_key) in by_id else next(iter(by_id)))
@@ -1241,7 +1273,8 @@ def _render_read_tab(project: Dict[str, Any], item: Dict[str, Any]) -> None:
         settings = _pdf_toolbar(toolbar, iid, len(ratios))
         settings.update(panel_tab=panel_tab, outline=_pdf_outline(path, len(ratios), fields),
                         active_column_id=active_col,
-                        assign_request=st.session_state.pop(f"rm_assign_req_{iid}", None))
+                        assign_request=st.session_state.pop(f"rm_assign_req_{iid}", None),
+                        cite=_citation_props(item), translate_to=_translate_target())
         _pdf_search_menu(toolbar, iid, path)
         _expand_button(toolbar)
     with workspace:

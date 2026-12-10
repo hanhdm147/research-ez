@@ -37,7 +37,7 @@ def ensure_tables(conn=None) -> None:
                     "SELECT 1 FROM pragma_table_info('scout_runs') WHERE name = 'mode'"
                 ).fetchone()
                 and connection.execute(
-                    "SELECT 1 FROM sqlite_master WHERE name = 'pdf_annotations'"
+                    "SELECT 1 FROM pragma_table_info('pdf_annotations') WHERE name = 'mark'"
                 ).fetchone()
             )
             if not installed:
@@ -169,6 +169,9 @@ def _ensure_tables(conn) -> None:
         is_collapsed INTEGER NOT NULL DEFAULT 0,
         created_at TEXT NOT NULL,
         updated_at TEXT NOT NULL)""")
+    # mark: '' = excerpt of a table column, 'plain' = highlight only, 'key' = key quote.
+    if "mark" not in {row[1] for row in conn.execute("PRAGMA table_info(pdf_annotations)")}:
+        conn.execute("ALTER TABLE pdf_annotations ADD COLUMN mark TEXT NOT NULL DEFAULT ''")
     conn.execute("CREATE INDEX IF NOT EXISTS matrix_tables_project ON project_matrix_tables(project_id)")
     conn.execute("CREATE INDEX IF NOT EXISTS matrix_columns_table ON project_matrix_columns(table_id, col_order)")
     conn.execute("CREATE INDEX IF NOT EXISTS matrix_cells_table_paper ON project_matrix_cells(table_id, paper_id)")
