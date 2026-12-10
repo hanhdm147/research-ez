@@ -1758,6 +1758,7 @@ add("s4_lint_software_as_method", "Mô tả phương pháp phân tích và phầ
 add("s4_lint_pillar_count", "Chọn 2 đến 3 trụ cột phù hợp với đóng góp.",
     "Choose 2 to 3 pillars that support the contribution.", "選擇 2 至 3 項支持研究貢獻的支柱。")
 
-add("rd_focus_pin", "T?p trung ??c", "Focus reading", "????")
-add("rd_focus_sidebar", "M? ho?c ??ng thanh ?i?u h??ng", "Show or hide the sidebar", "????????")
-add("rd_focus_controls", "M? ho?c ??ng thanh c?ng c? ??c", "Show or hide Reader controls", "??????????")
+add("rd_expand", "Mở rộng khung đọc (ẩn thanh bên và thanh trên)",
+    "Expand the reading area (hide the sidebar and top bar)", "擴大閱讀區（隱藏側邊欄與頂端列）")
+add("rd_restore", "Hiện lại thanh bên và thanh trên",
+    "Show the sidebar and top bar again", "重新顯示側邊欄與頂端列")

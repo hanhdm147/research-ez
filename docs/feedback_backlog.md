@@ -127,7 +127,8 @@ Step 4 (2026-12-09, spec `docs/specs/step4-synthesis-screen.md`):
   and digits of the text differ from the original (a Python check makes "format only" enforceable). Step 4 MVP
   takes (1) only, as part of the thematic map item; (2) waits until after Dec 22.
 
-- **FB-164** `done` (H?n, 2026-12-10) P2 ? Reader focus mode defaults on. The app sidebar and Reader controls reveal over the PDF from the viewport edges. The PDF navigation panel stays open, starting on Outline. The Focus reading toggle saves its setting for the session.
+- **FB-165** `done` (Hân, 2026-12-10) P1 – The Reader was slow and the page greyed out. Causes: page-wide `:has()` rules of other screens were re-checked for every node PDF.js added (10–30 s per drawing), and the whole PDF was resent on every rerun. Fixed: the Reader page is served without those rules, the PDF is sent once, the current page is drawn first, no stale dimming, and one expand button replaces the auto-collapse.
+- **FB-164** `replaced by FB-165` (Hân, 2026-12-10) P2 – Reader focus mode with the sidebar and controls revealed on hover. Removed the same day: it felt slow.
 - **FB-163** `done` (Hân, 2026-12-09) P2 – Reader PDF viewer: continuous scrolling with a seven-page render window, a live page box, 50–200% zoom, and Fit width. The collapsible navigation panel defaults to Outline, shows the current section, and jumps to PDF bookmarks or saved hypotheses. Thumbnails renders cached previews on demand. View settings persist per paper for the session. AppTests cover the component state, and Chrome at 1366 × 768 was used to verify the panel with a 45-page fixture.
 
 ### Research EZ Scout (2026-12-04): ideas from Hân's external reviews, after Dec 15

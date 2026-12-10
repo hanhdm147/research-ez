@@ -167,7 +167,6 @@ def test_pdf_toolbar_fit_width_restores_manual_zoom(scroll_reader):
 
 def test_pdf_thumbnail_jump_updates_page_box(scroll_reader):
     at, iid = scroll_reader
-    at.toggle(key="reader_focus_pin").set_value(False).run()
     [project] = library.list_projects()
     component_key = f"rm_pdf_annotator_{project['id']}_{iid}"
     at.toggle(key=f"rd_pdf_panel_{iid}").set_value(True).run()
@@ -188,7 +187,6 @@ def test_pdf_thumbnail_jump_updates_page_box(scroll_reader):
 
 def test_pdf_toolbar_settings_are_per_paper(scroll_reader):
     at, iid = scroll_reader
-    at.toggle(key="reader_focus_pin").set_value(False).run()
     [project] = library.list_projects()
     other = library.save_library_paper("Other paper")["item_id"]
     library.assign_papers_to_project([other], project["id"])
@@ -208,11 +206,6 @@ def test_pdf_toolbar_settings_are_per_paper(scroll_reader):
     payload = json.loads(component.proto.json)
     assert payload["zoom_percent"] == 110 and not payload["fit_width"] and payload["panel_open"]
 
-    at.toggle(key="reader_focus_pin").set_value(True).run()
-    at.selectbox(key="rd_pick").set_value(other).run()
-    [component] = at.get("bidi_component")
-    assert json.loads(component.proto.json)["panel_open"]
-
 
 @pytest.fixture
 def bookmarked_reader(matrix_env):
@@ -228,10 +221,6 @@ def bookmarked_reader(matrix_env):
 
 def test_pdf_outline_is_default_and_previews_are_disabled(bookmarked_reader):
     at, iid = bookmarked_reader
-    [component] = at.get("bidi_component")
-    focus_payload = json.loads(component.proto.json)
-    assert focus_payload["panel_open"] and focus_payload["panel_tab"] == "outline"
-    at.toggle(key="reader_focus_pin").set_value(False).run()
     assert not at.toggle(key=f"rd_pdf_panel_{iid}").value  # closed by default: the PDF gets the width
     at.toggle(key=f"rd_pdf_panel_{iid}").set_value(True).run()
     [component] = at.get("bidi_component")

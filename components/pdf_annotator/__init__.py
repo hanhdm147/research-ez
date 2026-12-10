@@ -53,6 +53,7 @@ def render_pdf_annotator(
     page_ratios: list[float] | None = None,
     on_visible_page_change: Callable[[], None] | None = None,
     viewer_settings: dict | None = None,
+    pdf_id: str | None = None,
 ) -> dict | None:
     """Mount the reader and return a one-rerun annotation event, if any.
 
@@ -62,11 +63,18 @@ def render_pdf_annotator(
     Saved annotations can provide rects directly or in SQLite's rects_json.
     The caller handles persistence and translation and supplies localized labels.
     Change focus_request's nonce to initiate another cross-check on the same PDF.
+    With pdf_id (and key), the PDF bytes are sent only until the browser reports
+    that it holds this id, so reruns do not resend several megabytes.
     """
     layout = {"page_ratios": page_ratios, "page_radius": 3} if page_ratios is not None else {}
     callbacks = {"on_visible_page_change": on_visible_page_change} if on_visible_page_change else {}
     if viewer_settings is not None:
         callbacks["on_panel_tab_change"] = lambda: None
+    if pdf_id and key:
+        callbacks["on_pdf_cached_change"] = lambda: None
+        layout = {**layout, "pdf_id": pdf_id}
+        if st.session_state.get(key, {}).get("pdf_cached") == pdf_id:
+            pdf_base64 = ""
     result = _mount(
         data={
             "pdf_base64": pdf_base64,

@@ -10,6 +10,7 @@ CJK characters do not touch button borders (label-budget rules, docs/archive/ui_
 
 from __future__ import annotations
 
+import re
 from html import escape
 from pathlib import Path
 
@@ -32,6 +33,15 @@ CJK_CSS = """
 
 def v2_css(cjk: bool = False, theme_type: str | None = None) -> str:
     return FONT_IMPORT + css_vars(theme_type) + load_css(str(CSS_FILE)) + (CJK_CSS if cjk else "")
+
+
+# A :has() anchored on the whole page is checked again for every node PDF.js adds (20+ s per drawing on the
+# Reader). The rules that use it only style other screens, so the Reader page is served without them.
+_PAGE_WIDE_HAS = re.compile(r'[^{}]*stMainBlockContainer"\]:has\([^{}]*\{[^{}]*\}')
+
+
+def reader_css(css: str) -> str:
+    return _PAGE_WIDE_HAS.sub("", css)
 
 
 def active_theme() -> str | None:

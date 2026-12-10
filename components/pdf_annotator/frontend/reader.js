@@ -7,6 +7,19 @@ function nextEventId() {
 }
 let pdfjsPromise;
 const readers = new WeakMap();
+// PDF bytes by id, kept for the whole browser page so Python sends each file once.
+const documents = new Map();
+
+function pdfSource(component) {
+  const {pdf_id: id, pdf_base64: sent} = component.data;
+  if (!id) return sent;
+  if (sent) {
+    documents.delete(id);
+    documents.set(id, sent);
+    if (documents.size > 4) documents.delete(documents.keys().next().value);
+  }
+  return documents.get(id) ?? "";
+}
 
 function loadPdfJs() {
   pdfjsPromise ??= import(PDFJS + "/build/pdf.mjs").then((pdfjs) => {
@@ -144,6 +157,7 @@ function createReader(root) {
   let placeholders = [];
   let page, width, selection, pendingFocus, flashTimer, reportTimer, scrollFrame;
   let reportedPage;
+  let acknowledged;
   let statusKey = "";
   let failed = false;
   let dead = false;
@@ -421,7 +435,10 @@ function createReader(root) {
       updateAnnotations(view);
       if (target === page && statusKey !== "quote_missing") setStatus("");
       showFocus();
-      if (target === page) updateOutlinePage();
+      if (target === page) {
+        updateOutlinePage();
+        renderWindow();
+      }
     } catch {
       if (views.get(target) === view) {
         view.failed = true;
@@ -441,8 +458,9 @@ function createReader(root) {
         release(view);
       }
     }
-    // Request the current page first, then interleave its neighbors.
-    for (let distance = 0; distance <= radius; distance++) {
+    // Draw the current page first; its neighbors start once it is on screen.
+    const eager = views.get(page)?.ready || views.get(page)?.failed ? radius : 0;
+    for (let distance = 0; distance <= eager; distance++) {
       const targets = distance === 0 ? [page] : [page + distance, page - distance];
       for (const target of targets) {
         if (target >= start && target <= end && !views.has(target)) void renderPage(target);
@@ -689,7 +707,7 @@ function createReader(root) {
       component.setStateValue("visible_page", {page_num: page, event_id: nextEventId()});
     };
     if (immediate) publish();
-    else reportTimer = setTimeout(publish, 250);
+    else reportTimer = setTimeout(publish, 600);
   }
 
   function goTo(requestedPage, immediate = false) {
@@ -896,8 +914,20 @@ function createReader(root) {
       if (data.columns.some((column) => String(column.id) === columnId)) columnInput.value = columnId;
       columnInput.hidden = !data.columns.length;
       setStatus(statusKey);
-      if (source !== data.pdf_base64 || failed) {
-        source = data.pdf_base64;
+      const nextSource = pdfSource(component);
+      if (data.pdf_id && !nextSource) {
+        // Python thinks the browser holds this PDF but it does not: ask for it again.
+        acknowledged = null;
+        setStatus("loading");
+        component.setStateValue("pdf_cached", "");
+        return;
+      }
+      if (data.pdf_id && data.pdf_base64 && acknowledged !== data.pdf_id) {
+        acknowledged = data.pdf_id;
+        component.setStateValue("pdf_cached", data.pdf_id);
+      }
+      if (source !== nextSource || failed) {
+        source = nextSource;
         void openDocument();
       } else {
         if (pdf && (previousData?.zoom_percent !== data.zoom_percent

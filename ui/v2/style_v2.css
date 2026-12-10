@@ -399,8 +399,8 @@ body:has([data-testid="stDialog"]) #rez-page-scroll { display: none; }
 /* The v2 button rule overrides the classic transition and retains the colour feedback. */
 [data-testid="stApp"] :is(button[data-testid^="stBaseButton-"], [data-testid="stDownloadButton"] button),
 [role="dialog"] :is(button[data-testid^="stBaseButton-"], [data-testid="stDownloadButton"] button, button[data-rez-hide]),
-.st-key-stepper button, .st-key-v2_lang_pick button, #rez-page-scroll button,
-[class*="st-key-help_"] [data-testid="stPopoverButton"] {
+.st-key-stepper button, .st-key-v2_lang_pick button,
+[class*="st-key-help_"] [data-testid="stPopoverButton"], #rez-page-scroll button {
   transition: background-color var(--rez-motion-fast) var(--rez-motion-ease),
     border-color var(--rez-motion-fast) var(--rez-motion-ease),
     transform var(--rez-motion-fast) var(--rez-motion-ease),
@@ -457,6 +457,7 @@ body:has([data-testid="stDialog"]) #rez-page-scroll { display: none; }
   padding: 6px 10px;
 }
 /* The native Reader actions and component navigation occupy the same desktop grid row. */
+:is(.st-key-rd_head, .st-key-rd_read_region) [data-stale="true"] { opacity: 1 !important; }   /* no grey flash while reading */
 .st-key-rd_read_region { container-type: inline-size; }
 .st-key-rd_read_workspace .rezc-pdf-annotator { height: 620px; }
 .st-key-rd_head_bottom { padding-block: 4px; }
@@ -472,7 +473,7 @@ body:has([data-testid="stDialog"]) #rez-page-scroll { display: none; }
     display: grid;
     grid-template-columns: minmax(0, 1fr);
   }
-  .st-key-rd_read_workspace > [data-testid="stLayoutWrapper"]:has(.st-key-rd_head_bottom) {
+  .st-key-rd_read_workspace > [data-testid="stLayoutWrapper"]:has(> .st-key-rd_head_bottom) {
     grid-area: 1 / 1;
     z-index: 1;
     align-self: start;
@@ -489,107 +490,6 @@ body:has([data-testid="stDialog"]) #rez-page-scroll { display: none; }
   .st-key-rd_read_workspace .rezc-pdf-toolbar select { max-width: 105px; }
   .st-key-rd_read_workspace .rezc-pdf-toolbar input { width: 3rem; }
   .st-key-rd_read_workspace .rezc-pdf-toolbar label span { position: absolute; clip-path: inset(50%); }
-}
-
-/* FB-164: the Reader emits these edge disclosures only while focus is enabled. */
-body:has(#reader-focus-top) {
-  --reader-edge: 12px;
-  --reader-hide-delay: 300ms;
-}
-[data-testid="stElementContainer"]:has(#reader-focus-top) { position: absolute; }
-body:has(#reader-focus-top) [data-testid="stLayoutWrapper"]:has(> .st-key-rd_head) {
-  display: contents;
-}
-:is(#reader-focus-top, #reader-focus-side) {
-  position: fixed;
-  z-index: 104;
-  background: var(--rez-surface-subtle);
-}
-#reader-focus-top {
-  inset: 0 0 auto var(--reader-edge);
-  border-bottom: 1px solid var(--rez-border-soft);
-}
-#reader-focus-side {
-  inset: 0 auto 0 0;
-  background: var(--rez-sidebar-bg);
-}
-:is(#reader-focus-top, #reader-focus-side) summary {
-  display: grid;
-  place-items: center;
-  min-height: var(--reader-edge);
-  min-width: var(--reader-edge);
-  cursor: pointer;
-  list-style: none;
-}
-#reader-focus-side summary { height: 100dvh; }
-:is(#reader-focus-top, #reader-focus-side) summary::-webkit-details-marker { display: none; }
-:is(#reader-focus-top, #reader-focus-side) summary::before {
-  content: "";
-  background: var(--rez-caption);
-  border-radius: 3px;
-  width: 32px;
-  height: 3px;
-}
-#reader-focus-side summary::before {
-  background: var(--rez-sidebar-muted);
-  width: 3px;
-  height: 32px;
-}
-:is(#reader-focus-top, #reader-focus-side) summary:focus-visible { outline-offset: -3px; }
-
-body:has(#reader-focus-top) [data-testid="stHeader"] { visibility: hidden; }
-body:has(#reader-focus-top) [data-testid="stMainBlockContainer"] {
-  padding-top: calc(var(--reader-edge) + 8px) !important;
-  padding-left: calc(var(--reader-edge) + 8px);
-}
-body:has(#reader-focus-top) :is(.st-key-rd_head, [data-testid="stSidebar"]) {
-  position: fixed;
-  visibility: hidden;
-  transition: visibility 0s var(--reader-hide-delay), transform 140ms var(--reader-hide-delay);
-}
-body:has(#reader-focus-top) .st-key-rd_head {
-  inset: var(--reader-edge) 0 auto var(--reader-edge);
-  width: auto;
-  z-index: 102;
-  transform: translateY(calc(-100% - var(--reader-edge)));
-}
-body:has(#reader-focus-top) [data-testid="stSidebar"] {
-  position: fixed !important;
-  inset: 0 auto 0 0;
-  width: min(260px, 90vw) !important;
-  min-width: 0 !important;
-  max-width: none !important;
-  margin-left: 0 !important;
-  z-index: 103;
-  transform: translateX(-100%);
-}
-body:has(#reader-focus-top) [data-testid="stSidebarCollapseButton"] { display: none; }
-
-body:has(#reader-focus-top[open]) .st-key-rd_head,
-body:has(#reader-focus-top) .st-key-rd_head:has(:focus-visible),
-body:has(#reader-focus-side[open]) [data-testid="stSidebar"],
-body:has(#reader-focus-top) [data-testid="stSidebar"]:has(:focus-visible) {
-  visibility: visible;
-  transform: none;
-  transition-delay: 0s;
-}
-@media (hover: hover) {
-  body:has(#reader-focus-top:hover) .st-key-rd_head,
-  body:has(#reader-focus-top) .st-key-rd_head:hover,
-  body:has(#reader-focus-side:hover) [data-testid="stSidebar"],
-  body:has(#reader-focus-top) [data-testid="stSidebar"]:hover {
-    visibility: visible;
-    transform: none;
-    transition-delay: 0s;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  body:has(#reader-focus-top) :is(.st-key-rd_head, [data-testid="stSidebar"]) {
-    transition-duration: 0s;
-  }
-}
-body:has(#reader-focus-top) .st-key-rd_read_workspace :is([class*="st-key-rm_pdf_annotator_"], .rezc-pdf-annotator) {
-  height: max(420px, calc(100dvh - 28px)) !important;
 }
 
 /* Settings uses the same runtime tokens as the other Spark screens. */
@@ -709,7 +609,7 @@ body:has(#reader-focus-top) .st-key-rd_read_workspace :is([class*="st-key-rm_pdf
 .rez-title { padding-top: 0.12em; }
 
 /* The Reader header stays at the top of its scroll area. */
-[data-testid="stLayoutWrapper"]:has(.st-key-rd_head) {
+[data-testid="stLayoutWrapper"]:has(> .st-key-rd_head) {
   position: sticky; top: 3.4rem; z-index: 50; background-color: var(--rez-bg); padding-bottom: 4px;
 }
 .st-key-rd_head {

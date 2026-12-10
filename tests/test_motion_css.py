@@ -13,11 +13,6 @@ READER = "components/pdf_annotator/frontend/reader.css"
 TIME = r"(-?(?:\d+\.?\d*|\.\d+))(ms|s)"
 TIME_TOKEN = re.compile(rf"(?<![\w.-]){TIME}(?![\w-])")
 PDF_SURFACE = re.compile(r"\bcanvas\b|\.rezc-pdf-(?:sheet|marks?)\b|\[data-pdf-page\b|\.textLayer\b")
-FOCUS_DRAWER = 'body:has(#reader-focus-top) :is(.st-key-rd_head, [data-testid="stSidebar"])'
-LEGACY_TIMING = {
-    (V2, FOCUS_DRAWER, "transition", "visibility 0s var(--reader-hide-delay), transform 140ms var(--reader-hide-delay)"),
-    (V2, FOCUS_DRAWER, "transition-duration", "0s"),
-}
 TRANSITION_ITEMS = re.compile(r",(?![^()]*\))")
 MOTION_EASE = "cubic-bezier(0.22, 1, 0.36, 1)"
 
@@ -58,7 +53,7 @@ def test_motion_css(path):
             if prop not in {"transition", "transition-duration", "transition-property"}:
                 continue
             assert not re.search(r"\ball\b", value), context
-            if context in LEGACY_TIMING or value == "none":
+            if value == "none":
                 continue
             resolved = re.sub(r"var\((--[\w-]+)\)", lambda match: variables[match[1]], value)
             allowed = {"transform", "opacity"}

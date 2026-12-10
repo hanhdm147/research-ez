@@ -19,7 +19,7 @@ import streamlit as st
 st.set_page_config(page_title="Research EZ Scout", page_icon=":material/travel_explore:", layout="wide")
 
 from ui.style import CSS_FILE as BASE_CSS_FILE
-from ui.v2.style_v2 import CSS_FILE, CJK_CSS, FONT_IMPORT, active_theme, page_scroll_controls
+from ui.v2.style_v2 import CSS_FILE, CJK_CSS, FONT_IMPORT, active_theme, page_scroll_controls, reader_css
 from ui.v2.theme_tokens import css_vars
 
 
@@ -41,8 +41,6 @@ if st.session_state.get(LANG_KEY) not in LANG_NAMES:
     st.session_state[LANG_KEY] = LANG_NAMES[0]
 
 st.html(f"<style>{_stylesheet(BASE_CSS_FILE)}</style>")
-st.html(f"<style>{FONT_IMPORT}{css_vars(active_theme())}{_stylesheet(CSS_FILE)}"
-        f"{CJK_CSS if lang() == ZH else ''}</style>")
 
 import core.db as db
 from ui.v2.jobs import job_monitor
@@ -207,6 +205,11 @@ pages = {
 }
 register_pages(pages)
 nav = st.navigation(list(pages.values()), position="hidden")
+_v2_css = _stylesheet(CSS_FILE)
+if nav.url_path == "reader":
+    _v2_css = reader_css(_v2_css)
+st.html(f"<style>{FONT_IMPORT}{css_vars(active_theme())}{_v2_css}"
+        f"{CJK_CSS if lang() == ZH else ''}</style>")
 
 # A request to open a page on given views (a deep link from a callback, or the job monitor):
 # the views are set here, before any widget of the page exists.

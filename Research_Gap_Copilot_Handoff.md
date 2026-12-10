@@ -80,6 +80,8 @@ Product rules shared by all agents are in `AGENTS.md`. Further decisions:
 
 ## 7. Next steps (in order)
 
+**FB-165 Reader speed (10/12, branch `claude/project-thread-c7jv79`):** The Reader page drops the `stMainBlockContainer:has()` rules (`reader_css` in `ui/v2/style_v2.py`); never add a `:has()` anchored on a page-wide container that can reach the Reader. The PDF bytes are sent once (`pdf_id` / `pdf_cached`). The sidebar and top bar stay visible; the `rd_expand` button hides and restores them (replaces FB-164 focus mode). Open: PDF.js still comes from a CDN, so the first PDF needs the internet.
+
 **Calm motion (10/12, `feat/motion`):** Wired hover and press feedback across v2 and the Reader component, with reduced-motion handling. Scout preview and Reader selection popup entrances were omitted because reruns can recreate them. Spec: `docs/specs/motion.md`.
 
 **FB-163 (09/12):** Reader scrolls with a seven-page render window and a live page box, 50–200% zoom, and Fit width. The collapsible PDF navigation panel opens on Outline by default, using PDF bookmarks or saved H1–Hn records; Thumbnails renders cached, low-resolution previews on demand. The panel is closed by default so the PDF keeps the full width; when open it is 220–280 px with 14–15 px text, and the duplicate arrows/page total in the component toolbar are hidden (page box and bottom bar remain). Zoom, panel visibility, and selected tab are saved per paper for the session.
