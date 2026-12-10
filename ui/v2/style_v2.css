@@ -447,7 +447,7 @@ body:has([data-testid="stDialog"]) #rez-page-scroll { display: none; }
   border: 1px solid var(--rez-border-soft);
   border-radius: 20px;
   box-shadow: var(--rez-card-shadow);
-  padding: 8px 16px;
+  padding: 8px 12px;
   gap: 6px;
 }
 [class*="st-key-rd_bar_"] {
@@ -456,40 +456,58 @@ body:has([data-testid="stDialog"]) #rez-page-scroll { display: none; }
   border-radius: 14px;
   padding: 6px 10px;
 }
-/* The native Reader actions and component navigation occupy the same desktop grid row. */
 :is(.st-key-rd_head, .st-key-rd_read_region) [data-stale="true"] { opacity: 1 !important; }   /* no grey flash while reading */
-.st-key-rd_read_region { container-type: inline-size; }
 .st-key-rd_read_workspace .rezc-pdf-annotator { height: 620px; }
-.st-key-rd_head_bottom { padding-block: 4px; }
-.st-key-rd_head_bottom :is([data-testid="stPopoverButton"], .st-key-rm_read_mode button) {
+.st-key-rd_head_top .rez-step-pill {
+  padding-inline: 0.2rem 0.5rem;
+  font-size: 0.75rem;
+}
+.st-key-rd_head_top .st-key-rm_top_tab button {
+  padding-inline: 0.375rem;
+}
+.st-key-rd_head_bottom {
+  padding-block: 4px;
+  gap: 2px;
+}
+.st-key-rd_head_bottom [class*="st-key-rd_pdf_controls_"] {
+  gap: 2px;
+}
+.st-key-rd_head_bottom .st-key-rm_read_mode button {
+  padding-inline: 0.25rem;
+}
+.st-key-rd_head_bottom [data-testid="stPopoverButton"] {
   padding-inline: 8px;
 }
-.st-key-rd_head_bottom :is([data-testid="stPopoverButton"], .st-key-rm_read_mode button) p {
+:is(.st-key-rd_head_top .st-key-rm_top_tab, .st-key-rd_head_bottom) button p {
   font-size: 0.8125rem;
   white-space: nowrap;
 }
-@container (min-width: 925px) {
-  .st-key-rd_read_workspace {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .st-key-rd_read_workspace > [data-testid="stLayoutWrapper"]:has(> .st-key-rd_head_bottom) {
-    grid-area: 1 / 1;
-    z-index: 1;
-    align-self: start;
-    justify-self: end;
-    width: max-content;
-    max-width: 54%;
-  }
-  .st-key-rd_read_workspace > [class*="st-key-rm_pdf_annotator_"] { grid-area: 1 / 1; }
-  .st-key-rd_read_workspace .rezc-pdf-toolbar {
-    min-height: 48px;
-    padding: 4px 0;
-    width: 46%;
-  }
-  .st-key-rd_read_workspace .rezc-pdf-toolbar select { max-width: 105px; }
-  .st-key-rd_read_workspace .rezc-pdf-toolbar input { width: 3rem; }
-  .st-key-rd_read_workspace .rezc-pdf-toolbar label span { position: absolute; clip-path: inset(50%); }
+.st-key-rd_head_bottom [class*="st-key-rd_pdf_controls_"] button {
+  min-width: 1.75rem;
+  padding-inline: 0.25rem;
+}
+:is(.st-key-rd_head_top, .st-key-rd_head_bottom) [data-testid="stSelectbox"] input {
+  padding-inline: 0.375rem;
+  font-size: 0.8125rem;
+}
+:is(.st-key-rd_head_top, .st-key-rd_head_bottom) [data-testid="stSelectbox"] button[aria-haspopup="listbox"] {
+  min-width: 2rem;
+  padding-inline: 0.25rem;
+}
+.st-key-rd_read_workspace .rezc-pdf-toolbar select {
+  width: min(16rem, 100%);
+}
+.st-key-rm_team_floating {
+  position: fixed;
+  bottom: 0.75rem;
+  right: 3.5rem;
+  z-index: 100;
+  width: max-content;
+  max-width: calc(100vw - 4.5rem);
+  background: var(--rez-card);
+  border-color: var(--rez-border);
+  box-shadow: var(--rez-card-shadow-hover);
+  border-radius: 0.75rem;
 }
 
 /* Settings uses the same runtime tokens as the other Spark screens. */

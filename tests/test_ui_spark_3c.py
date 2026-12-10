@@ -99,7 +99,7 @@ def scroll_reader(matrix_env):
         }])
 
 
-def test_pdf_scroll_component_receives_all_page_sizes_and_bounded_window(scroll_reader):
+def test_reader_pdf_scroll_component_receives_all_page_sizes_and_bounded_window(scroll_reader):
     at, _ = scroll_reader
     [component] = at.get("bidi_component")
     payload = json.loads(component.proto.json)
@@ -107,7 +107,7 @@ def test_pdf_scroll_component_receives_all_page_sizes_and_bounded_window(scroll_
     assert payload["page_radius"] == 3
 
 
-def test_pdf_scroll_page_box_requests_target_page(scroll_reader):
+def test_reader_pdf_scroll_page_box_requests_target_page(scroll_reader):
     at, iid = scroll_reader
     at.number_input(key=f"rd_pg_{iid}").set_value(30).run()
     assert not at.exception
@@ -117,7 +117,7 @@ def test_pdf_scroll_page_box_requests_target_page(scroll_reader):
     assert payload["focus_request"]["page_num"] == 30
 
 
-def test_pdf_scroll_verified_badge_requests_page_and_quote(scroll_reader):
+def test_reader_pdf_scroll_verified_badge_requests_page_and_quote(scroll_reader):
     at, iid = scroll_reader
     badge = at.button(key=f"rd_field_jump_{iid}_hypothesis_0")
     assert badge.label.startswith("H1") and "Verified p.40" in badge.label
@@ -128,7 +128,7 @@ def test_pdf_scroll_verified_badge_requests_page_and_quote(scroll_reader):
     assert (focus["page_num"], focus["quote_text"]) == (40, "Evidence on page 40.")
 
 
-def test_pdf_scroll_search_result_jumps_to_matching_page(scroll_reader):
+def test_reader_pdf_scroll_search_result_jumps_to_matching_page(scroll_reader):
     at, iid = scroll_reader
     at.text_input(key=f"rd_search_{iid}").set_value("Evidence on page 45.").run()
     at.button(key=f"rd_hit_{iid}_45").click().run()
@@ -138,7 +138,7 @@ def test_pdf_scroll_search_result_jumps_to_matching_page(scroll_reader):
     assert json.loads(component.proto.json)["focus_request"]["quote_text"] == "Evidence on page 45."
 
 
-def test_pdf_toolbar_zoom_steps_and_persists_on_rerun(scroll_reader):
+def test_reader_pdf_toolbar_zoom_steps_and_persists_on_rerun(scroll_reader):
     at, iid = scroll_reader
     at.button(key=f"rd_zoom_in_{iid}").click().run()
     [component] = at.get("bidi_component")
@@ -152,24 +152,24 @@ def test_pdf_toolbar_zoom_steps_and_persists_on_rerun(scroll_reader):
     assert json.loads(component.proto.json)["zoom_percent"] == 100
 
 
-def test_pdf_toolbar_fit_width_restores_manual_zoom(scroll_reader):
+def test_reader_pdf_toolbar_fit_width_restores_manual_zoom(scroll_reader):
     at, iid = scroll_reader
     at.button(key=f"rd_zoom_in_{iid}").click().run()
-    fit = f"rd_fit_width_{iid}"
-    at.toggle(key=fit).set_value(True).run()
+    fit = f"rd_fit_width_{iid}_button"
+    at.button(key=fit).click().run()
     [component] = at.get("bidi_component")
     assert json.loads(component.proto.json)["fit_width"]
-    at.toggle(key=fit).set_value(False).run()
+    at.button(key=fit).click().run()
     [component] = at.get("bidi_component")
     payload = json.loads(component.proto.json)
     assert payload["zoom_percent"] == 110 and not payload["fit_width"]
 
 
-def test_pdf_thumbnail_jump_updates_page_box(scroll_reader):
+def test_reader_pdf_thumbnail_jump_updates_page_box(scroll_reader):
     at, iid = scroll_reader
     [project] = library.list_projects()
     component_key = f"rm_pdf_annotator_{project['id']}_{iid}"
-    at.toggle(key=f"rd_pdf_panel_{iid}").set_value(True).run()
+    at.button(key=f"rd_pdf_panel_{iid}_button").click().run()
     at.session_state[component_key] = {"panel_tab": "thumbnails"}
     at.run()
     [component] = at.get("bidi_component")
@@ -182,17 +182,17 @@ def test_pdf_thumbnail_jump_updates_page_box(scroll_reader):
     at.run()
     assert not at.exception
     assert at.number_input(key=f"rd_pg_{iid}").value == 28
-    assert at.toggle(key=f"rd_pdf_panel_{iid}").value
+    assert at.button(key=f"rd_pdf_panel_{iid}_button").proto.type == "secondary"
 
 
-def test_pdf_toolbar_settings_are_per_paper(scroll_reader):
+def test_reader_pdf_toolbar_settings_are_per_paper(scroll_reader):
     at, iid = scroll_reader
     [project] = library.list_projects()
     other = library.save_library_paper("Other paper")["item_id"]
     library.assign_papers_to_project([other], project["id"])
     library.attach_pdf(other, _make_pdf_bytes("A different PDF."))
     at.button(key=f"rd_zoom_in_{iid}").click().run()
-    at.toggle(key=f"rd_pdf_panel_{iid}").set_value(True).run()
+    at.button(key=f"rd_pdf_panel_{iid}_button").click().run()
 
     at.selectbox(key="rd_pick").set_value(other).run()
     assert not at.exception
@@ -219,10 +219,10 @@ def bookmarked_reader(matrix_env):
         return _reader(doc.tobytes())
 
 
-def test_pdf_outline_is_default_and_previews_are_disabled(bookmarked_reader):
+def test_reader_pdf_outline_is_default_and_previews_are_disabled(bookmarked_reader):
     at, iid = bookmarked_reader
-    assert not at.toggle(key=f"rd_pdf_panel_{iid}").value  # closed by default: the PDF gets the width
-    at.toggle(key=f"rd_pdf_panel_{iid}").set_value(True).run()
+    assert at.button(key=f"rd_pdf_panel_{iid}_button").proto.type == "tertiary"  # closed by default: the PDF gets the width
+    at.button(key=f"rd_pdf_panel_{iid}_button").click().run()
     [component] = at.get("bidi_component")
     payload = json.loads(component.proto.json)
     assert payload["panel_open"] and payload["panel_tab"] == "outline"
@@ -232,7 +232,7 @@ def test_pdf_outline_is_default_and_previews_are_disabled(bookmarked_reader):
     ]
 
 
-def test_pdf_outline_jump_updates_page_box(bookmarked_reader):
+def test_reader_pdf_outline_jump_updates_page_box(bookmarked_reader):
     at, iid = bookmarked_reader
     [project] = library.list_projects()
     # Simulate the page-state event emitted by the CCv2 outline entry.
@@ -247,7 +247,7 @@ def test_pdf_outline_jump_updates_page_box(bookmarked_reader):
     assert payload["initial_page"] == 3 and payload["panel_tab"] == "outline"
 
 
-def test_pdf_outline_reuses_saved_hypotheses(scroll_reader):
+def test_reader_pdf_outline_reuses_saved_hypotheses(scroll_reader):
     at, _ = scroll_reader
     [component] = at.get("bidi_component")
     assert json.loads(component.proto.json)["outline"] == [

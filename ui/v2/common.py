@@ -203,11 +203,24 @@ def _step_ready(page: str) -> bool:
         from core import scout_store as store
         items = store.list_shortlist()
     except Exception:  # noqa: BLE001
-        return True
+        return page != "reader"
     if page == "scout":
         return bool(items)
     if page == "reader":
-        return any(i.get("read_at") for i in items)
+        from core import reader_matrix_store as matrix
+
+        project_id = st.session_state.get("rd_library_project")
+        if not isinstance(project_id, int):
+            return False
+        papers = [item for item in items if item.get("project_id") == project_id]
+        if any(paper.get("read_at") or paper.get("read_status") == "read" for paper in papers):
+            return True
+        return any(
+            (cell.get("content") or "").strip()
+            for table in matrix.list_matrix_tables(project_id)
+            for paper in papers
+            for cell in matrix.get_paper_matrix_cells(table["id"], paper["item_id"]).values()
+        )
     return True
 
 

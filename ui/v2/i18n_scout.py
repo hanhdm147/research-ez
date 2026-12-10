@@ -1311,8 +1311,8 @@ add("ls_sb_discarded_short", "× Đã bỏ", "× Discarded", "× 已排除")
 # ---------------------------------------------------------------- Package C1: Screen 3 Project Reader & Matrix Tables
 add("rm_project_picker", "Dự án", "Project", "專案")
 add("rm_tab_switcher", "Chế độ Mục 3", "Section 3 view", "第 3 節檢視")
-add("rm_tab_read", "Đọc bài", "Read paper", "閱讀論文")
-add("rm_tab_matrix", "Bảng tổng hợp ({n})", "Synthesis tables ({n})", "綜合矩陣表 ({n})")
+add("rm_tab_read", "Đọc bài", "Read", "閱讀")
+add("rm_tab_matrix", "Bảng ghi chú ({n})", "Note tables ({n})", "筆記表 ({n})")
 add("rm_help_short",
     "**3. Đọc bài chính (theo Dự án)**\n\n"
     "- Chỉ hiển thị các bài trong dự án **đã có file PDF cục bộ** (bài gắn `⭐` đứng đầu).\n"
@@ -1431,10 +1431,10 @@ add("sc_field_banner", "Lượt quét đang chờ bạn xác nhận tiêu chí t
     "The scan is waiting for you to confirm the criteria before it searches.", "掃描正在等您確認條件後才會搜尋。")
 add("sc_field_open_btn", "Xác nhận tiêu chí", "Confirm the criteria", "確認條件")
 add("ph_choose", "Chọn…", "Choose…", "請選擇…")
-add("rm_more_menu", "Ghi chú & thông tin", "Meta & notes", "資料與筆記")
+add("rm_more_menu", "Thông tin", "Paper info", "文獻資訊")
 add("rm_columns_menu", "Cột ({n})", "Columns ({n})", "欄位（{n}）")
 add("rm_mode_manual", "Đọc", "Read", "閱讀")
-add("rm_mode_team", "Nhóm AI", "AI Team", "AI 團隊")
+add("rm_mode_team", "Nhóm trợ lý", "Assistant team", "助理團隊")
 add("rm_team_role_alvin", "Điều phối", "Coordinator", "協調")
 add("rm_team_role_mimi", "Soi PDF", "PDF inspection", "檢查 PDF")
 add("rm_team_role_bella", "Biên tập", "Editor", "編輯")
@@ -1450,7 +1450,9 @@ add("rm_team_waiting", "💬 REZC Team · Đang chờ duyệt Cột {order}", "�
 add("rm_team_floating", "💬 REZC Team", "💬 REZC Team", "💬 REZC Team")
 add("rm_team_reopen", "Mở lại", "Reopen", "重新開啟")
 add("rm_team_draft", "Nội dung bản nháp", "Draft text", "草稿內容")
-add("rm_team_approve", "Đẩy vào Cột {order} →", "Send to Column {order} →", "填入第 {order} 欄 →")
+add("rm_team_approve", "Lưu vào cột {order}", "Save to column {order}", "儲存至第 {order} 欄")
+add("rm_team_unverified_hint", "Bấm Xem trên PDF để đối chiếu trước khi lưu.",
+    "Click View on PDF to check before saving.", "請點選「在 PDF 檢視」核對後再儲存。")
 add("rm_team_skip", "Bỏ qua ô trống", "Skip empty cell", "略過空白儲存格")
 add("rm_team_refine", "Nhập ghi chú để Bella sửa bản nháp", "Ask Bella to revise the draft", "輸入備註，請 Bella 修改草稿")
 add("rm_team_no_key", "Thêm API key AI trong Cài đặt để dùng REZC Team.", "Add an AI API key in Settings to use REZC Team.", "請在設定中新增 AI API 金鑰以使用 REZC Team。")
@@ -1773,3 +1775,19 @@ add("rd_expand", "Mở rộng khung đọc (ẩn thanh bên và thanh trên)",
     "Expand the reading area (hide the sidebar and top bar)", "擴大閱讀區（隱藏側邊欄與頂端列）")
 add("rd_restore", "Hiện lại thanh bên và thanh trên",
     "Show the sidebar and top bar again", "重新顯示側邊欄與頂端列")
+
+add("rm_create_table_inline", "Tạo bảng ghi chú", "Create note table", "建立筆記表")
+add("rm_tpl_tccm_title", "Mẫu tổng quan lý thuyết", "Theory & context review", "理論與情境回顧範本")
+add("rm_tpl_tccm_cols", "Lý thuyết · Bối cảnh · Biến · Phương pháp · Phát hiện · Hạn chế",
+    "Theory · Context · Variables · Method · Findings · Limitations",
+    "理論 · 情境 · 變數 · 方法 · 發現 · 限制")
+add("rm_tpl_quant_title", "Mẫu nghiên cứu định lượng", "Quantitative & hypotheses", "量化與假設研究範本")
+add("rm_tpl_quant_cols", "Giả thuyết · IV/DV · Trung gian · Mẫu · Phân tích · Phát hiện · Hạn chế",
+    "Hypothesis · IV/DV · Mediator · Sample · Analysis · Findings · Limitations",
+    "假設 · IV/DV · 中介 · 樣本 · 分析 · 發現 · 限制")
+add("rm_tpl_custom_title", "Tự chọn cột", "Custom columns", "自訂欄位")
+add("rm_tpl_custom_cols", "Tự chọn từ 1 đến 16 cột", "Define 1–16 of your own columns", "自訂 1 至 16 個欄位")
+add("rm_tpl_use_btn", "Dùng mẫu này", "Use this template", "套用此範本")
+add("rm_preset_iv_dv", "Biến độc lập / phụ thuộc (IV/DV)", "Independent / dependent variables (IV/DV)",
+    "自變數／依變數 (IV/DV)")
+add("rm_preset_mediator", "Biến trung gian", "Mediator", "中介變數")

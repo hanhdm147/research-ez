@@ -284,15 +284,18 @@ def _pdf_toolbar(bar, iid: str, total: int) -> dict:
     pk = _pg_key(iid)
     zoom_key = f"rd_zoom_percent_{iid}"
     fit_key = f"rd_fit_width_{iid}"
+    panel_key = f"rd_pdf_panel_{iid}"
+    fit_width = st.session_state.get(fit_key, True)
+    panel_open = st.session_state.get(panel_key, False)
     zoom = st.session_state.get(zoom_key, 100)
-    shown_zoom = 100 if st.session_state.get(fit_key, True) else zoom
+    shown_zoom = 100 if fit_width else zoom
 
     def step_zoom(delta: int) -> None:
         st.session_state[zoom_key] = min(200, max(50, shown_zoom + delta))
         st.session_state[fit_key] = False
 
     bar.number_input(
-        t("rd_page_of", n=total), min_value=1, max_value=total, step=1, key=pk, width=96,
+        t("rd_page_of", n=total), min_value=1, max_value=total, step=1, key=pk, width=64,
         label_visibility="collapsed", on_change=lambda: _goto_page(iid, st.session_state[pk]),
     )
     bar.caption(f"/ {total}", width="content")
@@ -301,8 +304,15 @@ def _pdf_toolbar(bar, iid: str, total: int) -> dict:
     bar.caption(f"{shown_zoom}%", width="content")
     bar.button("+", key=f"rd_zoom_in_{iid}", help=t("rd_zoom_in"),
                disabled=shown_zoom >= 200, on_click=step_zoom, args=(10,))
-    fit_width = bar.toggle(t("rd_fit_width"), value=True, key=fit_key, persist_state="session")
-    panel_open = bar.toggle(t("rd_pdf_panel"), value=False, key=f"rd_pdf_panel_{iid}", persist_state="session")
+    for state_key, active, label, icon in (
+        (fit_key, fit_width, "rd_fit_width", "fit_width"),
+        (panel_key, panel_open, "rd_pdf_panel", "dock_to_left"),
+    ):
+        bar.button(
+            "", key=f"{state_key}_button", icon=f":material/{icon}:",
+            help=t(label), type="secondary" if active else "tertiary",
+            on_click=st.session_state.update, args=({state_key: not active},),
+        )
     return {"zoom_percent": zoom, "fit_width": fit_width, "panel_open": panel_open}
 
 
@@ -318,21 +328,21 @@ def _expand_button(bar) -> None:
         st.html(EXPANDED_CSS)
 
 
-def _pdf_navigation(bar, item: dict, path: Path, total: int, fields: list[dict]) -> None:
-    iid = item["item_id"]
-    term = bar.text_input(t("rd_search"), key=f"rd_search_{iid}", placeholder=t("rd_search_ph"),
-                          label_visibility="collapsed", width=210).strip()
-    if len(term) >= 2:
+def _pdf_search_menu(bar, iid: str, path: Path) -> None:
+    with bar.popover("", icon=":material/search:", help=t("rd_search"), key=f"rd_search_menu_{iid}"):
+        term = st.text_input(t("rd_search"), key=f"rd_search_{iid}", placeholder=t("rd_search_ph")).strip()
+        if len(term) < 2:
+            return
         hits = _pdf_search(str(path), term, path.stat().st_mtime)
-        if hits:
-            row = st.container(horizontal=True, gap="small", key=f"rd_hits_{iid}")
-            for hit in hits[:20]:
-                page = hit["page"]
-                row.button(f"p.{page} ({hit['hits']})", key=f"rd_hit_{iid}_{page}", type="tertiary",
-                           on_click=_goto_page, args=(iid, page, term))
-        else:
+        if not hits:
             st.caption(t("rd_search_none"))
+        for hit in hits[:20]:
+            page = hit["page"]
+            st.button(f"p.{page} ({hit['hits']})", key=f"rd_hit_{iid}_{page}", type="tertiary",
+                      on_click=_goto_page, args=(iid, page, term))
 
+
+def _legacy_evidence(iid: str, total: int, fields: list[dict]) -> None:
     if fields:
         with st.expander(t("rd_evidence_cards"), key=f"rd_evidence_cards_{iid}"):
             for field in fields:
@@ -383,7 +393,10 @@ def _fixed_labels() -> Dict[str, str]:
 
 def _preset_columns_for_mode(mode: str, count: Optional[int] = None) -> List[Dict[str, Any]]:
     if mode in ("tccm", "quant"):
-        codes = mstore.preset_column_codes(mode)
+        codes = (
+            ("hypotheses", "iv_dv", "mediator", "sample_data", "analysis_method", "findings", "limitations")
+            if mode == "quant" else mstore.preset_column_codes(mode)
+        )
         cols = [
             {
                 "id": None,
@@ -576,7 +589,7 @@ def _render_matrix_builder(project: Dict[str, Any]) -> None:
                 c_ord.markdown(f"**#{order_num}**")
                 c_dot.html(
                     f"<span title='{escape(color_hex)}' style='display:inline-block;width:18px;height:18px;"
-                    f"border-radius:50%;background:{escape(color_hex)};border:1px solid rgba(15,23,42,0.22);"
+                    f"border-radius:50%;background:{escape(color_hex)};border:1px solid var(--rez-border-soft);"
                     f"vertical-align:middle'></span>"
                 )
                 c_name.text_input(
@@ -650,28 +663,21 @@ def _render_matrix_tab(project: Dict[str, Any]) -> None:
         with st.container(border=True, key=f"empty_rm_tables_{pid}"):
             st.markdown(f"### 📊 {t('rm_empty_tables_title')}")
             st.markdown(t("rm_empty_tables_body"))
-            q1, q2, q3 = st.columns(3)
-            if q1.button(t("rm_quick_tccm"), key=f"rm_q_tccm_{pid}", type="primary", width="stretch"):
-                tid = mstore.create_matrix_table(
-                    pid,
-                    _default_table_name(project["name"], 0),
-                    _preset_columns_for_mode("tccm"),
-                )
-                st.session_state[_active_table_key(pid)] = tid
-                st.session_state["rm_toast"] = t("rm_toast_table_saved")
-                st.rerun()
-            if q2.button(t("rm_quick_quant"), key=f"rm_q_quant_{pid}", width="stretch"):
-                tid = mstore.create_matrix_table(
-                    pid,
-                    _default_table_name(project["name"], 0),
-                    _preset_columns_for_mode("quant"),
-                )
-                st.session_state[_active_table_key(pid)] = tid
-                st.session_state["rm_toast"] = t("rm_toast_table_saved")
-                st.rerun()
-            if q3.button(t("rm_quick_custom"), key=f"rm_q_custom_{pid}", width="stretch"):
-                _init_builder_state(project, tables, action="create", mode="custom")
-                st.rerun()
+            for col, mode in zip(st.columns(3, gap="small"), ("tccm", "quant", "custom")):
+                with col.container(border=True, height="stretch", key=f"rm_template_{mode}_{pid}"):
+                    st.markdown(f"**{t(f'rm_tpl_{mode}_title')}**")
+                    st.caption(t(f"rm_tpl_{mode}_cols"))
+                    if st.button(t("rm_tpl_use_btn"), key=f"rm_q_{mode}_{pid}",
+                                 type="primary" if mode == "tccm" else "secondary", width="stretch"):
+                        if mode == "custom":
+                            _init_builder_state(project, tables, action="create", mode=mode)
+                        else:
+                            tid = mstore.create_matrix_table(
+                                pid, _default_table_name(project["name"], 0), _preset_columns_for_mode(mode),
+                            )
+                            st.session_state[_active_table_key(pid)] = tid
+                            st.session_state["rm_toast"] = t("rm_toast_table_saved")
+                        st.rerun()
         return
 
     if not tables:
@@ -762,9 +768,9 @@ def _render_matrix_tab(project: Dict[str, Any]) -> None:
     # Color legend strip for custom columns (5..4+n)
     custom_cols = grid["custom_columns"]
     chips = " ".join(
-        f"<span style='display:inline-flex;align-items:center;gap:5px;background:{escape(c['color_hex'])};"
-        f"color:#0F172A;padding:2px 8px;border-radius:999px;font-size:0.78rem;font-weight:600;"
-        f"border:1px solid rgba(15,23,42,0.14);margin:2px 3px 2px 0'>"
+        f"<span style='display:inline-flex;align-items:center;gap:5px;background:color-mix(in srgb, var(--rez-card) 82%, {escape(c['color_hex'])});"
+        f"color:var(--rez-heading);padding:2px 8px;border-radius:999px;font-size:0.78rem;font-weight:600;"
+        f"border:1px solid var(--rez-border-soft);margin:2px 3px 2px 0'>"
         f"<b>{c['col_order']}.</b> {escape(c['name'])}</span>"
         for c in custom_cols
     )
@@ -946,33 +952,11 @@ def _pdf_annotator_labels() -> Dict[str, str]:
 
 
 def _render_column_details(
-    project: Dict[str, Any],
-    item: Dict[str, Any],
-    active_tid: Optional[int],
+    iid: str,
+    active_tid: int,
     cols: List[Dict[str, Any]],
     paper_cells: Dict[int, Dict[str, Any]],
 ) -> None:
-    pid = int(project["id"])
-    iid = item["item_id"]
-
-    if active_tid is None or not cols:
-        strip = st.container(horizontal=True, vertical_alignment="center", key=f"rm_pill_strip_empty_{pid}")
-        # team mode needs a table: say so inside this row (no extra box above the PDF), until dismissed
-        hidden = f"rm_notable_hidden_{pid}"
-        explain = (active_tid is None and st.session_state.get("rm_read_mode") == "team"
-                   and not st.session_state.get(hidden))
-        strip.caption(f"📋 {t('rm_manual_no_table' if explain else 'rm_c2_no_table_banner')}", width="content")
-        if explain:
-            strip.button(t("rm_notice_dismiss"), key=f"rm_notable_close_{pid}", icon=":material/close:",
-                         type="tertiary", on_click=st.session_state.update, args=({hidden: True},))
-        strip.button(
-            t("rm_c2_create_table_now"),
-            key=f"rm_c2_go_matrix_{pid}",
-            type="primary",
-            on_click=lambda: st.session_state.update(rm_top_tab="matrix"),
-        )
-        return
-
     for idx, col in enumerate(cols):
         cid = int(col["id"])
         c_order = int(col["col_order"])
@@ -1076,7 +1060,7 @@ def _handle_pdf_annotator_event(
                     page_num,
                     quote_text,
                     event.get("rects") or [],
-                    col.get("color_hex") or event.get("color_hex") or "#FEF08A",
+                    col.get("color_hex") or event.get("color_hex") or mstore.pastel_color_for(0),
                 )
                 msg = t("rm_c2_toast_assigned", k=col["col_order"], col=col["name"], page=page_num)
                 st.toast(msg)
@@ -1280,6 +1264,8 @@ def _render_reader_team(pid, tid, item, path, cols, thread_id, focus_key) -> Non
                 _collapse_reader_team(thread_id, order, focus_key, draft)
                 st.rerun()
 
+            if page:
+                st.caption(t("rm_team_unverified_hint"))
             final_text = st.text_area(t("rm_team_draft"), value=draft["draft_text"], key=f"{draft_key}:draft",
                                       label_visibility="collapsed", height=100, persist_state="page")
             actions = st.container(horizontal=True)
@@ -1346,9 +1332,10 @@ def _render_reader_team(pid, tid, item, path, cols, thread_id, focus_key) -> Non
             background: var(--rez-chat-canvas);
         }
         .st-key-rm_team_review button[kind="primary"] {
-            background-color: #365338; border-color: #365338; color: white;
+            background-color: var(--rez-btn-primary-bg); border-color: var(--rez-btn-primary-bg);
+            color: var(--rez-btn-primary-text);
         }
-        .rez-node.rez-node-hitl { border-color: #579466; }
+        .rez-node.rez-node-hitl { border-color: var(--rez-lime); }
         </style>""")
     dialog()
 
@@ -1357,14 +1344,6 @@ def _render_minimized_reader_team(thread_id: str) -> None:
     minimized = st.session_state.get("rm_team_minimized")
     if not minimized or minimized[0] != thread_id:
         return
-    st.html("""<style>
-        .st-key-rm_team_floating {
-            position: fixed; bottom: 1rem; right: 1rem; z-index: 100;
-            width: max-content; max-width: calc(100vw - 2rem);
-            background: var(--st-background-color, Canvas);
-            box-shadow: 0 3px 14px #0003; border-radius: .75rem;
-        }
-        </style>""")
     with st.container(key="rm_team_floating", horizontal=True, vertical_alignment="center", border=True):
         order = minimized[1]
         st.caption(t("rm_team_waiting", order=order) if order is not None else t("rm_team_floating"))
@@ -1378,8 +1357,8 @@ def _pick_reader_paper(header, papers: List[Dict[str, Any]]) -> Dict[str, Any]:
     labels = {
         p["item_id"]: (
             ("⭐ " if p.get("starred") else "")
-            + marks.get(p.get("read_status") or "", "📄 ")
-            + f"{mstore.format_author_year(p)} · {(p.get('title') or '')[:62]}"
+            + marks.get(p.get("read_status") or "", "")
+            + (p.get("title") or mstore.format_author_year(p))
         )
         for p in papers
     }
@@ -1395,10 +1374,17 @@ def _pick_reader_paper(header, papers: List[Dict[str, Any]]) -> Dict[str, Any]:
         format_func=labels.__getitem__,
         key="rd_pick",
         label_visibility="collapsed",
-        width=210,
+        width="stretch",
         on_change=lambda: st.session_state.update(rd_current=st.session_state.get("rd_pick")),
     )
     return next(p for p in papers if p["item_id"] == pick)
+
+
+def _create_note_table_button(bar, pid: int) -> None:
+    bar.button(
+        t("rm_create_table_inline"), key=f"rm_c2_go_matrix_{pid}", icon=":material/add:", type="primary",
+        on_click=st.session_state.update, args=({"rm_top_tab": "matrix"},),
+    )
 
 
 def _render_read_tab(project: Dict[str, Any], item: Dict[str, Any]) -> None:
@@ -1408,10 +1394,10 @@ def _render_read_tab(project: Dict[str, Any], item: Dict[str, Any]) -> None:
 
     iid = item["item_id"]
     region = st.container(key="rd_read_region", gap=None)
-    navigation = region.container(key="rd_pdf_navigation", gap=None)
+    bar = region.container(horizontal=True, vertical_alignment="center", gap="xxsmall", key="rd_head_bottom")
+    toolbar = bar.container(horizontal=True, vertical_alignment="center", gap="xxsmall",
+                            width="content", key=f"rd_pdf_controls_{iid}")
     workspace = region.container(key="rd_read_workspace", gap=None)
-    bar = workspace.container(horizontal=True, vertical_alignment="center", gap="xxsmall", key="rd_head_bottom",
-                              width="content")
     if tables:
         tmap = {int(tb["id"]): tb for tb in tables}
         tpick_key = f"rm_read_table_pick_{pid}"
@@ -1426,19 +1412,11 @@ def _render_read_tab(project: Dict[str, Any], item: Dict[str, Any]) -> None:
             format_func=lambda tid: _table_option_label(tmap[tid]),
             key=tpick_key,
             label_visibility="collapsed",
-            width=122,
+            width=252,
             on_change=_on_read_table_change,
         )
     else:
-        no_tbl_label = t("rm_no_table_option")
-        bar.selectbox(
-            t("rm_pick_table"),
-            [no_tbl_label],
-            key=f"rm_read_no_table_{pid}",
-            label_visibility="collapsed",
-            disabled=True,
-            width=122,
-        )
+        _create_note_table_button(bar, pid)
 
     # Index PDF pages locally with PyMuPDF (pure Python, 0 AI calls)
     path = _paper_pdf(item)
@@ -1456,7 +1434,9 @@ def _render_read_tab(project: Dict[str, Any], item: Dict[str, Any]) -> None:
         row_match = next((r for r in grid["rows"] if r["paper_id"] == iid), None)
         paper_cells = (row_match or {}).get("cells") or {}
 
-    columns_menu = bar.popover(t("rm_columns_menu", n=len(cols)), key=f"rd_columns_{iid}")
+    if active_tid is not None and cols:
+        with bar.popover(t("rm_columns_menu", n=len(cols)), key=f"rd_columns_{iid}"):
+            _render_column_details(iid, active_tid, cols, paper_cells)
 
     # FB-135: the less used controls sit in one menu, so this bar stays on one line
     more = bar.popover(t("rm_more_menu"), key=f"rd_more_{iid}")
@@ -1522,13 +1502,17 @@ def _render_read_tab(project: Dict[str, Any], item: Dict[str, Any]) -> None:
         label_visibility="collapsed",
     ) or "manual"
 
-    with columns_menu:
-        _render_column_details(project, item, active_tid, cols, paper_cells)
-
     pdf_b64 = _cached_pdf_base64(str(path), path.stat().st_mtime) if (path and path.is_file()) else ""
     annotations = mstore.list_pdf_annotations(pid, iid, table_id=active_tid)
     ratios = _pdf_page_ratios(str(path), path.stat().st_mtime) if pdf_b64 else []
     fields = store.reader_fields(iid, fields=FIELD_ORDER) if ratios else []
+    with more:
+        _legacy_evidence(iid, len(ratios), fields)
+        hidden = f"rm_notable_hidden_{pid}"
+        if not tables and read_mode == "team" and not st.session_state.get(hidden):
+            st.caption(t("rm_manual_no_table"))
+            st.button(t("rm_notice_dismiss"), key=f"rm_notable_close_{pid}", icon=":material/close:",
+                      type="tertiary", on_click=st.session_state.update, args=({hidden: True},))
     pdf_id = ""
     if pdf_b64:
         stat = path.stat()
@@ -1571,15 +1555,10 @@ def _render_read_tab(project: Dict[str, Any], item: Dict[str, Any]) -> None:
 
     settings = None
     if ratios:
-        with navigation:
-            toolbar = st.container(horizontal=True, vertical_alignment="center", gap="xxsmall", key=f"rd_bar_{iid}")
-            settings = _pdf_toolbar(toolbar, iid, len(ratios))
-            settings.update(
-                panel_tab=panel_tab,
-                outline=_pdf_outline(path, len(ratios), fields),
-            )
-            _pdf_navigation(toolbar, item, path, len(ratios), fields)
-            _expand_button(toolbar)
+        settings = _pdf_toolbar(toolbar, iid, len(ratios))
+        settings.update(panel_tab=panel_tab, outline=_pdf_outline(path, len(ratios), fields))
+        _pdf_search_menu(toolbar, iid, path)
+        _expand_button(toolbar)
     with workspace:
         event = render_pdf_annotator(
             pdf_b64,
@@ -1674,7 +1653,7 @@ def render() -> None:
 
     pdf_papers = mstore.list_project_pdf_papers(active_pid, papers_dir=PAPERS_DIR)
 
-    # Compact 1-row top bar (`1366x768`: no tall banner)
+    # Keep project, paper and view in the first row.
     head = st.container(key="rd_head")
     top = head.container(horizontal=True, vertical_alignment="center", gap="xsmall", key="rd_head_top")
     top.html(
@@ -1687,7 +1666,7 @@ def render() -> None:
         format_func=lambda pid: project_map[pid]["name"],
         key="rm_project_select",
         label_visibility="collapsed",
-        width=170,
+        width=224,
         on_change=_on_project_change,
     )
     item = _pick_reader_paper(top, pdf_papers) if pdf_papers and st.session_state[tab_key] == "read" else None
@@ -1705,16 +1684,16 @@ def render() -> None:
     with top:
         help_tip("rm_help_short", "page_reader")
 
-    if not pdf_papers:
+    if active_tab == "matrix":
+        _render_matrix_tab(chosen_project)
+    elif not pdf_papers:
+        if not tables:
+            _create_note_table_button(st, active_pid)
         empty_state(
             "📄",
             "rm_no_pdf_title",
             "rm_no_pdf_body",
             [("rm_go_library", lambda: _open_library_for_project(active_pid), f"rm_btn_go_lib_{active_pid}")],
         )
-        return
-
-    if active_tab == "matrix":
-        _render_matrix_tab(chosen_project)
     elif item is not None:
         _render_read_tab(chosen_project, item)

@@ -37,7 +37,10 @@ def test_groups_bare_and_quoted_suggestions_by_their_own_phrase():
 
 def test_reader_places_paper_in_header_and_columns_in_toolbar(tmp_db, monkeypatch):
     _fill_shortlist()
+    from core import reader_matrix_store as matrix, scout_store as store
+
     _pdf_item(tmp_db, monkeypatch, ("W1",))
+    matrix.create_matrix_table(store.get_item("W1")["project_id"], "Note table", [{"name": "Theory"}])
     at = _app()
     _goto(at, "reader")
     assert not at.exception

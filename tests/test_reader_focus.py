@@ -2,6 +2,7 @@
 
 import json
 import re
+from pathlib import Path
 
 import pytest
 from test_reader_matrix_store import matrix_env  # noqa: F401
@@ -25,7 +26,7 @@ def test_reader_opens_with_sidebar_and_top_bar(matrix_env):
     at, iid = _reader()
     assert not _expanded_css(at)
     assert at.button(key="rd_expand").proto.icon == ":material/zoom_out_map:"
-    assert not at.toggle(key=f"rd_pdf_panel_{iid}").value
+    assert at.button(key=f"rd_pdf_panel_{iid}_button").proto.type == "tertiary"
     assert not _pdf_payload(at)["panel_open"]
 
 
@@ -74,3 +75,58 @@ def test_reader_page_is_served_without_page_wide_has_rules(matrix_env):
     trimmed = reader_css(css)
     assert 'stMainBlockContainer"]:has(' in css                      # other screens keep their rules
     assert trimmed.count("{") == trimmed.count("}")
+
+
+@pytest.mark.parametrize("language", LANG_NAMES)
+def test_reader_empty_project_create_button_and_template_cards(matrix_env, language):
+    at, _ = _reader(v2_lang=language)
+    empty = library.create_project("New project")["id"]
+    at.run()
+    at.selectbox(key="rm_project_select").set_value(empty).run()
+    assert not at.exception
+    assert at.button(key="next_step_btn").proto.type == "secondary"
+    create = at.button(key=f"rm_c2_go_matrix_{empty}")
+    assert create.label == V2_TEXT[language]["rm_create_table_inline"]
+    assert create.proto.type == "primary"
+    assert create.proto.icon == ":material/add:"
+    create.click().run()
+    assert not at.exception
+    assert at.segmented_control(key="rm_top_tab").value == "matrix"
+    for template in ("tccm", "quant", "custom"):
+        card = at.get_by_key(f"rm_template_{template}_{empty}")
+        assert card.caption[0].value == V2_TEXT[language][f"rm_tpl_{template}_cols"]
+        assert V2_TEXT[language][f"rm_tpl_{template}_title"] in card.markdown[0].value
+
+
+def test_reader_next_step_tracks_selected_project_cells_and_read_papers(matrix_env):
+    from core import reader_matrix_store as matrix, scout_store as store
+
+    at, iid = _reader()
+    original = at.selectbox(key="rm_project_select").value
+    other = library.create_project("Unrelated project")["id"]
+    other_paper = library.save_library_paper("Read in the other project")["item_id"]
+    library.assign_papers_to_project([other_paper], other)
+    store.set_item(other_paper, read_at="2026-12-10")
+    at.run()
+    assert at.button(key="next_step_btn").proto.type == "secondary"
+
+    [table] = matrix.list_matrix_tables(original)
+    tid = table["id"]
+    [column] = matrix.get_matrix_table(tid)["columns"]
+    matrix.upsert_matrix_cell(tid, column["id"], iid, "Review note")
+    at.run()
+    assert at.button(key="next_step_btn").proto.type == "primary"
+    at.selectbox(key="rm_project_select").set_value(other).run()
+    assert not at.exception
+    assert at.button(key="next_step_btn").proto.type == "primary"
+
+
+def test_reader_hides_empty_legacy_evidence_and_uses_theme_colors(matrix_env):
+    from ui.v2 import page_reader
+
+    at, iid = _reader()
+    info = at.get_by_key(f"rd_more_{iid}")
+    assert all(expander.key != f"rd_evidence_cards_{iid}" for expander in info.get("expander"))
+    settings = at.get_by_key(f"rd_pdf_controls_{iid}")
+    assert settings.button(key=f"rd_fit_width_{iid}_button").proto.help
+    assert not re.search(r"#[0-9a-fA-F]{3,8}\b", Path(page_reader.__file__).read_text(encoding="utf-8"))
