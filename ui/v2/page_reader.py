@@ -291,7 +291,7 @@ def _pdf_toolbar(bar, iid: str, total: int) -> dict:
     bar.button("+", key=f"rd_zoom_in_{iid}", help=t("rd_zoom_in"),
                disabled=shown_zoom >= 200, on_click=step_zoom, args=(10,))
     fit_width = bar.toggle(t("rd_fit_width"), value=True, key=fit_key, persist_state="session")
-    panel_open = bar.toggle(t("rd_pdf_panel"), value=True, key=f"rd_pdf_panel_{iid}", persist_state="session")
+    panel_open = bar.toggle(t("rd_pdf_panel"), value=False, key=f"rd_pdf_panel_{iid}", persist_state="session")
     return {"zoom_percent": zoom, "fit_width": fit_width, "panel_open": panel_open}
 
 

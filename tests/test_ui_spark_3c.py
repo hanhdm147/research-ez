@@ -169,6 +169,7 @@ def test_pdf_thumbnail_jump_updates_page_box(scroll_reader):
     at, iid = scroll_reader
     [project] = library.list_projects()
     component_key = f"rm_pdf_annotator_{project['id']}_{iid}"
+    at.toggle(key=f"rd_pdf_panel_{iid}").set_value(True).run()
     at.session_state[component_key] = {"panel_tab": "thumbnails"}
     at.run()
     [component] = at.get("bidi_component")
@@ -191,19 +192,19 @@ def test_pdf_toolbar_settings_are_per_paper(scroll_reader):
     library.assign_papers_to_project([other], project["id"])
     library.attach_pdf(other, _make_pdf_bytes("A different PDF."))
     at.button(key=f"rd_zoom_in_{iid}").click().run()
-    at.toggle(key=f"rd_pdf_panel_{iid}").set_value(False).run()
+    at.toggle(key=f"rd_pdf_panel_{iid}").set_value(True).run()
 
     at.selectbox(key="rd_pick").set_value(other).run()
     assert not at.exception
     [component] = at.get("bidi_component")
     payload = json.loads(component.proto.json)
-    assert payload["zoom_percent"] == 100 and payload["fit_width"] and payload["panel_open"]
+    assert payload["zoom_percent"] == 100 and payload["fit_width"] and not payload["panel_open"]
 
     at.selectbox(key="rd_pick").set_value(iid).run()
     assert not at.exception
     [component] = at.get("bidi_component")
     payload = json.loads(component.proto.json)
-    assert payload["zoom_percent"] == 110 and not payload["fit_width"] and not payload["panel_open"]
+    assert payload["zoom_percent"] == 110 and not payload["fit_width"] and payload["panel_open"]
 
 
 @pytest.fixture
@@ -220,7 +221,8 @@ def bookmarked_reader(matrix_env):
 
 def test_pdf_outline_is_default_and_previews_are_disabled(bookmarked_reader):
     at, iid = bookmarked_reader
-    assert at.toggle(key=f"rd_pdf_panel_{iid}").value
+    assert not at.toggle(key=f"rd_pdf_panel_{iid}").value  # closed by default: the PDF gets the width
+    at.toggle(key=f"rd_pdf_panel_{iid}").set_value(True).run()
     [component] = at.get("bidi_component")
     payload = json.loads(component.proto.json)
     assert payload["panel_open"] and payload["panel_tab"] == "outline"

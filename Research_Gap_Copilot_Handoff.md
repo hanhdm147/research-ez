@@ -80,7 +80,7 @@ Product rules shared by all agents are in `AGENTS.md`. Further decisions:
 
 ## 7. Next steps (in order)
 
-**FB-163 (09/12):** Reader scrolls with a seven-page render window and a live page box, 50–200% zoom, and Fit width. The collapsible PDF navigation panel opens on Outline by default, using PDF bookmarks or saved H1–Hn records; Thumbnails renders cached, low-resolution previews on demand. Zoom, panel visibility, and selected tab are saved per paper for the session.
+**FB-163 (09/12):** Reader scrolls with a seven-page render window and a live page box, 50–200% zoom, and Fit width. The collapsible PDF navigation panel opens on Outline by default, using PDF bookmarks or saved H1–Hn records; Thumbnails renders cached, low-resolution previews on demand. The panel is closed by default so the PDF keeps the full width; when open it is 220–280 px with 14–15 px text, and the duplicate arrows/page total in the component toolbar are hidden (page box and bottom bar remain). Zoom, panel visibility, and selected tab are saved per paper for the session.
 
 **Step 4 built (09/12, branch `step4/all`, spec `docs/specs/step4-synthesis-screen.md`):** project selector and four tabs (`lr_tab`) on Lit Review; thematic map from the Reader matrix (`core/thematic_map.py`, `ui/v2/page_thematic.py`: sub-cluster / cluster tagging, health warnings, pin, Markdown skeleton, format-only Clean table with undo, FB-162); evidence explorer (`core/evidence_explorer.py`: Y table, X for Y, outcome conflicts); gap card pillars, four-box problematization and weak-claim linter (`core/gap_lint.py`, new `framing_cards` columns). No AI call in any of it. Not tried: real PDFs and real API runs; AI table normalization (FB-162 part 2) is later.
 
