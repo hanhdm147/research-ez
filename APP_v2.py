@@ -111,6 +111,12 @@ def _reader():
     page_reader.render()
 
 
+def _matrix_studio():
+    from ui.v2 import page_matrix_studio
+
+    page_matrix_studio.render()
+
+
 def _litreview():
     from ui.v2 import page_litreview
 
@@ -188,7 +194,10 @@ pages = {
     "scout_library": st.Page(_scout_library, title=t("nav_scout_library"),
                              icon=WORKFLOW_ICONS["scout_library"], url_path="scout-library"),
     "reader": st.Page(_reader, title=t("nav_reader"), icon=WORKFLOW_ICONS["reader"], url_path="reader"),
-    "litreview": st.Page(_litreview, title=t("nav_litreview"), icon=WORKFLOW_ICONS["litreview"], url_path="litreview"),
+    "matrix_studio": st.Page(_matrix_studio, title=t("nav_matrix_studio"),
+                             icon=WORKFLOW_ICONS["matrix_studio"], url_path="matrix-studio"),
+    "litreview": st.Page(_litreview, title=t("nav_litreview"), icon=WORKFLOW_ICONS["litreview"],
+                         url_path="litreview", visibility="hidden"),
     # the screens of redesign batches 1-3: hidden, still reachable by their links (code kept)
     "library": st.Page(_library, title=t("nav_library"),
                        icon=":material/library_books:", url_path="library", visibility="hidden"),

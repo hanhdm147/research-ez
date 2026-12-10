@@ -474,9 +474,9 @@ def test_stepper_and_next_step_button(full_db):
     assert not at.exception, [e.value for e in at.exception]
     assert any(b.key and b.key.startswith("ls_") for b in at.button)
     _goto(at, "scout")
-    at.button(key="stepper_litreview").click().run()               # jump to step 4, nothing is locked
+    at.button(key="stepper_matrix_studio").click().run()               # jump to step 4, nothing is locked
     assert not at.exception, [e.value for e in at.exception]
-    assert V2_TEXT[EN]["lr_caption"] in _texts(at)
+    assert V2_TEXT[EN]["ms_caption"] in _texts(at)
     _goto(at, "library")                                           # hidden page, still reachable
     assert not at.exception, [e.value for e in at.exception]
     assert V2_TEXT[EN]["lib_caption"] in _texts(at)
@@ -568,7 +568,7 @@ def test_settings_key_actions_follow_input(empty_db, tmp_path, monkeypatch, env_
 
 @pytest.mark.parametrize(("url_path", "show_children"), [
     ("", True), ("scout-history", True), ("scout-idea", True), ("scout-field", True),
-    ("reader", True), ("litreview", True), ("settings", True),
+    ("reader", True), ("litreview", True), ("matrix-studio", True), ("settings", True),
 ])
 def test_scout_sidebar_subpages_default_and_toggle(empty_db, url_path, show_children):
     at = _app()

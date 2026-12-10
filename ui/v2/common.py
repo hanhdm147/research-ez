@@ -13,7 +13,12 @@ from typing import Callable, Dict, List, Optional, Sequence, Tuple
 
 import streamlit as st
 
-from ui.v2.i18n import DEFAULT_LANG, LANG_NAMES, translate
+from ui.v2.i18n import DEFAULT_LANG, LANG_NAMES, V2_TEXT, translate
+from ui.v2.i18n_studio import STUDIO_TEXT
+
+# Matrix Studio translations.
+for _lang, _table in STUDIO_TEXT.items():
+    V2_TEXT[_lang].update(_table)
 
 LANG_KEY = "v2_lang"
 _PAGES: Dict[str, object] = {}
@@ -41,13 +46,14 @@ TOOL_ROUTES = {
     "chat": ("gaps", "v2_gapwork_view", "chat"),
 }
 PENDING_KEY = "_pending_nav"
-WORKFLOW = ("scout", "scout_library", "reader", "litreview")
+WORKFLOW = ("scout", "scout_library", "reader", "matrix_studio")
 STEPS = len(WORKFLOW)
 WORKFLOW_ICONS = {
     "scout": ":material/travel_explore:",
     "scout_library": ":material/library_books:",
     "reader": ":material/menu_book:",
     "litreview": ":material/insights:",
+    "matrix_studio": ":material/table_view:",
 }
 NAV_KEYS = {page: f"nav_{page}" for page in WORKFLOW}
 SCOUT_TITLES = set(NAV_KEYS.values())

@@ -1266,3 +1266,16 @@ body:has([data-testid="stDialog"]) #rez-page-scroll { display: none; }
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* Matrix Studio export bar */
+[data-testid="stLayoutWrapper"]:has(> .st-key-ms_export_bar),
+.st-key-ms_export_bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+}
+.st-key-ms_export_bar {
+  padding: .5rem .75rem;
+  background: var(--rez-card);
+  border-top: 1px solid var(--rez-border-soft);
+}

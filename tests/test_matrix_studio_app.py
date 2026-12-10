@@ -1,0 +1,49 @@
+from streamlit.testing.v1 import AppTest
+
+from core import matrix_tools
+from test_matrix_tools import matrix_db  # noqa: F401
+from ui.v2.i18n import EN, VI, ZH
+from ui.v2.i18n_studio import STUDIO_TEXT
+
+
+def test_matrix_studio_workflow(matrix_db):
+    project, table, (theory, _) = matrix_db
+    scope = f"ms_matrix_{table}"
+    at = AppTest.from_file("../APP_v2.py", default_timeout=30)
+    at.session_state["v2_lang"] = EN
+    at.run()
+    at.button(key="stepper_matrix_studio").click().run()
+    assert not at.exception
+    at.selectbox(key="ms_project").select(project).run()
+    assert at.selectbox(key=f"ms_table_{project}").value == table
+    assert not at.exception
+    at.button_group(key=f"{scope}_health").set_value("variants").run()
+    assert len(at.dataframe[0].value) == 2
+    at.checkbox(key=f"{scope}_starred").check().run()
+    assert len(at.dataframe[0].value) == 1
+    at.text_input(key=f"{scope}_find").set_value("Trust")
+    at.text_input(key=f"{scope}_replacement").set_value("Confidence")
+    at.button(key=f"{scope}_preview").click().run()
+    assert at.dataframe[1].value.iloc[0]["Before"] == "Trust"
+    assert at.dataframe[1].value.iloc[0]["After"] == "Confidence"
+    at.button(key=f"{scope}_apply").click().run()
+    assert matrix_tools.can_undo(table)
+    _, rows, _ = matrix_tools.load_matrix(project, table)
+    assert next(row for row in rows if row["item_id"] == "a")["cells"][theory]["content"] == "Confidence"
+    at.button(key=f"{scope}_undo").click().run()
+    assert "Trust" in at.dataframe[0].value.iloc[0]["Theory"]
+    assert not matrix_tools.can_undo(table)
+    at.button_group(key=f"{scope}_method").set_value("harmonize").run()
+    at.multiselect(key=f"{scope}_harm_values_{theory}").set_value(["Trust"])
+    at.text_input(key=f"{scope}_standard").set_value("Trust theory")
+    at.button(key=f"{scope}_preview").click().run()
+    assert at.dataframe[1].value.iloc[0]["After"] == "Trust theory"
+    for language in (VI, ZH, EN):
+        at.button_group(key="v2_lang_pick").set_value(language).run()
+        assert not at.exception
+        labels = {item.proto.label for item in at.get("download_button")}
+        expected = {STUDIO_TEXT[language][f"ms_{key}"] for key in
+                    ("xlsx", "csv", "prompt", "markdown", "bib", "ris", "json")}
+        assert labels == expected
+        navigation = {link.proto.label for link in at.sidebar.get("page_link")}
+        assert STUDIO_TEXT[language]["nav_matrix_studio"] in navigation
