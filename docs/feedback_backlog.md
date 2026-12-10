@@ -133,16 +133,13 @@ Step 4 (2026-12-09, spec `docs/specs/step4-synthesis-screen.md`):
 
 UX walk after batches A–F (2026-12-10, no API keys, temporary DB):
 
-- **FB-166** `open` P1 – The "With PDF" stat card (Scout screens and Lit Review) counts papers with a citekey, not
-  papers with an attached PDF (`ui/v2/common.py` `scout_status_bar`, `core/scout_store.py` `n_with_pdf`). Seen: 1 on
-  the card while the Library showed 3 ready to read.
-- **FB-167** `open` P2 – Right after a language switch, the "Review scope" box keeps the previous language until the
-  user leaves the screen (same family as FB-156).
-- **FB-168** `open` P2 – Idea chat without an AI key: the whole typed sentence is the main keyword, so every result
-  shows 0% topic match and is flagged off-topic.
-- **FB-169** `open` (decision for Hân) P2 – Batch A removed the line under each keyword suggestion that said how it
-  differs (FB-160). `test_one_suggestion_is_ticked_and_each_says_how_it_differs` fails in three languages until the
-  lines come back or Hân drops that requirement.
+- **FB-166** `done` (2026-12-10) P1 – The "With PDF" card counted citekeys; it now counts attached PDF files, the
+  same test as the Library.
+- **FB-167** `done` (2026-12-10) P2 – The Lit Review scope and note-table boxes redraw their text after a language
+  switch.
+- **FB-168** `done` (2026-12-10) P2 – Without an AI key the results table and popup say "Not scored (needs an AI key)"
+  instead of a topic percentage; the order of results is unchanged.
+- **FB-169** `done` (2026-12-10) P2 – The "how this keyword suggestion differs" text (FB-160) is back as a tooltip.
 
 ### Research EZ Scout (2026-12-04): ideas from Hân's external reviews, after Dec 15
 

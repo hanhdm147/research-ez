@@ -398,7 +398,8 @@ def test_p2_keep_pending_is_temporary_done_is_direct_with_remove(scout):
     assert sorted(i["item_id"] for i in items) == sorted([first, second]) and all(not i["removed"] for i in items)
 
 
-def test_p3_popup_explains_topic_match(scout):
+def test_p3_popup_explains_topic_match(scout, monkeypatch):
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")          # FB-168: a score is shown only with an AI key
     at = scout()
     thread = at.session_state["sc_thread"]
     row = at.session_state["sc_values"]["shown"][0]
@@ -410,6 +411,24 @@ def test_p3_popup_explains_topic_match(scout):
     at.run()
     assert "algorithm aversion" in _all_text(at) and "Topic match 100%" in _all_text(at)
     assert not at.warning
+
+
+@pytest.mark.parametrize("lang", LANG_NAMES)
+def test_no_ai_key_says_not_scored_instead_of_a_percentage(scout, monkeypatch, lang):          # FB-168
+    for name in ("GEMINI_API_KEY", "GOOGLE_API_KEY", "OPENROUTER_API_KEY"):
+        monkeypatch.delenv(name, raising=False)
+    at = scout(lang)
+    thread = at.session_state["sc_thread"]
+    row = at.session_state["sc_values"]["shown"][0]
+    row.update(topic_match=0.0, matched_terms=[], on_topic=False, badges=["off_topic"])
+    _open_pop(at, thread, row["openalex_id"])
+    assert not at.exception, [e.value for e in at.exception]
+    text, label = _all_text(at), V2_TEXT[lang]["sc_not_scored"]
+    assert label in [c.value for c in at.caption]                                    # the table cell
+    assert any(label in c.value and "(" in c.value for c in at.caption)
+    assert V2_TEXT[lang]["sc_topic_match"].format(p=0) not in text
+    assert V2_TEXT[lang]["sc_off_topic_note"] not in [w.value for w in at.warning]
+    assert row["badges"] == ["off_topic"]                                            # the stored row is untouched
 
 
 def test_p3_old_rows_without_new_fields(scout):

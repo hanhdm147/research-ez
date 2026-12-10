@@ -17,7 +17,7 @@ import streamlit as st
 from core import evidence_explorer, framing, gap_lint, library_storage, reader_matrix_store
 from core import scout_store as store
 from ui.v2 import page_thematic, pending_ui
-from ui.v2.common import go, kpi_row, page_header, t
+from ui.v2.common import go, kpi_row, lang, page_header, t
 from ui.v2.components import open_evidence
 from ui.v2.page_reader import VERIFY_STATUS, _fixed_labels, verify_badge
 from ui.v2.page_scout import _ask
@@ -395,12 +395,20 @@ def render() -> None:
     previous = st.session_state.get("lr_scope", st.session_state.get("ls_scope"))
     if st.session_state.get("lr_scope_pick") not in scopes:
         st.session_state["lr_scope_pick"] = previous if previous in scopes else 0
+    # FB-167: the browser keeps the old option text after a language switch; writing the (language-neutral) value
+    # again makes Streamlit send it with the new label.
+    language_changed = st.session_state.get("_lr_language") not in (None, lang())
+    st.session_state["_lr_language"] = lang()
+    if language_changed:
+        st.session_state["lr_scope_pick"] = st.session_state["lr_scope_pick"]
     scope_column, source_column = st.columns(2, gap="small")
     scope = scope_column.selectbox(t("s4_scope"), list(scopes), format_func=lambda key: scopes.get(key, key), key="lr_scope_pick")
     tables = {table["id"]: table["name"] for table in reader_matrix_store.list_matrix_tables(scope)} if scope else {}
     sources = {**tables, 0: t("s4_matrix_legacy")}
     if scope != st.session_state.get("lr_scope") or st.session_state.get("lr_matrix_pick") not in sources:
         st.session_state["lr_matrix_pick"] = next(iter(sources))
+    elif language_changed:
+        st.session_state["lr_matrix_pick"] = st.session_state["lr_matrix_pick"]
     source = source_column.selectbox(t("s4_matrix_pick"), list(sources), format_func=sources.__getitem__,
                                      key="lr_matrix_pick", disabled=not tables)
     st.session_state["lr_scope"] = scope

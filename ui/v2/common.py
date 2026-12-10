@@ -236,7 +236,7 @@ def scout_status_bar() -> None:
         cards = len(store.list_cards())
     except Exception:  # noqa: BLE001 - a status strip must never break a page
         return
-    n_pdf = sum(1 for i in items if i.get("citekey"))
+    n_pdf = store.count_with_pdf(items)
     n_read = sum(1 for i in items if i.get("read_at"))
     kpi_row([("📚", t("kpi_shortlist"), len(items)),
              ("📄", t("kpi_pdf"), n_pdf),

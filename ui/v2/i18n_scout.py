@@ -865,6 +865,7 @@ add("chat_sc_topic_low",
 add("sc_close_btn", "Đóng", "Close", "關閉")
 add("sc_pop_title", "Thông tin bài báo", "Paper details", "論文資訊")
 add("sc_topic_match", "Khớp chủ đề {p}%", "Topic match {p}%", "主題相符 {p}%")
+add("sc_not_scored", "Chưa chấm (cần AI key)", "Not scored (needs an AI key)", "未評分（需要 AI 金鑰）")
 add("sc_translate", "Dịch sang tiếng Việt", "Translate", "翻譯成繁體中文")
 add("sc_show_original", "Xem bản gốc tiếng Anh", "Show the English original", "顯示英文原文")
 add("sc_translating", "Đang dịch…", "Translating…", "翻譯中…")

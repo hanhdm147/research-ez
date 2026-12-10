@@ -530,10 +530,16 @@ def _tier_chip(row: Dict) -> str:
     return ":gray-badge[—]"
 
 
+def _topic_scored() -> bool:
+    """FB-168: without an AI key the idea is not turned into keywords, so a topic percentage would mislead."""
+    return bool(speed.discover_configured_candidates())
+
+
 def _rows_table(rows: List[Dict], kept: Dict[str, bool], disc: Dict[str, bool], thread_id: str, rnd: int,
                 radar_mode: str = "") -> None:
     """Topic match · Year · Title · Journal · Tier. The title is the button that opens the popup. A kept row is
     faded and starts with "✓ "; a discarded row is faded, struck through (CSS text-decoration) and starts with "✕ "."""
+    scored = _topic_scored()
     for r in rows:
         iid = r["openalex_id"]
         state = _row_state(iid, kept, disc)
@@ -541,8 +547,12 @@ def _rows_table(rows: List[Dict], kept: Dict[str, bool], disc: Dict[str, bool], 
         tm = r.get("topic_match")
         with st.container(key=f"sc_row_{_safe_id(iid)}_st{state}"):
             c = st.columns(TABLE_COLS, vertical_alignment="center")
-            first = str(r.get("radar_metric", "—")) if radar_mode else (f"{round(100 * float(tm))}%" if tm is not None else "—")
-            c[0].markdown(first)
+            if radar_mode:
+                c[0].markdown(str(r.get("radar_metric", "—")))
+            elif not scored:
+                c[0].caption(t("sc_not_scored"))
+            else:
+                c[0].markdown(f"{round(100 * float(tm))}%" if tm is not None else "—")
             c[1].markdown(str(r.get("year") or "—"))
             c[2].button(prefix + _md_escape(r.get("title") or "?"), key=f"sc_open_{_safe_id(iid)}",
                         type="tertiary", width="stretch", on_click=_open_pop, args=(thread_id, rnd, iid))
@@ -718,17 +728,24 @@ def _pop_body(r: Dict, thread_id: str, rnd: int, history: bool, known: set, fiel
     tr = _usable_translation(r, code) if code else None
     st.markdown(f"**{_md_escape(r.get('title') or '?')}**")
     tm = r.get("topic_match")
+    unscored = not field_scan and not _topic_scored()
+    view = r                    # display only: the row that Keep saves stays as it is
+    if unscored:
+        tm = None
+        view = dict(r, matched_terms=[], on_topic=None,
+                    badges=[b for b in (r.get("badges") or []) if b != "off_topic"])
     st.caption(f"{r.get('first_author') or '?'} ({r.get('year') or '?'}) · {r.get('journal') or '?'} · "
                f"{t('sc_cites', n=r.get('cited_by_count') or 0)} · {t('sc_score', s=r.get('score') or 0)}"
                + (f" · {t('sc_topic_match', p=round(100 * float(tm)))}" if tm is not None and not field_scan else "")
+               + (f" · {t('sc_not_scored')}" if unscored else "")
                + (f" · {t('sc_pop_field', field=r['matched_field'])}" if field_scan and r.get("matched_field") else "")
                + (f" · {t('sc_in_shortlist')}" if iid in known else ""))
-    terms = [str(x) for x in (r.get("matched_terms") or []) if x]
+    terms = [str(x) for x in (view.get("matched_terms") or []) if x]
     if terms:          # FB-97: why the paper counts as on topic
         st.caption(t("sc_matched", terms=", ".join(terms[:4])))
-    if r.get("on_topic") is False:
+    if view.get("on_topic") is False:
         st.warning(t("sc_off_topic_note"), icon=":material/info:")
-    st.markdown(badge_line(r), help=signals_help(r))
+    st.markdown(badge_line(view), help=signals_help(view))
     motivation = st.container(key=f"sc_pop_motivation_{iid}", gap="xsmall")
     with st.container(key="sc_pop_translation", gap=None):
         translated = _translate_controls(r, code, tr)
@@ -1231,7 +1248,11 @@ def _keyword_picker(thread_id: str, idea: str, pending: Dict) -> None:
                     checked = query in combined
                     if st.session_state.get(key) != checked:
                         st.session_state[key] = checked
-                    st.checkbox(_md_escape(label), key=key, on_change=toggle_query, args=(key, query))
+                    differs = None          # FB-160: how this suggestion differs, kept in a tooltip (FB-169)
+                    if not given and (root or len(options) > 1):
+                        differs = (t("sc_kw_adds", extra=_md_escape(modifier)) if root and modifier
+                                   else t("sc_kw_core" if root or i == 0 else "sc_kw_other"))
+                    st.checkbox(_md_escape(label), key=key, help=differs, on_change=toggle_query, args=(key, query))
         interpretations = {}
         pending_meanings = pending.get("acronym_interpretations") or {}
         acronyms = list(dict.fromkeys([*pending_meanings, *speed.search_acronyms(" ".join(combined))]))

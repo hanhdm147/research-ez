@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import re
+
 import pytest
 
 from core import library_storage as library
@@ -63,11 +65,39 @@ def test_choosing_a_project_filters_table_leads_and_hypotheses(matrix_env):
     assert [o for o in at.selectbox(key="lr_hyp_x").options if "Fear" in str(o)] == []
 
 
+@pytest.mark.parametrize("before, after", [(VI, EN), (EN, ZH)])
+def test_scope_label_follows_a_language_switch(matrix_env, before, after):          # FB-167
+    _two_projects()
+    at = _open(before)
+    assert at.selectbox(key="lr_scope_pick").options[0] == V2_TEXT[before]["s4_all_papers"]
+    at.segmented_control(key="v2_lang_pick").set_value(after).run()
+    assert not at.exception, [e.value for e in at.exception]
+    box = at.selectbox(key="lr_scope_pick")
+    assert box.options[0] == V2_TEXT[after]["s4_all_papers"] and at.session_state["lr_scope"] == 0
+    assert box.proto.set_value                      # the browser is told to redraw the selected text
+
+
 def test_four_tabs_and_empty_project_hint(matrix_env):
     p = library.create_project("Empty")["id"]
     at = _open(ls_scope=p)
     assert len(at.tabs) >= 4
     assert not at.exception
+
+
+def test_with_pdf_counts_attached_files_like_the_library(matrix_env):          # FB-166
+    from core import scout_store as store
+
+    pid = library.create_project("PDFs")["id"]
+    for i in range(3):
+        add_paper(pid, f"With file {i}", author=f"Auth{i}")
+    other = add_paper(pid, "Citekey only", author="Nofile", pdf=False)
+    store.set_item(other, citekey="Nofile2021")
+    items = store.list_shortlist()
+    assert store.count_with_pdf(items) == 3 == library.get_library_kpis()["ready_to_read_count"]
+    assert store.screening_log()["n_with_pdf"] == 3
+    at = _open(ls_scope=pid)
+    card = next(h.proto.body for h in at.get("html") if V2_TEXT[EN]["kpi_pdf"] in h.proto.body)
+    assert re.search(r'rez-kpi-value">3</span><span class="rez-kpi-label" title="' + V2_TEXT[EN]["kpi_pdf"], card), card
 
 
 @pytest.mark.parametrize("lang", [VI, EN, ZH])
