@@ -76,7 +76,12 @@ def test_t5_prompt_buttons_and_tip(tmp_db, lang):
 
 
 def test_t5_labels_in_three_languages():
-    assert V2_TEXT[VI]["sc_example_1"] == "Câu lệnh phức tạp" and V2_TEXT[VI]["sc_example_2"] == "Câu lệnh cơ bản"
+    for lang, labels in zip(LANG_NAMES, (
+        ("Nghỉ việc âm thầm", "Chatbot bán hàng"),
+        ("Quiet quitting", "Sales chatbot"),
+        ("安靜離職", "銷售聊天機器人"),
+    )):
+        assert (V2_TEXT[lang]["sc_example_1"], V2_TEXT[lang]["sc_example_2"]) == labels
     assert V2_TEXT[VI]["sc_options"] == "Thiết lập tìm kiếm"
     for k in ("sc_idea_tip", "sc_example_1", "sc_example_2", "sc_options", "sc_chat_title", "pf_hist_btn", "sc_rq",
               "sc_translate", "sc_filter_title", "sc_close_btn"):

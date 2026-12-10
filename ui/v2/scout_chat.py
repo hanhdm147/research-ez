@@ -154,8 +154,7 @@ def chat_messages(events: Iterable[Dict], idea: str = "") -> List[Dict]:
             params["to"] = name_of(str(params["to"]).split("_")[0])
         if key is None:
             continue
-        who = ("mimi" if params.get("search_agent") == "mimi" else
-               "user" if code in ("sc_review_done", "sc_keywords_chosen", "sc_field_start")
+        who = ("user" if code in ("sc_review_done", "sc_keywords_chosen", "sc_field_start")
                else AGENT_OF.get(ev.get("node") or node or "", "alvin"))
         try:
             text = t(key, **params)

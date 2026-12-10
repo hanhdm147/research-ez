@@ -16,7 +16,6 @@ Translate button, abstract, Keep + Close); "Filter data" popover inside the scro
 
 from __future__ import annotations
 
-import hashlib
 from collections import Counter, defaultdict
 from html import escape
 from urllib.parse import quote
@@ -39,7 +38,7 @@ from core import scout_store as store
 from core import scout_trends as trends
 from ui.v2 import bg_ui
 from ui.v2 import scout_chat as chat
-from ui.v2.common import go, lang, page_header, section_title, t
+from ui.v2.common import go, lang, open_view, page_header, section_title, t
 from ui.v2.i18n import VI, ZH, translate
 
 THREAD_KEY = "sc_thread"
@@ -1009,6 +1008,8 @@ def _review(values: Dict, thread_id: str, history: bool = False) -> None:
                         _filter_box(thread_id, rnd, shown, len(filtered))
                         more = len(filtered) > TOP_N and st.toggle(
                             t("sc_show_more", n=len(filtered) - TOP_N), key=more_key)
+                if not history:
+                    st.caption(t("sc_table_pick_hint"))
                 with st.container(key="sc_table_header", gap=None):
                     head = st.columns(TABLE_COLS, vertical_alignment="center")
                     headings = TABLE_HEAD
@@ -1059,7 +1060,7 @@ def _review(values: Dict, thread_id: str, history: bool = False) -> None:
     # UX-3 (item 9): the snowball switch is gone from Screen 1 (core code kept for the Library screen); Save always
     # resumes human_review -> persist_library
     bar = st.container(horizontal=True, vertical_alignment="center", key=f"sc_savebar_{thread_id}_{rnd}")
-    save = bar.button(t("sc_save_picks", n=len(keep)), key=f"sc_save_{thread_id}_{rnd}", type="primary",
+    save = bar.button(t("sc_save_picks", n=len(keep)), key=f"sc_save_{thread_id}_{rnd}", type="primary" if keep else "secondary",
                       disabled=not keep, help=None if keep else t("sc_save_none_help"))
     bar.button(t("sc_new_search"), key="sc_new_search", on_click=_new_search)
     if save:
@@ -1071,8 +1072,8 @@ def _done(values: Dict) -> None:
     run = store.get_run(values.get("run_id") or "") or {}
     st.success(t("sc_done", kept=(run.get("n_kept") or 0) + (run.get("n_snow_kept") or 0),
                  total=len(store.list_shortlist())))
-    if st.button(t("sc_go_reader"), key="sc_go_reader", type="primary"):
-        go("reader")
+    if st.button(t("sc_go_library_after_save"), key="sc_go_library_after_save", type="primary"):
+        open_view("scout_library", {"ls_scope": "inbox"})
 
 
 # ------------------------------------------------------------------ chat dialog (FB-96)
@@ -1176,7 +1177,7 @@ def _query_groups(options: list[str], anchor: str) -> dict[str, list[tuple[int, 
 
 
 def _keyword_picker(thread_id: str, idea: str, pending: Dict) -> None:
-    """Section 12 HITL #1: choose 1–2 English keywords (st.pills + optional custom input)."""
+    """Section 12 HITL #1: choose and edit the English search queries."""
     if "field_criteria" in pending:
         with st.container(border=True, key="sc_chat_form"):     # FB-153: the form reads as a card in the chat
             proposed = radar.Criteria.model_validate(pending["field_criteria"])
@@ -1192,52 +1193,72 @@ def _keyword_picker(thread_id: str, idea: str, pending: Dict) -> None:
                 st.rerun()
         return          # FB-146: the popup's own control closes it, no second button
     options = list(pending.get("options") or [])
-    with st.container(border=True, key=f"sc_kw_box_{thread_id}"):
+    given = bool(pending.get("given"))
+    editor_key = f"sc_query_final_{thread_id}"
+    initial = [*(options if given else options[:1]), *(pending.get("custom_queries") or [])]
+    st.session_state.setdefault(editor_key, "\n".join(dict.fromkeys(initial)))
+
+    def queries():
+        return list(dict.fromkeys(line.strip() for line in st.session_state[editor_key].splitlines() if line.strip()))
+
+    def toggle_query(key, query):
+        lines = queries()
+        selected = [option for option in options if option in lines]
+        old_pair = sr.pair_query(*selected) if not given and len(selected) == 2 else None
+        if old_pair and set(lines) == {*selected, old_pair}:
+            lines.remove(old_pair)
+        if st.session_state[key]:
+            if query not in lines:
+                lines.append(query)
+        elif query in lines:
+            lines.remove(query)
+        if not given and len(lines) == 2 and all(line in options for line in lines):
+            if pair := sr.pair_query(*lines):
+                lines = list(dict.fromkeys([*lines, pair]))
+        st.session_state[editor_key] = "\n".join(lines)
+
+    with st.container(border=True, key=f"sc_kw_box_{thread_id}", gap="small"):
         st.markdown(f"**{t('sc_kw_title')}**")
-        st.caption(t("sc_confirm_query_help"))
-        given = bool(pending.get("given"))     # FB-160: suggestions start with one tick; the user's own, with all
-        if not options and not pending.get("custom_queries"):
-            st.info(t("sc_kw_none"))
-        groups = {"": [(i, query, "") for i, query in enumerate(options)]} if given else _query_groups(
-            options, pending.get("anchor") or idea
-        )
-        picked = {}
-        for root, entries in groups.items():
-            if root:
-                st.caption(t("sc_kw_group", phrase=_md_escape(root)))
-            for i, query, modifier in entries:
-                label = (modifier or t("sc_kw_group_core")) if root else query
-                if st.checkbox(_md_escape(label), value=given or i == 0, key=f"sc_query_{thread_id}_{i}"):
-                    picked[i] = query
-                if not given and (root or len(options) > 1):
-                    if root and modifier:
-                        st.caption(t("sc_kw_adds", extra=_md_escape(modifier)))
-                    else:
-                        st.caption(t("sc_kw_core" if root or i == 0 else "sc_kw_other"))
-        selected = [picked[i] for i in sorted(picked)]
-        custom = st.text_area(t("sc_kw_custom"), value="\n".join(pending.get("custom_queries") or []),
-                              key=f"sc_query_custom_{thread_id}",
-                              placeholder=t("sc_query_placeholder"))
-        chosen = list(dict.fromkeys([*selected, *[q.strip() for q in re.split(r"[,\n]+", custom) if q.strip()]]))
-        # FB-136: two ticked suggestions are searched alone and together; typed queries are searched as typed
-        if len(selected) == 2 and chosen == selected and not given and (both := sr.pair_query(*selected)):
-            chosen = [*selected, both]
-        combined = chosen
-        if chosen:      # the key follows the choice, so a new tick redraws the list; edits stay until then
-            digest = hashlib.md5("\n".join(chosen).encode("utf-8")).hexdigest()[:8]
-            edited = st.text_area(t("sc_kw_final", max=ss.MAX_QUERIES), value="\n".join(chosen),
-                                  key=f"sc_query_final_{thread_id}_{digest}")
-            combined = list(dict.fromkeys(q.strip() for q in edited.splitlines() if q.strip()))
+        st.caption(t("sc_confirm_query_help", max=ss.MAX_QUERIES))
+        suggestions, editor = st.columns([0.48, 0.52], gap="small")
+        combined = queries()
+        with suggestions.container(key=f"sc_kw_options_{thread_id}", gap=None):
+            if not options:
+                st.caption(t("sc_kw_none"))
+            groups = {"": [(i, query, "") for i, query in enumerate(options)]} if given else _query_groups(
+                options, pending.get("anchor") or idea
+            )
+            for root, entries in groups.items():
+                if root:
+                    st.caption(t("sc_kw_group", phrase=_md_escape(root)))
+                for i, query, modifier in entries:
+                    label = (f"+ {modifier}" if modifier else t("sc_kw_group_core")) if root else query
+                    key = f"sc_query_{thread_id}_{i}"
+                    checked = query in combined
+                    if st.session_state.get(key) != checked:
+                        st.session_state[key] = checked
+                    st.checkbox(_md_escape(label), key=key, on_change=toggle_query, args=(key, query))
         interpretations = {}
         pending_meanings = pending.get("acronym_interpretations") or {}
-        for acronym in dict.fromkeys([*pending_meanings, *speed.search_acronyms(" ".join(combined))]):
-            interpretations[acronym] = st.text_input(
-                t("sc_acronym_meaning", acronym=acronym), value=pending_meanings.get(acronym, ""),
-                key=f"sc_acronym_{thread_id}_{acronym}")
+        acronyms = list(dict.fromkeys([*pending_meanings, *speed.search_acronyms(" ".join(combined))]))
+        with editor:
+            st.text_area(t("sc_kw_final", max=ss.MAX_QUERIES), key=editor_key, height=128,
+                         placeholder=t("sc_query_placeholder"))
+            def meaning(acronym):
+                return st.text_input(t("sc_acronym_meaning", acronym=acronym),
+                                     value=pending_meanings.get(acronym, ""),
+                                     key=f"sc_acronym_{thread_id}_{acronym}")
+            for acronym, col in zip(acronyms, st.columns(min(2, len(acronyms))) if acronyms else ()):
+                with col:
+                    interpretations[acronym] = meaning(acronym)
+            if len(acronyms) > 2:
+                with st.expander(t("sc_kw_more_acronyms"), key=f"sc_kw_acronyms_{thread_id}"):
+                    for acronym in acronyms[2:]:
+                        interpretations[acronym] = meaning(acronym)
         valid = 1 <= len(combined) <= ss.MAX_QUERIES and not _running_elsewhere(_run_mode(thread_id))
-        if len(combined) > ss.MAX_QUERIES:
-            st.warning(t("sc_kw_too_many", n=len(combined), max=ss.MAX_QUERIES))
         bar = st.container(horizontal=True, vertical_alignment="center", key=f"sc_kw_bar_{thread_id}")
+        bar.caption(t("sc_kw_too_many" if len(combined) > ss.MAX_QUERIES else "sc_kw_count_ready",
+                      n=len(combined), max=ss.MAX_QUERIES))
         if bar.button(t("sc_kw_confirm"), key="sc_kw_confirm", type="primary", disabled=not valid):
             prev_msgs = len(chat.chat_messages((st.session_state.get("sc_values") or {}).get("log") or [], idea))
             _start_job(sa.resume_keywords, thread_id, RUN_STEPS, "confirm_keywords", thread_id, combined,
@@ -1262,10 +1283,6 @@ def _chat_body() -> None:
         info["shown"] = n
         backlog = n < len(msgs)
         typing = sa.AGENT_OF.get(current) if running and current != "confirm_keywords" else None
-        if typing == "leo" and current == "search_openalex" and any(
-            ev.get("code") in ("sc_dynamic_concepts", "sc_query_ready") for ev in events
-        ):
-            typing = "mimi"
         if backlog:
             typing = msgs[n]["who"]
         done = chat.nodes_done(events)
@@ -1277,7 +1294,8 @@ def _chat_body() -> None:
             with st.container(horizontal_alignment="right", key="sc_chat_header_note", gap=None):
                 st.caption(t("sc_chat_leave_ok"), width="content")
         st.html(chat.graph_strip_html(done, "intake" if waiting_for_intake else active, hitl=hitl))
-        with st.container(height=160 if hitl == "keywords" else 410, key="sc_chat_scroll", autoscroll=True):
+        with st.container(height=116 if hitl == "keywords" and "field_criteria" not in pending else
+                          160 if hitl == "keywords" else 410, key="sc_chat_scroll", autoscroll=True):
             st.html(chat.chat_html(msgs[:n], typing, note))
             if waiting_for_intake:
                 st.caption(t("sc_chat_bubble_hint"))

@@ -162,7 +162,10 @@ add("sc_snow_toggle_help", "Một vòng duyệt nữa, chỉ với các bài li�
 add("sc_save_picks", "Lưu {n} bài đã chọn", "Save {n} picks", "儲存 {n} 篇所選論文")
 add("sc_done", "Đã lưu {kept} bài. Danh sách hiện có {total} bài.", "Saved {kept} papers. The shortlist now holds {total}.",
     "已儲存 {kept} 篇。候選清單目前共 {total} 篇。")
-add("sc_go_reader", "Đọc các bài đã chọn →", "Read the picked papers →", "閱讀所選論文 →")
+add("sc_go_library_after_save", "Sắp xếp và thêm PDF trong Thư viện",
+    "Sort & add PDFs in Library", "在文獻庫分類並新增 PDF")
+add("sc_table_pick_hint", "Bấm vào tên bài để đọc và chọn Giữ, rồi bấm Lưu.",
+    "Click a paper title to read it and choose Keep, then Save", "點選篇名閱讀並選擇「保留」，再按「儲存」。")
 add("sc_new_search", "Bắt đầu cuộc trò chuyện mới", "Start new conversation", "開始新對話")
 add("sc_topic_now", "Chủ đề: {topic}", "Topic: {topic}", "主題：{topic}")
 add("sc_pending", "Có {n} lượt tìm đang chờ bạn duyệt.", "{n} search(es) wait for your review.", "有 {n} 次搜尋等待您審閱。")
@@ -619,8 +622,8 @@ add("sc_idea_too_short", "Hãy viết ý tưởng dài hơn một chút (ít nh�
     "Please write a little more (at least {min} words).", "請再多寫一點（至少 {min} 個詞）。")
 add("sc_idea_too_long", "Ý tưởng dài quá {max} ký tự: hãy rút gọn lại.", "The idea is longer than {max} characters: please shorten it.",
     "想法超過 {max} 字元：請縮短。")
-add("sc_example_1", "Câu lệnh phức tạp", "Complex prompt", "複雜指令")   # FB-98
-add("sc_example_2", "Câu lệnh cơ bản", "Basic prompt", "基本指令")
+add("sc_example_1", "Nghỉ việc âm thầm", "Quiet quitting", "安靜離職")
+add("sc_example_2", "Chatbot bán hàng", "Sales chatbot", "銷售聊天機器人")
 add("sc_example_1_text",
     "Nhiều nhân viên trẻ (Gen Z) làm việc theo mô hình hybrid hiện nay chỉ làm vừa đủ chỉ tiêu chứ không cố gắng thêm nhưng cũng không nghỉ việc. Tôi muốn tìm hiểu nguyên nhân nào dẫn đến hiện tượng này (như kiệt sức hay thiếu công bằng) và phong cách lãnh đạo có giúp giảm bớt tình trạng đó không.",
     "Many young employees (Gen Z) in hybrid workplaces only do the bare minimum without quitting. I want to understand what drives this behavior (such as burnout or perceived unfairness) and whether leadership style helps reduce it.",
@@ -963,9 +966,8 @@ add("sc_kw_group", "Cụm từ chung: {phrase}", "Shared phrase: {phrase}", "共
 add("sc_kw_group_core", "Chỉ tìm cụm từ chung", "Shared phrase only", "僅搜尋共同詞組")
 add("sc_kw_final", "Truy vấn sẽ tìm (từ 1 đến {max} dòng, có thể sửa)",
     "Queries to search (1–{max} editable lines)", "將執行的查詢（1 至 {max} 行，可編輯）")
-add("sc_kw_none", "Không có AI key nên chưa gợi ý được truy vấn tiếng Anh từ ý này. Hãy tự gõ ở ô bên dưới.",
-    "Without an AI key no English query could be suggested for this idea. Type your own below.",
-    "沒有 AI 金鑰，無法為此想法建議英文查詢。請在下方自行輸入。")
+add("sc_kw_none", "Chưa có gợi ý tự động. Hãy nhập truy vấn tiếng Anh vào ô bên phải.",
+    "No automatic suggestions. Enter English queries in the box on the right.", "尚未產生自動建議。請在右側輸入英文查詢詞。")
 add("sc_wider", "Tìm rộng hơn", "Search more broadly", "擴大搜尋範圍")
 add("sc_wider_help", "Chỉ {n} bài qua bộ lọc (ít hơn {min}). Bạn sẽ được xem và sửa các truy vấn rộng hơn trước khi tìm.",
     "Only {n} papers passed the filter (fewer than {min}). You can check and edit the broader queries before they run.",
@@ -1508,18 +1510,20 @@ add("rm_team_speed_backup_provider", "Đang chuyển model dự phòng…",
     "Switching to a backup model…", "正在切換至備用模型…")
 add("rm_team_speed_dynamic_discovery", "Đang trích đoạn liên quan từ PDF…",
     "Extracting a relevant passage from the PDF…", "正在從 PDF 擷取相關段落…")
-add("chat_sc_hand_off_search", "MiMi, tìm bài với {n} truy vấn này nhé.",
-    "MiMi, search for papers with these {n} queries.", "MiMi，請用這 {n} 個查詢搜尋論文。")
+add("chat_sc_hand_off_search", "Leo, tìm bài với {n} truy vấn này nhé.",
+    "Leo, search papers with these {n} queries.", "Leo，請用這 {n} 組查詢搜尋論文。")
 add("trace_sc_hand_off_search", "Node: coordinator · route(state) → search_openalex (Python thuần)",
     "Node: coordinator · route(state) → search_openalex (plain Python)",
     "節點：coordinator · route(state) → search_openalex（純 Python）")
 
-add("sc_confirm_query_help", "Mỗi dòng được tìm riêng. Tích đúng hai gợi ý thì thêm một dòng ghép cả hai. Bỏ tích hết để chỉ dùng truy vấn bạn tự gõ.",
-    "Each line is searched on its own. Tick exactly two suggestions and a line with both together is added. Untick all to use only your own queries.",
-    "每行分別搜尋。剛好勾選兩個建議時，會再加入兩者合併的一行。全部取消即可只用您自行輸入的查詢。")
-add("sc_query_placeholder", "Ví dụ: scholarship disbursement delay, international student mental health",
-    "e.g. scholarship disbursement delay, international student mental health",
-    "例如 scholarship disbursement delay, international student mental health")
+add("sc_confirm_query_help", "Tích gợi ý bên trái hoặc sửa và thêm ở ô bên phải (mỗi dòng một truy vấn, tối đa {max}).",
+    "Tick suggestions on the left or edit the box on the right (one query per line, up to {max}).",
+    "勾選左側建議，或直接在右側輸入與修改（每行一組，最多 {max} 行）。")
+add("sc_kw_count_ready", "{n} / {max} truy vấn sẵn sàng", "{n} / {max} queries ready", "已就緒 {n} / {max} 組查詢詞")
+add("sc_kw_more_acronyms", "Thêm chữ viết tắt", "More acronyms", "更多縮寫")
+add("sc_query_placeholder", "Ví dụ: scholarship disbursement delay\ninternational student mental health",
+    "e.g. scholarship disbursement delay\ninternational student mental health",
+    "例如 scholarship disbursement delay\ninternational student mental health")
 add("sc_acronym_meaning", "Nghĩa của {acronym}", "Meaning of {acronym}", "{acronym} 的全稱")
 add("sc_edit_queries", "Sửa từ khóa & tìm lại", "Edit queries and search again", "編輯查詢並重新搜尋")
 add("sc_query_no_matches", "Không tìm thấy bài. Hãy thử mở rộng hoặc chuẩn hóa từ khóa.",
