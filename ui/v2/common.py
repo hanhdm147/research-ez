@@ -64,9 +64,10 @@ def t(key: str, **params) -> str:
     return translate(lang(), key, **params)
 
 
-def register_pages(pages: Dict[str, object]) -> None:
+def register_pages(pages: Dict[str, object], current: Optional[str] = None) -> None:
     _PAGES.clear()
     _PAGES.update(pages)
+    st.session_state["_nav_current_page"] = current
 
 
 def resolve(page: str, views: Optional[Dict[str, str]] = None) -> Tuple[str, Dict[str, str]]:
@@ -96,6 +97,8 @@ def open_view(page: str, views: Optional[Dict[str, str]] = None) -> None:
     page, views = resolve(page, views)
     st.session_state[PENDING_KEY] = {"page": page, "views": views}
     page_obj = _PAGES.get(page)
+    if page_obj is not None and page == st.session_state.get("_nav_current_page"):
+        st.rerun()
     if page_obj is not None:
         st.switch_page(page_obj)
 

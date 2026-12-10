@@ -344,7 +344,8 @@ def _paper_row(paper, scope, base_dir):
         else:
             st.button(t("ls_get_pdf_note"), key=f"ls_details_{paper_id}",
                       on_click=_open_paper, args=(paper_id,))
-    with delete, st.popover("🗑", key=f"ls_delete_{paper_id}", help=t("ls_delete_paper"), width="stretch"):
+    with delete, st.popover("", key=f"ls_delete_{paper_id}", icon=":material/delete:",
+                            help=t("ls_delete_paper"), width="stretch"):
         st.caption(t("ls_delete_paper_help"))
         if st.button(t("ls_confirm_delete"), key=f"ls_confirm_paper_{paper_id}"):
             _action(storage.delete_paper, paper_id, base_dir=base_dir, message=lambda _: t("ls_paper_deleted"))
@@ -918,6 +919,7 @@ def _snowball_tab(scope, projects, library):
 
 
 def render(*, base_dir=None):
+    tab_target = st.session_state.pop("ls_tab_target", None)
     if st.session_state.get("ls_order") in ("Q1", "Q2"):
         st.session_state["ls_rank"] = st.session_state["ls_order"]
         st.session_state["ls_order"] = "newest"
@@ -942,6 +944,12 @@ def render(*, base_dir=None):
                 st.session_state[key] = st.session_state[key]
         st.session_state["ls_rendered_locale"] = locale
     projects = {project["id"]: project for project in storage.list_projects()}
+    if tab_target in ("documents", "snowball"):
+        st.session_state["ls_tabs"] = t("ls_snowball_tab" if tab_target == "snowball" else "ls_documents")
+        if tab_target == "snowball" and st.session_state.get("ls_scope", "dashboard") not in (
+            "all", "inbox", *projects
+        ):
+            st.session_state["ls_scope"] = next(iter(projects), "all")
     library = storage.list_library_papers()
     scope = st.session_state.get("ls_scope", "dashboard")
     if scope not in ("dashboard", "all", "inbox", *projects):

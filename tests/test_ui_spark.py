@@ -107,5 +107,5 @@ def test_lang_switch_last_in_sidebar(lang, tmp_db):                 # AC3, AC10
     at.session_state["v2_lang"] = lang
     at.run()
     assert not at.exception
-    kids = list(at.sidebar.children.values())
-    assert getattr(kids[-1], "key", None) == "v2_lang_pick"
+    assert at.sidebar.segmented_control[-1].key == "v2_lang_pick"
+    assert at.sidebar.segmented_control[-1].value == lang

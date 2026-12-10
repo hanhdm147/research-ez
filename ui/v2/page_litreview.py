@@ -385,6 +385,9 @@ def _exports(row, overview, matrix_leads: List[Dict]) -> None:
 
 
 def render() -> None:
+    tab_target = st.session_state.pop("lr_tab_target", None)
+    if tab_target in ("table", "thematic", "evidence", "gaps"):
+        st.session_state["lr_tab"] = t("s4_tab_" + tab_target)
     page_header("??", "nav_litreview", "lr_caption", step=3, help_page="litreview")
     pending_ui.show_dialog("litreview")   # PRISMA / meeting / Zotero dialog, when one is open
     projects = {project["id"]: project["name"] for project in library_storage.list_projects()}
@@ -412,7 +415,7 @@ def render() -> None:
         matrix_leads = framing.matrix_gap_leads(grid, items, gap_columns)
 
     table, thematic, evidence, gaps = st.tabs(
-        [t("s4_tab_" + name) for name in ("table", "thematic", "evidence", "gaps")], key="lr_tab"
+        [t("s4_tab_" + name) for name in ("table", "thematic", "evidence", "gaps")], key="lr_tab", on_change="rerun"
     )
     with table:
         _log_box()

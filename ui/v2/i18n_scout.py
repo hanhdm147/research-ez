@@ -15,8 +15,19 @@ def add(key: str, vi: str, en: str, zh: str) -> None:
 
 # ---------------------------------------------------------------- navigation
 add("nav_scout", "1. Tìm & chọn bài", "1. Scout & Shortlist", "1. 搜尋與篩選")
-add("nav_scout_history", "Lịch sử trò chuyện", "Chat history", "搜尋紀錄")
+add("nav_scout_history", "Lịch sử trò chuyện", "Chat history", "對話紀錄")
 add("nav_scout_zotero", "Nhập từ Zotero", "Import from Zotero", "從 Zotero 匯入")
+add("sc_nav_idea", "Trò chuyện ý tưởng", "Idea chat", "對話發想")
+add("sc_nav_field", "Tìm theo lĩnh vực", "Field search", "領域探索")
+add("sc_nav_locked", "Miễn phí & kết nối", "Free & connections", "免費與連線")
+add("ls_nav_projects", "Dự án", "Projects", "專案列表")
+add("ls_nav_unsorted", "Chưa xếp dự án", "Unsorted", "未分類")
+add("ls_nav_snowball", "Mở rộng trích dẫn", "Citation expansion", "引文延伸")
+add("rd_nav_read", "Đọc bài", "Read paper", "閱讀全文")
+add("rd_nav_matrix", "Bảng ghi chú", "Note tables", "筆記總表")
+add("lr_nav_table", "Bảng & nhật ký", "Table & log", "總表與紀錄")
+add("nav_expand_step", "Mở mục con", "Expand section", "展開子項目")
+add("nav_collapse_step", "Thu gọn mục con", "Collapse section", "收合子項目")
 add("sc_nav_expand", "Mở mục con của Tìm & chọn bài", "Expand Scout & Shortlist", "展開搜尋與篩選子選單")
 add("sc_nav_collapse", "Thu gọn mục con của Tìm & chọn bài", "Collapse Scout & Shortlist", "收合搜尋與篩選子選單")
 add("nav_reader", "3. Đọc bài chính", "3. Key Paper Reader", "3. 關鍵論文閱讀")
@@ -455,7 +466,7 @@ add("bg_cancelled", "Đã hủy ({done}/{total} xong).", "Cancelled ({done}/{tot
 add("bg_interrupted", "Việc bị ngắt vì ứng dụng khởi động lại ({done}/{total} xong). Hãy chạy lại.",
     "Interrupted because the app restarted ({done}/{total} done). Please start it again.",
     "因應用程式重新啟動而中斷（完成 {done}/{total}）。請重新執行。")
-add("bg_sidebar", "⏳ {kind}: {done}/{total} · {time}", "⏳ {kind}: {done}/{total} · {time}", "⏳ {kind}：{done}/{total} · {time}")
+add("bg_sidebar", "{kind}: {done}/{total} · {time}", "{kind}: {done}/{total} · {time}", "{kind}：{done}/{total} · {time}")
 add("bg_open", "Mở →", "Open →", "開啟 →")
 # compact review (issue 2)
 add("sc_col_match", "Khớp chủ đề", "Topic match", "主題相符")

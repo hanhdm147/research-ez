@@ -50,11 +50,11 @@ def test_library_page_and_kpis_in_three_languages(library_ui, language):
     at = _open(language)
     labels = V2_TEXT[language]
     _kpis(at, (0, 0, 0, 0), language)
-    links = [link.proto.label for link in at.sidebar.get("page_link")]
-    expected = ("nav_scout", "sc_hub_idea", "sc_hub_field_search", "nav_scout_history", "sc_hub_locked",
-                "nav_scout_library", "nav_reader", "nav_litreview", "nav_settings")
+    links = [button.label for button in at.sidebar.button if button.key.startswith(("sb_step_", "sb_go_"))]
+    expected = ("nav_scout", "nav_scout_library", "ls_nav_projects", "ls_nav_unsorted", "ls_nav_snowball",
+                "nav_reader", "nav_litreview", "nav_settings")
     assert links == [labels[key] for key in expected]
-    assert [links[i][:2] for i in (0, 5, 6, 7)] == ["1.", "2.", "3.", "4."]
+    assert [links[i][:2] for i in (0, 1, 5, 6)] == ["1.", "2.", "3.", "4."]
     assert any(button.key == "ls_project_save_new_card" for button in at.button)
     assert sum(button.key == "ls_project_save_new" for button in at.button) == 1
     assert labels["ls_no_projects"] in [caption.value for caption in at.caption]

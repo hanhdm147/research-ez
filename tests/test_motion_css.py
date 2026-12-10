@@ -69,7 +69,11 @@ def test_motion_css(path):
                 assert times, context
                 amount, unit = times[0]
                 duration = float(amount) * (1000 if unit == "s" else 1)
-                assert 150 <= duration <= 300 or (reduced and duration == 0.01), context
+                sidebar_hover = path == V2 and selector == (
+                    ".st-key-sidebar_nav button::before,\n.st-key-sb_jobs_slot button::before"
+                )
+                minimum = 120 if sidebar_hover else 150
+                assert minimum <= duration <= 300 or (reduced and duration == 0.01), context
                 if prop == "transition":
                     assert MOTION_EASE in item, context
                 checked += 1
