@@ -14,6 +14,13 @@ below with a reason. A new core module that is neither wired nor listed fails th
 To unfreeze a module: wire it into a screen, add the UI strings in 3 languages and an AppTest,
 then delete its row here.
 
+## Matrix Studio
+
+Screen 4 (`/matrix-studio`) wires `matrix_tools` and `matrix_export`. Its
+AppTest covers project selection, health and key-paper filters, edit previews,
+apply, undo, and the download controls in all three languages. The previous
+Lit Review screen remains available at its hidden route.
+
 ## FROZEN
 
 One row per module: `| module | reason |`. The test reads the first column.

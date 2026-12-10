@@ -111,6 +111,12 @@ def _reader():
     page_reader.render()
 
 
+def _matrix_studio():
+    from ui.v2 import page_matrix_studio
+
+    page_matrix_studio.render()
+
+
 def _litreview():
     from ui.v2 import page_litreview
 
@@ -188,7 +194,10 @@ pages = {
     "scout_library": st.Page(_scout_library, title=t("nav_scout_library"),
                              icon=WORKFLOW_ICONS["scout_library"], url_path="scout-library"),
     "reader": st.Page(_reader, title=t("nav_reader"), icon=WORKFLOW_ICONS["reader"], url_path="reader"),
-    "litreview": st.Page(_litreview, title=t("nav_litreview"), icon=WORKFLOW_ICONS["litreview"], url_path="litreview"),
+    "matrix_studio": st.Page(_matrix_studio, title=t("nav_matrix_studio"),
+                             icon=WORKFLOW_ICONS["matrix_studio"], url_path="matrix-studio"),
+    "litreview": st.Page(_litreview, title=t("nav_litreview"), icon=WORKFLOW_ICONS["litreview"],
+                         url_path="litreview", visibility="hidden"),
     # the screens of redesign batches 1-3: hidden, still reachable by their links (code kept)
     "library": st.Page(_library, title=t("nav_library"),
                        icon=":material/library_books:", url_path="library", visibility="hidden"),
@@ -237,12 +246,6 @@ _SIDEBAR_CHILDREN = {
         ("rd_read", "rd_nav_read", "article", "reader", {"rm_top_tab": "read"}),
         ("rd_matrix", "rd_nav_matrix", "table_chart", "reader", {"rm_top_tab": "matrix"}),
     ),
-    "litreview": (
-        ("lr_table", "lr_nav_table", "table_view", "litreview", {"lr_tab_target": "table"}),
-        ("lr_thematic", "s4_tab_thematic", "account_tree", "litreview", {"lr_tab_target": "thematic"}),
-        ("lr_evidence", "s4_tab_evidence", "compare_arrows", "litreview", {"lr_tab_target": "evidence"}),
-        ("lr_gaps", "s4_tab_gaps", "lightbulb", "litreview", {"lr_tab_target": "gaps"}),
-    ),
 }
 
 
@@ -263,14 +266,6 @@ def _active_child(step):
             return "ls_unsorted"
     if step == "reader":
         return "rd_matrix" if state.get("rm_top_tab") == "matrix" else "rd_read"
-    if step == "litreview":
-        target = state.get("lr_tab_target")
-        if target:
-            return f"lr_{target}"
-        for name in ("thematic", "evidence", "gaps"):
-            if state.get("lr_tab") == t("s4_tab_" + name):
-                return f"lr_{name}"
-        return "lr_table"
     return None
 
 
@@ -282,6 +277,8 @@ def _sidebar_step(step, active_step, active_child):
         if st.button(t(NAV_KEYS[step]), key=f"sb_step_{step}", type="tertiary",
                      icon=WORKFLOW_ICONS[step], width="stretch"):
             open_view(step, {"ls_scope": "dashboard"} if step == "scout_library" else None)
+        if step not in _SIDEBAR_CHILDREN:
+            return
         toggle_label = t("nav_collapse_step" if is_open else "nav_expand_step")
         if st.button(toggle_label, key=f"sb_toggle_{step}", type="tertiary", width="content",
                      icon=":material/expand_more:" if is_open else ":material/chevron_right:",

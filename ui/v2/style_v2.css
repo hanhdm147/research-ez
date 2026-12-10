@@ -1380,3 +1380,15 @@ body:has([data-testid="stDialog"]) #rez-page-scroll { display: none; }
    tooltip names them), so the step bar is never clipped at 1366 px. */
 .st-key-page_head_tools:has(.st-key-help_page_scout_library) .st-key-stepper [data-testid="stBaseButton-tertiary"] p { font-size: 0; }
 .st-key-page_head_tools:has(.st-key-help_page_scout_library) .st-key-stepper [data-testid="stBaseButton-tertiary"] strong { margin-right: 0; }
+/* Matrix Studio export bar */
+[data-testid="stLayoutWrapper"]:has(> .st-key-ms_export_bar),
+.st-key-ms_export_bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+}
+.st-key-ms_export_bar {
+  padding: .5rem .75rem;
+  background: var(--rez-card);
+  border-top: 1px solid var(--rez-border-soft);
+}

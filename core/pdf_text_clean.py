@@ -64,6 +64,14 @@ def remove_from_cell(existing: str, quote: str, page: int) -> str:
     return "\n".join(out).strip()
 
 
+_MARKER = r"[ \t]*\(pp?\.\s*[\d ,]+\)"
+
+
+def strip_page_markers(content: str) -> str:
+    """The cell text without its `(p.X)` markers."""
+    return re.sub(_MARKER, "", content or "").strip()
+
+
 def page_markers(content: str) -> list[int]:
     """Page numbers named by `(p.X)` or `(pp.X, Y)` markers, in order of appearance."""
     pages: list[int] = []

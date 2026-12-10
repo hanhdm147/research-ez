@@ -23,7 +23,7 @@ ROOT = Path(__file__).resolve().parents[1]
 CSS = (ROOT / "ui" / "v2" / "style_v2.css").read_text(encoding="utf-8")
 CSS_NO_COMMENTS = re.sub(r"/\*.*?\*/", "", CSS, flags=re.S)
 RULES = [(" ".join(s.split()), body) for s, body in re.findall(r"([^{}]+)\{([^{}]*)\}", CSS_NO_COMMENTS)]
-STEPS = ("scout", "scout_library", "reader", "litreview")
+STEPS = ("scout", "scout_library", "reader", "matrix_studio")
 
 # token: (CSS variable, light, dark)   -- spec sections 1.2 and 0
 COLOURS = {
@@ -259,9 +259,9 @@ def test_next_step_from_scout_opens_the_library(tmp_db):
 
 @pytest.mark.parametrize("lang_name", LANG_NAMES)
 def test_screen4_is_step_four(lang_name, tmp_db):
-    at = _open(lang_name, "litreview")
+    at = _open(lang_name, "matrix-studio")
     assert escape(translate(lang_name, "step_badge").format(n=4, total=4)) in _html(at)
-    assert at.button(key="stepper_litreview").proto.type == "primary"
+    assert at.button(key="stepper_matrix_studio").proto.type == "primary"
     assert at.button(key="stepper_reader").proto.type == "tertiary"
 
 
@@ -278,6 +278,6 @@ def test_reader_pill_is_step_three_of_four(lang_name, tmp_db, monkeypatch, tmp_p
 def test_sidebar_icons_are_one_family(tmp_db):
     at = _open(EN)
     icons = [button.proto.icon for button in at.sidebar.button if button.key.startswith("sb_")]
-    assert len(icons) == 13
+    assert len(icons) == 12
     assert all(icon.startswith(":material/") for icon in icons), icons
 

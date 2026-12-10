@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parent.parent
 DOC = ROOT / "docs" / "feature_wiring.md"
 ROOTS = ("APP_v2.py", "APP.py")   # APP.py runs inside APP_v2 through ui/classic_embed.py (runpy)
 SCOUT_ROOTS = ("ui/v2/page_scout.py", "ui/v2/page_reader.py", "ui/v2/page_litreview.py",
-               "ui/v2/page_settings.py", "ui/v2/common.py")
+               "ui/v2/page_settings.py", "ui/v2/common.py", "ui/v2/page_matrix_studio.py")
 
 
 def _imports(path: Path):
@@ -83,5 +83,5 @@ def test_frozen_rows_are_real_and_explained():
 def test_scout_screens_reach():
     scout = reached(SCOUT_ROOTS)
     for mod in ("scout_agent", "scout_search", "journal_tiers", "scout_store", "reader", "framing",
-                "pdf_view", "verify", "llm"):
+                "pdf_view", "verify", "llm", "matrix_tools", "matrix_export"):
         assert mod in scout, mod

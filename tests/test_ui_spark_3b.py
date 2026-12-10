@@ -12,7 +12,7 @@ from ui.v2.i18n import LANG_NAMES
 
 ROOT = Path(__file__).resolve().parents[1]
 PAGE = (ROOT / "ui" / "v2" / "page_scout_library.py").read_text(encoding="utf-8")
-STEPS = [f"stepper_{page}" for page in ("scout", "scout_library", "reader", "litreview")]
+STEPS = [f"stepper_{page}" for page in ("scout", "scout_library", "reader", "matrix_studio")]
 
 
 def _keys(block):
