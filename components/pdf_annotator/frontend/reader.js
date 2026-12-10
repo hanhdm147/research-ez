@@ -145,6 +145,7 @@ function createReader(root) {
   const outlineEmpty = find("[data-outline-empty]");
   const rail = find("[data-thumbnails]");
   const notes = find("[data-notes]");
+  const suggest = find("[data-suggest]");
   const progress = find("[data-progress]");
   const emptyColumns = find("[data-empty-columns]");
   let noteFilter = null;
@@ -593,6 +594,17 @@ function createReader(root) {
       button.onclick = () => component.setStateValue("picked_column", {column_id: column.id, event_id: nextEventId()});
       return button;
     }));
+  }
+
+  // A faint chip under the column picker; it changes the column only when pressed.
+  function updateSuggestion() {
+    const hint = data.suggestion;
+    suggest.hidden = !hint;
+    if (!hint) return;
+    suggest.textContent = hint.label;
+    suggest.title = hint.help;
+    suggest.onclick = () => component.setStateValue("picked_column",
+      {column_id: hint.column_id, event_id: nextEventId()});
   }
 
   function updateNotes() {
@@ -1132,10 +1144,13 @@ function createReader(root) {
       menuButton(labels.menu_scholar, "S", lookUpSelection),
     );
     if (hit) menu.append(menuButton(labels.menu_remove, "Del", removeHighlight));
+    slot.querySelector(".rezc-pdf-pop")?.remove();     // the column chips would cover the menu
     root.append(menu);
+    // Keep the whole menu on screen: the viewer can reach below the bottom of the window.
     const box = root.getBoundingClientRect();
+    const bottom = Math.min(box.bottom, window.innerHeight);
     menu.style.left = Math.max(0, Math.min(x - box.left, box.width - menu.offsetWidth - 4)) + "px";
-    menu.style.top = Math.max(0, Math.min(y - box.top, box.height - menu.offsetHeight - 4)) + "px";
+    menu.style.top = Math.min(y, bottom - menu.offsetHeight - 4) - box.top + "px";
   }
 
   function highlightAt(x, y) {
@@ -1261,6 +1276,7 @@ function createReader(root) {
       }
       updateMap();
       updateNotes();
+      updateSuggestion();
       for (const [element, key] of [...previous.map((button) => [button, "previous_page"]),
         ...next.map((button) => [button, "next_page"]), [scroll, "document"]]) {
         element.setAttribute("aria-label", data.labels[key]);

@@ -46,8 +46,8 @@ def test_less_used_controls_sit_in_one_menu(matrix_env):                        
     assert more.segmented_control[0].key == f"rd_status_{iid}"
     assert more.toggle[0].key == f"rd_star_{iid}"
     assert more.text_area[0].key == f"rd_note_{iid}"
-    assert [b.key for b in more.button] == [f"rd_note_save_{iid}", f"rm_act_overview_{iid}",
-                                            f"rm_act_snowball_{iid}", f"rm_act_pdf_{iid}"]
+    assert [b.key for b in more.button] == [f"rm_act_overview_{iid}", f"rm_act_snowball_{iid}",
+                                            f"rm_act_pdf_{iid}", f"rd_note_save_{iid}"]
 
 
 def test_synthesis_table_keeps_number_before_title(matrix_env):                 # FB-149

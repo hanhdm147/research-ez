@@ -1168,7 +1168,6 @@ def _render_read_tab(project: Dict[str, Any], item: Dict[str, Any]) -> None:
         paper_cells = (row_match or {}).get("cells") or {}
 
     path_ok = bool(path and path.is_file())
-    suggestion = col_key = None
     right = bar.container(horizontal=True, vertical_alignment="center", gap="xxsmall",
                           horizontal_alignment="right", key=f"rd_note_controls_{iid}")
     active_col = None
@@ -1204,7 +1203,6 @@ def _render_read_tab(project: Dict[str, Any], item: Dict[str, Any]) -> None:
         # Reassigning keeps the sticky choice alive while another paper or view is shown.
         st.session_state[col_key] = (st.session_state.get(col_key)
                                      if st.session_state.get(col_key) in by_id else next(iter(by_id)))
-        suggestion = right.container(width="content", key=f"rm_suggest_slot_{iid}")
         active_col = right.selectbox(
             t("rm_pdf_column"),
             list(by_id),
@@ -1225,6 +1223,8 @@ def _render_read_tab(project: Dict[str, Any], item: Dict[str, Any]) -> None:
     # FB-135: the less used controls sit in one menu, so this bar stays on one line
     more = right.popover("", key=f"rd_more_{iid}", icon=":material/more_horiz:", help=t("rm_more_menu"))
     with more:
+        _project_actions(pid, iid)  # first, so they are visible without scrolling
+        st.divider()
         sk = f"rd_status_{iid}"
         st.session_state[sk] = item.get("read_status") or "unread"
 
@@ -1279,8 +1279,6 @@ def _render_read_tab(project: Dict[str, Any], item: Dict[str, Any]) -> None:
             t("rm_tone_label"), PAPER_TONES, key=tone_key, format_func=tone_labels.__getitem__,
             on_change=lambda: store.set_pref(TONE_PREF, st.session_state.get(tone_key) or "white"),
         )
-        st.divider()
-        _project_actions(pid, iid)
 
     pdf_b64 = _cached_pdf_base64(str(path), path.stat().st_mtime) if (path and path.is_file()) else ""
     annotations = mstore.list_pdf_annotations(pid, iid, table_id=active_tid)
@@ -1334,12 +1332,12 @@ def _render_read_tab(project: Dict[str, Any], item: Dict[str, Any]) -> None:
         reading_map["summary"] = t("rm_map_summary", done=reading_map["done"], total=reading_map["total"],
                                    excerpts=reading_map["excerpts"])
         suggested = _suggested_column(reading_map["sections"], initial_page, cols) if outline else None
-        if suggestion is not None and suggested is not None and suggested != active_col:
+        suggest = None
+        if suggested is not None and suggested != active_col:
             name = next(c["name"] for c in cols if int(c["id"]) == suggested)
-            suggestion.button(t("rm_suggest", col=_short_col_name(name, 12)), key=f"rm_suggest_{iid}",
-                              type="tertiary", help=t("rm_suggest_help"),
-                              on_click=st.session_state.update, args=({f"rm_sticky_col_{active_tid}": suggested},))
-        settings.update(reading_map=reading_map, panel_tab=panel_tab, outline=outline,
+            suggest = {"column_id": suggested, "label": t("rm_suggest", col=_short_col_name(name)),
+                       "help": t("rm_suggest_help")}
+        settings.update(reading_map=reading_map, suggestion=suggest, panel_tab=panel_tab, outline=outline,
                         active_column_id=active_col,
                         assign_request=st.session_state.pop(f"rm_assign_req_{iid}", None),
                         cite=_citation_props(item), translate_to=_translate_target(),

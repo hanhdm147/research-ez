@@ -78,17 +78,23 @@ def test_picking_an_empty_column_in_the_panel_selects_it(matrix_env):
 @pytest.mark.parametrize("language", LANG_NAMES)
 def test_suggestion_follows_the_section_and_never_switches_alone(matrix_env, language):
     at, iid, pid, tid, (theory, sample, limits) = _open(v2_lang=language)
-    key = f"rm_suggest_{iid}"
-    assert not [b for b in at.button if b.key == key]                    # page 1: Introduction
+    def press():                                                # the click the component reports
+        hint = _payload(at)["suggestion"]
+        at.session_state[f"rm_pdf_annotator_{pid}_{iid}"] = {
+            "picked_column": {"column_id": hint["column_id"], "event_id": f"s{hint['column_id']}"}}
+        at.run()
+        assert not at.exception
+
+    assert _payload(at)["suggestion"] is None                            # page 1: Introduction
     at.number_input(key=f"rd_pg_{iid}").set_value(2).run()
-    button = at.button(key=key)
-    assert button.label == V2_TEXT[language]["rm_suggest"].format(col="Sample")
+    hint = _payload(at)["suggestion"]
+    assert hint["column_id"] == sample and hint["label"] == V2_TEXT[language]["rm_suggest"].format(col="Sample")
     assert at.selectbox(key=f"rm_active_col_{tid}").value == theory      # nothing changed by itself
-    button.click().run()
-    assert not at.exception
+    press()
     assert at.selectbox(key=f"rm_active_col_{tid}").value == sample
+    assert _payload(at)["suggestion"] is None                            # already on that column
     at.number_input(key=f"rd_pg_{iid}").set_value(4).run()
-    at.button(key=key).click().run()
+    press()
     assert at.selectbox(key=f"rm_active_col_{tid}").value == limits
 
 
