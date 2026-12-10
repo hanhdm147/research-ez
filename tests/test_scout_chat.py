@@ -446,7 +446,7 @@ def test_25_section12_ui_hitl1_validation_resume_and_reopen(tmp_db, no_quartiles
     at.button(key="sc_run").click().run()
     assert not at.exception, [e.value for e in at.exception]
     thread = at.session_state["sc_thread"]
-    custom_key = f"sc_query_custom_{thread}"
+    custom_key = f"sc_query_final_{thread}"
     opts = at.session_state["sc_values"]["__pending__"]["options"]
     query_keys = [f"sc_query_{thread}_{i}" for i in range(len(opts))]
 
@@ -480,7 +480,7 @@ def test_25_section12_ui_hitl1_validation_resume_and_reopen(tmp_db, no_quartiles
     for key in query_keys:
         at.checkbox(key=key).uncheck()
     at.checkbox(key=query_keys[0]).check()
-    _confirm_search(at, "Vietnam")
+    _confirm_search(at, f"{opts[0]}\nVietnam")
     assert at.session_state["sc_values"]["queries"] == [opts[0], "Vietnam"]
     for _ in range(20):
         at.run()
@@ -581,7 +581,7 @@ def test_speed_wire_alvin_waits_for_approval_after_model_timeouts(tmp_db, no_qua
     assert state["__pending__"]["kind"] == "review"
     assert {p["search"] for _, p in client.log if "search" in p} == {query}
     assert next(msg for msg in scout_chat.chat_messages(state["log"]) if msg["code"] == discovery["code"])["who"] == "alvin"
-    assert next(msg for msg in scout_chat.chat_messages(state["log"]) if msg["code"] == "sc_search_done")["who"] == "mimi"
+    assert next(msg for msg in scout_chat.chat_messages(state["log"]) if msg["code"] == "sc_search_done")["who"] == "leo"
 
 
 def test_speed_wire_uses_ready_boolean_query_unchanged(tmp_db, no_quartiles):

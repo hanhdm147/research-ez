@@ -1256,3 +1256,13 @@ body:has([data-testid="stDialog"]) #rez-page-scroll { display: none; }
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Keep keyword suggestions on one line without growing the confirmation dialog. */
+[class*="st-key-sc_kw_options_"] label [data-testid="stMarkdownContainer"] {
+  min-width: 0;
+}
+[class*="st-key-sc_kw_options_"] label p {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

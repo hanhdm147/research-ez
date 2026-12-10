@@ -81,8 +81,14 @@ page_scout._keyword_picker("sample", "", {
     "acronym_interpretations": {"OIA": "Office of International Affairs"}})
 """).run()
     assert not at.exception
-    at.checkbox(key="sc_query_sample_0").uncheck()
-    at.text_area(key="sc_query_custom_sample").set_value("OIA student funding\nmental health")
+    assert len(at.text_area) == 1
+    at.checkbox(key="sc_query_sample_0").uncheck().run()
+    assert at.text_area(key="sc_query_final_sample").value == ""
+    at.text_area(key="sc_query_final_sample").set_value("scholarship disbursement delay\nmental health").run()
+    assert at.checkbox(key="sc_query_sample_0").value
+    at.checkbox(key="sc_query_sample_0").uncheck().run()
+    assert at.text_area(key="sc_query_final_sample").value == "mental health"
+    at.text_area(key="sc_query_final_sample").set_value("OIA student funding\nmental health")
     at.text_input(key="sc_acronym_sample_OIA").set_value("International Office")
     at.button(key="sc_kw_confirm").click().run()
     assert submitted == [(["OIA student funding", "mental health"], {"OIA": "International Office"})]

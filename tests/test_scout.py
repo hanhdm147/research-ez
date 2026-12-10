@@ -352,7 +352,7 @@ def _confirm_search(at, custom_query=None):
     assert at.session_state["sc_values"]["__pending__"]["kind"] == "keywords"
     if custom_query is not None:
         thread = at.session_state["sc_thread"]
-        at.text_area(key=f"sc_query_custom_{thread}").set_value(custom_query)
+        at.text_area(key=f"sc_query_final_{thread}").set_value(custom_query)
     at.button(key="sc_kw_confirm").click().run()
     assert not at.exception, [e.value for e in at.exception]
     assert at.session_state["sc_values"]["__pending__"]["kind"] == "review"
@@ -378,7 +378,8 @@ def test_screens_render_empty_and_filled(tmp_db, lang):
             assert MARK not in _all_text(at), (page, filled)
 
 
-def test_scout_screen_review_and_save(tmp_db, monkeypatch):
+@pytest.fixture
+def scout_review(tmp_db, monkeypatch):
     from ui.v2 import page_scout
     monkeypatch.setattr(jt, "estimate_quartiles", lambda client, sources: 0)
     monkeypatch.setattr(page_scout, "_graph", lambda *a, **k: _graph(FakeAsk()))
@@ -390,7 +391,23 @@ def test_scout_screen_review_and_save(tmp_db, monkeypatch):
     at.button(key="sc_run").click().run()
     _confirm_search(at)
     assert not at.exception, [e.value for e in at.exception]
+    return at
+
+def test_scout_results_hint(scout_review):
+    assert "Click a paper title to read it and choose Keep, then Save" in _all_text(scout_review)
+
+
+def test_scout_search_handoff_names_leo(scout_review):
+    html = " ".join(str(e.proto) for e in scout_review.get("html"))
+    assert "Leo, search papers with these " in html
+    assert "MiMi, search for papers" not in html
+
+
+@pytest.fixture
+def scout_kept(scout_review):
+    at = scout_review
     thread = at.session_state["sc_thread"]
+    assert at.button(key=f"sc_save_{thread}_1").proto.type == "secondary"
     # FB-109 (05/12): a click on a row opens a popup with Keep and Close; Keep closes it and greys the row
     first = at.session_state["sc_values"]["shown"][0]["openalex_id"]
     assert not at.button(key=f"sc_open_{first}").disabled
@@ -406,10 +423,29 @@ def test_scout_screen_review_and_save(tmp_db, monkeypatch):
     assert "sc_pop" not in at.session_state or not at.session_state["sc_pop"]   # the popup closed
     assert not at.dataframe                                                     # UX-3: wrapping st.columns table
     assert at.button(key=f"sc_open_{first}").label.startswith("✓ ")             # kept row marked
+    return at, thread, first
+
+
+def test_scout_save_is_primary_with_kept_paper(scout_kept):
+    at, thread, _ = scout_kept
+    save = at.button(key=f"sc_save_{thread}_1")
+    assert not save.disabled
+    assert save.proto.type == "primary"
+
+
+def test_scout_screen_review_and_save(scout_kept):
+    at, thread, first = scout_kept
     at.button(key=f"sc_save_{thread}_1").click().run()
     assert not at.exception, [e.value for e in at.exception]
     items = store.list_shortlist()
     assert [i["item_id"] for i in items] == [first]
+    library = at.button(key="sc_go_library_after_save")
+    assert library.label == "Sort & add PDFs in Library"
+    assert library.proto.type == "primary"
+    library.click().run()
+    assert not at.exception
+    assert at.session_state["ls_scope"] == "inbox"
+    assert at.button(key=f"ls_title_{first}").label == items[0]["title"]
 
 
 def test_reader_drawer_adds_verified_field(tmp_db, monkeypatch):
