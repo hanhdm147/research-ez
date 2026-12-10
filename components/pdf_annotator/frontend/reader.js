@@ -146,12 +146,10 @@ function createReader(root) {
   const previous = [...root.querySelectorAll("[data-previous]")];    // above and below the page
   const next = [...root.querySelectorAll("[data-next]")];
   const pageInput = find("[data-page]");
-  const columnInput = find("[data-column]");
-  const highlight = find('[data-label="highlight"]');
-  const translate = find('[data-label="translate"]');
   const translations = find("[data-translations]");
   const status = find("[data-status]");
   const focusNonces = new Set();
+  const assignNonces = new Set();
   let component, data, source, pdfjs, pdf, documentTask;
   const views = new Map();
   let placeholders = [];
@@ -178,8 +176,6 @@ function createReader(root) {
     }
     for (const button of previous) button.disabled = !pdf || page <= 1;
     for (const button of next) button.disabled = !pdf || page >= pdf.numPages;
-    highlight.disabled = !selection || !columnInput.value;
-    translate.disabled = !selection;
   }
 
   function triggerEvent(payload) {
@@ -215,16 +211,6 @@ function createReader(root) {
       };
       pop.append(btn);
     }
-
-    const trBtn = document.createElement("button");
-    trBtn.type = "button";
-    trBtn.className = "rezc-pdf-pop-tr";
-    trBtn.textContent = "🌐 " + (data.labels.translate || "Translate");
-    trBtn.onclick = (event) => {
-      event.stopPropagation();
-      emit("translate");
-    };
-    pop.append(trBtn);
     view.overlays.append(pop);
   }
 
@@ -846,9 +832,22 @@ function createReader(root) {
     updateControls();
   }
 
+  function activeColumn() {
+    return data.columns.find((item) => item.id === data.active_column_id) ?? data.columns[0];
+  }
+
+  // The "Assign" button lives in the app toolbar; the selection lives here.
+  function acceptAssign() {
+    const nonce = data.assign_request?.nonce;
+    if (!nonce || assignNonces.has(nonce)) return;
+    assignNonces.add(nonce);
+    if (!selection) setStatus("select_first");
+    else setTimeout(() => emit("assign_column"), 0);
+  }
+
   function emit(action, explicitColumn = null) {
     if (!selection) return;
-    const column = explicitColumn ?? data.columns.find((item) => String(item.id) === columnInput.value);
+    const column = explicitColumn ?? activeColumn();
     if ((action === "assign_column" || action === "highlight") && !column) return;
     triggerEvent({
       action, ...selection, column_id: column?.id ?? null,
@@ -863,10 +862,6 @@ function createReader(root) {
   for (const button of previous) button.onclick = () => goTo(page - 1);
   for (const button of next) button.onclick = () => goTo(page + 1);
   pageInput.onchange = () => goTo(Number(pageInput.value));
-  columnInput.onchange = updateControls;
-  highlight.onmousedown = translate.onmousedown = (event) => event.preventDefault();
-  highlight.onclick = () => emit("assign_column");
-  translate.onclick = () => emit("translate");
   root.onpointerup = (event) => {
     if (event.target.closest?.(".rezc-pdf-pop")) return;
     if (slot.contains(event.target)) captureSelection();
@@ -905,14 +900,9 @@ function createReader(root) {
         element.textContent = data.labels[element.dataset.label];
       }
       for (const [element, key] of [...previous.map((button) => [button, "previous_page"]),
-        ...next.map((button) => [button, "next_page"]), [scroll, "document"], [columnInput, "column"]]) {
+        ...next.map((button) => [button, "next_page"]), [scroll, "document"]]) {
         element.setAttribute("aria-label", data.labels[key]);
       }
-      const columnId = columnInput.value;
-      columnInput.replaceChildren(...data.columns.map((column) =>
-        new Option(column.col_order ? `${column.col_order}. ${column.name}` : column.name, String(column.id))));
-      if (data.columns.some((column) => String(column.id) === columnId)) columnInput.value = columnId;
-      columnInput.hidden = !data.columns.length;
       setStatus(statusKey);
       const nextSource = pdfSource(component);
       if (data.pdf_id && !nextSource) {
@@ -952,6 +942,7 @@ function createReader(root) {
           renderSelectionPopover();
         }
         updateControls();
+        acceptAssign();
       }
     },
     destroy() {

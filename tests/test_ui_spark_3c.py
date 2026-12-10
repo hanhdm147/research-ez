@@ -46,7 +46,8 @@ def test_less_used_controls_sit_in_one_menu(matrix_env):                        
     assert more.segmented_control[0].key == f"rd_status_{iid}"
     assert more.toggle[0].key == f"rd_star_{iid}"
     assert more.text_area[0].key == f"rd_note_{iid}"
-    assert [b.key for b in more.button] == [f"rd_note_save_{iid}"]
+    assert [b.key for b in more.button] == [f"rd_note_save_{iid}", f"rm_act_overview_{iid}",
+                                            f"rm_act_snowball_{iid}", f"rm_act_pdf_{iid}"]
 
 
 def test_synthesis_table_keeps_number_before_title(matrix_env):                 # FB-149
@@ -72,18 +73,6 @@ def test_page_buttons_are_below_the_page_too():                                 
     assert html.count("data-previous") == 2 and html.count("data-next") == 2
     assert html.index("data-sheet") < html.rindex("data-previous")
     assert 'querySelectorAll("[data-previous]")' in js and 'querySelectorAll("[data-next]")' in js
-
-
-def test_team_dialog_has_one_close_control_and_theme_colours():                 # FB-146, FB-153
-    css = (ROOT / "ui" / "v2" / "style_v2.css").read_text(encoding="utf-8")
-    assert '[role="dialog"]:has(.st-key-rm_team_hide) button[aria-label="Close"]' in css
-    page = (ROOT / "ui" / "v2" / "page_reader.py").read_text(encoding="utf-8")
-    assert "#BFE6F2" not in page and "var(--rez-chat-canvas)" in page
-
-
-def test_reader_team_headings_use_reader_duties():                              # FB-154
-    page = (ROOT / "ui" / "v2" / "page_reader.py").read_text(encoding="utf-8")
-    assert 'for who in ("alvin", "mimi", "leo", "bella")' in page
 
 
 @pytest.fixture

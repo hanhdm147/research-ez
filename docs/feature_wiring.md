@@ -43,6 +43,12 @@ diagram in Lit Review, FB-71, via `core/scout_prisma.py`), `zotero_local_api`,
 
 The Lit Review & Gaps Thematic map tab reaches `core/thematic_map.py` through its matrix controls.
 
+## Frozen outside `core/`
+
+| module | reason |
+|---|---|
+| services/reader_team_graph | AI chat removed from Screen 3 on 10/12 (users should read themselves); LangGraph stays in core/scout_agent.py. Its tests (`tests/test_reader_team_graph.py`) are kept. |
+
 ## Wired only through the hidden classic pages
 
 Modules reached only through `APP.py` or the hidden pages (Library, Fix, Evidence, Model, Review,

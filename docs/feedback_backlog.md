@@ -392,3 +392,16 @@ model." Nothing here starts before FB-16 is done; the repository stays private u
 - **Logged:** 2026-12-02 (unified interface plan, not built yet).
 - Clicking an empty cell of the gap map offers "ask the gap agent about this pair", which opens
   5. Gaps with that X → Y pinned.
+
+## Screen 3 / Screen 4 redesign: items after 15/12
+
+- FB-170 Screen 3 right-click menu on table cells (7 actions: jump to PDF page, edit in dialog, copy with APA cite, clean line breaks, flag for review, pick existing column value, clear). Needs custom component components/matrix_grid (HTML table + contextmenu + contenteditable + undo stack); st.data_editor cannot do it.
+- FB-171 Reading Pomodoro timer (25/50 min, minutes only, no per-second countdown, quiet chime off by default).
+- FB-172 Weekly reading goal instead of a hard streak (table reading_sessions: date, paper_id, cells_added).
+- FB-173 Quiet milestones as a single toast (first paper done, 5 quantitative papers, 100% cells with page); academic wording, mono icons, no medals.
+- FB-174 Screen 4: merge columns, split columns (with preview diff), rename/reorder columns.
+- FB-175 Screen 4: row tags (table project_paper_tags) and tag-based filter; flag cells for review.
+- FB-176 Screen 4: export presets per target app (Excel / ChatGPT / NVivo).
+- FB-177 Screen 4: Word .docx (APA 3-line table + APA 7 reference list), LaTeX .tex (booktabs/longtable), Obsidian/Notion .zip (Index_Matrix.md + one .md per paper with YAML frontmatter, [[AuthorYear]] links).
+- FB-178 Screen 4: NVivo/ATLAS.ti/MAXQDA case-attribute CSV layouts beyond the Level-1 JSON.
+- FB-179 Screen 3 Peek: "Wow" left-panel option 3 (page heat-map strip from stored rects) and option 2 (live column checklist).

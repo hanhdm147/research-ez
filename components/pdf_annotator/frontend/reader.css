@@ -9,13 +9,8 @@
   color: var(--st-text-color, #262730);
   font: 0.875rem/1.4 var(--st-font, sans-serif);
 }
-.rezc-pdf-annotator .rezc-pdf-toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.25rem 0 0.5rem;
-}
+/* Every control moved to the app toolbar (R1); the markup stays for a mount without page ratios. */
+.rezc-pdf-annotator .rezc-pdf-toolbar { display: none; }
 .rezc-pdf-annotator :is(button, input, select) {
   font: inherit;
   color: inherit;
@@ -26,8 +21,6 @@
   min-height: 2rem;
 }
 .rezc-pdf-annotator button:disabled { opacity: 0.5; }
-/* Page, total and arrows already live in the app toolbar and the bottom bar. */
-.rezc-pdf-annotator .rezc-pdf-toolbar :is([data-previous], [data-next], [data-total], label) { display: none; }
 .rezc-pdf-annotator .rezc-pdf-bottom {
   display: flex;
   justify-content: center;
@@ -36,7 +29,6 @@
   padding: 0.5rem 0;
 }
 .rezc-pdf-annotator input { width: 4.25rem; }
-.rezc-pdf-annotator select { max-width: 100%; }
 .rezc-pdf-annotator .rezc-pdf-status { padding: 0.25rem; }
 .rezc-pdf-annotator .rezc-pdf-body {
   display: flex;
@@ -287,11 +279,6 @@
   border: 1px solid rgba(15, 23, 42, 0.2);
   color: #0f172a;
   cursor: pointer;
-}
-.rezc-pdf-annotator .rezc-pdf-pop button.rezc-pdf-pop-tr {
-  background: #1e293b;
-  color: #f8fafc;
-  border-color: rgba(248, 250, 252, 0.28);
 }
 .rezc-pdf-annotator .rezc-pdf-focus {
   background: #ffad25;

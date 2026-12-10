@@ -15,7 +15,7 @@ _LABELS = {
     "document": "PDF document",
     "column": "Annotation column",
     "highlight": "Highlight & assign",
-    "translate": "Translate",
+    "select_first": "Select text in the PDF first.",
     "translations": "Saved translations",
     "translation_note": "Translation",
     "collapse": "Collapse",
@@ -57,7 +57,7 @@ def render_pdf_annotator(
 ) -> dict | None:
     """Mount the reader and return a one-rerun annotation event, if any.
 
-    Events contain action (highlight or translate), page_num, column_id,
+    Events contain action (assign_column and others), page_num, column_id,
     quote_text, color_hex and rects. Each rectangle has x, y, width and height
     as fractions of the displayed PDF page, measured from its top-left corner.
     Saved annotations can provide rects directly or in SQLite's rects_json.

@@ -361,7 +361,7 @@ body:has([data-testid="stDialog"]) #rez-page-scroll { display: none; }
 
 /* ---------- 6. cards: every bordered container (key prefixes below) is a white card ---------- */
 .stVerticalBlock:is([class*="st-key-sc_detail_"], .st-key-sc_form, .st-key-sc_pending_box, [class*="st-key-sc_kw_"],
-  .st-key-sc_field_quick, .st-key-sc_locked_status, .st-key-rm_team_review,
+  .st-key-sc_field_quick, .st-key-sc_locked_status,
   [class*="st-key-rd_pdf_box_"], .st-key-lr_log_box, [class*="st-key-lr_hyp_row_"], [class*="st-key-lr_lead_"],
   [class*="st-key-lr_card_"], [class*="st-key-lr_weak_"], [class*="st-key-bg_card_"], [class*="st-key-empty_"],
   [class*="st-key-set_"], [class*="st-key-pf_"], [class*="st-key-rd_left_"], [class*="st-key-rd_right_"], .st-key-rv_card),
@@ -570,8 +570,10 @@ body:has([data-testid="stDialog"]) #rez-page-scroll { display: none; }
 .st-key-rd_head_bottom [class*="st-key-rd_pdf_controls_"] {
   gap: 2px;
 }
-.st-key-rd_head_bottom .st-key-rm_read_mode button {
-  padding-inline: 0.25rem;
+.st-key-rd_head_bottom [class*="st-key-rd_note_controls_"] {
+  gap: 4px;
+  flex: 1;
+  min-width: 0;
 }
 .st-key-rd_head_bottom [data-testid="stPopoverButton"] {
   padding-inline: 8px;
@@ -592,22 +594,6 @@ body:has([data-testid="stDialog"]) #rez-page-scroll { display: none; }
   min-width: 2rem;
   padding-inline: 0.25rem;
 }
-.st-key-rd_read_workspace .rezc-pdf-toolbar select {
-  width: min(16rem, 100%);
-}
-.st-key-rm_team_floating {
-  position: fixed;
-  bottom: 0.75rem;
-  right: 3.5rem;
-  z-index: 100;
-  width: max-content;
-  max-width: calc(100vw - 4.5rem);
-  background: var(--rez-card);
-  border-color: var(--rez-border);
-  box-shadow: var(--rez-card-shadow-hover);
-  border-radius: 0.75rem;
-}
-
 /* Settings uses the same runtime tokens as the other Spark screens. */
 [data-testid="stMainBlockContainer"]:has(.st-key-v2_settings_view) .st-key-page_head {
   padding-block: 10px;
@@ -1166,8 +1152,6 @@ body:has([data-testid="stDialog"]) #rez-page-scroll { display: none; }
 }
 /* FB-153: forms inside the chat popup sit on a card */
 .st-key-sc_chat_form { background-color: var(--rez-chat-form-bg); border-radius: 14px; }
-/* FB-146: the Reader team popup closes with its "Hide" button (and Esc); the second control is not drawn */
-[role="dialog"]:has(.st-key-rm_team_hide) button[aria-label="Close"] { display: none; }
 [class*="st-key-sc_row_"][class*="_stkeep"] { opacity: 0.6; background-color: var(--rez-surface-subtle); }
 [class*="st-key-sc_row_"][class*="_stdis"] { opacity: 0.52; }
 [class*="st-key-sc_row_"][class*="_stdis"] p,
