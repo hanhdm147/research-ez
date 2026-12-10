@@ -1083,7 +1083,43 @@ body:has([data-testid="stDialog"]) #rez-page-scroll { display: none; }
     flex-wrap: nowrap;
   }
 }
-/* FB-152: the filters sit on a recessed tray of two rows */
+.st-key-page_head_tools:has(.st-key-help_page_scout_library) {
+  flex-wrap: nowrap;
+}
+.st-key-help_page_scout_library[class*="st-key-help_"],
+.st-key-help_page_scout_library [data-testid="stPopover"],
+.st-key-help_page_scout_library [data-testid="stPopover"] > div,
+.st-key-help_page_scout_library [data-testid="stTooltipHoverTarget"] {
+  width: 32px !important;
+  min-width: 32px !important;
+}
+.st-key-help_page_scout_library[class*="st-key-help_"] {
+  flex-basis: 32px !important;
+}
+.st-key-help_page_scout_library [data-testid="stPopoverButton"] {
+  width: 32px;
+  height: 32px;
+  min-width: 32px;
+  min-height: 32px;
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+.st-key-help_page_scout_library [data-testid="stPopoverButton"] p {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 1px solid var(--rez-forest);
+  border-radius: 50%;
+  background: var(--rez-lime);
+  white-space: nowrap;
+}
+.st-key-help_page_scout_library [data-testid="stPopoverButton"]:focus-visible {
+  outline: 2px solid var(--rez-focus);
+}
+
+/* Library filters sit on a single recessed tray. */
 .st-key-ls_filter_tray {
   background-color: var(--rez-surface-subtle);
   border: 1px solid var(--rez-border-soft);

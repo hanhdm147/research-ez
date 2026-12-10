@@ -5,8 +5,7 @@ expanders / one mixed popover):
   prisma_box()            Screen 3: compact PRISMA 2020 diagram + Expand (large dialog) + .svg download (FB-71)
   export_buttons(row)     Screen 3: "Other files" popover (.bib, Markdown .zip, FB-65) + Meeting (.ics, FB-67) and
                           Send to Zotero (FB-68) buttons that open dialogs
-  scout_buttons(row)      Screen 1: "Import from Zotero" (FB-72) and "Chat history" (FB-100, only once a run
-                          exists; it also holds "Check new", FB-66) on the Run Scout row, each a right-side drawer
+  zotero_import_button() Library: opens the existing Zotero collection import (FB-72)
   show_dialog(page)       draws the open dialog of this page (one per script run, Streamlit rule)
   track_page(url_path)    forgets an open dialog when the user moves to another page
   zotero_settings_box()   Settings: Zotero user id + key (FB-68)
@@ -421,10 +420,12 @@ def zotero_page() -> None:
         _zotero_import_body(in_dialog=False)
 
 
+def zotero_import_button() -> None:
+    st.button(t("pf_zi_title"), key="pf_zi_btn", icon=":material/library_add:", width="stretch",
+              on_click=open_dialog, args=("zotero_import",))
+
+
 def scout_buttons(row) -> None:
-    """Screen 1, right end of the Run Scout row: secondary ways to add papers (design review 05/12)."""
-    row.button(t("pf_zi_title"), key="pf_zi_btn", icon=":material/add:", on_click=open_dialog,
-               args=("zotero_import",))
     # FB-100 (Hân 05/12): "Check new" became "Chat history"; the new-since check moved into that drawer
     if history_runs():  # a first-time user never sees an empty history
         row.button(t("pf_hist_btn"), key="pf_hist_btn", icon=":material/history:", on_click=open_dialog,
@@ -525,7 +526,7 @@ DIALOGS: Dict[str, Dict] = {
             "icon": ":material/event:", "body": _ics_dialog},
     "zotero_push": {"page": "litreview", "title": "pf_zp_title", "width": "small", "position": "center",
                     "icon": ":material/north_east:", "body": _zotero_push_dialog},
-    "zotero_import": {"page": "scout", "title": "pf_zi_title", "width": "medium", "position": "right",
+    "zotero_import": {"page": "scout_library", "title": "pf_zi_title", "width": "medium", "position": "right",
                       "icon": ":material/library_books:", "body": _zotero_import_dialog},
     "new_since": {"page": "scout", "title": "pf_new_title", "width": "medium", "position": "right",
                   "icon": ":material/update:", "body": _new_since_dialog},

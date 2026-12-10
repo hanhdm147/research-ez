@@ -17,8 +17,8 @@ import streamlit as st
 
 from core import library_snowball, library_topic_map, openalex
 from core import library_storage as storage
-from ui.v2 import page_reader, style_v2, theme_tokens
-from ui.v2.common import WORKFLOW, go, lang, stepper, t
+from ui.v2 import page_reader, pending_ui, style_v2, theme_tokens
+from ui.v2.common import WORKFLOW, go, help_tip, lang, stepper, t
 from ui.v2.i18n import translate
 from ui.v2.page_scout import _md_escape
 
@@ -53,7 +53,7 @@ def _project_form(*, base_dir=None, placement="header"):
     with st.popover(t("ls_create"), key=f"ls_project_new{suffix}", icon=":material/add:", width="stretch"):
         with st.form(f"ls_project_form_new{suffix}", clear_on_submit=True, border=False):
             name = st.text_input(t("ls_project_name"), key=f"ls_project_name_new{suffix}")
-            submitted = st.form_submit_button(t("ls_save"), key=f"ls_project_save_new{suffix}", type="primary")
+            submitted = st.form_submit_button(t("ls_save"), key=f"ls_project_save_new{suffix}")
         if submitted:
             _action(storage.create_project, name, base_dir=base_dir, message=lambda _: t("ls_created"))
 
@@ -62,19 +62,26 @@ def _step():
     return WORKFLOW.index("scout_library") + 1
 
 
+def _add_papers():
+    with st.popover(t("ls_add_papers"), key="ls_add_papers", icon=":material/add:"):
+        st.button(t("ls_add_upload_pdf"), key="ls_add_upload_pdf", icon=":material/upload_file:",
+                  width="stretch", on_click=pending_ui.open_dialog, args=("library_upload",))
+        pending_ui.zotero_import_button()
+
+
 def _header(base_dir):
     with st.container(key="page_head"):
-        left, right = st.columns([0.4, 0.6], vertical_alignment="center")
+        left, right = st.columns([0.28, 0.72], vertical_alignment="center")
         crumb = "Research EZ · " + t("step_badge", n=_step(), total=len(WORKFLOW))
         title = re.sub(r"^\d+\.\s*", "", t("nav_scout_library"))
         left.html(f'<p class="rez-crumb">{escape(crumb)}</p><h1 class="rez-title">{escape(title)}</h1>')
         with right, st.container(horizontal=True, horizontal_alignment="right", vertical_alignment="center",
-                                 gap="small", key="page_head_tools"):
+                                 gap="xsmall", key="page_head_tools", wrap=False):
             stepper(_step())
             with st.container(width="content"):
                 _project_form(base_dir=base_dir)
-            with st.popover(t("ls_sb_help"), key="ls_dashboard_help", help=t("ls_help")):
-                st.markdown(t("ls_help"))
+            _add_papers()
+            help_tip("ls_help", "page_scout_library")
 
 
 def _quick_filter(mode):
@@ -160,6 +167,7 @@ def _dashboard(projects, base_dir, inbox_count, scout_inbox_count):
                 _project_form(base_dir=base_dir, placement="card")
         return
     cards = list(projects.values())
+    featured = None if inbox_count else cards[0]["id"]
     for start in range(0, len(cards), 3):
         for col, project in zip(st.columns(3, gap="small"), cards[start:start + 3]):
             with col, st.container(border=True, gap="xsmall", height="stretch"):
@@ -168,7 +176,8 @@ def _dashboard(projects, base_dir, inbox_count, scout_inbox_count):
                 if counts := stats.get(pid):
                     st.caption(t("ls_project_stats", **counts))
                 with st.container(horizontal=True, gap="xsmall", vertical_alignment="center"):
-                    st.button(t("ls_open_project"), key=f"ls_open_project_{pid}", type="primary",
+                    st.button(t("ls_open_project"), key=f"ls_open_project_{pid}",
+                              type="primary" if pid == featured else "secondary",
                               on_click=_set_scope, args=(pid,))
                     _project_actions(project, base_dir)
 
@@ -182,34 +191,44 @@ def _workspace_nav(scope, projects, base_dir):
             _project_actions(projects[scope], base_dir)
         else:
             st.text(t("ls_inbox_count" if scope == "inbox" else "ls_all_papers"), width="content")
+        _add_papers()
 
 
 def _filters():
-    """Two rows (FB-152): in one row of seven the labels were cut off at 1366 px."""
-    with st.container(key="ls_filter_tray", gap="xxsmall"):
-        with st.container(key="ls_filter_row1"):
-            search, pdf, read = st.columns([4, 3, 3], gap="xsmall", vertical_alignment="center")
-        with st.container(key="ls_filter_row2"):
-            source, rank, order, stars = st.columns([3, 2.5, 3, 1.5], gap="xsmall", vertical_alignment="center")
+    with st.container(key="ls_filter_tray"):
+        search, pdf, stars, more = st.columns([3.8, 2.2, 1.5, 1.8], gap="xsmall",
+                                              vertical_alignment="center", wrap=False)
     term = search.text_input(t("ls_search"), placeholder=t("ls_search_hint"), key="ls_search",
                              label_visibility="collapsed")
-    choices = (
-        (pdf, "ls_pdf", ("all", "has_pdf", "missing_pdf")),
-        (read, "ls_read", ("all", *STATUSES)),
-        (source, "ls_source", ("all", "scout", "snowball", "manual")),
-        (rank, "ls_rank", tuple(RANKS)),
-        (order, "ls_order", ORDERS),
-    )
-    values = []
-    for column, key, options in choices:
-        labels = {value: t(f"{key}_option", value=_option_label(value)) for value in options}
-        value = column.selectbox(t(key), options, key=key, format_func=labels.__getitem__,
-                                 label_visibility="collapsed", accept_new_options=False,
-                                 filter_mode=None if key in ("ls_rank", "ls_order") else "fuzzy",
-                                 on_change=_clear_quick_marker if key in ("ls_pdf", "ls_read") else None)
-        values.append(None if value == "all" else value)
+    pdf_filter = _filter_picker(pdf, "ls_pdf", ("all", "has_pdf", "missing_pdf"), compact=True)
     key_only = stars.checkbox(t("ls_key_only"), key="ls_key_only")
-    return term, *values, key_only
+    advanced_keys = ("ls_read", "ls_source", "ls_rank", "ls_order")
+    active = sum(st.session_state.get(key, FILTERS[key]) != FILTERS[key] for key in advanced_keys)
+    label = t("ls_more_filters_active", n=active) if active else t("ls_more_filters")
+    with more.popover(label, key="ls_more_filters", icon=":material/tune:"):
+        read = _filter_picker(st, "ls_read", ("all", *STATUSES))
+        source = _filter_picker(st, "ls_source", ("all", "scout", "snowball", "manual"))
+        rank = _filter_picker(st, "ls_rank", tuple(RANKS))
+        order = _filter_picker(st, "ls_order", ORDERS)
+        if active:
+            st.button(t("ls_clear_more_filters"), key="ls_clear_more_filters", type="tertiary",
+                      on_click=_reset_advanced_filters, args=(advanced_keys,))
+    return term, pdf_filter, read, source, rank, order, key_only
+
+
+def _reset_advanced_filters(keys):
+    st.session_state.update({key: FILTERS[key] for key in keys})
+    _clear_quick_marker()
+
+
+def _filter_picker(container, key, options, *, compact=False):
+    labels = {value: t(f"{key}_option", value=_option_label(value)) for value in options}
+    value = container.selectbox(t(key), options, key=key, format_func=labels.__getitem__,
+                                label_visibility="collapsed" if compact else "visible",
+                                accept_new_options=False,
+                                filter_mode=None if key in ("ls_rank", "ls_order") else "fuzzy",
+                                on_change=_clear_quick_marker if key in ("ls_pdf", "ls_read") else None)
+    return None if value == "all" else value
 
 
 def _option_label(value):
@@ -291,7 +310,7 @@ def _rank_number(paper):
     return int(match[1]) if match else 5
 
 
-def _paper_row(paper, base_dir):
+def _paper_row(paper, scope, base_dir):
     paper_id = paper["item_id"]
     select, star, year, details, pdf, delete = st.columns(ROW, gap="xsmall", vertical_alignment="center")
     select.checkbox(t("ls_pick_paper", title=paper["title"]), key=f"ls_pick_{paper_id}",
@@ -314,7 +333,10 @@ def _paper_row(paper, base_dir):
             short = " ".join(note.split())
             st.caption(short if len(short) <= 90 else f"{short[:89]}…")
     with pdf, st.container(horizontal=True, gap="xsmall", vertical_alignment="center"):
-        if paper["has_pdf"]:
+        if scope == "inbox":
+            st.button(t("ls_move_to_project"), key=f"ls_details_{paper_id}",
+                      on_click=_open_paper, args=(paper_id,))
+        elif paper["has_pdf"]:
             if st.button(t("ls_read_screen3"), key=f"ls_reader_{paper_id}", type="primary"):
                 _open_reader(paper)
             st.button(t("ls_details"), key=f"ls_details_{paper_id}", type="tertiary",
@@ -361,13 +383,35 @@ def _dialog_pdf(paper, base_dir):
     if project_id is None:
         st.info(t("ls_pdf_needs_project"))
         return
-    upload = st.file_uploader(t("ls_replace_pdf" if has_pdf else "rd_drop_pdf"), type=["pdf"],
+    _attachment_uploader(paper, base_dir, t("ls_replace_pdf" if has_pdf else "rd_drop_pdf"))
+
+
+def _attachment_uploader(paper, base_dir, label):
+    iid = paper["item_id"]
+    upload = st.file_uploader(label, type=["pdf"],
                               key=f"ls_file_{iid}_{paper['pdf_sha256'] or 'new'}")
     if upload is not None:
         upload_key = f"ls_last_upload_{iid}"
         if st.session_state.get(upload_key) != upload.file_id:
             st.session_state[upload_key] = upload.file_id
             _save_attachment(paper, upload.getvalue(), base_dir)
+
+
+def _upload_dialog(library, scope, base_dir):
+    @st.dialog(t("ls_add_upload_pdf"), on_dismiss=pending_ui.close_dialog)
+    def show():
+        papers = {p["item_id"]: p for p in library if p["project_id"] is not None
+                  and (not isinstance(scope, int) or p["project_id"] == scope)}
+        if not papers:
+            st.info(t("ls_upload_needs_paper"))
+            return
+        iid = st.selectbox(t("ls_paper"), list(papers), key="ls_upload_paper",
+                           format_func=lambda value: papers[value]["title"])
+        paper = papers[iid]
+        label = t("ls_replace_pdf" if paper["has_pdf"] else "ls_add_upload_pdf")
+        _attachment_uploader(paper, base_dir, label)
+
+    show()
 
 
 def _paper_dialog(paper, projects, base_dir):
@@ -781,6 +825,8 @@ def _snowball_results(run, run_key, library, project_id, selected_seeds):
             st.caption(t("ls_sb_page_number", page=f"{page + 1:,}", pages=f"{pages:,}"))
             st.button(t("ls_sb_next"), key="ls_sb_next", disabled=page == pages - 1,
                       on_click=_set_snowball_page, args=(page + 1,))
+    if pending_ui.DIALOG_KEY in st.session_state:
+        return
     if detail := st.session_state.get("ls_sb_detail"):
         if detail[0] == run_key and not st.session_state.get("ls_detail_id"):
             paper = next((p for p in rows if p["id"] == detail[1]), None)
@@ -903,24 +949,27 @@ def render(*, base_dir=None):
     if notice := st.session_state.pop("ls_notice", None):
         st.toast(notice)
     if scope != "dashboard":
-        stepper(_step())
+        with st.container(horizontal=True, vertical_alignment="center", gap="xsmall", wrap=False):
+            stepper(_step())
+            help_tip("ls_help", "page_scout_library")
     if scope == "dashboard":
         _header(base_dir)
         kpis = storage.get_library_kpis()
         _kpis(kpis)
         scout_inbox_count = sum(paper["project_id"] is None and paper["source_type"] == "scout" for paper in library)
         _dashboard(projects, base_dir, kpis["inbox_count"], scout_inbox_count)
+        _show_add_dialog(library, scope, base_dir)
         return
 
-    scoped_papers = [paper for paper in library if scope == "all" or
-                     paper["project_id"] == (None if scope == "inbox" else scope)]
     with st.container(key="ls_workspace", gap="xsmall"):
         _workspace_nav(scope, projects, base_dir)
         documents, snowball = st.tabs([t("ls_documents"), t("ls_snowball_tab")], key="ls_tabs", on_change="rerun")
         with documents, st.container(gap="xsmall", key="ls_documents_body"):
-            _documents(scope, projects, scoped_papers, base_dir)
+            _documents(scope, projects, base_dir)
         with snowball, st.container(gap=None):
             _snowball_tab(scope, projects, library)
+    if _show_add_dialog(library, scope, base_dir):
+        return
     if paper_id := st.session_state.get("ls_detail_id"):
         if paper := next((entry for entry in library if entry["item_id"] == paper_id), None):
             _paper_dialog(paper, projects, base_dir)
@@ -928,7 +977,18 @@ def render(*, base_dir=None):
             _close_paper()
 
 
-def _documents(scope, projects, scoped_papers, base_dir):
+def _show_add_dialog(library, scope, base_dir):
+    dialog = st.session_state.get(pending_ui.DIALOG_KEY)
+    if dialog == "zotero_import":
+        pending_ui.show_dialog("scout_library")
+    elif dialog == "library_upload":
+        _upload_dialog(library, scope, base_dir)
+    else:
+        return False
+    return True
+
+
+def _documents(scope, projects, base_dir):
     term, pdf, read, source, rank, order, key_only = _filters()
     papers = storage.list_library_papers(
         project_id=scope if scope in projects else None, inbox_only=scope == "inbox",
@@ -958,11 +1018,6 @@ def _documents(scope, projects, scoped_papers, base_dir):
             col.caption(t(key))
         with st.container(height=340, key="ls_papers", gap="xsmall"):
             for paper in papers:
-                _paper_row(paper, base_dir)
+                _paper_row(paper, scope, base_dir)
     else:
         st.caption(t("ls_empty"))
-    ready = [paper for paper in scoped_papers
-             if paper["starred"] and paper["has_pdf"] and paper["read_status"] != "read"]
-    if st.button(t("ls_read_ready", count=len(ready)), key="ls_read_ready", type="primary", disabled=not ready,
-                 help=None if ready else t("ls_read_ready_help")):
-        _open_reader(ready[0])

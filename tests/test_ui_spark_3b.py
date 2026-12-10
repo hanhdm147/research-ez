@@ -20,21 +20,25 @@ def _keys(block):
 
 
 @pytest.mark.parametrize("language", LANG_NAMES)
-def test_dashboard_header_holds_the_step_bar_once(library_ui, language):      # FB-137
+def test_library_dashboard_header_holds_the_step_bar_once(library_ui, language):      # FB-137
     at = _open(language)
     assert [k for k in _keys(at.get_by_key("page_head")) if k.startswith("stepper_")] == STEPS
     assert [k for k in _keys(at) if k.startswith("stepper_")] == STEPS
 
 
-def test_project_view_keeps_the_step_bar_and_a_two_row_filter_tray(library_ui):   # FB-152
+def test_library_project_view_keeps_the_step_bar_and_one_filter_row(library_ui):
     at = _open()
     at.button(key="ls_kpi_project_count").click().run()
     assert [k for k in _keys(at) if k.startswith("stepper_")] == STEPS
-    first = at.get_by_key("ls_filter_row1")
-    second = at.get_by_key("ls_filter_row2")
-    assert [s.key for s in first.selectbox] == ["ls_pdf", "ls_read"] and first.text_input[0].key == "ls_search"
-    assert [s.key for s in second.selectbox] == ["ls_source", "ls_rank", "ls_order"]
-    assert second.checkbox[0].key == "ls_key_only"
+    tray = at.get_by_key("ls_filter_tray")
+    row, = tray.children.values()
+    search, pdf, stars, more = row.children.values()
+    assert search.text_input[0].key == "ls_search"
+    assert [s.key for s in pdf.selectbox] == ["ls_pdf"]
+    assert stars.checkbox[0].key == "ls_key_only"
+    filters = more.get_by_key("ls_more_filters")
+    assert filters.proto.popover.label == "More filters"
+    assert [s.key for s in filters.selectbox] == ["ls_read", "ls_source", "ls_rank", "ls_order"]
 
 
 def test_no_hard_coded_colour_in_the_library_page():

@@ -249,7 +249,7 @@ def test_screen4_keys_start_with_lr():                                # FB-141: 
 
 
 @pytest.mark.parametrize("lang_name", ["🇻🇳 Tiếng Việt", "🇬🇧 English", "🇹🇼 繁體中文"])
-def test_disabled_primary_button_in_app(lang_name, tmp_path, monkeypatch):    # FB-141
+def test_library_next_step_button_in_app(lang_name, tmp_path, monkeypatch):    # FB-141
     from streamlit.testing.v1 import AppTest
     from streamlit.util import calc_hash
 
@@ -265,9 +265,9 @@ def test_disabled_primary_button_in_app(lang_name, tmp_path, monkeypatch):    # 
     at.run()
     at.button(key=f"ls_open_project_{project['id']}").click().run()
     assert not at.exception
-    button = at.button(key="ls_read_ready")
-    assert button.disabled and button.proto.type == "primary"
-    assert button.label == translate(lang_name, "ls_read_ready").format(count=0)
+    button = at.button(key="next_step_btn")
+    assert not button.disabled and button.proto.type == "primary"
+    assert button.label == translate(lang_name, "next_step_btn").format(step=translate(lang_name, "nav_reader"))
     page_css = " ".join(h.proto.body for h in at.get("html"))
     assert DISABLED in page_css and "--rez-btn-disabled-bg:" in page_css
 
