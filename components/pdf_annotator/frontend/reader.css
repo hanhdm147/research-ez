@@ -1,4 +1,7 @@
 .rezc-pdf-annotator {
+  --rezc-motion-fast: 160ms;
+  --rezc-motion-base: 180ms;
+  --rezc-motion-ease: cubic-bezier(0.22, 1, 0.36, 1);
   width: 100%;
   height: 100%;
   display: flex;
@@ -304,6 +307,24 @@
 @keyframes rezc-pdf-flash {
   to { opacity: 0.8; }
 }
+/* Hover feedback for navigation and annotation controls. */
+.rezc-pdf-annotator :is(.rezc-pdf-outline-row, .rezc-pdf-thumbnails) button {
+  transition: transform var(--rezc-motion-base) var(--rezc-motion-ease);
+}
+.rezc-pdf-annotator .rezc-pdf-outline-row button:hover:not(:disabled) { transform: translateX(2px); }
+.rezc-pdf-annotator .rezc-pdf-thumbnails button:hover:not(:disabled) { transform: translateY(-2px); }
+.rezc-pdf-annotator .rezc-pdf-thumbnails button:active:not(:disabled) { transform: scale(0.98); }
+.rezc-pdf-annotator .rezc-pdf-mini-btn {
+  transition: transform var(--rezc-motion-fast) var(--rezc-motion-ease),
+    opacity var(--rezc-motion-fast) var(--rezc-motion-ease);
+}
+.rezc-pdf-annotator .rezc-pdf-mini-btn:hover:not(:disabled) { opacity: 1; transform: scale(1.06); }
+.rezc-pdf-annotator .rezc-pdf-mini-btn:active:not(:disabled) { transform: scale(0.94); }
+
 @media (prefers-reduced-motion: reduce) {
   .rezc-pdf-annotator .rezc-pdf-focus { animation: none; }
+  .rezc-pdf-annotator :is(.rezc-pdf-outline-row, .rezc-pdf-thumbnails) button,
+  .rezc-pdf-annotator .rezc-pdf-mini-btn {
+    transition-duration: 0.01ms !important;
+  }
 }

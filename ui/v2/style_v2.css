@@ -91,15 +91,17 @@ body:has([data-testid="stDialog"]) #rez-page-scroll { display: none; }
   padding: 9px 10px;
   margin: 2px 0;
   font-size: 14px;
-  transition: background-color 0.2s ease-in-out;
 }
-.st-key-sidebar_nav [data-testid="stPageLink-NavLink"] p { color: var(--rez-sidebar-muted); font: inherit; }
+.st-key-sidebar_nav [data-testid="stPageLink-NavLink"] p {
+  color: var(--rez-sidebar-muted);
+  font: inherit;
+  transition: transform var(--rez-motion-base) var(--rez-motion-ease);
+}
 .st-key-sidebar_nav [data-testid="stPageLink-NavLink"]:hover { background-color: rgba(255, 255, 255, 0.03); }
-.st-key-sidebar_nav [data-testid="stPageLink-NavLink"]:hover p { color: var(--rez-sidebar-active); }
+.st-key-sidebar_nav [data-testid="stPageLink-NavLink"]:hover p { color: var(--rez-sidebar-active); transform: translateX(2px); }
 .st-key-sidebar_nav [class*="st-key-sidebar_link_"][class*="_active"] a { background-color: rgba(255, 255, 255, 0.07); }
 .st-key-sidebar_nav [class*="st-key-sidebar_link_"][class*="_active"] p { color: var(--rez-sidebar-active); font-weight: 700; }
-.st-key-sidebar_nav [class*="st-key-sidebar_link_"][class*="_active"] a::before,
-.st-key-sidebar_nav [data-testid="stPageLink-NavLink"][aria-current="page"]::before {
+.st-key-sidebar_nav [data-testid="stPageLink-NavLink"]::before {
   content: "";
   position: absolute;
   left: 0;
@@ -108,7 +110,15 @@ body:has([data-testid="stDialog"]) #rez-page-scroll { display: none; }
   width: 4px;
   background-color: var(--rez-lime);
   border-radius: 0 4px 4px 0;
+  opacity: 0;
+  transform: scaleY(0.45);
+  transform-origin: center;
+  transition: transform var(--rez-motion-base) var(--rez-motion-ease),
+    opacity var(--rez-motion-base) var(--rez-motion-ease);
 }
+.st-key-sidebar_nav [data-testid="stPageLink-NavLink"]:hover::before { opacity: 0.45; transform: scaleY(0.75); }
+.st-key-sidebar_nav [class*="st-key-sidebar_link_"][class*="_active"] a::before,
+.st-key-sidebar_nav [data-testid="stPageLink-NavLink"][aria-current="page"]::before { opacity: 1; transform: scaleY(1); }
 [data-testid="stSidebar"] hr { border-color: rgba(255, 255, 255, 0.1); }
 [data-testid="stSidebar"] [data-testid="stBaseButton-primary"]:not(:disabled) {
   background-color: var(--rez-lime); border-color: var(--rez-lime); color: var(--rez-on-lime);
@@ -211,9 +221,7 @@ body:has([data-testid="stDialog"]) #rez-page-scroll { display: none; }
   display: flex;
   align-items: center;
   gap: 14px;
-  transition: box-shadow 0.2s ease;
 }
-.rez-kpi:hover { box-shadow: var(--rez-card-shadow-hover); }
 .rez-kpi-icon {
   width: 42px; height: 42px; border-radius: 14px; flex-shrink: 0;
   display: inline-flex; align-items: center; justify-content: center; font-size: 1.1rem;
@@ -245,7 +253,11 @@ body:has([data-testid="stDialog"]) #rez-page-scroll { display: none; }
 .rez-kpi-feature::after {   /* the rotated lime square of Spark's featured card, decoration only */
   content: ""; position: absolute; right: -18px; bottom: -18px; width: 64px; height: 64px;
   border-radius: 14px; background-color: var(--rez-lime-soft); transform: rotate(18deg); pointer-events: none;
+  opacity: 0.78;
+  transition: transform var(--rez-motion-slow) var(--rez-motion-ease),
+    opacity var(--rez-motion-slow) var(--rez-motion-ease);
 }
+.rez-kpi-feature:hover::after { opacity: 1; transform: rotate(24deg) scale(1.05); }
 
 /* ---------- 6. cards: every bordered container (key prefixes below) is a white card ---------- */
 .stVerticalBlock:is([class*="st-key-sc_detail_"], .st-key-sc_form, .st-key-sc_pending_box, [class*="st-key-sc_kw_"],
@@ -384,12 +396,39 @@ body:has([data-testid="stDialog"]) #rez-page-scroll { display: none; }
   border-color: var(--rez-btn-danger-hover);
 }
 :is([class*="_danger_trigger"], [class*="_danger_confirm"]) button:not(:disabled) p { color: inherit; }
-:is([data-testid="stMain"], [role="dialog"]) :is([data-testid="stBaseButton-primary"], [data-testid="stBaseButton-secondary"], [data-testid="stBaseButton-tertiary"]):not(:disabled) {
-  transition: background-color var(--rez-dur-fast), border-color var(--rez-dur-fast), box-shadow var(--rez-dur-base) var(--rez-ease-spring);
+/* The v2 button rule overrides the classic transition and retains the colour feedback. */
+[data-testid="stApp"] :is(button[data-testid^="stBaseButton-"], [data-testid="stDownloadButton"] button),
+[role="dialog"] :is(button[data-testid^="stBaseButton-"], [data-testid="stDownloadButton"] button, button[data-rez-hide]),
+.st-key-stepper button, .st-key-v2_lang_pick button, #rez-page-scroll button,
+[class*="st-key-help_"] [data-testid="stPopoverButton"] {
+  transition: background-color var(--rez-motion-fast) var(--rez-motion-ease),
+    border-color var(--rez-motion-fast) var(--rez-motion-ease),
+    transform var(--rez-motion-fast) var(--rez-motion-ease),
+    opacity var(--rez-motion-fast) var(--rez-motion-ease);
 }
-:is([data-testid="stMain"], [role="dialog"]) :is([data-testid="stBaseButton-primary"], [data-testid="stBaseButton-secondary"], [data-testid="stBaseButton-tertiary"]):active:not(:disabled) {
+:is([data-testid="stMain"], [role="dialog"]) :is([data-testid="stBaseButton-primary"],
+  [data-testid="stBaseButton-secondary"], [data-testid="stDownloadButton"] button):hover:not(:disabled),
+:is(.st-key-stepper, .st-key-v2_lang_pick, #rez-page-scroll) button:hover:not(:disabled),
+:is([class*="st-key-rd_pills_"], [class*="st-key-rd_pg_btn_"], [class*="st-key-lr_pdf_"],
+  [class*="st-key-lr_cq_"], [class*="st-key-lr_hyp_pdf_"]) button:hover:not(:disabled) { transform: translateY(-1px); }
+:where([data-testid="stMain"], [role="dialog"]) :is(button[data-testid^="stBaseButton-"],
+  [data-testid="stDownloadButton"] button, button[data-rez-hide]):active:not(:disabled),
+:is(.st-key-stepper, .st-key-v2_lang_pick, #rez-page-scroll) button:active:not(:disabled) {
+  transform: scale(0.985);
+}
+:is([data-testid="stMain"], [role="dialog"]) :is([data-testid="stBaseButton-primary"],
+  [data-testid="stBaseButton-secondary"], [data-testid="stBaseButton-tertiary"]):active:not(:disabled) {
   box-shadow: var(--rez-btn-active);
 }
+:is([class*="st-key-rd_pills_"], [class*="st-key-rd_pg_btn_"], [class*="st-key-lr_pdf_"],
+  [class*="st-key-lr_cq_"], [class*="st-key-lr_hyp_pdf_"]) button:active:not(:disabled) {
+  transform: scale(0.97);
+}
+[class*="st-key-help_"] [data-testid="stPopoverButton"]:hover:not(:disabled) {
+  transform: scale(1.06);
+  opacity: 0.92;
+}
+[class*="st-key-help_"] [data-testid="stPopoverButton"]:active:not(:disabled) { transform: scale(0.94); }
 
 /* the chosen option of a segmented control / slider values: Streamlit draws them in the primary colour, which
    is too faint on the dark canvas (#15803D, 3.5:1); a forest / mint pill keeps 4.5:1 in both themes */
@@ -1061,7 +1100,6 @@ body:has(#reader-focus-top) .st-key-rd_read_workspace :is([class*="st-key-rm_pdf
   font-weight: 700;
   line-height: 1.6;
   box-shadow: none;
-  transition: transform 0.08s ease, box-shadow 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
 }
 [role="dialog"] button[data-rez-hide]:hover {
   background-color: var(--rez-btn-primary-hover);
@@ -1290,11 +1328,31 @@ body:has(#reader-focus-top) .st-key-rd_read_workspace :is([class*="st-key-rm_pdf
 .sc-preview-bubble small { display: block; margin-top: .2rem; color: var(--rez-caption); }
 .sc-preview-bubble small:empty { display: none; }
 
+/* Card lift and title feedback */
+:is(.rez-kpi, [class*="st-key-sc_hub_card_scout_"], [class*="st-key-lr_lead_"],
+  [class*="st-key-gapc_"], [class*="st-key-lr_card_"]:not(:has([class*="st-key-lr_weak_"]))) {
+  transition: transform 220ms var(--rez-motion-ease);
+}
+:is(.rez-kpi, [class*="st-key-sc_hub_card_scout_"], [class*="st-key-lr_lead_"],
+  [class*="st-key-gapc_"], [class*="st-key-lr_card_"]:not(:has([class*="st-key-lr_weak_"]))):hover { transform: translateY(-2px); }
+:is([class*="st-key-sc_open_"], .st-key-ls_papers [class*="st-key-ls_title_"]) button p {
+  transition: transform var(--rez-motion-fast) var(--rez-motion-ease);
+}
+:is([class*="st-key-sc_open_"], .st-key-ls_papers [class*="st-key-ls_title_"]) button:hover:not(:disabled) p { transform: translateX(2px); }
+[data-testid="stTabs"] [role="tab"] {
+  transition: opacity var(--rez-motion-fast) var(--rez-motion-ease);
+}
+[data-testid="stTabs"] [role="tab"][aria-selected="false"]:not(:hover, :focus-visible) { opacity: 0.78; }
+
 @media (prefers-reduced-motion: reduce) {
   .stApp *, .stApp *::before, .stApp *::after,
   [role="dialog"], [role="dialog"] *, [role="dialog"] *::before, [role="dialog"] *::after,
   body > div:not(#root), body > div:not(#root) *, body > div:not(#root) *::before, body > div:not(#root) *::after {
     animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    animation-delay: 0s !important;
+    transition-delay: 0s !important;
+    scroll-behavior: auto !important;
     transition-duration: 0.01ms !important;
   }
 }
