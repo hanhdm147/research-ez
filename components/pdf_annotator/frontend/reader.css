@@ -388,3 +388,19 @@
   overflow: hidden;
   font-size: 0.8rem;
 }
+
+/* Paper warmth: a filter on the page image only, so highlights and text selection keep their colours. */
+.rezc-pdf-annotator[data-tone="warm"] [data-sheet] canvas { filter: sepia(14%) brightness(97%); }
+.rezc-pdf-annotator[data-tone="dim"] [data-sheet] canvas { filter: sepia(8%) brightness(84%); }
+
+/* Assign feedback: the highlight grows left to right and its column badge shows the lime border once. */
+.rezc-pdf-annotator .rezc-pdf-grow { transform-origin: left center; animation: rezc-pdf-grow 220ms ease-out; }
+.rezc-pdf-annotator .rezc-pdf-badge-flash { animation: rezc-pdf-badge 220ms ease-out; }
+@keyframes rezc-pdf-grow { from { transform: scaleX(0); } }
+@keyframes rezc-pdf-badge { 50% { box-shadow: 0 0 0 3px var(--rez-lime, #c5f04a); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .rezc-pdf-annotator .rezc-pdf-grow,
+  .rezc-pdf-annotator .rezc-pdf-badge-flash { animation: none; }
+}
+

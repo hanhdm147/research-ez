@@ -170,7 +170,8 @@ function createReader(root) {
   const status = find("[data-status]");
   const focusNonces = new Set();
   const assignNonces = new Set();
-  let menu, target;
+  let menu, target, flashId, growTimer;
+  const flashNonces = new Set();
   let component, data, source, pdfjs, pdf, documentTask;
   const views = new Map();
   let placeholders = [];
@@ -250,7 +251,9 @@ function createReader(root) {
       const column = data.columns.find((item) => item.id === annotation.column_id);
       const color = annotation.color_hex || column?.color_hex;
       const safeColor = /^#[a-f\d]{6}$/i.test(color) ? color : "#fef08a";
-      addMarks(view.saved, rects, safeColor);
+      const marks = addMarks(view.saved, rects, safeColor);
+      const fresh = annotation.id != null && annotation.id === flashId;
+      if (fresh) for (const mark of marks) mark.classList.add("rezc-pdf-grow");
       if (annotation.kind === "highlight" && annotation.id != null) view.hits.push({annotation, rects});
 
       const anchor = rects[0];
@@ -279,6 +282,7 @@ function createReader(root) {
           };
           tag.append(delBtn);
         }
+        if (fresh) tag.classList.add("rezc-pdf-badge-flash");
         view.overlays.append(tag);
       }
 
@@ -358,6 +362,17 @@ function createReader(root) {
       list.append(note);
     }
     translations.hidden = !list.childElementCount;
+  }
+
+  // One short confirmation on the excerpt that was just assigned; CSS turns it off for reduced motion.
+  function acceptFlash() {
+    const nonce = data.flash?.nonce;
+    if (!nonce || flashNonces.has(nonce)) return false;
+    flashNonces.add(nonce);
+    flashId = data.flash.id;
+    clearTimeout(growTimer);
+    growTimer = setTimeout(() => { flashId = null; }, 400);
+    return true;
   }
 
   function showFocus() {
@@ -1219,6 +1234,8 @@ function createReader(root) {
       component = nextComponent;
       const previousData = data;
       data = component.data;
+      const flashing = acceptFlash();
+      root.dataset.tone = data.paper_tone ?? "white";
       showPanel(data.panel_tab ?? "outline", Boolean(data.panel_open));
       sidebar.setAttribute("aria-label", data.labels.navigation_panel);
       find("[data-sidebar-tabs]").setAttribute("aria-label", data.labels.navigation_panel);
@@ -1279,7 +1296,7 @@ function createReader(root) {
           reportedPage = Number(pendingFocus.page_num);
           goTo(pendingFocus.page_num);
         }
-        if (JSON.stringify(previousData?.annotations) !== JSON.stringify(data.annotations)
+        if (flashing || JSON.stringify(previousData?.annotations) !== JSON.stringify(data.annotations)
             || JSON.stringify(previousData?.columns) !== JSON.stringify(data.columns)
             || JSON.stringify(previousData?.labels) !== JSON.stringify(data.labels)) {
           for (const view of views.values()) updateAnnotations(view);

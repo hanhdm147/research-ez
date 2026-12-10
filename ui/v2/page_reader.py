@@ -55,6 +55,8 @@ RESULT_COLOR = {"supported": "green", "not_supported": "red", "partial": "orange
 STATUS = ("unread", "skimmed", "read")
 FIELD_ORDER = ("motivation", "rq", "method", "hypothesis", "limitation", "future")
 PANE_H = 680
+PAPER_TONES = ("white", "warm", "dim")
+TONE_PREF = "reader_paper_tone"
 EXPAND_KEY = "rd_expanded"
 # Plain rules, no :has(): page-wide :has() rules are slow while PDF.js is drawing (see ui/v2/style_v2.py).
 EXPANDED_CSS = """<style>
@@ -1058,7 +1060,7 @@ def _handle_pdf_annotator_event(
         if active_tid is not None and raw_cid is not None and int(raw_cid) in col_by_id and quote_text:
             cid = int(raw_cid)
             col = col_by_id[cid]
-            mstore.add_highlight_and_assign_cell(
+            annot_id = mstore.add_highlight_and_assign_cell(
                 project_id,
                 paper_id,
                 active_tid,
@@ -1070,6 +1072,7 @@ def _handle_pdf_annotator_event(
                 note=clean_quote(str(event.get("note") or "")),
             )
             st.session_state[f"rm_sticky_col_{active_tid}"] = cid      # the next Enter goes to the same column
+            st.session_state[f"rm_flash_{paper_id}"] = {"id": annot_id, "nonce": uuid4().hex}
             msg = t("rm_c2_toast_assigned", k=col["col_order"], col=col["name"], page=page_num)
             st.toast(msg)
             st.session_state["rm_toast"] = msg
@@ -1268,6 +1271,14 @@ def _render_read_tab(project: Dict[str, Any], item: Dict[str, Any]) -> None:
             st.toast(t("lr_saved"))
         with st.expander(t("rd_cite_links"), key=f"rd_cite_{iid}"):
             links_row(item, iid)
+        tone_key = "rd_paper_tone"
+        saved_tone = store.get_pref(TONE_PREF)
+        st.session_state[tone_key] = saved_tone if saved_tone in PAPER_TONES else "white"
+        tone_labels = {tone: t("rm_tone_" + tone) for tone in PAPER_TONES}
+        st.segmented_control(
+            t("rm_tone_label"), PAPER_TONES, key=tone_key, format_func=tone_labels.__getitem__,
+            on_change=lambda: store.set_pref(TONE_PREF, st.session_state.get(tone_key) or "white"),
+        )
         st.divider()
         _project_actions(pid, iid)
 
@@ -1331,7 +1342,9 @@ def _render_read_tab(project: Dict[str, Any], item: Dict[str, Any]) -> None:
         settings.update(reading_map=reading_map, panel_tab=panel_tab, outline=outline,
                         active_column_id=active_col,
                         assign_request=st.session_state.pop(f"rm_assign_req_{iid}", None),
-                        cite=_citation_props(item), translate_to=_translate_target())
+                        cite=_citation_props(item), translate_to=_translate_target(),
+                        paper_tone=st.session_state["rd_paper_tone"],
+                        flash=st.session_state.pop(f"rm_flash_{iid}", None))
         _pdf_search_menu(toolbar, iid, path)
         _expand_button(toolbar)
     with workspace:

@@ -1824,3 +1824,8 @@ add("rm_suggest_help", "Mục đang đọc thường điền vào cột này. B�
 add("rm_suggest_words_method", "phương pháp,mẫu,dữ liệu", "method,sample,data,participant", "方法,樣本,資料,數據")
 add("rm_suggest_words_limits", "hạn chế,hướng nghiên cứu", "limitation,future", "限制,未來")
 
+# Screen 3 redesign, batch R4: paper warmth
+add("rm_tone_label", "Màu nền PDF", "PDF paper", "PDF 紙張顏色")
+add("rm_tone_white", "Trắng", "White", "白色")
+add("rm_tone_warm", "Ấm", "Warm", "暖色")
+add("rm_tone_dim", "Dịu", "Dim", "柔暗")
