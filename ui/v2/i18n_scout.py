@@ -1757,3 +1757,7 @@ add("s4_lint_software_as_method", "Mô tả phương pháp phân tích và phầ
     "Describe the analysis method and the software used to implement it.", "說明分析方法及用來執行分析的軟體。")
 add("s4_lint_pillar_count", "Chọn 2 đến 3 trụ cột phù hợp với đóng góp.",
     "Choose 2 to 3 pillars that support the contribution.", "選擇 2 至 3 項支持研究貢獻的支柱。")
+
+add("rd_focus_pin", "T?p trung ??c", "Focus reading", "????")
+add("rd_focus_sidebar", "M? ho?c ??ng thanh ?i?u h??ng", "Show or hide the sidebar", "????????")
+add("rd_focus_controls", "M? ho?c ??ng thanh c?ng c? ??c", "Show or hide Reader controls", "??????????")

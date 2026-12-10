@@ -269,7 +269,7 @@ def _pdf_search(path: str, term: str, mtime: float) -> list[dict]:
     return search_pdf(path, term)
 
 
-def _pdf_toolbar(bar, iid: str, total: int) -> dict:
+def _pdf_toolbar(bar, iid: str, total: int, focus: bool) -> dict:
     pk = _pg_key(iid)
     zoom_key = f"rd_zoom_percent_{iid}"
     fit_key = f"rd_fit_width_{iid}"
@@ -291,7 +291,18 @@ def _pdf_toolbar(bar, iid: str, total: int) -> dict:
     bar.button("+", key=f"rd_zoom_in_{iid}", help=t("rd_zoom_in"),
                disabled=shown_zoom >= 200, on_click=step_zoom, args=(10,))
     fit_width = bar.toggle(t("rd_fit_width"), value=True, key=fit_key, persist_state="session")
-    panel_open = bar.toggle(t("rd_pdf_panel"), value=False, key=f"rd_pdf_panel_{iid}", persist_state="session")
+    panel_key = f"rd_pdf_panel_{iid}"
+    preference_key = f"rd_pdf_panel_preference_{iid}"
+    normal_panel_open = st.session_state.setdefault(preference_key, st.session_state.get(panel_key, False))
+    expected_panel_open = focus or normal_panel_open
+    if st.session_state.get(panel_key) != expected_panel_open:
+        st.session_state[panel_key] = expected_panel_open
+
+    def save_panel_preference() -> None:
+        st.session_state[preference_key] = st.session_state[panel_key]
+
+    panel_open = bar.toggle(t("rd_pdf_panel"), key=panel_key, disabled=focus,
+                            on_change=save_panel_preference)
     return {"zoom_percent": zoom, "fit_width": fit_width, "panel_open": panel_open}
 
 
@@ -1378,14 +1389,14 @@ def _pick_reader_paper(header, papers: List[Dict[str, Any]]) -> Dict[str, Any]:
     return next(p for p in papers if p["item_id"] == pick)
 
 
-def _render_read_tab(project: Dict[str, Any], item: Dict[str, Any]) -> None:
+def _render_read_tab(project: Dict[str, Any], item: Dict[str, Any], *, focus: bool, head) -> None:
     pid = int(project["id"])
     tables = mstore.list_matrix_tables(pid)
     active_tid = _sync_active_table(pid, tables)
 
     iid = item["item_id"]
     region = st.container(key="rd_read_region", gap=None)
-    navigation = region.container(key="rd_pdf_navigation", gap=None)
+    navigation = (head if focus else region).container(key="rd_pdf_navigation", gap=None)
     workspace = region.container(key="rd_read_workspace", gap=None)
     bar = workspace.container(horizontal=True, vertical_alignment="center", gap="xxsmall", key="rd_head_bottom",
                               width="content")
@@ -1546,7 +1557,7 @@ def _render_read_tab(project: Dict[str, Any], item: Dict[str, Any]) -> None:
     if ratios:
         with navigation:
             toolbar = st.container(horizontal=True, vertical_alignment="center", gap="xxsmall", key=f"rd_bar_{iid}")
-            settings = _pdf_toolbar(toolbar, iid, len(ratios))
+            settings = _pdf_toolbar(toolbar, iid, len(ratios), focus)
             settings.update(
                 panel_tab=panel_tab,
                 outline=_pdf_outline(path, len(ratios), fields),
@@ -1607,16 +1618,25 @@ def render() -> None:
     if toast_msg := st.session_state.pop("rm_toast", None):
         st.toast(toast_msg)
 
+    edges = st.empty()
+    head = st.container(key="rd_head")
+    top = head.container(horizontal=True, vertical_alignment="center", gap="xsmall", key="rd_head_top")
+    end = top.container(horizontal=True, vertical_alignment="center", gap="xsmall", width="content")
+    focus = end.toggle(t("rd_focus_pin"), value=True, key="reader_focus_pin", persist_state="session")
+    if focus:
+        edges.html(
+            f'<details id="reader-focus-side"><summary aria-label="{escape(t("rd_focus_sidebar"))}"></summary></details>'
+            f'<details id="reader-focus-top"><summary aria-label="{escape(t("rd_focus_controls"))}"></summary></details>'
+        )
+
     projects = library.list_projects()
     if not projects:
-        head = st.container(key="rd_head")
-        top = head.container(horizontal=True, vertical_alignment="center", key="rd_head_top")
         top.markdown(f"**{t('nav_reader')}**", width="content")
         top.html(
             f'<span class="rez-step-pill"><b>3</b>{escape(t("step_short_reader"))} · 3/{STEPS}</span>',
             width="content",
         )
-        with top:
+        with end:
             help_tip("rm_help_short", "page_reader")
         empty_state(
             "📁",
@@ -1645,9 +1665,6 @@ def render() -> None:
 
     pdf_papers = mstore.list_project_pdf_papers(active_pid, papers_dir=PAPERS_DIR)
 
-    # Compact 1-row top bar (`1366x768`: no tall banner)
-    head = st.container(key="rd_head")
-    top = head.container(horizontal=True, vertical_alignment="center", gap="xsmall", key="rd_head_top")
     top.html(
         f'<span class="rez-step-pill"><b>3</b>{escape(t("step_short_reader"))} · 3/{STEPS}</span>',
         width="content",
@@ -1673,7 +1690,7 @@ def render() -> None:
         format_func=tab_labels.__getitem__,
         label_visibility="collapsed",
     ) or "read"
-    with top:
+    with end:
         help_tip("rm_help_short", "page_reader")
 
     if not pdf_papers:
@@ -1688,4 +1705,4 @@ def render() -> None:
     if active_tab == "matrix":
         _render_matrix_tab(chosen_project)
     elif item is not None:
-        _render_read_tab(chosen_project, item)
+        _render_read_tab(chosen_project, item, focus=focus, head=head)
