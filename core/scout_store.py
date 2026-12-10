@@ -227,6 +227,13 @@ def _decode_run(r: Dict) -> Dict:
     return r
 
 
+def count_with_pdf(items: List[Dict]) -> int:
+    """Papers whose attached PDF file exists: the same test the Library uses (FB-166)."""
+    from core import library_storage
+
+    return sum(library_storage._has_pdf(i.get("pdf_path")) for i in items)
+
+
 def screening_log() -> Dict:
     """Totals over every finished run, for the compact PRISMA-style summary."""
     runs = [r for r in list_runs() if r.get("status") == "done"]
@@ -235,7 +242,7 @@ def screening_log() -> Dict:
     tot = {k: sum(int(r.get(k) or 0) for r in runs) for k in keys}
     items = list_shortlist()
     tot["n_shortlist"] = len(items)
-    tot["n_with_pdf"] = sum(1 for i in items if i.get("citekey"))
+    tot["n_with_pdf"] = count_with_pdf(items)
     tot["n_read"] = sum(1 for i in items if i.get("read_at"))
     tot["n_key"] = sum(1 for i in items if i.get("starred"))
     tot["runs"] = runs

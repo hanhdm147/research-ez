@@ -97,17 +97,25 @@ def result_note(job: Dict) -> None:
 
 
 def sidebar() -> None:
-    """A line per running Scout job in the sidebar, with a button to the screen that shows it."""
-    jobs = bg_jobs.running()
-    if not jobs:
+    """Show compact links to running jobs and remove the slot when they finish."""
+    if not bg_jobs.running():
         return
 
-    def lines():
-        for j in bg_jobs.running():
-            st.caption(t("bg_sidebar", kind=t("bg_kind_" + j["kind"]), done=j.get("done") or 0,
-                         total=j.get("total") or 0, time=_fmt(j.get("elapsed"))))
-            page = JOB_PAGE.get(j["kind"])
-            if page and st.button(t("bg_open"), key=f"bg_side_{j['job_id']}", type="tertiary"):
-                go(page)
+    @st.fragment(run_every=3)
+    def cards():
+        jobs = bg_jobs.running()
+        if not jobs:
+            st.rerun(scope="app")
+        with st.container(key="sb_jobs_slot", gap=None):
+            for job in jobs:
+                label = t("bg_sidebar", kind=t("bg_kind_" + job["kind"]), done=job.get("done") or 0,
+                          total=job.get("total") or 0, time=_fmt(job.get("elapsed")))
+                page = JOB_PAGE.get(job["kind"])
+                if page:
+                    if st.button(label, key=f"bg_side_{job['job_id']}", type="tertiary", width="stretch",
+                                 icon=":material/progress_activity:", help=t("bg_open")):
+                        go(page)
+                else:
+                    st.caption(label)
 
-    st.fragment(lines, run_every=3)()
+    cards()

@@ -51,7 +51,7 @@ def _picker(monkeypatch, language=EN, options=OPTIONS):
 
 
 def _final(at, thread):
-    return next(a for a in at.text_area if a.key.startswith(f"sc_query_final_{thread}_"))
+    return next(a for a in at.text_area if a.key.startswith(f"sc_query_final_{thread}"))
 
 
 @pytest.mark.parametrize("language", LANG_NAMES)
@@ -59,8 +59,9 @@ def test_one_suggestion_is_ticked_and_each_says_how_it_differs(tmp_db, monkeypat
     at, thread, _ = _picker(monkeypatch, language)
     assert [at.checkbox(key=f"sc_query_{thread}_{i}").value for i in range(3)] == [True, False, False]
     text = _all_text(at)
-    assert V2_TEXT[language]["sc_kw_core"] in text and V2_TEXT[language]["sc_kw_other"] in text
-    assert V2_TEXT[language]["sc_kw_adds"].format(extra="young employees") in text
+    helps = [at.checkbox(key=f"sc_query_{thread}_{i}").help for i in range(3)]       # FB-169: said in tooltips
+    assert V2_TEXT[language]["sc_kw_core"] in helps and V2_TEXT[language]["sc_kw_other"] in helps
+    assert V2_TEXT[language]["sc_kw_adds"].format(extra="young employees") in helps
     assert MISSING.split("{")[0] not in text
 
 

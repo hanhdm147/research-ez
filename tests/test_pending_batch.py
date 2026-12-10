@@ -89,8 +89,8 @@ def test_litreview_prisma_and_more_exports_render(tmp_db, lang):
     assert not at.exception, [e.value for e in at.exception]
     assert MARK not in _all_text(at)
     keys = {b.key for b in at.get("download_button")}
-    # design review 05/12: file downloads together (.bib + Markdown in "Other files"), forms in dialogs
-    assert {"pf_prisma_dl", "pf_md_dl", "lr_dl_bib", "lr_dl_xlsx", "lr_dl_packet"} <= keys
+    # The downloads remain available inside the export menu and screening log.
+    assert {"pf_prisma_dl", "pf_md_dl", "lr_dl_bib", "lr_dl_xlsx"} <= keys
     assert "pf_ics_dl" not in keys and V2_TEXT[lang]["pf_zp_no_key"] not in _all_text(at)
     buttons = {b.key for b in at.button}
     assert {"pf_prisma_expand", "pf_ics_btn", "pf_zp_btn"} <= buttons
@@ -130,13 +130,6 @@ def test_prisma_compact_and_database_only(tmp_db):
     c = scout_prisma.counts_from_log({"runs": [{"n_returned": 9, "n_unique": 8, "n_shown": 5, "n_kept": 2}]}, [])
     one = scout_prisma.diagram(counts=c, compact=True)
     assert screening.LABELS["col_other"] not in one and width(one) < width(small)
-
-
-def test_advisor_packet_has_prisma(tmp_db):
-    _fill_shortlist()
-    from ui.v2 import pending_ui
-    html = framing.advisor_packet(topic="x", prisma_svg=pending_ui.prisma_svg())
-    assert "<svg" in html and "PRISMA 2020" in html
 
 
 # ------------------------------------------------------------------ 3 reading streak

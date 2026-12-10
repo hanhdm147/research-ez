@@ -29,13 +29,13 @@ add("pf_read_help", "\"Bạn đã đọc\" = bài bạn đánh dấu Đã đọc
 # ---------------------------------------------------------------- FB-71 PRISMA 2020 diagram (Screen 3 + packet)
 add("pf_prisma_title", "Sơ đồ PRISMA 2020", "PRISMA 2020 flow diagram", "PRISMA 2020 流程圖")
 add("pf_prisma_help",
-    "Vẽ từ nhật ký tìm kiếm: OpenAlex = cơ sở dữ liệu; snowball, Zotero và bài thêm tay = phương pháp khác. "
+    "Vẽ từ nhật ký tìm kiếm: OpenAlex = cơ sở dữ liệu; mở rộng từ trích dẫn, Zotero và bài thêm tay = phương pháp khác. "
     "\"Loại bởi công cụ tự động\" = lọc theo hạng tạp chí và cắt theo điểm xếp hạng. \"Đánh giá toàn văn\" = bài có PDF, "
     "\"đưa vào\" = bài đã đọc.",
-    "Drawn from the search log: OpenAlex = database; snowball, Zotero and papers added by hand = other methods. "
+    "Drawn from the search log: OpenAlex = database; citation expansion, Zotero and papers added by hand = other methods. "
     "\"Marked as ineligible by automation tools\" = the journal-tier filter and the ranking cut-off. \"Assessed\" = "
     "papers with a PDF, \"included\" = papers read.",
-    "依搜尋記錄繪製：OpenAlex = 資料庫；滾雪球、Zotero 與手動加入 = 其他方法。「自動化工具判定不符」= 期刊等級篩選與排名截斷。"
+    "依搜尋記錄繪製：OpenAlex = 資料庫；從引文拓展、Zotero 與手動加入 = 其他方法。「自動化工具判定不符」= 期刊等級篩選與排名截斷。"
     "「全文評估」= 有 PDF 的論文，「納入」= 已閱讀的論文。")
 add("pf_prisma_bad", "Các con số chưa khớp nhau nên chưa vẽ sơ đồ. Hãy hoàn tất một lượt tìm kiếm rồi thử lại.",
     "The counts do not add up yet, so no diagram is drawn. Finish a search round and try again.",

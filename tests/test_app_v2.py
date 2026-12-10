@@ -566,24 +566,103 @@ def test_settings_key_actions_follow_input(empty_db, tmp_path, monkeypatch, env_
     assert all(at.button(key=key).proto.disabled for key in actions)
 
 
-@pytest.mark.parametrize(("url_path", "show_children"), [
-    ("", True), ("scout-history", True), ("scout-idea", True), ("scout-field", True),
-    ("reader", True), ("litreview", True), ("settings", True),
-])
-def test_scout_sidebar_subpages_default_and_toggle(empty_db, url_path, show_children):
+def _sidebar_children(at):
+    return {button.key for button in at.sidebar.button if button.key.startswith("sb_go_")}
+
+
+def test_sidebar_accordion_keeps_manual_peek_and_syncs_when_step_changes(empty_db):
+    at = _app().run()
+    scout_children = {"sb_go_" + child for child in ("scout_idea", "scout_field", "scout_history", "scout_locked")}
+    assert _sidebar_children(at) == scout_children
+    at.sidebar.button(key="sb_go_scout_idea").click().run()
+    assert at.session_state["_nav_current_page"] == "scout_idea"
+    assert _sidebar_children(at) == scout_children
+    at.sidebar.button(key="sb_toggle_reader").click().run()
+    assert _sidebar_children(at) == {"sb_go_rd_read", "sb_go_rd_matrix"}
+    assert at.session_state["_nav_current_page"] == "scout_idea"
+    at.run()
+    assert _sidebar_children(at) == {"sb_go_rd_read", "sb_go_rd_matrix"}
+    at.sidebar.button(key="sb_toggle_reader").click().run()
+    assert not _sidebar_children(at)
+    at.sidebar.button(key="sb_step_litreview").click().run()
+    assert _sidebar_children(at) == {"sb_go_lr_table", "sb_go_lr_thematic", "sb_go_lr_evidence", "sb_go_lr_gaps"}
+    assert not at.exception
+
+
+def test_sidebar_every_step_and_settings_reachable_on_empty_database(empty_db):
+    at = _app().run()
+    for step in ("scout_library", "reader", "litreview", "scout", "settings"):
+        button = at.sidebar.button(key=f"sb_step_{step}")
+        assert not button.proto.disabled
+        button.click().run()
+        assert at.session_state["_nav_current_page"] == step
+        assert not at.exception
+    assert at.sidebar.segmented_control(key="v2_lang_pick").value == VI
+
+
+@pytest.mark.parametrize("locale", LANG_NAMES)
+def test_sidebar_unsorted_deep_link(empty_db, locale):
     at = _app()
-    if url_path:
-        _goto(at, url_path)
-    else:
-        at.run()
-    assert not at.exception, [e.value for e in at.exception]
-    text = V2_TEXT[at.session_state["v2_lang"]]
-    children = [text[key] for key in ("sc_hub_idea", "sc_hub_field_search", "nav_scout_history", "sc_hub_locked")]
-    for is_open in (show_children, not show_children, show_children):
-        labels = [link.proto.label for link in at.sidebar.get("page_link")]
-        assert [label for label in labels if label in children] == (children if is_open else [])
-        assert text["nav_scout_zotero"] not in labels
-        toggle = at.sidebar.button(key="scout_nav_toggle")
-        assert toggle.label == ("▾" if is_open else "▸")
-        toggle.click().run()
-        assert not at.exception, [e.value for e in at.exception]
+    at.session_state["v2_lang"] = locale
+    at.run()
+    at.sidebar.button(key="sb_step_scout_library").click().run()
+    at.sidebar.button(key="sb_go_ls_unsorted").click().run()
+    assert not at.exception
+    assert at.session_state["ls_scope"] == "inbox"
+    assert at.session_state["ls_tabs"] == translate(locale, "ls_documents")
+
+
+@pytest.mark.parametrize("locale", LANG_NAMES)
+def test_sidebar_note_tables_deep_link(empty_db, locale, tmp_path):
+    from core import library_storage
+
+    library_storage.create_project("Notes project", base_dir=tmp_path)
+    at = _app()
+    at.session_state["v2_lang"] = locale
+    at.run()
+    at.sidebar.button(key="sb_step_reader").click().run()
+    at.sidebar.button(key="sb_go_rd_matrix").click().run()
+    assert not at.exception
+    assert at.segmented_control(key="rm_top_tab").value == "matrix"
+
+
+@pytest.mark.parametrize("locale", LANG_NAMES)
+def test_sidebar_gap_cards_deep_link(empty_db, locale):
+    at = _app()
+    at.session_state["v2_lang"] = locale
+    at.run()
+    at.sidebar.button(key="sb_step_litreview").click().run()
+    at.sidebar.button(key="sb_go_lr_gaps").click().run()
+    assert not at.exception
+    assert at.session_state["lr_tab"] == translate(locale, "s4_tab_gaps")
+
+
+@pytest.mark.parametrize("with_project", [False, True])
+def test_sidebar_citation_expansion_opens_from_library_dashboard(empty_db, with_project, tmp_path):
+    from core import library_storage
+
+    scope = library_storage.create_project("Citations", base_dir=tmp_path)["id"] if with_project else "all"
+    at = _app().run()
+    at.sidebar.button(key="sb_step_scout_library").click().run()
+    at.sidebar.button(key="sb_go_ls_snowball").click().run()
+    assert not at.exception
+    assert at.session_state["ls_scope"] == scope
+    assert at.session_state["ls_tabs"] == translate(VI, "ls_snowball_tab")
+
+
+def test_sidebar_job_card_present_only_while_running(empty_db, monkeypatch):
+    from core import bg_jobs
+
+    jobs = []
+    monkeypatch.setattr(bg_jobs, "running", lambda: jobs)
+    at = _app().run()
+    assert not any(
+        button.key == "bg_side_test" for button in at.sidebar.button
+    )
+    jobs.append({"job_id": "test", "kind": "scout", "done": 1, "total": 3})
+    at.run()
+    assert at.sidebar.button(key="bg_side_test").label
+    jobs.clear()
+    at.run()
+    assert not any(button.key == "bg_side_test" for button in at.sidebar.button)
+    assert not at.exception

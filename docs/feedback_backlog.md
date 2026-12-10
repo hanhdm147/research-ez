@@ -131,11 +131,21 @@ Step 4 (2026-12-09, spec `docs/specs/step4-synthesis-screen.md`):
 - **FB-164** `replaced by FB-165` (Hân, 2026-12-10) P2 – Reader focus mode with the sidebar and controls revealed on hover. Removed the same day: it felt slow.
 - **FB-163** `done` (Hân, 2026-12-09) P2 – Reader PDF viewer: continuous scrolling with a seven-page render window, a live page box, 50–200% zoom, and Fit width. The collapsible navigation panel defaults to Outline, shows the current section, and jumps to PDF bookmarks or saved hypotheses. Thumbnails renders cached previews on demand. View settings persist per paper for the session. AppTests cover the component state, and Chrome at 1366 × 768 was used to verify the panel with a 45-page fixture.
 
+UX walk after batches A–F (2026-12-10, no API keys, temporary DB):
+
+- **FB-166** `done` (2026-12-10) P1 – The "With PDF" card counted citekeys; it now counts attached PDF files, the
+  same test as the Library.
+- **FB-167** `done` (2026-12-10) P2 – The Lit Review scope and note-table boxes redraw their text after a language
+  switch.
+- **FB-168** `done` (2026-12-10) P2 – Without an AI key the results table and popup say "Not scored (needs an AI key)"
+  instead of a topic percentage; the order of results is unchanged.
+- **FB-169** `done` (2026-12-10) P2 – The "how this keyword suggestion differs" text (FB-160) is back as a tooltip.
+
 ### Research EZ Scout (2026-12-04): ideas from Hân's external reviews, after Dec 15
 
 Logged on 2026-12-04 while the Scout pivot was built (Hân approved the pivot the same day). Done in the
 Scout batch: tiers, Key Paper Scout, reader, gap framing, OA PDF fetch, library proxy / DOI / Scholar
-links, APA 7 copy, advisor packet (see the Handoff, section 2g). Pending-features batch (2026-12-04,
+links and APA 7 copy. Pending-features batch (2026-12-04,
 spec `docs/specs/archive/pending-features.md`): FB-64, 65, 66, 67, 68, 71, 72 done; FB-63 was already done.
 Remaining ideas, all free and local:
 

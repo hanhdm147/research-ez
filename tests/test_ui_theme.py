@@ -57,7 +57,7 @@ def test_css_vars_cover_css():
 
 def test_css_has_rules():                                           # AC3-AC6
     assert "st-key-sc_form" in CSS and "var(--rez-card)" in CSS            # AC3 cards
-    assert '[class*="_active"] a::before' in CSS and "var(--rez-lime)" in CSS  # AC4 sidebar: active lime bar
+    assert '[class*="st-key-sb_child_"][class*="_active"] button::after' in CSS and "var(--rez-lime)" in CSS  # AC4 sidebar: active lime bar
     assert ":focus-visible" in CSS and "var(--rez-focus)" in CSS            # AC5 focus ring
     assert "72ch" in CSS and "st-key-rd_left_" in CSS                      # AC6 reading width (v2: 72ch)
     assert "opacity: 1" in CSS                                            # AC2 captions not faded
@@ -138,12 +138,12 @@ def test_logo_files():                                              # AC14
     assert "st.logo(" in (ROOT / "APP_v2.py").read_text(encoding="utf-8")
 
 
-def test_tier_badge_has_icon():                                     # AC12: never colour alone
+def test_style_tier_badge_has_icon():                                     # AC12: never colour alone
     from ui.v2.page_scout import tier_badge
 
-    assert tier_badge({"tier": 1, "tier_badge": "FT50"}).startswith(":yellow-badge[★ T1")      # FB-91 amber
-    assert tier_badge({"tier": 2, "tier_badge": "ABDC A"}).startswith(":blue-badge[◆ T2")
-    assert tier_badge({"tier": 3, "tier_badge": "NSD 1"}).startswith(":gray-badge[● T3")
+    assert tier_badge({"tier": 1, "tier_badge": "FT50"}).startswith(":yellow-badge[★ Tier 1")      # FB-91 amber
+    assert tier_badge({"tier": 2, "tier_badge": "ABDC A"}).startswith(":blue-badge[◆ Tier 2")
+    assert tier_badge({"tier": 3, "tier_badge": "NSD 1"}).startswith(":gray-badge[● Tier 3")
 
 
 @pytest.mark.parametrize("lang_name", ["🇻🇳 Tiếng Việt", "🇬🇧 English", "🇹🇼 繁體中文"])
@@ -249,7 +249,7 @@ def test_screen4_keys_start_with_lr():                                # FB-141: 
 
 
 @pytest.mark.parametrize("lang_name", ["🇻🇳 Tiếng Việt", "🇬🇧 English", "🇹🇼 繁體中文"])
-def test_disabled_primary_button_in_app(lang_name, tmp_path, monkeypatch):    # FB-141
+def test_library_next_step_button_in_app(lang_name, tmp_path, monkeypatch):    # FB-141
     from streamlit.testing.v1 import AppTest
     from streamlit.util import calc_hash
 
@@ -265,9 +265,9 @@ def test_disabled_primary_button_in_app(lang_name, tmp_path, monkeypatch):    # 
     at.run()
     at.button(key=f"ls_open_project_{project['id']}").click().run()
     assert not at.exception
-    button = at.button(key="ls_read_ready")
-    assert button.disabled and button.proto.type == "primary"
-    assert button.label == translate(lang_name, "ls_read_ready").format(count=0)
+    button = at.button(key="next_step_btn")
+    assert not button.disabled and button.proto.type == "primary"
+    assert button.label == translate(lang_name, "next_step_btn").format(step=translate(lang_name, "nav_reader"))
     page_css = " ".join(h.proto.body for h in at.get("html"))
     assert DISABLED in page_css and "--rez-btn-disabled-bg:" in page_css
 

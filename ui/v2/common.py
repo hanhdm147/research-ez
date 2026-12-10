@@ -64,9 +64,10 @@ def t(key: str, **params) -> str:
     return translate(lang(), key, **params)
 
 
-def register_pages(pages: Dict[str, object]) -> None:
+def register_pages(pages: Dict[str, object], current: Optional[str] = None) -> None:
     _PAGES.clear()
     _PAGES.update(pages)
+    st.session_state["_nav_current_page"] = current
 
 
 def resolve(page: str, views: Optional[Dict[str, str]] = None) -> Tuple[str, Dict[str, str]]:
@@ -96,6 +97,8 @@ def open_view(page: str, views: Optional[Dict[str, str]] = None) -> None:
     page, views = resolve(page, views)
     st.session_state[PENDING_KEY] = {"page": page, "views": views}
     page_obj = _PAGES.get(page)
+    if page_obj is not None and page == st.session_state.get("_nav_current_page"):
+        st.rerun()
     if page_obj is not None:
         st.switch_page(page_obj)
 
@@ -203,11 +206,24 @@ def _step_ready(page: str) -> bool:
         from core import scout_store as store
         items = store.list_shortlist()
     except Exception:  # noqa: BLE001
-        return True
+        return page != "reader"
     if page == "scout":
         return bool(items)
     if page == "reader":
-        return any(i.get("read_at") for i in items)
+        from core import reader_matrix_store as matrix
+
+        project_id = st.session_state.get("rd_library_project")
+        if not isinstance(project_id, int):
+            return False
+        papers = [item for item in items if item.get("project_id") == project_id]
+        if any(paper.get("read_at") or paper.get("read_status") == "read" for paper in papers):
+            return True
+        return any(
+            (cell.get("content") or "").strip()
+            for table in matrix.list_matrix_tables(project_id)
+            for paper in papers
+            for cell in matrix.get_paper_matrix_cells(table["id"], paper["item_id"]).values()
+        )
     return True
 
 
@@ -220,7 +236,7 @@ def scout_status_bar() -> None:
         cards = len(store.list_cards())
     except Exception:  # noqa: BLE001 - a status strip must never break a page
         return
-    n_pdf = sum(1 for i in items if i.get("citekey"))
+    n_pdf = store.count_with_pdf(items)
     n_read = sum(1 for i in items if i.get("read_at"))
     kpi_row([("📚", t("kpi_shortlist"), len(items)),
              ("📄", t("kpi_pdf"), n_pdf),

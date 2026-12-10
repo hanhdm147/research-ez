@@ -21,8 +21,8 @@ CSS = (ROOT / "ui" / "v2" / "style_v2.css").read_text(encoding="utf-8")
 
 def test_spark_rules():                                             # AC3, AC6
     assert "min-width: 260px" in CSS and "max-width: 260px" in CSS                         # sidebar width
-    assert '[aria-current="page"]::before' in CSS and "width: 4px" in CSS                  # lime bar
-    assert "rgba(255, 255, 255, 0.07)" in CSS                                              # active link background
+    assert "box-shadow: inset 3px 0 var(--rez-lime)" in CSS                  # lime bar
+    assert "color-mix(in srgb, var(--rez-lime) 10%, transparent)" in CSS                  # active child tint
     assert "border-radius: 20px" in CSS and "border-radius: 18px" in CSS                   # cards, tables
     assert "rez-kpi-feature" in CSS and "var(--rez-feature-bg)" in CSS                    # featured card
     assert "st-key-v2_lang_pick" in CSS and 'button[aria-checked="true"]' in CSS              # language pills
@@ -92,10 +92,10 @@ def test_litreview_exports_beside_title(tmp_db):                    # AC9
     _goto(at, "litreview")
     assert not at.exception, [e.value for e in at.exception]
     keys = {d.key for d in at.get("download_button")}
-    assert {"lr_dl_xlsx", "lr_dl_bib", "lr_dl_packet"} <= keys
+    assert {"lr_dl_xlsx", "lr_dl_bib"} <= keys
     src = (ROOT / "ui" / "v2" / "page_litreview.py").read_text(encoding="utf-8")
     table = src[src.index("def _table"):src.index("def _hyp_lookup")]
-    assert 'key="lr_table_head"' in table and "_exports(head.container(" in table
+    assert 'key="lr_table_head"' in table and "_exports(exports," in table
     bodies = [h.proto.body for h in at.get("html")]
     log = [b for b in bodies if b.startswith('<div class="rez-kpi-grid"')]
     assert log and log[-1].count("rez-kpi-feature") == 1                            # PRISMA featured card
@@ -107,5 +107,5 @@ def test_lang_switch_last_in_sidebar(lang, tmp_db):                 # AC3, AC10
     at.session_state["v2_lang"] = lang
     at.run()
     assert not at.exception
-    kids = list(at.sidebar.children.values())
-    assert getattr(kids[-1], "key", None) == "v2_lang_pick"
+    assert at.sidebar.segmented_control[-1].key == "v2_lang_pick"
+    assert at.sidebar.segmented_control[-1].value == lang

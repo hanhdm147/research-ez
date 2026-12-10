@@ -7,7 +7,7 @@
    serves light and dark. The Oswald (headings, numbers) / Be Vietnam Pro (text) / Noto Sans TC @import is added in front by
    ui/v2/style_v2.py; offline, Segoe UI / Microsoft JhengHei take over.
    Pure CSS, no text. Selectors: Streamlit 1.67 data-testid / .st-key-{widget key} classes. No angle
-   brackets and no child combinator in this file (st.html sanitizes the style block); if a later Streamlit
+   brackets in this file (st.html sanitizes the style block); if a later Streamlit
    renames a selector, that rule just stops applying. */
 
 /* ---------- 1. fonts, text, accessibility ---------- */
@@ -81,52 +81,152 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 body:has([data-testid="stDialog"]) #rez-page-scroll { display: none; }
 
 
-/* ---------- 3. sidebar: dark forest, brand block (st.logo), lime bar on the active link ---------- */
+/* ---------- 3. Workspace sidebar ---------- */
 [data-testid="stSidebar"] { background-color: var(--rez-sidebar-bg); border-right: none; }
-[data-testid="stSidebarHeader"] { padding-top: 0.8rem; padding-bottom: 0.45rem; }
-[data-testid="stSidebarHeader"] img { height: 2.5rem; max-height: 2.5rem; }
-.st-key-sidebar_nav [data-testid="stPageLink-NavLink"] {
-  position: relative;
-  border-radius: 10px;
-  padding: 9px 10px;
-  margin: 2px 0;
-  font-size: 14px;
+[data-testid="stSidebar"] [data-stale="true"] { opacity: 1 !important; }
+[data-testid="stSidebarHeader"] {
+  padding-block: 8px;
+  border-bottom: 1px solid var(--rez-sidebar-2);
 }
-.st-key-sidebar_nav [data-testid="stPageLink-NavLink"] p {
+[data-testid="stSidebarHeader"] img { height: 28px; max-height: 28px; }
+[data-testid="stSidebarContent"] { display: flex; flex-direction: column; padding-inline: 0; }
+[data-testid="stSidebarUserContent"] {
+  flex: 1 0 auto;
+  width: 100%;
+  padding: 10px 2px 12px;
+}
+[data-testid="stSidebarUserContent"],
+[data-testid="stSidebarUserContent"] > div,
+[data-testid="stSidebarUserContent"] > div > [data-testid="stVerticalBlock"],
+[data-testid="stSidebarUserContent"] > div > [data-testid="stVerticalBlock"] > [data-testid="stLayoutWrapper"] {
+  display: flex;
+  flex-direction: column;
+}
+[data-testid="stSidebarUserContent"] > div,
+[data-testid="stSidebarUserContent"] > div > [data-testid="stVerticalBlock"],
+[data-testid="stSidebarUserContent"] > div > [data-testid="stVerticalBlock"] > [data-testid="stLayoutWrapper"],
+.st-key-sb_layout { flex: 1 0 auto; }
+.st-key-sb_layout { justify-content: space-between; }
+.st-key-sb_footer { padding-top: 10px; }
+.st-key-sb_footer .st-key-v2_lang_pick { margin-top: 6px; }
+
+.st-key-sidebar_nav [class*="st-key-sb_step_row_"] {
+  height: 38px;
+  min-height: 38px;
+  max-height: 38px;
+  overflow: visible;
+}
+
+.st-key-sidebar_nav [data-testid="stCaptionContainer"] p {
   color: var(--rez-sidebar-muted);
-  font: inherit;
-  transition: transform var(--rez-motion-base) var(--rez-motion-ease);
+  font-size: 12px;
+  font-style: normal;
+  margin: 5px 8px;
 }
-.st-key-sidebar_nav [data-testid="stPageLink-NavLink"]:hover { background-color: rgba(255, 255, 255, 0.03); }
-.st-key-sidebar_nav [data-testid="stPageLink-NavLink"]:hover p { color: var(--rez-sidebar-active); transform: translateX(2px); }
-.st-key-sidebar_nav [class*="st-key-sidebar_link_"][class*="_active"] a { background-color: rgba(255, 255, 255, 0.07); }
-.st-key-sidebar_nav [class*="st-key-sidebar_link_"][class*="_active"] p { color: var(--rez-sidebar-active); font-weight: 700; }
-.st-key-sidebar_nav [data-testid="stPageLink-NavLink"]::before {
+.st-key-sidebar_nav button,
+.st-key-sb_jobs_slot button {
+  position: relative;
+  justify-content: flex-start;
+  min-height: 38px;
+  height: 38px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--rez-sidebar-text);
+}
+.st-key-sidebar_nav button p,
+.st-key-sb_jobs_slot button p {
+  color: inherit;
+  font-size: 13px;
+  font-style: normal;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.st-key-sidebar_nav button::before,
+.st-key-sb_jobs_slot button::before {
   content: "";
   position: absolute;
-  left: 0;
-  top: 15%;
-  height: 70%;
-  width: 4px;
-  background-color: var(--rez-lime);
-  border-radius: 0 4px 4px 0;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: var(--rez-sidebar-text);
   opacity: 0;
-  transform: scaleY(0.45);
-  transform-origin: center;
-  transition: transform var(--rez-motion-base) var(--rez-motion-ease),
-    opacity var(--rez-motion-base) var(--rez-motion-ease);
+  transition: opacity 120ms var(--rez-motion-ease);
 }
-.st-key-sidebar_nav [data-testid="stPageLink-NavLink"]:hover::before { opacity: 0.45; transform: scaleY(0.75); }
-.st-key-sidebar_nav [class*="st-key-sidebar_link_"][class*="_active"] a::before,
-.st-key-sidebar_nav [data-testid="stPageLink-NavLink"][aria-current="page"]::before { opacity: 1; transform: scaleY(1); }
-[data-testid="stSidebar"] hr { border-color: rgba(255, 255, 255, 0.1); }
-[data-testid="stSidebar"] [data-testid="stBaseButton-primary"]:not(:disabled) {
-  background-color: var(--rez-lime); border-color: var(--rez-lime); color: var(--rez-on-lime);
+.st-key-sidebar_nav button:hover::before,
+.st-key-sb_jobs_slot button:hover::before { opacity: 0.06; }
+@media (prefers-reduced-motion: reduce) {
+  .st-key-sidebar_nav button::before,
+  .st-key-sb_jobs_slot button::before { transition: none; }
 }
-[data-testid="stSidebar"] [data-testid="stBaseButton-primary"]:not(:disabled) p { color: var(--rez-on-lime); }
-/* sidebar status lines (job progress): Streamlit's caption grey was faint on the dark forest */
-[data-testid="stSidebar"] [data-testid="stCaptionContainer"],
-[data-testid="stSidebar"] [data-testid="stCaptionContainer"] p { color: var(--rez-sidebar-text); opacity: 1; }
+.st-key-sidebar_nav button:active,
+.st-key-sb_jobs_slot button:active { transform: none; }
+.st-key-sidebar_nav [class*="st-key-sb_toggle_"] button {
+  justify-content: center;
+  width: 32px;
+  padding: 0;
+}
+.st-key-sidebar_nav [class*="st-key-sb_toggle_"] [data-testid="stMarkdownContainer"] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.st-key-sidebar_nav [class*="st-key-sb_step_row_"][class*="_active"] {
+  color: var(--rez-lime);
+  background: color-mix(in srgb, var(--rez-lime) 6%, transparent);
+  border-radius: 6px;
+  box-shadow: inset 3px 0 var(--rez-lime);
+}
+.st-key-sidebar_nav [class*="st-key-sb_step_row_"][class*="_active"] button,
+.st-key-sidebar_nav [class*="st-key-sb_child_"][class*="_active"] button {
+  color: var(--rez-lime);
+}
+.st-key-sidebar_nav [class*="st-key-sb_children_"] {
+  margin-left: 16px;
+  padding-left: 6px;
+  width: auto;
+  border-left: 1px solid var(--rez-sidebar-2);
+}
+.st-key-sidebar_nav [class*="st-key-sb_child_"] button {
+  min-height: 32px;
+  height: 32px;
+}
+.st-key-sidebar_nav [class*="st-key-sb_child_"][class*="_active"] button {
+  padding-right: 18px;
+  background: color-mix(in srgb, var(--rez-lime) 10%, transparent);
+}
+.st-key-sidebar_nav [class*="st-key-sb_child_"][class*="_active"] button::after {
+  content: "";
+  position: absolute;
+  right: 8px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--rez-lime);
+}
+.st-key-sb_jobs_slot button,
+.st-key-job_box_sidebar {
+  margin-top: 6px;
+  padding: 3px 5px;
+  border: 1px solid var(--rez-sidebar-2);
+  border-radius: 6px;
+}
+.st-key-sb_jobs_slot button { min-height: 38px; height: 38px; }
+.st-key-job_box_sidebar { gap: 0; }
+.st-key-job_box_sidebar p { font-size: 11px; line-height: 14px; }
+.st-key-job_box_sidebar button { min-height: 18px; height: 18px; padding-block: 0; }
+.st-key-sb_footer [data-testid="stCaptionContainer"] p { color: var(--rez-sidebar-text); }
+[data-testid="stExpandSidebarButton"] {
+  width: 36px;
+  height: 36px;
+  background: var(--rez-card);
+  border: 1px solid var(--rez-border-soft);
+  border-radius: 6px;
+}
 
 /* language switch VI | EN | 繁體, last item of the sidebar: lime pill = current language */
 .st-key-v2_lang_pick button {
@@ -425,10 +525,8 @@ body:has([data-testid="stDialog"]) #rez-page-scroll { display: none; }
   transform: scale(0.97);
 }
 [class*="st-key-help_"] [data-testid="stPopoverButton"]:hover:not(:disabled) {
-  transform: scale(1.06);
   opacity: 0.92;
 }
-[class*="st-key-help_"] [data-testid="stPopoverButton"]:active:not(:disabled) { transform: scale(0.94); }
 
 /* the chosen option of a segmented control / slider values: Streamlit draws them in the primary colour, which
    is too faint on the dark canvas (#15803D, 3.5:1); a forest / mint pill keeps 4.5:1 in both themes */
@@ -447,7 +545,7 @@ body:has([data-testid="stDialog"]) #rez-page-scroll { display: none; }
   border: 1px solid var(--rez-border-soft);
   border-radius: 20px;
   box-shadow: var(--rez-card-shadow);
-  padding: 8px 16px;
+  padding: 8px 12px;
   gap: 6px;
 }
 [class*="st-key-rd_bar_"] {
@@ -456,40 +554,58 @@ body:has([data-testid="stDialog"]) #rez-page-scroll { display: none; }
   border-radius: 14px;
   padding: 6px 10px;
 }
-/* The native Reader actions and component navigation occupy the same desktop grid row. */
 :is(.st-key-rd_head, .st-key-rd_read_region) [data-stale="true"] { opacity: 1 !important; }   /* no grey flash while reading */
-.st-key-rd_read_region { container-type: inline-size; }
 .st-key-rd_read_workspace .rezc-pdf-annotator { height: 620px; }
-.st-key-rd_head_bottom { padding-block: 4px; }
-.st-key-rd_head_bottom :is([data-testid="stPopoverButton"], .st-key-rm_read_mode button) {
+.st-key-rd_head_top .rez-step-pill {
+  padding-inline: 0.2rem 0.5rem;
+  font-size: 0.75rem;
+}
+.st-key-rd_head_top .st-key-rm_top_tab button {
+  padding-inline: 0.375rem;
+}
+.st-key-rd_head_bottom {
+  padding-block: 4px;
+  gap: 2px;
+}
+.st-key-rd_head_bottom [class*="st-key-rd_pdf_controls_"] {
+  gap: 2px;
+}
+.st-key-rd_head_bottom .st-key-rm_read_mode button {
+  padding-inline: 0.25rem;
+}
+.st-key-rd_head_bottom [data-testid="stPopoverButton"] {
   padding-inline: 8px;
 }
-.st-key-rd_head_bottom :is([data-testid="stPopoverButton"], .st-key-rm_read_mode button) p {
+:is(.st-key-rd_head_top .st-key-rm_top_tab, .st-key-rd_head_bottom) button p {
   font-size: 0.8125rem;
   white-space: nowrap;
 }
-@container (min-width: 925px) {
-  .st-key-rd_read_workspace {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .st-key-rd_read_workspace > [data-testid="stLayoutWrapper"]:has(> .st-key-rd_head_bottom) {
-    grid-area: 1 / 1;
-    z-index: 1;
-    align-self: start;
-    justify-self: end;
-    width: max-content;
-    max-width: 54%;
-  }
-  .st-key-rd_read_workspace > [class*="st-key-rm_pdf_annotator_"] { grid-area: 1 / 1; }
-  .st-key-rd_read_workspace .rezc-pdf-toolbar {
-    min-height: 48px;
-    padding: 4px 0;
-    width: 46%;
-  }
-  .st-key-rd_read_workspace .rezc-pdf-toolbar select { max-width: 105px; }
-  .st-key-rd_read_workspace .rezc-pdf-toolbar input { width: 3rem; }
-  .st-key-rd_read_workspace .rezc-pdf-toolbar label span { position: absolute; clip-path: inset(50%); }
+.st-key-rd_head_bottom [class*="st-key-rd_pdf_controls_"] button {
+  min-width: 1.75rem;
+  padding-inline: 0.25rem;
+}
+:is(.st-key-rd_head_top, .st-key-rd_head_bottom) [data-testid="stSelectbox"] input {
+  padding-inline: 0.375rem;
+  font-size: 0.8125rem;
+}
+:is(.st-key-rd_head_top, .st-key-rd_head_bottom) [data-testid="stSelectbox"] button[aria-haspopup="listbox"] {
+  min-width: 2rem;
+  padding-inline: 0.25rem;
+}
+.st-key-rd_read_workspace .rezc-pdf-toolbar select {
+  width: min(16rem, 100%);
+}
+.st-key-rm_team_floating {
+  position: fixed;
+  bottom: 0.75rem;
+  right: 3.5rem;
+  z-index: 100;
+  width: max-content;
+  max-width: calc(100vw - 4.5rem);
+  background: var(--rez-card);
+  border-color: var(--rez-border);
+  box-shadow: var(--rez-card-shadow-hover);
+  border-radius: 0.75rem;
 }
 
 /* Settings uses the same runtime tokens as the other Spark screens. */
@@ -625,44 +741,32 @@ body:has([data-testid="stDialog"]) #rez-page-scroll { display: none; }
   padding: 14px 18px;
 }
 
-/* FB-94 + FB-102 (Han 05/12): one help component everywhere: a 22 px lime circle like the step number dot,
-   with a dark "?" centred on its line (no inner chevron or padding pushes the mark off centre) */
+/* Shared help target with a smaller visible question-mark pill. */
 [class*="st-key-help_"] [data-testid="stPopoverButton"] {
-  width: 22px; height: 22px; min-height: 22px; min-width: 22px; padding: 0; margin: 0;
-  display: inline-flex; align-items: center; justify-content: center;
-  border-radius: 50%; border: 1.5px solid var(--rez-forest); background: var(--rez-lime); gap: 0;
-  box-shadow: 0 0 0 1px rgba(15, 40, 30, 0.12);
+  width: 32px; height: 32px; min-width: 32px; min-height: 32px; padding: 0; margin: 0;
+  display: inline-flex; align-items: center; justify-content: center; gap: 0;
+  border-radius: 50%; border: 0; background: transparent; box-shadow: none;
 }
-[class*="st-key-help_"] [data-testid="stPopoverButton"] [data-testid="stMarkdownContainer"] {
-  display: flex; align-items: center; justify-content: center; width: 100%; height: 100%;
-}
+[class*="st-key-help_"] [data-testid="stPopoverButton"] [data-testid="stMarkdownContainer"],
 [class*="st-key-help_"] [data-testid="stPopoverButton"] div {
-  display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; margin: 0; padding: 0; gap: 0;
+  display: flex; align-items: center; justify-content: center; width: 100%; margin: 0; padding: 0; gap: 0;
 }
 [class*="st-key-help_"] [data-testid="stPopoverButton"] p {
-  color: var(--rez-on-lime); font-size: 0.8rem; font-weight: 800; line-height: 1; margin: 0; padding: 0; text-align: center;
+  display: grid; place-items: center; width: 24px; height: 24px;
+  border: 1px solid var(--rez-forest); border-radius: 50%; background: var(--rez-lime);
+  color: var(--rez-on-lime); font-size: 0.8rem; font-weight: 800; line-height: 1;
+  margin: 0; padding: 0; white-space: nowrap;
 }
-[class*="st-key-help_"] [data-testid="stPopoverButton"]:hover { background: var(--rez-lime); filter: brightness(0.94); }
-[class*="st-key-help_"] {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  width: 22px !important;
-  min-width: 22px !important;
-  flex: 0 0 22px !important;
-  margin: 0;
-  padding: 0;
-}
+[class*="st-key-help_"] [data-testid="stPopoverButton"]:hover { background: transparent; }
+[class*="st-key-help_"] [data-testid="stPopoverButton"]:hover p { filter: brightness(0.94); }
+[class*="st-key-help_"] [data-testid="stPopoverButton"]:focus-visible { outline: 2px solid var(--rez-focus); }
+[class*="st-key-help_"] { flex: 0 0 32px !important; }
+[class*="st-key-help_"],
 [class*="st-key-help_"] [data-testid="stPopover"],
 [class*="st-key-help_"] [data-testid="stPopover"] > div,
 [class*="st-key-help_"] [data-testid="stTooltipHoverTarget"] {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  width: 22px !important;
-  min-width: 22px !important;
-  margin: 0;
-  padding: 0;
+  display: flex; align-items: center; justify-content: flex-end;
+  width: 32px !important; min-width: 32px !important; margin: 0; padding: 0;
 }
 .st-key-page_head [data-testid="stColumn"]:last-child {
   padding-right: 0 !important;
@@ -733,24 +837,26 @@ body:has([data-testid="stDialog"]) #rez-page-scroll { display: none; }
 .rez-agent .rez-ava { width: 44px; height: 44px; }
 .rez-ava-emoji { display: inline-flex; align-items: center; justify-content: center; font-size: 1.3rem; }
 .rez-ava-gap { visibility: hidden; box-shadow: none; }
-.rez-strip { display: grid; grid-template-columns: repeat(5, minmax(150px, 1fr)); align-items: stretch; gap: 5px;
-  overflow-x: auto; padding: 3px; }
-.rez-node { display: flex; align-items: center; gap: 5px; padding: 4px 7px 4px 5px; border-radius: 12px; min-width: 0;
-  font-size: 0.75rem; border: 1px solid var(--rez-border-soft); background: var(--rez-card); color: var(--rez-caption); }
+.rez-strip { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: stretch; gap: 5px;
+  padding: 3px; }
+.rez-node { display: flex; align-items: flex-start; gap: 5px; padding: 4px 5px; border-radius: 12px; min-width: 0;
+  font-size: 0.75rem; border: 1px solid var(--rez-border-soft); background: var(--rez-surface-subtle); color: var(--rez-caption); }
 .rez-node .rez-ava { width: 18px; height: 18px; box-shadow: none; flex: 0 0 auto; }
-.rez-node-txt { display: grid; grid-template-columns: max-content max-content; align-items: baseline; gap: 2px 3px; min-width: 0; line-height: 1.2; }
-.rez-node-txt b { font-weight: 700; font-size: 0.75rem; white-space: nowrap; }
-.rez-node small { font-size: 0.66rem; opacity: 0.9; white-space: nowrap; }
-.rez-layer { font-style: normal; font-size: 0.62rem; font-weight: 700; letter-spacing: 0.01em;
-  padding: 1px 5px; border-radius: 999px; background: var(--rez-surface-subtle); color: var(--rez-heading);
-  grid-column: 1 / -1; justify-self: start; white-space: nowrap; }
-.rez-node-on .rez-layer { background: rgba(255, 255, 255, 0.2); color: var(--rez-feature-text); }
-.rez-node-done { color: var(--rez-heading); border-color: var(--rez-border-soft); }
-.rez-node-on { background: var(--rez-feature-bg); color: var(--rez-feature-text); border-color: var(--rez-feature-border); font-weight: 600;
+.rez-node-txt { display: grid; gap: 2px; min-width: 0; line-height: 1.2; overflow-wrap: anywhere; }
+.rez-node-txt b { font-weight: 700; }
+.rez-node small { font-size: 0.6875rem; }
+.rez-layer { font-family: ui-monospace, monospace; font-style: normal; font-size: 0.625rem;
+  padding: 1px 4px; border-radius: 6px; justify-self: start; color: var(--rez-caption); }
+.rez-node-done { color: var(--rez-heading); background: var(--rez-card); }
+.rez-node-done b { color: var(--rez-ok-text); background: var(--rez-ok-bg); border-radius: 4px; padding-inline: 3px; }
+.rez-node-on { background: var(--rez-feature-bg); color: var(--rez-feature-text); border-color: var(--rez-feature-border);
   animation: rez-pulse 1.4s ease-in-out infinite; }
-.rez-node-hitl { background: var(--rez-feature-bg); color: var(--rez-feature-text); border-color: var(--rez-lime);
-  box-shadow: 0 0 0 3px rgba(182, 229, 72, 0.35); animation: rez-pulse 1.3s ease-in-out infinite; }
+.rez-node-on .rez-layer { background: color-mix(in srgb, var(--rez-feature-text) 14%, transparent); color: var(--rez-feature-muted); }
+.rez-node-hitl { border: 2px solid var(--rez-lime); padding: 3px 4px; box-shadow: var(--rez-focus-glow); animation: none; }
 .rez-node-hitl .rez-layer { background: var(--rez-lime); color: var(--rez-on-lime); font-weight: 800; }
+@media (prefers-reduced-motion: reduce) {
+  .rez-node-on { animation: none; }
+}
 .st-key-sc_chat_scroll { border-radius: 18px; border: none; overflow-y: auto; scrollbar-gutter: stable;
   background: var(--rez-chat-canvas); }
 .rez-chat { display: flex; flex-direction: column; gap: 6px; padding: 10px 6px; }
@@ -764,7 +870,7 @@ body:has([data-testid="stDialog"]) #rez-page-scroll { display: none; }
   white-space: pre-wrap; overflow-wrap: anywhere; }
 .rez-me .rez-bubble { background: var(--rez-chat-user-bg); color: var(--rez-chat-user-text); border-left: none; border-bottom-right-radius: 6px; }
 .rez-bot .rez-bubble { border-bottom-left-radius: 6px; }
-.rez-trace { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.68rem;
+.rez-trace { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.6875rem;
   line-height: 1.3; color: var(--rez-caption); background: var(--rez-chat-trace-bg); border: 1px solid var(--rez-border-soft);
   border-radius: 999px; padding: 2px 8px; margin-top: 3px; width: fit-content; max-width: 100%;
   overflow-wrap: anywhere; }
@@ -775,7 +881,10 @@ body:has([data-testid="stDialog"]) #rez-page-scroll { display: none; }
 .rez-typing i:nth-child(2) { animation-delay: 0.2s; }
 .rez-typing i:nth-child(3) { animation-delay: 0.4s; }
 @keyframes rez-blink { 0%, 80%, 100% { opacity: 0.25; } 40% { opacity: 1; } }
-@keyframes rez-pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(30, 80, 50, 0.35); } 50% { box-shadow: 0 0 0 5px rgba(30, 80, 50, 0); } }
+@keyframes rez-pulse {
+  from { box-shadow: 0 0 0 0 var(--rez-feature-border); }
+  to { box-shadow: 0 0 0 4px transparent; }
+}
 @keyframes rez-pop { 0% { transform: scale(0.4); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
 @media (max-width: 900px) { .rez-team { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 /* FB-105: Tavily sources as links inside MiMi's bubble */
@@ -1083,7 +1192,10 @@ body:has([data-testid="stDialog"]) #rez-page-scroll { display: none; }
     flex-wrap: nowrap;
   }
 }
-/* FB-152: the filters sit on a recessed tray of two rows */
+.st-key-page_head_tools:has(.st-key-help_page_scout_library) {
+  flex-wrap: nowrap;
+}
+/* Library filters sit on a single recessed tray. */
 .st-key-ls_filter_tray {
   background-color: var(--rez-surface-subtle);
   border: 1px solid var(--rez-border-soft);
@@ -1229,12 +1341,6 @@ body:has([data-testid="stDialog"]) #rez-page-scroll { display: none; }
 .sc-preview-bubble small:empty { display: none; }
 
 /* Card lift and title feedback */
-:is(.rez-kpi, [class*="st-key-sc_hub_card_scout_"], [class*="st-key-lr_lead_"],
-  [class*="st-key-gapc_"], [class*="st-key-lr_card_"]:not(:has([class*="st-key-lr_weak_"]))) {
-  transition: transform 220ms var(--rez-motion-ease);
-}
-:is(.rez-kpi, [class*="st-key-sc_hub_card_scout_"], [class*="st-key-lr_lead_"],
-  [class*="st-key-gapc_"], [class*="st-key-lr_card_"]:not(:has([class*="st-key-lr_weak_"]))):hover { transform: translateY(-2px); }
 :is([class*="st-key-sc_open_"], .st-key-ls_papers [class*="st-key-ls_title_"]) button p {
   transition: transform var(--rez-motion-fast) var(--rez-motion-ease);
 }
@@ -1266,3 +1372,27 @@ body:has([data-testid="stDialog"]) #rez-page-scroll { display: none; }
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* Batch F fix: left-align every sidebar label so icons line up in one column, and keep the section captions
+   clear of the first row.
+   The button wraps icon + label in div > span flex boxes that center them, and the caption container has a
+   negative bottom margin (it assumes a spaced paragraph) that pulls the first row over the caption. */
+[class*="st-key-sb_step"] button > div,
+[class*="st-key-sb_step"] button > div > span,
+.st-key-sidebar_nav [class*="st-key-sb_child_"] button > div,
+.st-key-sidebar_nav [class*="st-key-sb_child_"] button > div > span {
+  width: 100%; min-width: 0; justify-content: flex-start;
+}
+.st-key-sidebar_nav [data-testid="stCaptionContainer"] { margin-bottom: 0; }
+.st-key-sidebar_nav [data-testid="stCaptionContainer"] p { margin: 10px 8px 4px; line-height: 1.4; }
+.st-key-sidebar_nav [class*="st-key-sb_step_row_"],
+.st-key-sidebar_nav [class*="st-key-sb_child_"] { margin: 1px 0; }
+/* The longest label ("4. Tổng quan & khoảng trống") fits without an ellipsis, icons align with the logo. */
+.st-key-sidebar_nav { width: calc(100% + 16px); margin-inline: -8px; }
+.st-key-sidebar_nav [class*="st-key-sb_toggle_"] button { width: 28px; }
+.st-key-sidebar_nav [class*="st-key-sb_step_row_"] [class*="st-key-sb_step_"] button { padding-right: 2px; }
+.st-key-sidebar_nav [class*="st-key-sb_step_row_"] button p { font-size: 12px; }
+/* Library header also holds "New project" and "Add papers": the other steps show their number only (the
+   tooltip names them), so the step bar is never clipped at 1366 px. */
+.st-key-page_head_tools:has(.st-key-help_page_scout_library) .st-key-stepper [data-testid="stBaseButton-tertiary"] p { font-size: 0; }
+.st-key-page_head_tools:has(.st-key-help_page_scout_library) .st-key-stepper [data-testid="stBaseButton-tertiary"] strong { margin-right: 0; }

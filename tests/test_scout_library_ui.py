@@ -21,10 +21,10 @@ def library_ui(tmp_path, monkeypatch):
     return projects
 
 
-def _open(language=EN):
+def _open(language=EN, page="scout-library"):
     at = AppTest.from_file(str(ROOT / "APP_v2.py"), default_timeout=30)
     at.session_state["v2_lang"] = language
-    at._page_hash = calc_hash("scout-library")
+    at._page_hash = calc_hash(page)
     at.run()
     assert not at.exception
     return at
@@ -50,11 +50,11 @@ def test_library_page_and_kpis_in_three_languages(library_ui, language):
     at = _open(language)
     labels = V2_TEXT[language]
     _kpis(at, (0, 0, 0, 0), language)
-    links = [link.proto.label for link in at.sidebar.get("page_link")]
-    expected = ("nav_scout", "sc_hub_idea", "sc_hub_field_search", "nav_scout_history", "sc_hub_locked",
-                "nav_scout_library", "nav_reader", "nav_litreview", "nav_settings")
+    links = [button.label for button in at.sidebar.button if button.key.startswith(("sb_step_", "sb_go_"))]
+    expected = ("nav_scout", "nav_scout_library", "ls_nav_projects", "ls_nav_unsorted", "ls_nav_snowball",
+                "nav_reader", "nav_litreview", "nav_settings")
     assert links == [labels[key] for key in expected]
-    assert [links[i][:2] for i in (0, 5, 6, 7)] == ["1.", "2.", "3.", "4."]
+    assert [links[i][:2] for i in (0, 1, 5, 6)] == ["1.", "2.", "3.", "4."]
     assert any(button.key == "ls_project_save_new_card" for button in at.button)
     assert sum(button.key == "ls_project_save_new" for button in at.button) == 1
     assert labels["ls_no_projects"] in [caption.value for caption in at.caption]
@@ -62,7 +62,7 @@ def test_library_page_and_kpis_in_three_languages(library_ui, language):
     at.button(key="ls_kpi_project_count").click().run()
     for key in ("ls_pdf", "ls_read", "ls_source", "ls_rank", "ls_order"):
         field = at.selectbox(key=key)
-        assert field.proto.label_visibility.value == 2
+        assert field.proto.label_visibility.value == (2 if key == "ls_pdf" else 0)
         assert field.options[0] == labels[f"{key}_option"].format(
             value=labels["ls_newest" if key == "ls_order" else "ls_all"])
     assert labels["ls_source_option"].format(value=labels["ls_scout"]) in at.selectbox(key="ls_source").options
@@ -153,21 +153,58 @@ def test_document_rank_filter_and_sort_are_independent(library_ui):
     assert not at.exception
 
 
-def test_reader_footer_requires_star_and_pdf(library_ui):
-    project = storage.create_project("Reader footer")
-    iid = storage.save_library_paper("Ready when starred")["item_id"]
+@pytest.mark.parametrize("language", LANG_NAMES)
+def test_library_dashboard_actions_and_unsorted_row(library_ui, language):
+    first = storage.create_project("First")
+    second = storage.create_project("Second")
+    iid = storage.save_library_paper("Waiting paper")["item_id"]
+    at = _open(language)
+    labels = V2_TEXT[language]
+
+    def primary_actions():
+        return [b.key for b in at.button if b.proto.type == "primary"
+                and b.key not in ("next_step_btn", "stepper_scout_library")]
+
+    assert primary_actions() == ["ls_classify_now"]
+    at.button(key="ls_classify_now").click().run()
+    assert at.button(key=f"ls_details_{iid}").label == labels["ls_move_to_project"]
+    assert [b.key for b in at.button if b.key in ("next_step_btn", "ls_read_ready")] == ["next_step_btn"]
+    at.button(key=f"ls_details_{iid}").click().run()
+    assert at.selectbox(key=f"ls_edit_project_{iid}").value is None
+    storage.assign_papers_to_project([iid], second["id"])
+    at.button(key="ls_back_projects").click().run()
+    assert primary_actions() == [f"ls_open_project_{first['id']}"]
+
+
+def test_library_help_filters_and_add_menu(library_ui):
+    project = storage.create_project("Reading")
+    iid = storage.save_library_paper("Uploaded paper")["item_id"]
     storage.assign_papers_to_project([iid], project["id"])
-    storage.attach_pdf(iid, PDF)
     at = _open()
+
+    header = at.get_by_key("page_head_tools")
+    assert header.get_by_key("help_page_scout_library").proto.popover.label == "?"
+    assert header.button(key="stepper_scout_library")
+    add = at.get_by_key("ls_add_papers")
+    assert add.proto.popover.label == "Add papers"
+    assert [b.label for b in add.button] == ["Upload PDF", "Import from Zotero"]
+    at.button(key="ls_add_upload_pdf").click().run()
+    at.file_uploader(key=f"ls_file_{iid}_new").upload("article.pdf", PDF, "application/pdf").run()
+    assert storage.list_library_papers(project_id=project["id"])[0]["has_pdf"]
+
     at.button(key=f"ls_open_project_{project['id']}").click().run()
-    assert at.button(key="ls_read_ready").disabled
-    assert at.button(key="ls_read_ready").proto.help == V2_TEXT[EN]["ls_read_ready_help"]
-    at.button(key=f"ls_star_{iid}").click().run()
-    assert not at.button(key="ls_read_ready").disabled
-    assert at.button(key="ls_read_ready").label == V2_TEXT[EN]["ls_read_ready"].format(count=1)
+    assert {f.key for f in at.get_by_key("ls_more_filters").selectbox} == {
+        "ls_read", "ls_source", "ls_rank", "ls_order",
+    }
+    at.button(key="pf_zi_btn").click().run()
+    assert not at.exception
+    assert at.button(key="pf_zi_connect").label == V2_TEXT[EN]["pf_zi_connect"]
+
+    scout = _open(page="scout")
+    assert not any(b.key == "pf_zi_btn" for b in scout.button)
 
 
-def test_create_project_assign_inbox_and_move_between_projects(library_ui):
+def test_library_i18n_create_project_assign_unsorted_and_move_between_projects(library_ui):
     first = storage.save_library_paper("First paper")["item_id"]
     second = storage.save_library_paper("Second paper")["item_id"]
     at = _open()
@@ -179,7 +216,7 @@ def test_create_project_assign_inbox_and_move_between_projects(library_ui):
     assert (library_ui / project["folder_name"]).is_dir()
     _kpis(at, (1, 2, 2, 0))
 
-    assert "2 papers in Inbox" in " ".join(element.value for element in at.markdown)
+    assert "2 unsorted papers" in " ".join(element.value for element in at.markdown)
     at.button(key="ls_classify_now").click().run()
     assert at.session_state["ls_scope"] == "inbox"
     at.checkbox(key=f"ls_pick_{first}").check().run()
@@ -410,7 +447,7 @@ def test_dialog_oa_note_reader_and_snowball_handoffs(library_ui, monkeypatch):
     assert not any(button.key == f"ls_save_note_{missing}" for button in at.button)
     assert at.session_state["ls_tabs"] == V2_TEXT[EN]["ls_snowball_tab"]
     assert _seed_picker(at, project['id']).value == [missing]
-    at.button(key="ls_read_ready").click().run()
+    at.button(key="ls_reader_W42").click().run()
     assert at.selectbox(key="rd_pick").value == "W42"
 
 

@@ -169,7 +169,10 @@ def test_reader_team_pdf_cross_check_and_approval(tmp_db, monkeypatch):
     def button(suffix):
         return next(b for b in at.button if b.key and b.key.endswith(suffix))
 
+    assert button(":approve").label == "Save to column 5"
+    assert "Click View on PDF to check before saving." in [caption.value for caption in at.caption]
     button(":pdf").click().run()
+    assert at.get_by_key("rm_team_floating")
     assert at.segmented_control(key="rm_read_mode").value == "manual"
     assert pdf["focus_request"]["page_num"] == 1
     assert pdf["focus_request"]["quote_text"] == quote

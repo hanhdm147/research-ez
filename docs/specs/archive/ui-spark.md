@@ -25,7 +25,7 @@ Nothing from the template (CSS, JS, images, Bootstrap) is copied into the reposi
 | `ui/v2/common.py` | Step pills show the number in a lime dot; `kpi_row` gets a "feature" tone (dark card + badge); the Scout KPI strip becomes 4 cards (Shortlisted, With PDF, Read, featured Key papers with the next action). |
 | `ui/v2/page_scout.py` | Tier 1 badge uses the amber (`yellow`) palette. |
 | `ui/v2/page_reader.py` | Header in two rows (picker, Key toggle, step pill / read status, Cite & Links, tier pill); hypothesis result pills `✓ / ✕ / ◐ / ?` with text; verbatim quotes in a serif frame. |
-| `ui/v2/page_litreview.py` | PRISMA strip ends with a dark featured card ("Read in full"); Excel / BibTeX / Advisor packet buttons beside the "Review table" title. |
+| `ui/v2/page_litreview.py` | PRISMA strip ends with a dark featured card ("Read in full"); Excel and More exports controls beside the "Review table" title. |
 | `APP_v2.py` | Language switch moved to the bottom of the sidebar; one Spark logo. |
 | `assets/research_ez_logo*.svg` | Spark brand block (square `#1A3E30`, lime mark, white name, `#A3B8AE` "Scout"). |
 | `ui/v2/i18n_scout.py` | New strings in 3 languages (next-action hints, step pill, result pills); verified chip uses `§`. |

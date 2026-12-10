@@ -170,7 +170,7 @@ def test_t7_keep_from_a_finished_run(scout):
 # ------------------------------------------------------------------ T9 FB-103 / 104 / 105
 def test_t9_chat_title_no_gdelt_links(tmp_db, monkeypatch):
     from ui.v2 import scout_chat as chat
-    assert V2_TEXT[VI]["sc_chat_title"] == "Trò chuyện cùng Research EZ Scout Team"
+    assert V2_TEXT[VI]["sc_chat_title"] == "Trò chuyện cùng nhóm trợ lý"
     assert "GDELT" not in " ".join(V2_TEXT[l]["chat_sc_trend_web_skip"] for l in LANG_NAMES)
     src = (ROOT / "ui" / "v2" / "page_scout.py").read_text(encoding="utf-8")
     assert "news_fetch=None" in src                                          # MiMi makes no GDELT call
@@ -326,11 +326,14 @@ def test_t13_no_translate_button_in_english(scout):
 
 
 # ------------------------------------------------------------------ T14 FB-102 CSS
-def test_t14_help_icon_lime_and_centred():
+def test_style_t14_help_icon_lime_and_centred():
     css = (ROOT / "ui" / "v2" / "style_v2.css").read_text(encoding="utf-8")
     start = css.index('[class*="st-key-help_"] [data-testid="stPopoverButton"] {')
     rule = css[start:css.index("}", start)]
-    assert "var(--rez-lime)" in rule and "justify-content: center" in rule and "border-radius: 50%" in rule
+    assert "width: 32px" in rule and "height: 32px" in rule and "justify-content: center" in rule
+    start = css.index('[class*="st-key-help_"] [data-testid="stPopoverButton"] p {')
+    pill = css[start:css.index("}", start)]
+    assert all(bit in pill for bit in ("width: 24px", "height: 24px", "var(--rez-lime)", "border-radius: 50%"))
     assert ".rez-links" in css
 
 
@@ -395,7 +398,8 @@ def test_p2_keep_pending_is_temporary_done_is_direct_with_remove(scout):
     assert sorted(i["item_id"] for i in items) == sorted([first, second]) and all(not i["removed"] for i in items)
 
 
-def test_p3_popup_explains_topic_match(scout):
+def test_p3_popup_explains_topic_match(scout, monkeypatch):
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")          # FB-168: a score is shown only with an AI key
     at = scout()
     thread = at.session_state["sc_thread"]
     row = at.session_state["sc_values"]["shown"][0]
@@ -407,6 +411,24 @@ def test_p3_popup_explains_topic_match(scout):
     at.run()
     assert "algorithm aversion" in _all_text(at) and "Topic match 100%" in _all_text(at)
     assert not at.warning
+
+
+@pytest.mark.parametrize("lang", LANG_NAMES)
+def test_no_ai_key_says_not_scored_instead_of_a_percentage(scout, monkeypatch, lang):          # FB-168
+    for name in ("GEMINI_API_KEY", "GOOGLE_API_KEY", "OPENROUTER_API_KEY"):
+        monkeypatch.delenv(name, raising=False)
+    at = scout(lang)
+    thread = at.session_state["sc_thread"]
+    row = at.session_state["sc_values"]["shown"][0]
+    row.update(topic_match=0.0, matched_terms=[], on_topic=False, badges=["off_topic"])
+    _open_pop(at, thread, row["openalex_id"])
+    assert not at.exception, [e.value for e in at.exception]
+    text, label = _all_text(at), V2_TEXT[lang]["sc_not_scored"]
+    assert label in [c.value for c in at.caption]                                    # the table cell
+    assert any(label in c.value and "(" in c.value for c in at.caption)
+    assert V2_TEXT[lang]["sc_topic_match"].format(p=0) not in text
+    assert V2_TEXT[lang]["sc_off_topic_note"] not in [w.value for w in at.warning]
+    assert row["badges"] == ["off_topic"]                                            # the stored row is untouched
 
 
 def test_p3_old_rows_without_new_fields(scout):

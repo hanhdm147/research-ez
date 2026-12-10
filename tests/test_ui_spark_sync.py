@@ -188,10 +188,10 @@ def test_no_hex_colour_in_the_stylesheet():
 
 
 def test_reduced_motion_is_respected():
-    block = re.search(r"@media \(prefers-reduced-motion: reduce\)\s*\{(.*?\})\s*\}", CSS_NO_COMMENTS, flags=re.S)
-    assert block, "no reduced-motion block"
+    blocks = re.findall(r"@media \(prefers-reduced-motion: reduce\)\s*\{(.*?\})\s*\}", CSS_NO_COMMENTS, flags=re.S)
+    assert blocks, "no reduced-motion block"
     for line in ("animation-duration: 0.01ms !important", "transition-duration: 0.01ms !important"):
-        assert line in block.group(1)
+        assert line in " ".join(blocks)
 
 
 def _bodies(*parts):
@@ -277,7 +277,7 @@ def test_reader_pill_is_step_three_of_four(lang_name, tmp_db, monkeypatch, tmp_p
 
 def test_sidebar_icons_are_one_family(tmp_db):
     at = _open(EN)
-    icons = [link.proto.icon for link in at.sidebar.get("page_link")]
-    assert len(icons) == 9
+    icons = [button.proto.icon for button in at.sidebar.button if button.key.startswith("sb_")]
+    assert len(icons) == 13
     assert all(icon.startswith(":material/") for icon in icons), icons
 

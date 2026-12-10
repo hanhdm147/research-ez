@@ -6,7 +6,7 @@
   3. the Key Paper Scout graph: plan -> search -> draft -> interrupt -> snowball -> interrupt -> persist,
      with a pure review node (resume does not call the LLM again), and the no-LLM fallback.
   4. reader: page selection rules, quote checks (verified / page_fixed / paraphrased).
-  5. framing: weak-gap warning, APA 7, table rows, gap leads, cards, xlsx / bib / advisor packet.
+  5. framing: weak-gap warning, APA 7, table rows, gap leads, cards, xlsx / bib.
   6. AppTest: the three screens and Settings in 3 languages, empty and filled; review -> save picks;
      page-text drawer adds a verified field; gap card from 2 quotes of one paper shows the warning.
 
@@ -330,8 +330,6 @@ def test_framing_table_leads_cards_exports(tmp_db):
     assert wb["Lit review"]["A2"].value == "Smith & Lee (2016)"
     bib = framing.to_bib()
     assert bib.count("@article") == 2 and "10.1234/x1" in bib
-    html = framing.advisor_packet(topic="algorithm aversion")
-    assert "my contribution" in html and "p.9" in html and "All quotes come from one paper" in html
     assert framing.apa7(store.get_item("W1")).startswith("Smith, A., & Lee, B. (2016). Algorithm aversion")
 
 

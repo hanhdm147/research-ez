@@ -5,8 +5,7 @@ expanders / one mixed popover):
   prisma_box()            Screen 3: compact PRISMA 2020 diagram + Expand (large dialog) + .svg download (FB-71)
   export_buttons(row)     Screen 3: "Other files" popover (.bib, Markdown .zip, FB-65) + Meeting (.ics, FB-67) and
                           Send to Zotero (FB-68) buttons that open dialogs
-  scout_buttons(row)      Screen 1: "Import from Zotero" (FB-72) and "Chat history" (FB-100, only once a run
-                          exists; it also holds "Check new", FB-66) on the Run Scout row, each a right-side drawer
+  zotero_import_button() Library: opens the existing Zotero collection import (FB-72)
   show_dialog(page)       draws the open dialog of this page (one per script run, Streamlit rule)
   track_page(url_path)    forgets an open dialog when the user moves to another page
   zotero_settings_box()   Settings: Zotero user id + key (FB-68)
@@ -74,13 +73,6 @@ def _close_and_rerun() -> None:
 def prisma_labels() -> Dict[str, str]:
     keys = list(screening.LABELS) + ["src_zotero", "src_manual"]
     return {k: t("pf_pr_" + k) for k in keys}
-
-
-def prisma_svg() -> str:
-    """The full diagram for the advisor packet ('' when there is nothing to draw or it does not add up)."""
-    if not [r for r in store.list_runs() if r.get("status") == "done"] and not store.list_shortlist():
-        return ""
-    return scout_prisma.diagram(prisma_labels()) or ""
 
 
 def prisma_box() -> None:
@@ -183,24 +175,22 @@ def _ics_dialog() -> None:
                                    format_func=lambda n: t("pf_ics_min", n=n)) or 60
     title = st.text_input(t("pf_ics_title_field"), value=t("pf_ics_default_title"), key="pf_ics_name")
     ics = framing.to_ics(datetime.combine(day, at), minutes, title, _labels())
-    st.download_button(t("pf_ics_dl"), ics.encode("utf-8"), file_name="advisor_meeting.ics", mime="text/calendar",
+    st.download_button(t("pf_ics_dl"), ics.encode("utf-8"), file_name="meeting.ics", mime="text/calendar",
                        key="pf_ics_dl", icon=":material/event:", type="primary", width="stretch")
 
 
 def export_buttons(row, bib: bytes) -> None:
-    """Drawn in the export row of Screen 3, after Excel and the advisor packet."""
     from core import framing
 
-    with row.popover(t("pf_other_files"), help=t("pf_other_files_help"), icon=":material/folder_zip:",
-                     key="pf_other_files"):
+    with row.popover(t("s4_more_exports"), icon=":material/more_horiz:", key="lr_more_exports"):
         st.download_button(t("lr_dl_bib"), bib, file_name="shortlist.bib", mime="application/x-bibtex",
                            key="lr_dl_bib", width="stretch")
         st.download_button(t("pf_md_dl"), framing.to_markdown_zip(_labels()), file_name="research_ez_notes.zip",
                            mime="application/zip", key="pf_md_dl", help=t("pf_md_help"), icon=":material/description:",
                            width="stretch")
-    row.button(t("pf_ics_btn"), key="pf_ics_btn", icon=":material/event:", on_click=open_dialog, args=("ics",))
-    row.button(t("pf_zp_btn"), key="pf_zp_btn", icon=":material/north_east:", on_click=open_dialog,
-               args=("zotero_push",))
+        st.button(t("pf_ics_btn"), key="pf_ics_btn", icon=":material/event:", on_click=open_dialog, args=("ics",))
+        st.button(t("pf_zp_btn"), key="pf_zp_btn", icon=":material/north_east:", on_click=open_dialog,
+                   args=("zotero_push",))
 
 
 # ------------------------------------------------------------------ FB-66 new papers since a saved search
@@ -421,10 +411,12 @@ def zotero_page() -> None:
         _zotero_import_body(in_dialog=False)
 
 
+def zotero_import_button() -> None:
+    st.button(t("pf_zi_title"), key="pf_zi_btn", icon=":material/library_add:", width="stretch",
+              on_click=open_dialog, args=("zotero_import",))
+
+
 def scout_buttons(row) -> None:
-    """Screen 1, right end of the Run Scout row: secondary ways to add papers (design review 05/12)."""
-    row.button(t("pf_zi_title"), key="pf_zi_btn", icon=":material/add:", on_click=open_dialog,
-               args=("zotero_import",))
     # FB-100 (Hân 05/12): "Check new" became "Chat history"; the new-since check moved into that drawer
     if history_runs():  # a first-time user never sees an empty history
         row.button(t("pf_hist_btn"), key="pf_hist_btn", icon=":material/history:", on_click=open_dialog,
@@ -525,7 +517,7 @@ DIALOGS: Dict[str, Dict] = {
             "icon": ":material/event:", "body": _ics_dialog},
     "zotero_push": {"page": "litreview", "title": "pf_zp_title", "width": "small", "position": "center",
                     "icon": ":material/north_east:", "body": _zotero_push_dialog},
-    "zotero_import": {"page": "scout", "title": "pf_zi_title", "width": "medium", "position": "right",
+    "zotero_import": {"page": "scout_library", "title": "pf_zi_title", "width": "medium", "position": "right",
                       "icon": ":material/library_books:", "body": _zotero_import_dialog},
     "new_since": {"page": "scout", "title": "pf_new_title", "width": "medium", "position": "right",
                   "icon": ":material/update:", "body": _new_since_dialog},

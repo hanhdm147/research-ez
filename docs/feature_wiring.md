@@ -38,7 +38,7 @@ One row per module: `| module | reason |`. The test reads the first column.
 | zotero_sync | Zotero sync into the OLD relationship library (papers table, PDFs, citekey renames). That library was cut in the 2026-12-04 pivot; the Scout imports Zotero collections into the shortlist with core/scout_zotero.py instead (FB-72), which reuses zotero_local_api / zotero_snapshot / zotero_models / zotero_dedup. |
 
 Unfrozen on 2026-12-04 (pending-features batch, `docs/specs/archive/pending-features.md`): `screening` (PRISMA 2020
-diagram on Screen 3 and in the advisor packet, FB-71, via `core/scout_prisma.py`), `zotero_local_api`,
+diagram in Lit Review, FB-71, via `core/scout_prisma.py`), `zotero_local_api`,
 `zotero_snapshot`, `zotero_models`, `zotero_dedup` ("Import from Zotero" on Screen 1, FB-72).
 
 The Lit Review & Gaps Thematic map tab reaches `core/thematic_map.py` through its matrix controls.
