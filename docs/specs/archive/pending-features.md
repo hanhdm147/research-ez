@@ -4,7 +4,7 @@ Status: **implemented 2026-12-04** (approved by Hân the same day; 814 tests pas
 Flow optimisation is out of scope (Hân, 2026-12-04).
 **Amended 2026-12-05 (FB-92, design review):** the layout of sections 3-4 changed: PRISMA has a compact on-screen
 version and an Expand dialog; Zotero import and "Check new" open right-side drawers from the Run Scout row ("Check
-new" only once a saved search exists); Screen 3 shows Excel, Advisor packet, an "Other files" popover (.bib, Markdown)
+new" only once a saved search exists); Screen 3 shows Excel and a "More exports" popover (.bib, Markdown)
 and Meeting / Send to Zotero dialogs; the sidebar shows "You read x/N · AI read n" without the streak. Details in the
 Handoff, section 2g.
 
@@ -18,7 +18,7 @@ Items cut by an earlier decision stay cut and are listed in section 6 so nobody 
 
 | # | Item | Screen | Size | Notes |
 |---|---|---|---|---|
-| 1 | **FB-71** PRISMA 2020 diagram from the Search & Screening Log | 3 + advisor packet | M | Unfreezes `core/screening.py` (diagram only). |
+| 1 | **FB-71** PRISMA 2020 diagram from the Search & Screening Log | 3 | M | Unfreezes `core/screening.py` (diagram only). |
 | 2 | **FB-64** Reading progress + streak in the sidebar | sidebar | S | "4/8 read · 3-day streak". |
 | 3 | **FB-65** Obsidian / Markdown export (.zip, one note per paper) | 3, export row | S | YAML front matter, `[[wikilinks]]`, page-cited quotes. |
 | 4 | **FB-67** Advisor meeting `.ics` file | 3, export row | S | RFC 5545; agenda = key papers + gap cards. |
@@ -50,7 +50,7 @@ mode as a toggle (new dependency; its API must be checked first).
 - `screening.check_counts()` must return `[]` for the mapped counts; if not, the diagram is not drawn and a
   caption says the counts do not add up (no wrong diagram is shown).
 - Screen 3: an expander "PRISMA 2020 flow diagram" under the PRISMA strip, with the SVG and a download
-  button (.svg). The advisor packet embeds the same SVG. Labels in 3 languages (`prisma_*` keys).
+  button (.svg). Labels in 3 languages (`prisma_*` keys).
 
 ### 3.2 FB-64 Reading progress + streak
 - New table `read_log(item_id, status, day)` (one row per item per day per status), written by
@@ -122,7 +122,7 @@ New: `core/scout_prisma.py`, `core/scout_zotero.py`, `core/zotero_push.py`, `CIT
 
 1. `counts_from_log()` on a fake log (search + snowball + manual) passes `screening.check_counts()`; the SVG
    contains the numbers; a broken log shows the "do not add up" caption, no SVG.
-2. AppTest Screen 3 in 3 languages: the PRISMA expander renders; the advisor packet contains `<svg`.
+2. AppTest Screen 3 in 3 languages: the PRISMA expander renders.
 3. `read_log`: marking Read on three consecutive days gives streak 3; a gap day resets it; nothing read today
    but yesterday keeps it; sidebar text appears in all 3 languages and hides for an empty shortlist.
 4. Markdown zip: one .md per paper, YAML parses (`yaml.safe_load`), quotes carry `p.X`, gap card links

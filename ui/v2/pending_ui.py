@@ -75,13 +75,6 @@ def prisma_labels() -> Dict[str, str]:
     return {k: t("pf_pr_" + k) for k in keys}
 
 
-def prisma_svg() -> str:
-    """The full diagram for the advisor packet ('' when there is nothing to draw or it does not add up)."""
-    if not [r for r in store.list_runs() if r.get("status") == "done"] and not store.list_shortlist():
-        return ""
-    return scout_prisma.diagram(prisma_labels()) or ""
-
-
 def prisma_box() -> None:
     with st.expander(t("pf_prisma_title"), icon=":material/account_tree:", key="pf_prisma_exp"):
         counts = scout_prisma.counts_from_log()
@@ -182,24 +175,22 @@ def _ics_dialog() -> None:
                                    format_func=lambda n: t("pf_ics_min", n=n)) or 60
     title = st.text_input(t("pf_ics_title_field"), value=t("pf_ics_default_title"), key="pf_ics_name")
     ics = framing.to_ics(datetime.combine(day, at), minutes, title, _labels())
-    st.download_button(t("pf_ics_dl"), ics.encode("utf-8"), file_name="advisor_meeting.ics", mime="text/calendar",
+    st.download_button(t("pf_ics_dl"), ics.encode("utf-8"), file_name="meeting.ics", mime="text/calendar",
                        key="pf_ics_dl", icon=":material/event:", type="primary", width="stretch")
 
 
 def export_buttons(row, bib: bytes) -> None:
-    """Drawn in the export row of Screen 3, after Excel and the advisor packet."""
     from core import framing
 
-    with row.popover(t("pf_other_files"), help=t("pf_other_files_help"), icon=":material/folder_zip:",
-                     key="pf_other_files"):
+    with row.popover(t("s4_more_exports"), icon=":material/more_horiz:", key="lr_more_exports"):
         st.download_button(t("lr_dl_bib"), bib, file_name="shortlist.bib", mime="application/x-bibtex",
                            key="lr_dl_bib", width="stretch")
         st.download_button(t("pf_md_dl"), framing.to_markdown_zip(_labels()), file_name="research_ez_notes.zip",
                            mime="application/zip", key="pf_md_dl", help=t("pf_md_help"), icon=":material/description:",
                            width="stretch")
-    row.button(t("pf_ics_btn"), key="pf_ics_btn", icon=":material/event:", on_click=open_dialog, args=("ics",))
-    row.button(t("pf_zp_btn"), key="pf_zp_btn", icon=":material/north_east:", on_click=open_dialog,
-               args=("zotero_push",))
+        st.button(t("pf_ics_btn"), key="pf_ics_btn", icon=":material/event:", on_click=open_dialog, args=("ics",))
+        st.button(t("pf_zp_btn"), key="pf_zp_btn", icon=":material/north_east:", on_click=open_dialog,
+                   args=("zotero_push",))
 
 
 # ------------------------------------------------------------------ FB-66 new papers since a saved search

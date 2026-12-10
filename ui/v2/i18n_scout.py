@@ -265,14 +265,13 @@ add("rd_res_unclear", "Chưa rõ", "Unclear", "不明")
 
 # ---------------------------------------------------------------- Screen 3: Lit Review & Gap Leads
 add("lr_caption",
-    "Bảng tổng quan, các gap do chính tác giả nêu (nguyên văn, có trang) và thẻ Gap Framing để mang đi gặp thầy.",
-    "The review table, the gaps the authors state themselves (verbatim, with pages) and Gap Framing cards to take to your advisor.",
-    "文獻總表、作者自己指出的缺口（原文、附頁碼），以及帶去與指導教授討論的缺口框架卡。")
+    "Bảng tổng quan, các gap do chính tác giả nêu (nguyên văn, có trang) và thẻ Gap Framing.",
+    "The review table, the gaps the authors state themselves (verbatim, with pages) and Gap Framing cards.",
+    "文獻總表、作者自己指出的缺口（原文、附頁碼），以及缺口框架卡。")
 add("help_page_litreview",
-    "**3. Tổng quan & gap**\n\n- **Nhật ký tìm & lọc**: số bài ở mỗi bước (kiểu PRISMA).\n- **Bảng tổng quan**: trích dẫn, tạp chí, Motivation, RQ, giả thuyết & kết quả, phương pháp, hạn chế.\n- **Gap do tác giả nêu**: tick 2–3 câu, bấm **Tạo thẻ Gap Framing**.\n- Thẻ có 4 ô: *Điều đã biết* (AI có thể nháp 2 câu chỉ từ các câu đã chọn), *Khoảng trống* (chính các câu trích), *RQ & phạm vi* và *Đóng góp* (bạn tự viết; AI không viết).\n- Xuất Excel, .bib và gói họp thầy 1 trang (.html).",
-    "**3. Lit Review & Gaps**\n\n- **Search & screening log**: counts at every step (PRISMA-style).\n- **Review table**: citation, journal, Motivation, RQ, hypotheses & results, method, limitations.\n- **Author-stated gaps**: tick 2–3 quotes, click **Create Gap Framing card**.\n- A card has 4 boxes: *What is known* (the AI may draft 2 sentences from the selected quotes only), *Observed gap* (the quotes themselves), *RQ & scope* and *Contribution* (you write them; the AI does not).\n- Export Excel, .bib and a one-page advisor packet (.html).",
-    "**3. 文獻回顧與缺口**\n\n- **搜尋與篩選紀錄**：每一步的數量（PRISMA 風格）。\n- **文獻總表**：引用、期刊、動機、研究問題、假設與結果、方法、限制。\n- **作者指出的缺口**：勾選 2–3 句，按**建立缺口框架卡**。\n- 卡片有 4 欄：*已知內容*（AI 可僅根據所選引文草擬 2 句）、*觀察到的缺口*（引文本身）、*研究問題與範圍*與*貢獻*（由您撰寫；AI 不寫）。\n- 匯出 Excel、.bib 與一頁的指導會議資料（.html）。")
-add("lr_log_title", "🧾 Nhật ký tìm & lọc", "🧾 Search & screening log", "🧾 搜尋與篩選紀錄")
+    "**3. Tổng quan & gap**\n\n- **Nhật ký tìm & lọc**: số bài ở mỗi bước (kiểu PRISMA).\n- **Bảng tổng quan**: trích dẫn, tạp chí, Motivation, RQ, giả thuyết & kết quả, phương pháp, hạn chế.\n- **Gap do tác giả nêu**: tick 2–3 câu, bấm **Tạo thẻ Gap Framing**.\n- Thẻ có 4 ô: *Điều đã biết* (AI có thể nháp 2 câu chỉ từ các câu đã chọn), *Khoảng trống* (chính các câu trích), *RQ & phạm vi* và *Đóng góp* (bạn tự viết; AI không viết).\n- Xuất Excel, BibTeX, ghi chú Markdown và lịch họp hoặc gửi sang Zotero.",
+    "**3. Lit Review & Gaps**\n\n- **Search & screening log**: counts at every step (PRISMA-style).\n- **Review table**: citation, journal, Motivation, RQ, hypotheses & results, method, limitations.\n- **Author-stated gaps**: tick 2–3 quotes, click **Create Gap Framing card**.\n- A card has 4 boxes: *What is known* (the AI may draft 2 sentences from the selected quotes only), *Observed gap* (the quotes themselves), *RQ & scope* and *Contribution* (you write them; the AI does not).\n- Export Excel, BibTeX, Markdown notes, or a meeting calendar file, or send to Zotero.",
+    "**3. 文獻回顧與缺口**\n\n- **搜尋與篩選紀錄**：每一步的數量（PRISMA 風格）。\n- **文獻總表**：引用、期刊、動機、研究問題、假設與結果、方法、限制。\n- **作者指出的缺口**：勾選 2–3 句，按**建立缺口框架卡**。\n- 卡片有 4 欄：*已知內容*（AI 可僅根據所選引文草擬 2 句）、*觀察到的缺口*（引文本身）、*研究問題與範圍*與*貢獻*（由您撰寫；AI 不寫）。\n- 匯出 Excel、BibTeX、Markdown 筆記或會議行事曆，或傳送到 Zotero。")
 add("lr_log_n_returned", "Kết quả OpenAlex", "OpenAlex hits", "OpenAlex 結果")
 add("lr_log_n_unique", "Bài khác nhau", "Unique papers", "不重複論文")
 add("lr_log_n_after_tier", "Đạt hạng", "At minimum tier", "達最低等級")
@@ -312,25 +311,19 @@ add("lr_col_page", "Trang PDF", "PDF page", "PDF 頁")
 add("lr_col_paper", "Bài", "Paper", "論文")
 add("lr_col_kind", "Loại", "Kind", "類型")
 add("lr_col_verify", "Kiểm tra câu trích", "Quote check", "引文核對")
-add("lr_col_log", "Nhật ký tìm & lọc", "Search & screening log", "搜尋與篩選紀錄")
 add("lr_col_count", "Số lượng", "Count", "數量")
 add("lr_col_step", "Bước", "Step", "步驟")
-add("lr_col_packet_title", "Tài liệu họp với thầy hướng dẫn", "Advisor meeting packet", "指導教授會議資料")
-add("lr_col_generated", "Tạo ngày", "Generated", "產生日期")
-add("lr_col_weak", "Mọi câu trích đều từ cùng một bài.", "All quotes come from one paper.", "所有引文都來自同一篇論文。")
-add("lr_leads_title", "Gap do chính tác giả nêu", "Author-stated gap leads", "作者指出的缺口線索")
-add("lr_leads_help", "Hạn chế và hướng nghiên cứu tương lai, nguyên văn, có trang PDF. Tick 2–3 câu để tạo một thẻ.",
-    "Limitations and future research, verbatim, with PDF pages. Tick 2–3 quotes to build a card.",
-    "限制與未來研究，原文並附 PDF 頁碼。勾選 2–3 句以建立一張卡片。")
-add("lr_no_leads", "Chưa có. Hãy đọc bài bằng AI ở màn 3.", "None yet. Read papers with the AI on screen 3.",
-    "尚無。請在第 3 頁用 AI 閱讀論文。")
+add("lr_leads_title", "Gợi ý khoảng trống từ bài báo", "Gap leads from papers", "文獻中的研究缺口線索")
+add("lr_leads_help", "Hạn chế và hướng nghiên cứu từ bảng ghi chú và dữ liệu đọc đã lưu. Chọn 2–3 câu để tạo thẻ.",
+    "Limitations and future research from note tables and saved reading data. Pick 2–3 quotes to build a card.",
+    "來自筆記表與已儲存閱讀資料的限制與未來研究。勾選 2–3 句以建立卡片。")
 add("lr_pick", "Chọn câu này", "Pick this quote", "選擇此引文")
 add("lr_picked", "Đã chọn {n} câu (tốt nhất 2–3, từ nhiều bài khác nhau).",
     "{n} quotes picked (best: 2–3, from different papers).", "已選 {n} 句（最好 2–3 句，來自不同論文）。")
 add("lr_cards_title", "Thẻ Gap Framing", "Gap Framing cards", "缺口框架卡")
-add("lr_cards_help", "Một trang nháp ý tưởng có bằng chứng để mang đi gặp thầy. AI không viết RQ và Đóng góp.",
-    "A one-page, evidence-backed idea draft for your advisor meeting. The AI does not write the RQ or the Contribution.",
-    "一頁有證據支持的構想草稿，用於與指導教授討論。AI 不撰寫研究問題與貢獻。")
+add("lr_cards_help", "Một trang nháp ý tưởng có bằng chứng. AI không viết RQ và Đóng góp.",
+    "A one-page, evidence-backed idea draft. The AI does not write the RQ or the Contribution.",
+    "一頁有證據支持的構想草稿。AI 不撰寫研究問題與貢獻。")
 add("lr_new_card", "➕ Tạo thẻ Gap Framing", "➕ Create Gap Framing card", "➕ 建立缺口框架卡")
 add("lr_card_title", "Tên thẻ", "Card title", "卡片名稱")
 add("lr_card_title_ph", "vd: Né tránh thuật toán trong dịch vụ du lịch", "e.g. Algorithm aversion in tourism services",
@@ -354,11 +347,8 @@ add("lr_save_card", "Lưu thẻ", "Save card", "儲存卡片")
 add("lr_delete_card", "Xóa thẻ", "Delete card", "刪除卡片")
 add("lr_saved", "Đã lưu", "Saved", "已儲存")
 add("lr_export_title", "Xuất file", "Export", "匯出")
-add("lr_dl_xlsx", "📊 Excel", "📊 Excel", "📊 Excel")
+add("lr_dl_xlsx", "Xuất Excel (.xlsx)", "Export Excel (.xlsx)", "匯出 Excel (.xlsx)")
 add("lr_dl_bib", "📚 .bib", "📚 .bib", "📚 .bib")
-add("lr_dl_packet", "📄 Gói họp thầy (.html)", "📄 Advisor packet (.html)", "📄 指導會議資料（.html）")
-add("lr_dl_packet_help", "Một trang HTML mở offline; in ra PDF từ trình duyệt.", "One HTML page that opens offline; print to PDF from the browser.",
-    "一個可離線開啟的 HTML 頁面；可在瀏覽器列印成 PDF。")
 
 # ---------------------------------------------------------------- Settings: SJR file, library proxy
 add("sjr_title", "📈 File SJR (tùy chọn)", "📈 SJR file (optional)", "📈 SJR 檔案（可選）")
@@ -444,8 +434,6 @@ add("ev_llm_try", "Gửi cho {provider} · {model} (lần thử {attempt})", "Se
     "傳送至 {provider} · {model}（第 {attempt} 次）")
 add("ev_llm_switch", "{provider} không dùng được, chuyển sang nhà cung cấp kế ({err})",
     "{provider} is not available, trying the next provider ({err})", "{provider} 無法使用，改用下一個提供者（{err}）")
-add("lr_col_from_abstract", "AI nháp từ abstract, chưa kiểm với PDF", "AI draft from the abstract, not checked against the PDF",
-    "AI 依摘要草擬，尚未對照 PDF 核對")
 
 # ---------------------------------------------------------------- UX review 04/12 (FB-75..79)
 add("rd_cite_links", "📎 Trích dẫn", "📎 Cite", "📎 引用")
@@ -538,9 +526,6 @@ add("rd_blocked_help", "Mã lỗi kỹ thuật: {error}. Nhiều nhà xuất b�
     "技術代碼：{error}。許多出版社封鎖程式下載，但在您的瀏覽器中可正常開啟。")
 add("rd_open_browser", "1. Mở PDF trong trình duyệt", "1. Open PDF in browser", "1. 在瀏覽器開啟 PDF")
 add("rd_drop_pdf", "2. Thả file PDF đã lưu vào đây", "2. Drop the saved PDF here", "2. 將已儲存的 PDF 拖放到這裡")
-add("lr_filter_empty", "Chưa có bài chính nào khác được đọc nên chưa có hạn chế để so. Hãy đọc thêm 1 bài ở màn 3 (hoặc dùng nút 2 / 3 trong thẻ).",
-    "No other key paper has been read yet, so there are no other limitations to compare. Read one more paper on Screen 2 (or use button 2 / 3 on the card).",
-    "尚未閱讀其他關鍵論文，因此沒有可比較的限制。請在畫面 2 再讀一篇（或使用卡片上的按鈕 2／3）。")
 add("lr_filter_read", "→ Mở màn 3. Đọc bài chính", "→ Open 3. Key Paper Reader", "→ 開啟 3. 關鍵論文閱讀")
 # stable extraction (04/12 stability review)
 add("rd_repaired", "§ Đã kiểm p.{page} (sửa nhẹ)", "§ Verified p.{page} (repaired)", "§ 已核對 第 {page} 頁（已修正）")
@@ -586,9 +571,8 @@ add("lr_hyp_pick", "Chọn X, Y hoặc cả hai để xem các giả thuyết.",
 add("lr_hyp_none", "Chưa có bài chính nào kiểm định {x} → {y}.", "No key paper has tested {x} → {y} yet.",
     "尚無關鍵論文檢驗過 {x} → {y}。")
 add("lr_hyp_found", "{n} giả thuyết đã kiểm định", "{n} tested hypotheses", "{n} 個已檢驗假設")
-add("lr_hyp_empty", "Chưa có giả thuyết nào ghi rõ X và Y. Hãy đọc bài chính bằng AI ở màn 3.",
-    "No hypothesis with an X and a Y yet. Read key papers with the AI on screen 3.",
-    "尚無標明 X 與 Y 的假設。請在第 2 個畫面用 AI 閱讀關鍵論文。")
+add("lr_hyp_empty", "Chưa có giả thuyết ghi cả X và Y.",
+    "No hypothesis names both X and Y yet.", "目前沒有同時標明 X 和 Y 的假設。")
 add("lr_hyp_old", "{n} giả thuyết được đọc trước khi app ghi X và Y: bấm Đọc lại ở màn 3 để đưa chúng vào.",
     "{n} hypotheses were read before X and Y were recorded: Re-extract those papers on screen 3 to include them.",
     "有 {n} 個假設是在記錄 X 與 Y 之前讀取的：請在第 2 個畫面重新擷取這些論文以納入。")
@@ -1791,3 +1775,14 @@ add("rm_tpl_use_btn", "Dùng mẫu này", "Use this template", "套用此範本"
 add("rm_preset_iv_dv", "Biến độc lập / phụ thuộc (IV/DV)", "Independent / dependent variables (IV/DV)",
     "自變數／依變數 (IV/DV)")
 add("rm_preset_mediator", "Biến trung gian", "Mediator", "中介變數")
+
+add("s4_log_expander", "Nhật ký tìm & lọc · {kept} bài giữ lại · {read} bài đã đọc",
+    "Search & screening log · {kept} kept · {read} read", "搜尋與篩選紀錄 · 保留 {kept} 篇 · 已讀 {read} 篇")
+add("s4_matrix_pick", "Nguồn bảng ghi chú", "Note table source", "筆記表來源")
+add("s4_matrix_legacy", "Bảng tổng quan mặc định", "Default overview table", "預設總覽表")
+add("s4_more_exports", "Xuất khác", "More exports", "其他匯出")
+add("s4_card_deep_check", "Kiểm tra lập luận chuyên sâu (tùy chọn) · {n} mục đã điền",
+    "Deep argument check (optional) · {n} filled", "進階論證檢核（選填）· 已填 {n} 項")
+add("lr_no_leads", "Mở Mục 3, chọn bảng ghi chú và điền cột Hạn chế.",
+    "Open Step 3, choose a note table and fill a Limitations column.",
+    "請開啟步驟 3，選擇筆記表並填寫「限制」欄位。")

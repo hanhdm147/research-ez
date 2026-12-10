@@ -11,16 +11,14 @@ weak_gap(): a warning (no AI) when every quote of a card comes from the same pap
 
 from __future__ import annotations
 
-import html
 import io
 import json
 import re
-from datetime import date
 from typing import Callable, Dict, List, Optional
 
 from pydantic import BaseModel
 
-from core import lit_export
+from core import lit_export, reader_matrix_store
 from core import scout_store as store
 
 RESULT_SIGN = {"supported": "✓", "not_supported": "✗", "partial": "◐", "unclear": "?"}
@@ -30,9 +28,8 @@ DEFAULT_LABELS = {
     "future": "Future research", "curiosity": "Why I picked it", "doi": "DOI",
     "known": "What is known", "observed": "Observed gap", "rq_scope": "RQ & scope", "contribution": "Contribution",
     "card": "Gap framing card", "quote": "Quote", "page": "PDF page", "paper": "Paper", "kind": "Kind",
-    "verify": "Quote check", "log": "Search & screening log", "count": "Count", "step": "Step",
-    "packet_title": "Advisor meeting packet", "generated": "Generated", "weak": "All quotes come from one paper.",
-    "key": "Key paper", "from_abstract": "AI draft from the abstract, not checked against the PDF",
+    "verify": "Quote check", "count": "Count", "step": "Step",
+    "key": "Key paper",
 }
 LOG_KEYS = ("n_returned", "n_unique", "n_after_tier", "n_shown", "n_kept", "n_snow_found", "n_snow_shown",
             "n_snow_kept", "n_with_pdf", "n_read", "n_key")
@@ -134,6 +131,36 @@ def gap_leads(items: Optional[List[Dict]] = None) -> List[Dict]:
     return out
 
 
+def _matrix_quote(table_id: int, column: Dict, cell: Dict, item: Dict) -> Dict:
+    text = cell["content"].strip()
+    pages = cell["page_refs"]
+    return dict(ref=f"matrix|{table_id}|{column['id']}|{item['item_id']}", item_id=item["item_id"],
+                column=column["name"], quote=text, text=text, page=next(iter(pages), None),
+                page_refs=pages, citation=citation(item), citekey=item.get("citekey") or "",
+                verify="", starred=bool(item.get("starred")))
+
+
+def matrix_gap_leads(grid: Dict, items: List[Dict], columns: List[Dict]) -> List[Dict]:
+    items_by_id = {item["item_id"]: item for item in items}
+    return [_matrix_quote(grid["table"]["id"], column, row["cells"][column["id"]],
+                          items_by_id[row["paper_id"]])
+            for row in grid["rows"] if row["paper_id"] in items_by_id
+            for column in columns if row["cells"][column["id"]]["content"].strip()]
+
+
+def _resolve_matrix_quote(ref: str, items: Dict) -> Optional[Dict]:
+    _, table_id, column_id, item_id = ref.split("|", 3)
+    item = items.get(item_id)
+    table = reader_matrix_store.get_matrix_table(int(table_id))
+    if not item or not table:
+        return None
+    column = next((c for c in table["columns"] if c["id"] == int(column_id)), None)
+    cell = reader_matrix_store.get_paper_matrix_cells(int(table_id), item_id).get(int(column_id))
+    if column and cell and cell["content"].strip():
+        return _matrix_quote(int(table_id), column, cell, item)
+    return None
+
+
 # ------------------------------------------------------------------ hypothesis lookup (KG review 04/12, option 4)
 ANY = "*"   # "any construct" in the lookup
 
@@ -197,7 +224,6 @@ PHRASE_STOP = {"a", "an", "and", "the", "of", "in", "on", "for", "to", "with", "
 
 def phrase_keywords(text: str, n: int = 6) -> str:
     """The first `n` content words of a quote, as a Scout topic ("Scout this phrase"; no AI)."""
-    import re
     out: List[str] = []
     for w in re.findall(r"[A-Za-z][A-Za-z\-]+", text or ""):
         lw = w.lower()
@@ -213,6 +239,11 @@ def resolve_quotes(refs: List[str]) -> List[Dict]:
     items = {i["item_id"]: i for i in store.list_shortlist(True)}
     out = []
     for r in refs:
+        if r.startswith("matrix|") and r.count("|") >= 3:
+            quote = _resolve_matrix_quote(r, items)
+            if quote:
+                out.append(quote)
+            continue
         f = allf.get(r)
         if f:
             out.append(dict(f, ref=r, citation=citation(items.get(f["item_id"], {})),
@@ -245,19 +276,20 @@ def screening_rows(labels: Optional[Dict] = None) -> List[Dict]:
         [{"key": "runs", "count": len(log["runs"])}]
 
 
-def to_xlsx(labels: Optional[Dict] = None, log_labels: Optional[Dict] = None) -> bytes:
+def to_xlsx(labels: Optional[Dict] = None, log_labels: Optional[Dict] = None,
+            *, overview=None, extra_leads: Optional[List[Dict]] = None) -> bytes:
     import pandas as pd
     rows = table_rows()
-    t = pd.DataFrame([{
+    table = overview if overview is not None else pd.DataFrame([{
         _lab(labels, "citation"): r["citation"], _lab(labels, "journal"): r["journal"],
         _lab(labels, "motivation"): r["motivation"], _lab(labels, "rq"): r["rq"],
         _lab(labels, "hypotheses"): r["hypotheses"], _lab(labels, "method"): r["method"],
         _lab(labels, "limitations"): r["limitations"], _lab(labels, "future"): r["future"],
         _lab(labels, "curiosity"): r["curiosity"], _lab(labels, "key"): "★" if r["starred"] else "",
         _lab(labels, "doi"): r["doi"]} for r in rows])
-    leads = pd.DataFrame([{_lab(labels, "paper"): g["citation"], _lab(labels, "kind"): g["field"],
-                           _lab(labels, "quote"): g["quote"] or g["text"], _lab(labels, "page"): g["page"],
-                           _lab(labels, "verify"): g["verify"]} for g in gap_leads()])
+    leads = pd.DataFrame([{_lab(labels, "paper"): g["citation"], _lab(labels, "kind"): (g.get("column") or g["field"]),
+                           _lab(labels, "quote"): g["quote"] or g["text"], _lab(labels, "page"): ", ".join(map(str, g["page_refs"])) if g.get("page_refs") else g["page"],
+                           _lab(labels, "verify"): g["verify"]} for g in gap_leads() + (extra_leads or [])])
     cards = []
     for c in store.list_cards():
         qs = resolve_quotes(c["quotes"])
@@ -274,7 +306,7 @@ def to_xlsx(labels: Optional[Dict] = None, log_labels: Optional[Dict] = None) ->
                            for k in LOG_KEYS])
     buf = io.BytesIO()
     with pd.ExcelWriter(buf, engine="openpyxl") as xw:
-        t.to_excel(xw, sheet_name="Lit review", index=False)
+        table.to_excel(xw, sheet_name="Lit review", index=False)
         leads.to_excel(xw, sheet_name="Gap leads", index=False)
         pd.DataFrame(cards).to_excel(xw, sheet_name="Gap framing", index=False)
         totals.to_excel(xw, sheet_name="Screening log", index=False)
@@ -289,51 +321,6 @@ def to_bib() -> str:
                        "authors": it.get("authors"), "first_author": it.get("first_author"), "title": it.get("title"),
                        "journal": it.get("journal"), "year": it.get("year"), "doi": it.get("doi")})
     return lit_export.papers_to_bibtex(papers)
-
-
-def advisor_packet(labels: Optional[Dict] = None, log_labels: Optional[Dict] = None, topic: str = "",
-                   prisma_svg: str = "") -> str:
-    """One printable HTML page: screening counts (+ the PRISMA 2020 diagram when given, FB-71), key papers
-    with curiosity notes, gap framing cards with page provenance. Print to PDF from the browser."""
-    e = html.escape
-    log = store.screening_log()
-    rows = table_rows()
-    key = [r for r in rows if r["starred"]] or rows[:6]
-    parts = [f"<h1>{e(_lab(labels, 'packet_title'))}</h1>",
-             f"<p class='sub'>{e(topic)} · {e(_lab(labels, 'generated'))} {date.today().isoformat()}</p>",
-             f"<h2>{e(_lab(labels, 'log'))}</h2><table>"]
-    for k in LOG_KEYS:
-        parts.append(f"<tr><td>{e((log_labels or {}).get(k, k))}</td><td class='n'>{log.get(k, 0)}</td></tr>")
-    parts.append("</table>")
-    if prisma_svg:   # made by core/screening.py, every text escaped there
-        parts.append(f"<div class='prisma'>{prisma_svg}</div>")
-    parts.append(f"<h2>{e(_lab(labels, 'key'))}</h2><ul>")
-    for r in key:
-        cur = f"<br><i>{e(_lab(labels, 'curiosity'))}: {e(r['curiosity'])}</i>" if r["curiosity"] else ""
-        src = f" <i>({e(_lab(labels, 'from_abstract'))})</i>" if r.get("rq_from") == "abstract" and r["rq"] else ""
-        parts.append(f"<li><b>{e(r['citation'])}</b>, {e(r['journal'])}. {e(_lab(labels, 'rq'))}: {e(r['rq'] or '—')}"
-                     f"{' (p.' + str(r['rq_page']) + ')' if r.get('rq_page') else ''}{src}{cur}</li>")
-    parts.append("</ul>")
-    for c in store.list_cards():
-        qs = resolve_quotes(c["quotes"])
-        parts.append(f"<h2>{e(_lab(labels, 'card'))}: {e(c.get('title') or '#' + str(c['card_id']))}</h2>")
-        if weak_gap(qs):
-            parts.append(f"<p class='warn'>⚠ {e(_lab(labels, 'weak'))}</p>")
-        parts.append(f"<p><b>{e(_lab(labels, 'known'))}.</b> {e(c['known'] or '—')}</p>")
-        parts.append(f"<p><b>{e(_lab(labels, 'observed'))}.</b></p><ul>")
-        for q in qs:
-            parts.append(f"<li>“{e(q['quote'] or q['text'])}” ({e(q['citation'])}, p.{q.get('page') or '?'}, "
-                         f"{e(q.get('verify') or '')})</li>")
-        parts.append("</ul>")
-        parts.append(f"<p><b>{e(_lab(labels, 'rq_scope'))}.</b> {e(c['rq_scope'] or '—')}</p>")
-        parts.append(f"<p><b>{e(_lab(labels, 'contribution'))}.</b> {e(c['contribution'] or '—')}</p>")
-    css = ("body{font-family:Segoe UI,Arial,'Microsoft JhengHei',sans-serif;font-size:11px;max-width:780px;margin:auto}"
-           "h1{font-size:18px;margin-bottom:0}h2{font-size:13px;border-bottom:1px solid #ccc;margin-top:12px}"
-           ".sub{color:#666;margin-top:2px}table{border-collapse:collapse}td{padding:1px 8px}.n{text-align:right}"
-           ".warn{color:#a15c00}li{margin-bottom:3px}.prisma svg{max-width:100%;height:auto;margin-top:8px}"
-           "@media print{body{margin:0}}")
-    return (f"<!DOCTYPE html><html><head><meta charset='utf-8'><title>{e(_lab(labels, 'packet_title'))}</title>"
-            f"<style>{css}</style></head><body>" + "".join(parts) + "</body></html>")
 
 
 def cards_json() -> str:
@@ -436,7 +423,7 @@ def to_markdown_zip(labels: Optional[Dict] = None) -> bytes:
     return buf.getvalue()
 
 
-# ------------------------------------------------------------------ advisor meeting calendar file (FB-67)
+# ------------------------------------------------------------------ meeting calendar file (FB-67)
 def _ics_text(text: str) -> str:
     """RFC 5545 section 3.3.11 TEXT escaping."""
     return (text or "").replace("\\", "\\\\").replace(";", "\\;").replace(",", "\\,").replace("\r\n", "\\n") \
@@ -473,17 +460,17 @@ def meeting_agenda(labels: Optional[Dict] = None) -> str:
 
 def to_ics(start, minutes: int = 60, title: str = "", labels: Optional[Dict] = None,
            now: Optional[object] = None) -> str:
-    """One VEVENT (RFC 5545) for the advisor meeting; DTSTART / DTEND are floating local time (the
+    """One VEVENT (RFC 5545) for the meeting; DTSTART / DTEND are floating local time (the
     calendar app uses the user's own time zone). start: datetime."""
     import uuid
     from datetime import datetime, timedelta, timezone
     end = start + timedelta(minutes=int(minutes))
     stamp = (now or datetime.now(timezone.utc)).strftime("%Y%m%dT%H%M%SZ")
     fmt = "%Y%m%dT%H%M%S"
-    raw = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Research EZ Scout//Advisor meeting//EN", "CALSCALE:GREGORIAN",
+    raw = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Research EZ Scout//Meeting//EN", "CALSCALE:GREGORIAN",
            "METHOD:PUBLISH", "BEGIN:VEVENT", f"UID:{uuid.uuid4()}@research-ez.local", f"DTSTAMP:{stamp}",
            f"DTSTART:{start.strftime(fmt)}", f"DTEND:{end.strftime(fmt)}",
-           f"SUMMARY:{_ics_text(title or _lab(labels, 'packet_title'))}",
+           f"SUMMARY:{_ics_text(title or "Meeting")}",
            f"DESCRIPTION:{_ics_text(meeting_agenda(labels))}", "END:VEVENT", "END:VCALENDAR"]
     lines = [part for line in raw for part in _ics_fold(line)]
     return "\r\n".join(lines) + "\r\n"

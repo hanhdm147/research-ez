@@ -1,23 +1,25 @@
-"""Screen 3 of Research EZ Scout: Lit Review & Gap Leads.
+"""Step 4 of Research EZ Scout: Lit Review & Gap Leads.
 
 Compact Search & Screening Log (PRISMA-style counts) | lit review table (~7 columns) | author-stated gap
 leads (verbatim, page-clickable) | Gap Framing cards (What is known: AI may draft 2 sentences from the
 selected quotes only; Observed gap: the quotes; RQ & scope and Contribution: written by the user) |
-exports: .xlsx, .bib and a one-page advisor meeting packet (HTML, print to PDF).
+Exports: Excel, BibTeX, Markdown notes, a meeting calendar file, and Zotero.
 """
 
 from __future__ import annotations
 
+import unicodedata
 from typing import Dict, List
 
+import pandas as pd
 import streamlit as st
 
-from core import evidence_explorer, framing, gap_lint, library_storage
+from core import evidence_explorer, framing, gap_lint, library_storage, reader_matrix_store
 from core import scout_store as store
 from ui.v2 import page_thematic, pending_ui
 from ui.v2.common import go, kpi_row, page_header, t
 from ui.v2.components import open_evidence
-from ui.v2.page_reader import VERIFY_STATUS, verify_badge
+from ui.v2.page_reader import VERIFY_STATUS, _fixed_labels, verify_badge
 from ui.v2.page_scout import _ask
 
 SEL_PREFIX = "gl_sel_"
@@ -34,8 +36,8 @@ def _log_labels() -> Dict[str, str]:
 
 def _log_box() -> None:
     log = store.screening_log()
-    with st.container(border=True, key="lr_log_box"):
-        st.markdown(f"**{t('lr_log_title')}**")
+    with st.expander(t("s4_log_expander", kept=log["n_shortlist"], read=log["n_read"]),
+                     expanded=False, key="lr_log_exp"):
         # PRISMA-style flow as six stat cards (FB-90; the cards wrap, so nothing is cut off at 1366 px).
         # FB-91 Spark: the last one, the papers read in full, is the dark featured card.
         icons = {"n_unique": "🔎", "n_after_tier": "🏅", "n_shown": "👀", "n_kept": "📌", "n_snow_kept": "❄️",
@@ -43,7 +45,7 @@ def _log_box() -> None:
         kpi_row([(icons[k], t("lr_log_" + k), log.get(k, 0), "feature" if k == "n_read" else "")
                  for k in ("n_unique", "n_after_tier", "n_shown", "n_kept", "n_snow_kept", "n_read")], key="kpi_log")
         if log["runs"]:
-            with st.expander(t("lr_log_runs", n=len(log["runs"]))):
+            with st.expander(t("lr_log_runs", n=len(log["runs"])), key="lr_log_runs"):
                 for r in log["runs"]:
                     st.caption(t("lr_run_line", topic=r["topic"], queries=" | ".join(r.get("queries") or []),
                                  years=f"{r.get('year_from') or ''}–{r.get('year_to') or ''}",
@@ -54,18 +56,25 @@ def _log_box() -> None:
         pending_ui.prisma_box()   # FB-71: PRISMA 2020 flow diagram of the same log
 
 
-def _table(items: List[Dict]) -> None:
-    rows = framing.table_rows(items)
+def _table(items: List[Dict], grid: Dict | None, matrix_leads: List[Dict]) -> None:
+    overview = None
+    if grid is not None:
+        headers, values = reader_matrix_store._grid_headers_and_matrix(grid)
+        if len(set(headers)) != len(headers):
+            headers = [f"{index}. {header}" for index, header in enumerate(headers, start=1)]
+        overview = pd.DataFrame(values, columns=headers)
+    rows = framing.table_rows(items) if overview is None else []
     # FB-91: the export buttons sit on the title row (they were at the bottom of a long page)
     head = st.container(horizontal=True, horizontal_alignment="distribute", vertical_alignment="center",
-                        key="lr_table_head")   # title on the left, the three buttons on the right
+                        key="lr_table_head")
     head.markdown(f"#### {t('lr_table_title')}", width="content")
-    _exports(head.container(horizontal=True, horizontal_alignment="right", width="content", key="lr_exports"))
+    exports = head.container(horizontal=True, horizontal_alignment="right", width="content", key="lr_exports")
+    _exports(exports, overview, matrix_leads)
     data = [{t("lr_col_key"): "⭐" if r["starred"] else "", t("lr_col_citation"): r["citation"],
              t("lr_col_journal"): r["journal"], t("lr_col_motivation"): r["motivation"], t("lr_col_rq"): r["rq"],
              t("lr_col_hypotheses"): r["hypotheses"], t("lr_col_method"): r["method"],
              t("lr_col_limitations"): r["limitations"]} for r in rows]
-    st.dataframe(data, hide_index=True, width="stretch", key="lr_table")
+    st.dataframe(overview if overview is not None else data, hide_index=True, width="stretch", key="lr_table")
     n_abs = sum(1 for r in rows if r["rq_from"] == "abstract")
     if n_abs:
         st.caption(t("lr_abstract_only", n=n_abs))
@@ -168,8 +177,7 @@ def _hyp_lookup(items: List[Dict]) -> None:
                               VERIFY_STATUS.get(h.get("verify"), "UNVERIFIED"), h.get("verified_page"))
 
 
-def _leads(items: List[Dict]) -> List[Dict]:
-    leads = framing.gap_leads(items)
+def _leads(leads: List[Dict]) -> List[Dict]:
     st.markdown(f"#### {t('lr_leads_title')}")
     st.caption(t("lr_leads_help"))
     flt = st.session_state.get(FILTER_KEY)
@@ -181,7 +189,7 @@ def _leads(items: List[Dict]) -> List[Dict]:
             st.session_state.pop(FILTER_KEY, None)
             st.rerun()
         if not leads:   # browser walk 04/12: say what to do, not the generic "nothing yet"
-            st.info(t("lr_filter_empty"))
+            st.info(t("lr_no_leads"))
             if st.button(t("lr_filter_read"), key="lr_filter_read", type="primary"):
                 go("reader")
             return leads
@@ -193,13 +201,24 @@ def _leads(items: List[Dict]) -> List[Dict]:
         with st.container(border=True, key=f"lr_lead_{key}"):
             c1, c2, c3 = st.columns([0.06, 0.74, 0.20], vertical_alignment="top")
             c1.checkbox(t("lr_pick"), key=SEL_PREFIX + key, label_visibility="collapsed")
-            kind = t("rd_f_" + g["field"])
+            kind = g.get("column") or t("rd_f_" + g["field"])
             c2.markdown(f"**{g['citation']}** · {kind}  \n“{g['quote'] or g['text']}”")
-            c3.markdown(verify_badge(g))
-            if g.get("citekey") and c3.button(f"👁 p.{g.get('page') or '?'}", key=f"lr_pdf_{key}"):
-                open_evidence(g["citekey"], g.get("page"), g.get("quote") or "",
-                              VERIFY_STATUS.get(g.get("verify"), "UNVERIFIED"), g.get("verified_page"))
+            _quote_pages(c3, g, f"lr_pdf_{key}")
     return leads
+
+
+def _quote_pages(container, quote: Dict, key: str) -> None:
+    if "page_refs" not in quote:
+        container.markdown(verify_badge(quote))
+    pages = quote.get("page_refs") or [quote.get("page")]
+    for index, page in enumerate(pages):
+        label = f"p.{page or '?'}"
+        if quote.get("citekey"):
+            if container.button(label, key=key if index == 0 else f"{key}_{index}", icon=":material/visibility:"):
+                open_evidence(quote["citekey"], page, quote.get("quote") or "",
+                              VERIFY_STATUS.get(quote.get("verify"), "UNVERIFIED"), quote.get("verified_page"))
+        elif page:
+            container.caption(label)
 
 
 def _new_card(leads: List[Dict]) -> None:
@@ -275,10 +294,8 @@ def _card(c: Dict) -> None:
         st.markdown(f"**2. {t('lr_col_observed')}**")
         for i, q in enumerate(qs):
             a, b = st.columns([0.82, 0.18], vertical_alignment="top")
-            a.markdown(f"“{q.get('quote') or q.get('text')}” ({q['citation']}) {verify_badge(q)}")
-            if q.get("citekey") and b.button(f"👁 p.{q.get('page') or '?'}", key=f"lr_cq_{cid}_{i}"):
-                open_evidence(q["citekey"], q.get("page"), q.get("quote") or "",
-                              VERIFY_STATUS.get(q.get("verify"), "UNVERIFIED"), q.get("verified_page"))
+            a.markdown(f"“{q.get('quote') or q.get('text')}” ({q['citation']})")
+            _quote_pages(b, q, f"lr_cq_{cid}_{i}")
         st.markdown(f"**3. {t('lr_col_rq_scope')}**")
         st.text_area(t("lr_col_rq_scope"), value=c.get("rq_scope") or "", key=f"lr_rq_{cid}",
                      label_visibility="collapsed", placeholder=t("lr_rq_ph"), height=70)
@@ -286,21 +303,23 @@ def _card(c: Dict) -> None:
         st.text_input(t("lr_col_contribution"), value=c.get("contribution") or "", key=f"lr_co_{cid}",
                       label_visibility="collapsed", placeholder=t("lr_contribution_ph"))
         st.caption(t("lr_user_only"))
-        st.markdown(f"**{t('s4_card_pillars')}**")
-        pillars = st.container(horizontal=True)
-        for pillar in gap_lint.PILLARS:
-            pillars.checkbox(t("s4_pillar_" + pillar), value=pillar in c["pillars"],
-                             key=f"lr_pillar_{cid}_{pillar}", on_change=_save_card_synthesis, args=(c,))
-        st.markdown(f"**{t('s4_card_problem')}**")
-        for box in _PROBLEM_BOXES:
-            st.text_area(t("s4_prob_" + box), value=c["problem"][box], key=f"lr_prob_{cid}_{box}",
-                         on_change=_save_card_synthesis, args=(c,))
-        edited = dict(c, **_card_synthesis(c))
-        edited.update(title=st.session_state[f"lr_ct_{cid}"], known=st.session_state[known_key],
-                      known_source=st.session_state.get(f"lr_ks_{cid}") or c.get("known_source") or "user",
-                      rq_scope=st.session_state[f"lr_rq_{cid}"], contribution=st.session_state[f"lr_co_{cid}"])
-        for code in dict.fromkeys(finding["code"] for finding in gap_lint.lint(edited)):
-            st.caption(t("s4_lint_" + code))
+        filled = len(c["pillars"]) + sum(bool(value.strip()) for value in c["problem"].values())
+        with st.expander(t("s4_card_deep_check", n=filled), expanded=False, key=f"lr_deep_{cid}"):
+            st.markdown(f"**{t('s4_card_pillars')}**")
+            pillars = st.container(horizontal=True)
+            for pillar in gap_lint.PILLARS:
+                pillars.checkbox(t("s4_pillar_" + pillar), value=pillar in c["pillars"],
+                                 key=f"lr_pillar_{cid}_{pillar}", on_change=_save_card_synthesis, args=(c,))
+            st.markdown(f"**{t('s4_card_problem')}**")
+            for box in _PROBLEM_BOXES:
+                st.text_area(t("s4_prob_" + box), value=c["problem"][box], key=f"lr_prob_{cid}_{box}",
+                             on_change=_save_card_synthesis, args=(c,))
+            edited = dict(c, **_card_synthesis(c))
+            edited.update(title=st.session_state[f"lr_ct_{cid}"], known=st.session_state[known_key],
+                          known_source=st.session_state.get(f"lr_ks_{cid}") or c.get("known_source") or "user",
+                          rq_scope=st.session_state[f"lr_rq_{cid}"], contribution=st.session_state[f"lr_co_{cid}"])
+            for code in dict.fromkeys(finding["code"] for finding in gap_lint.lint(edited)):
+                st.caption(t("s4_lint_" + code))
         row = st.container(horizontal=True)
         if row.button(t("lr_save_card"), key=f"lr_sv_{cid}", type="primary"):
             store.save_card(edited)
@@ -357,17 +376,11 @@ def _citing(cid: int, item_id: str) -> None:
         st.error(t("sc_error", err=str(e)[:200]))
 
 
-def _exports(row) -> None:
-    """Export bar on the table title row (design review 05/12): Excel and the advisor packet first, then
-    "Other files" (.bib, Markdown .zip) and the Meeting (.ics) / Send to Zotero buttons that open dialogs."""
-    row.download_button(t("lr_dl_xlsx"), framing.to_xlsx(_labels(), _log_labels()), file_name="lit_review.xlsx",
-                        mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", key="lr_dl_xlsx")
-    runs = store.list_runs()
-    topic = runs[0]["topic"] if runs else ""
-    packet = framing.advisor_packet(_labels(), _log_labels(), topic, prisma_svg=pending_ui.prisma_svg())
-    row.download_button(t("lr_dl_packet"), packet.encode("utf-8"),
-                        file_name="advisor_packet.html", mime="text/html", key="lr_dl_packet",
-                        help=t("lr_dl_packet_help"))
+def _exports(row, overview, matrix_leads: List[Dict]) -> None:
+    row.download_button(t("lr_dl_xlsx"), framing.to_xlsx(_labels(), _log_labels(), overview=overview,
+                                                       extra_leads=matrix_leads),
+                        file_name="lit_review.xlsx", mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                        key="lr_dl_xlsx", type="primary")
     pending_ui.export_buttons(row, framing.to_bib().encode("utf-8"))
 
 
@@ -379,9 +392,24 @@ def render() -> None:
     previous = st.session_state.get("lr_scope", st.session_state.get("ls_scope"))
     if st.session_state.get("lr_scope_pick") not in scopes:
         st.session_state["lr_scope_pick"] = previous if previous in scopes else 0
-    scope = st.selectbox(t("s4_scope"), list(scopes), format_func=lambda key: scopes.get(key, key), key="lr_scope_pick")
+    scope_column, source_column = st.columns(2, gap="small")
+    scope = scope_column.selectbox(t("s4_scope"), list(scopes), format_func=lambda key: scopes.get(key, key), key="lr_scope_pick")
+    tables = {table["id"]: table["name"] for table in reader_matrix_store.list_matrix_tables(scope)} if scope else {}
+    sources = {**tables, 0: t("s4_matrix_legacy")}
+    if scope != st.session_state.get("lr_scope") or st.session_state.get("lr_matrix_pick") not in sources:
+        st.session_state["lr_matrix_pick"] = next(iter(sources))
+    source = source_column.selectbox(t("s4_matrix_pick"), list(sources), format_func=sources.__getitem__,
+                                     key="lr_matrix_pick", disabled=not tables)
     st.session_state["lr_scope"] = scope
     items = [item for item in store.list_shortlist() if not scope or item.get("project_id") == scope]
+
+    grid = reader_matrix_store.get_matrix_grid(source, scope, fixed_labels=_fixed_labels()) if source else None
+    matrix_leads = []
+    if grid is not None:
+        terms = ("limitation", "future", "hạn chế", "hướng", "限制", "未來")
+        gap_columns = [column for column in grid["custom_columns"]
+                       if any(term in unicodedata.normalize("NFC", column["name"]).casefold() for term in terms)]
+        matrix_leads = framing.matrix_gap_leads(grid, items, gap_columns)
 
     table, thematic, evidence, gaps = st.tabs(
         [t("s4_tab_" + name) for name in ("table", "thematic", "evidence", "gaps")], key="lr_tab"
@@ -389,10 +417,10 @@ def render() -> None:
     with table:
         _log_box()
         if items:
-            _table(items)
+            _table(items, grid, matrix_leads)
         else:
             st.info(t("s4_no_papers"))
-            if not scope and st.button(t("rd_go_scout"), key="lr_go_scout", type="primary"):
+            if st.button(t("rd_go_scout"), key="lr_go_scout", type="primary"):
                 go("scout")
     with thematic:
         pinned_ids = page_thematic.render(scope, projects)
@@ -401,7 +429,7 @@ def render() -> None:
         _evidence(evidence_items)
         _hyp_lookup(evidence_items)
     with gaps:
-        leads = _leads(items)
+        leads = _leads(framing.gap_leads(items) + matrix_leads)
         st.markdown(f"#### {t('lr_cards_title')}")
         st.caption(t("lr_cards_help"))
         if leads:

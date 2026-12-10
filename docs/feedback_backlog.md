@@ -135,7 +135,7 @@ Step 4 (2026-12-09, spec `docs/specs/step4-synthesis-screen.md`):
 
 Logged on 2026-12-04 while the Scout pivot was built (Hân approved the pivot the same day). Done in the
 Scout batch: tiers, Key Paper Scout, reader, gap framing, OA PDF fetch, library proxy / DOI / Scholar
-links, APA 7 copy, advisor packet (see the Handoff, section 2g). Pending-features batch (2026-12-04,
+links and APA 7 copy. Pending-features batch (2026-12-04,
 spec `docs/specs/archive/pending-features.md`): FB-64, 65, 66, 67, 68, 71, 72 done; FB-63 was already done.
 Remaining ideas, all free and local:
 

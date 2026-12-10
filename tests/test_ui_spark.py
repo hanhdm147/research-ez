@@ -92,10 +92,10 @@ def test_litreview_exports_beside_title(tmp_db):                    # AC9
     _goto(at, "litreview")
     assert not at.exception, [e.value for e in at.exception]
     keys = {d.key for d in at.get("download_button")}
-    assert {"lr_dl_xlsx", "lr_dl_bib", "lr_dl_packet"} <= keys
+    assert {"lr_dl_xlsx", "lr_dl_bib"} <= keys
     src = (ROOT / "ui" / "v2" / "page_litreview.py").read_text(encoding="utf-8")
     table = src[src.index("def _table"):src.index("def _hyp_lookup")]
-    assert 'key="lr_table_head"' in table and "_exports(head.container(" in table
+    assert 'key="lr_table_head"' in table and "_exports(exports," in table
     bodies = [h.proto.body for h in at.get("html")]
     log = [b for b in bodies if b.startswith('<div class="rez-kpi-grid"')]
     assert log and log[-1].count("rez-kpi-feature") == 1                            # PRISMA featured card
