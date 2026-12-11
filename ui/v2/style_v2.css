@@ -1383,18 +1383,6 @@ body:has([data-testid="stDialog"]) #rez-page-scroll { display: none; }
    tooltip names them), so the step bar is never clipped at 1366 px. */
 .st-key-page_head_tools:has(.st-key-help_page_scout_library) .st-key-stepper [data-testid="stBaseButton-tertiary"] p { font-size: 0; }
 .st-key-page_head_tools:has(.st-key-help_page_scout_library) .st-key-stepper [data-testid="stBaseButton-tertiary"] strong { margin-right: 0; }
-/* Matrix Studio export bar */
-[data-testid="stLayoutWrapper"]:has(> .st-key-ms_export_bar),
-.st-key-ms_export_bar {
-  position: sticky;
-  bottom: 0;
-  z-index: 3;
-}
-.st-key-ms_export_bar {
-  padding: .5rem .75rem;
-  background: var(--rez-card);
-  border-top: 1px solid var(--rez-border-soft);
-}
 /* Matrix Studio batch 1 (M-01, M-02, M-04, M-07): stepper row, one toolbar row, one filter row, the grid card.
    The pill stepper itself is untouched (LAYOUT_CONTRACT KEEP 1); only the eyebrow and the subtitle are hidden. */
 .st-key-ms_page { gap: var(--rez-sp-3); }
@@ -1419,4 +1407,17 @@ body:has([data-testid="stDialog"]) #rez-page-scroll { display: none; }
   box-shadow: var(--rez-card-bevel), var(--rez-card-layer);
   padding: var(--rez-sp-2);
 }
-.st-key-ms_other_formats { gap: var(--rez-sp-2); }
+/* Matrix Studio batch 2 (M-05, M-06): Edit tools and Export dialogs. Long Vietnamese column names in the
+   column picker wrap instead of being cut; the dialog footers keep the main action at the right end. */
+.st-key-ms_export_dialog [data-testid="stMultiSelect"] [role="group"] { max-height: none; height: auto; flex-wrap: wrap; }
+.st-key-ms_export_dialog [data-testid="stMultiSelectTagsContainer"] { flex-wrap: wrap; mask-image: none; }
+.st-key-ms_export_dialog [data-testid="stRadio"] [data-testid="stCaptionContainer"] { margin-bottom: var(--rez-sp-1); }
+.st-key-ms_edit_footer,
+.st-key-ms_export_footer {
+  margin-top: var(--rez-sp-2);
+  padding-top: var(--rez-sp-3);
+  border-top: 1px solid var(--rez-border-soft);
+  gap: var(--rez-sp-2);
+}
+.st-key-ms_edit_footer button p,
+.st-key-ms_export_footer button p { white-space: nowrap; }

@@ -8,8 +8,14 @@ import streamlit as st
 from core import framing, library_storage, matrix_export, matrix_tools, reader_matrix_store
 from ui.v2.common import empty_state, go, lang, page_header, t
 from ui.v2.i18n import EN, VI, ZH
+from ui.v2.i18n_studio import STUDIO_TEXT
 
 ISSUES = ("empty", "unreferenced", "variants", "flagged")
+FORMATS = ("xlsx", "csv", "prompt", "markdown", "bib", "ris", "json")
+# M-05 / M-06: one dialog per run, kept as (kind, scope) so it reopens on the same table only.
+DIALOG_KEY = "ms_dialog"
+EDIT, EXPORT = "edit", "export"
+TOAST_KEY = "ms_toast"
 FILTER_DEFAULTS = {"status": "all", "starred": False, "sort": "newest"}
 # M-04: the grid takes the height left under the filter row at 1366x768; short tables stay short.
 GRID_HEIGHT = 520
@@ -44,6 +50,21 @@ def _choices(label, labels, state_key):
                       key=f"{state_key}_{lang()}", label_visibility="collapsed")
     st.session_state[state_key] = list(choice or [])
     return st.session_state[state_key]
+
+
+def _radio(label, labels, state_key, default, **kwargs):
+    """M-06: st.radio with translated options, same language rule as `_select`."""
+    options = list(labels)
+    current = st.session_state.get(state_key, default)
+    choice = st.radio(label, options, index=options.index(current) if current in options else 0,
+                      format_func=labels.get, key=f"{state_key}_{lang()}", **kwargs)
+    st.session_state[state_key] = choice
+    return choice
+
+
+def _count_text(name, n):
+    """Batch 2 fix: English uses the singular when n is 1 ("1 case variant"); only keys with a `_one` text."""
+    return t(f"{name}_one" if n == 1 and f"{name}_one" in STUDIO_TEXT[EN] else name, n=n)
 
 
 def _current(state_key, default):
@@ -88,7 +109,7 @@ def _row_issues(issues):
 
 def _check_text(counts):
     """M-03: the problems of one row in words, or a tick when it is clean."""
-    parts = [t(f"ms_check_{key}", n=counts[key]) for key in ISSUES if counts.get(key)]
+    parts = [_count_text(f"ms_check_{key}", counts[key]) for key in ISSUES if counts.get(key)]
     return f"⚠ {' · '.join(parts)}" if parts else t("ms_check_ok")
 
 
@@ -97,7 +118,7 @@ def _filters(rows, issues, scope):
     _clear_filters(scope)
     with st.container(horizontal=True, key="ms_filter_row", vertical_alignment="center", gap="small"):
         st.markdown(t("ms_checks"), width="content")
-        chips = {key: t(f"ms_chip_{key}", n=len(issues[key])) for key in ISSUES if key in issues}
+        chips = {key: _count_text(f"ms_chip_{key}", len(issues[key])) for key in ISSUES if key in issues}
         selected = _choices(t("ms_checks"), chips, f"{scope}_health")
         search = st.text_input(t("ms_search"), key=f"{scope}_search", placeholder=t("ms_search"),
                                label_visibility="collapsed", width=240).strip().casefold()
@@ -130,63 +151,86 @@ def _filters(rows, issues, scope):
     return filtered
 
 
-def _edit_tools(rows, columns, table_id, scope, total):
-    if not columns:
-        return
+def _open_dialog(kind, scope):
+    """M-05 / M-06: one dialog per run. Opening one replaces the other, so they are never drawn together."""
+    st.session_state[DIALOG_KEY] = (kind, scope)
+    st.session_state.pop(f"{scope}_pending", None)
+
+
+def _close_dialog():
+    """Close button, Apply and the dialog's own X (on_dismiss): forget the dialog and its preview."""
+    opened = st.session_state.pop(DIALOG_KEY, None)
+    if opened:
+        st.session_state.pop(f"{opened[1]}_pending", None)
+
+
+def _show_dialog(title_key, body, *args):
+    st.dialog(t(title_key), width="large", on_dismiss=_close_dialog)(body)(*args)
+
+
+def _edit_dialog(rows, columns, table_id, scope, total):
+    """M-05: Find & replace and Harmonize values in one dialog. Apply stays disabled until Preview ran on the
+    current inputs, and its label gives the number of cells. Apply closes the dialog; a toast confirms it."""
     # after an Apply the picked values no longer exist: empty both harmonize inputs
     for key, empty in st.session_state.pop(f"{scope}_reset", []):
         st.session_state[key] = empty
-    with st.expander(t("ms_tools")):
-        if len(rows) < total:
-            st.caption(t("ms_edit_scope", n=len(rows), total=total))
-        names = {col["id"]: col["name"] for col in columns}
-        papers = {row["item_id"]: row["title"] for row in rows}
-        methods = {key: t(f"ms_{key}") for key in ("replace", "harmonize")}
-        method = _choice(st.segmented_control, t("ms_tool"), methods, f"{scope}_method", "replace") or "replace"
-        if method == "harmonize":
-            column = st.selectbox(t("ms_column"), list(names), format_func=names.get, key=f"{scope}_harm_column")
-            counts = matrix_tools.value_counts(rows, column)
-            selected = st.multiselect(t("ms_select_values"), sorted(counts, key=str.casefold),
-                                      format_func=lambda value: f"{value} ({counts[value]})",
-                                      placeholder=t("ms_choose"), key=f"{scope}_harm_values_{column}")
-            standard = st.text_input(t("ms_standard"), key=f"{scope}_standard")
-            changes = matrix_tools.preview_harmonize(rows, column, selected, standard)
-        else:
-            replace_columns = {"all": t("ms_all"), **names}
-            column = _select(st, t("ms_column"), replace_columns, f"{scope}_replace_column")
-            left, right = st.columns(2)
-            find = left.text_input(t("ms_find"), key=f"{scope}_find")
-            replacement = right.text_input(t("ms_replacement"), key=f"{scope}_replacement")
-            match_case = left.checkbox(t("ms_match_case"), key=f"{scope}_case")
-            normalize = right.checkbox(t("ms_normalize"), key=f"{scope}_normalize")
-            changes = matrix_tools.preview_replace(
-                rows, None if column == "all" else column, find, replacement,
-                match_case=match_case, normalize=normalize,
-            )
-        preview_key = f"{scope}_pending"
-        with st.container(horizontal=True, key=f"{scope}_edit_actions"):
-            if st.button(t("ms_preview"), key=f"{scope}_preview"):
-                st.session_state[preview_key] = [asdict(change) for change in changes]
-        st.caption(t("ms_undo_hint"))
-        preview = st.session_state.get(preview_key)
-        if preview == [asdict(change) for change in changes]:
-            if changes:
-                _show_preview(changes, papers, names, scope)
-            else:
-                st.info(t("ms_no_changes"))
-        apply = bool(changes) and preview == [asdict(change) for change in changes] and st.button(
-            t("ms_apply"), type="primary", key=f"{scope}_apply",
+    if len(rows) < total:
+        st.caption(t("ms_edit_scope", n=len(rows), total=total))
+    names = {col["id"]: col["name"] for col in columns}
+    papers = {row["item_id"]: row["title"] for row in rows}
+    methods = {key: t(f"ms_{key}") for key in ("replace", "harmonize")}
+    method = _choice(st.segmented_control, t("ms_tool"), methods, f"{scope}_method", "replace") or "replace"
+    if method == "harmonize":
+        column = st.selectbox(t("ms_column"), list(names), format_func=names.get, key=f"{scope}_harm_column")
+        counts = matrix_tools.value_counts(rows, column)
+        selected = st.multiselect(t("ms_select_values"), sorted(counts, key=str.casefold),
+                                  format_func=lambda value: f"{value} ({counts[value]})",
+                                  placeholder=t("ms_choose"), key=f"{scope}_harm_values_{column}")
+        standard = st.text_input(t("ms_standard"), key=f"{scope}_standard")
+        changes = matrix_tools.preview_harmonize(rows, column, selected, standard)
+    else:
+        replace_columns = {"all": t("ms_all"), **names}
+        column = _select(st, t("ms_column"), replace_columns, f"{scope}_replace_column")
+        left, right = st.columns(2)
+        find = left.text_input(t("ms_find"), key=f"{scope}_find")
+        replacement = right.text_input(t("ms_replacement"), key=f"{scope}_replacement")
+        match_case = left.checkbox(t("ms_match_case"), key=f"{scope}_case")
+        normalize = right.checkbox(t("ms_normalize"), key=f"{scope}_normalize")
+        changes = matrix_tools.preview_replace(
+            rows, None if column == "all" else column, find, replacement,
+            match_case=match_case, normalize=normalize,
         )
-        if apply:
+    preview_key = f"{scope}_pending"
+    with st.container(horizontal=True, horizontal_alignment="right", key=f"{scope}_edit_actions"):
+        if st.button(t("ms_preview"), key=f"{scope}_preview"):
+            st.session_state[preview_key] = [asdict(change) for change in changes]
+    # Apply is ready only while the shown preview matches the current inputs
+    ready = st.session_state.get(preview_key) == [asdict(change) for change in changes]
+    if ready:
+        if changes:
+            st.markdown(f"**{t('ms_will_change', n=len(changes))}**")
+            _show_preview(changes, papers, names, scope)
+        else:
+            st.info(t("ms_no_changes"))
+    with st.container(horizontal=True, vertical_alignment="center", gap="small", key="ms_edit_footer"):
+        st.caption(t("ms_undo_hint"))
+        if st.button(t("ms_cancel"), key="ms_edit_cancel", type="tertiary"):
+            _close_dialog()
+            st.rerun()
+        can_apply = ready and bool(changes)
+        label = t("ms_apply_n", n=len(changes)) if can_apply else t("ms_apply")
+        if st.button(label, type="primary", key=f"{scope}_apply", disabled=not can_apply):
             try:
                 matrix_tools.apply_changes(table_id, changes)
             except ValueError:
                 st.warning(t("ms_conflict"))
             else:
-                st.session_state.pop(preview_key, None)
                 if method == "harmonize":
                     st.session_state[f"{scope}_reset"] = [(f"{scope}_harm_values_{column}", []),
                                                           (f"{scope}_standard", "")]
+                changed = ", ".join(dict.fromkeys(names[change.column_id] for change in changes))
+                st.session_state[TOAST_KEY] = t("ms_applied", n=len(changes), column=changed)
+                _close_dialog()
                 st.rerun()
 
 
@@ -213,39 +257,80 @@ def _export_labels():
     return {key: t(f"ms_{key}") for key in keys}
 
 
+def _chosen_columns(columns, scope):
+    """The export columns also decide the checks and the grid. The Export dialog is not drawn on every run,
+    so the choice is kept beside the widget key; the widget value, when there is one, is the newest."""
+    ids = [column["id"] for column in columns]
+    stored = st.session_state.get(f"{scope}_export_columns", st.session_state.get(f"{scope}_columns_kept"))
+    selected = [cid for cid in stored if cid in ids] if stored is not None else ids
+    return [column for column in columns if column["id"] in selected]
+
+
 def _export_settings(columns, scope):
-    """Columns to export and page references: read before the grid, drawn in the Export popover (M-04 took
-    them off the filter row). Returns the chosen column ids and the page mode."""
+    """M-06: Columns to export (full width) and page references, drawn in the Export dialog.
+    Returns the chosen column ids and the page mode."""
     names = {column["id"]: column["name"] for column in columns}
-    selected = st.multiselect(t("ms_columns"), list(names), default=list(names),
+    kept = [column["id"] for column in _chosen_columns(columns, scope)]
+    selected = st.multiselect(t("ms_columns"), list(names), default=kept,
                               format_func=names.get, placeholder=t("ms_choose"), key=f"{scope}_export_columns")
+    st.session_state[f"{scope}_columns_kept"] = selected
     modes = {key: t(f"ms_{key}") for key in ("inline", "separate", "hidden")}
-    mode = _select(st, t("ms_page_refs"), modes, f"{scope}_page_mode")
+    mode = _select(st, t("ms_page_refs_mode"), modes, f"{scope}_page_mode")
     return selected, mode
 
 
-def _downloads(rows, columns, mode, project_name, table_name):
-    """The seven exports, unchanged, in the Export popover instead of the sticky bar (M-04, no dialog yet)."""
+def _export_file(key, rows, columns, mode, project_name, table_name):
+    """One of the seven exports: (data, file name, mime), the same files as before batch 2."""
     filename = framing.safe_name(table_name, fallback="matrix")
     labels = _export_labels()
-    st.download_button(t("ms_xlsx"), matrix_export.to_xlsx(rows, columns, mode, labels=labels),
-                       f"{filename}.xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                       key="ms_download_xlsx", type="primary", on_click="ignore")
-    prompt = matrix_export.to_prompt(rows, columns, project_name, table_name, labels=labels)
-    exports = (
-        ("csv", "csv", "text/csv", matrix_export.to_csv(rows, columns, mode, labels=labels)),
-        ("prompt", "md", "text/markdown", prompt),
-        ("markdown", "md", "text/markdown", matrix_export.to_markdown(rows, columns, mode, labels=labels)),
-        ("bib", "bib", "application/x-bibtex", matrix_export.to_bibtex(rows, columns)),
-        ("ris", "ris", "application/x-research-info-systems", matrix_export.to_ris(rows, columns)),
-        ("json", "json", "application/json", matrix_export.to_json(rows, columns)),
-    )
-    with st.container(horizontal=True, key="ms_other_formats"):
-        for key, extension, mime, data in exports:
-            stem = f"{filename}-prompt" if key == "prompt" else filename
-            st.download_button(t(f"ms_{key}"), data, f"{stem}.{extension}", mime,
-                               key=f"ms_download_{key}", on_click="ignore")
-    st.code(prompt, language="markdown", height=200)
+    if key == "xlsx":
+        return (matrix_export.to_xlsx(rows, columns, mode, labels=labels), f"{filename}.xlsx",
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+    if key == "prompt":
+        return (matrix_export.to_prompt(rows, columns, project_name, table_name, labels=labels),
+                f"{filename}-prompt.md", "text/markdown")
+    exports = {
+        "csv": ("csv", "text/csv", lambda: matrix_export.to_csv(rows, columns, mode, labels=labels)),
+        "markdown": ("md", "text/markdown", lambda: matrix_export.to_markdown(rows, columns, mode, labels=labels)),
+        "bib": ("bib", "application/x-bibtex", lambda: matrix_export.to_bibtex(rows, columns)),
+        "ris": ("ris", "application/x-research-info-systems", lambda: matrix_export.to_ris(rows, columns)),
+        "json": ("json", "application/json", lambda: matrix_export.to_json(rows, columns)),
+    }
+    extension, mime, build = exports[key]
+    return build(), f"{filename}.{extension}", mime
+
+
+def _export_dialog(rows, filtered, columns, scope, project_name, table_name):
+    """M-06: format list with captions, columns, page references, papers to export, a non-blocking warning
+    for empty cells and one download button named after the format and the number of papers."""
+    formats = {key: t(f"ms_fmt_{key}") for key in FORMATS}
+    with st.container(key="ms_export_dialog"):
+        left, right = st.columns([0.34, 0.66], gap="medium")
+        with left:
+            fmt = _radio(t("ms_format"), formats, f"{scope}_export_format", "xlsx",
+                         captions=[t(f"ms_fmt_{key}_cap") for key in FORMATS])
+        with right:
+            selected, mode = _export_settings(columns, scope)
+            scopes = {"all": t("ms_scope_all", n=len(rows)), "filtered": t("ms_scope_filtered", n=len(filtered))}
+            which = _radio(t("ms_export_scope"), scopes, f"{scope}_export_scope", "filtered", horizontal=True)
+            export_rows = filtered if which == "filtered" else rows
+            chosen = [column for column in columns if column["id"] in selected]
+            issues = matrix_tools.health(export_rows, [column["id"] for column in chosen])
+            empty, unreferenced = len(issues["empty"]), len(issues["unreferenced"])
+            if empty:
+                st.warning(t("ms_export_warn_both", n=empty, m=unreferenced) if unreferenced
+                           else t("ms_export_warn_empty", n=empty), icon=":material/warning:")
+            data, file_name, mime = _export_file(fmt, export_rows, chosen, mode, project_name, table_name)
+            with st.container(horizontal=True, horizontal_alignment="right", vertical_alignment="center",
+                              gap="small", key="ms_export_footer"):
+                if st.button(t("ms_close"), key="ms_export_close", type="tertiary"):
+                    _close_dialog()
+                    st.rerun()
+                st.download_button(t("ms_download_n", format=formats[fmt], n=len(export_rows)), data, file_name,
+                                   mime, key=f"ms_download_{fmt}", type="primary", icon=":material/download:",
+                                   on_click="ignore")
+        if fmt == "prompt":
+            st.code(data, language="markdown", height=200)
 
 
 def _grid(rows, chosen, mode, issues, scope):
@@ -279,7 +364,10 @@ def _render_body():
     if not projects:
         st.info(t("ms_no_projects"))
         return
-    # M-01: one toolbar row: Project, Table on the left; Undo and Export… at the right end.
+    toast = st.session_state.pop(TOAST_KEY, None)
+    if toast:
+        st.toast(toast, icon=":material/check_circle:")
+    # M-01: one toolbar row: Project, Table on the left; Edit tools, Undo and Export… at the right end.
     toolbar = st.container(horizontal=True, key="ms_toolbar", vertical_alignment="center", gap="small")
     with toolbar:
         project = st.selectbox(t("ms_project"), list(projects), format_func=projects.get, key="ms_project",
@@ -290,47 +378,58 @@ def _render_body():
         actions = st.container(horizontal=True, horizontal_alignment="right", vertical_alignment="center",
                                gap="small", key="ms_toolbar_actions")
     if not tables:
+        _close_dialog()
         with actions:
-            st.popover(t("ms_export_btn"), key="ms_export", type="primary", disabled=True)
+            st.button(t("ms_tools"), key="ms_edit_tools", icon=":material/edit:", disabled=True)
+            st.button(t("ms_export_btn"), key="ms_export", type="primary", disabled=True)
         empty_state("🗂️", "ms_empty_no_table", "ms_empty_no_table_body",
                     [("ms_create_table", lambda: go("reader"), "ms_empty_create_table")])
         return
     scope = f"ms_matrix_{table}"
+    if st.session_state.get(DIALOG_KEY, (None, scope))[1] != scope:
+        _close_dialog()   # a dialog of another table never reopens here
     columns, rows, has_flags = matrix_tools.load_matrix(project, table)
     with actions:
+        edit_slot = st.empty()
         undo = st.button(t("ms_undo"), key=f"{scope}_undo", icon=":material/undo:", help=t("ms_undo_hint"),
                          disabled=not matrix_tools.can_undo(table))
         export_slot = st.empty()
     if undo:
         _undo(table, scope)
-    # The Export popover is drawn once the rows are known (M-09 disables it while no row is shown), but its
-    # column choice already decides the checks and the grid: read it from the session state first.
-    ids = [column["id"] for column in columns]
-    stored = st.session_state.get(f"{scope}_export_columns")
-    selected = [cid for cid in stored if cid in ids] if stored is not None else ids
-    chosen = [column for column in columns if column["id"] in selected]
+    # Edit tools and Export… are drawn once the rows are known (M-09 disables them while no row is shown), but
+    # the export column choice already decides the checks and the grid: read it from the session state first.
+    chosen = _chosen_columns(columns, scope)
     mode = _current(f"{scope}_page_mode", "inline")
     if not rows:
-        export_slot.popover(t("ms_export_btn"), key="ms_export", type="primary", disabled=True)
+        _close_dialog()
+        edit_slot.button(t("ms_tools"), key="ms_edit_tools", icon=":material/edit:", disabled=True)
+        export_slot.button(t("ms_export_btn"), key="ms_export", type="primary", disabled=True)
         empty_state("📄", "ms_empty_no_papers", "ms_empty_no_papers_body",
                     [("ms_open_reader", lambda: go("reader"), "ms_empty_open_reader"),
                      ("ms_open_library", lambda: go("scout_library"), "ms_empty_open_library")])
         return
     issues = matrix_tools.health(rows, [column["id"] for column in chosen], has_flags)
     filtered = _filters(rows, issues, scope)
-    export = export_slot.popover(t("ms_export_btn"), key="ms_export", type="primary", disabled=not filtered)
-    with export:
-        selected, mode = _export_settings(columns, scope)
-    chosen = [column for column in columns if column["id"] in selected]
+    # as before batch 2, Edit tools are not offered for a table without columns
+    if edit_slot.button(t("ms_tools"), key="ms_edit_tools", icon=":material/edit:",
+                        disabled=not (filtered and columns)):
+        _open_dialog(EDIT, scope)
+    if export_slot.button(t("ms_export_btn"), key="ms_export", type="primary", disabled=not filtered):
+        _open_dialog(EXPORT, scope)
     if not filtered:
-        # M-09: no empty grid; Export… is disabled and Edit tools are not offered while no row is shown.
+        # M-09: no empty grid; Export… and Edit tools are disabled while no row is shown.
+        _close_dialog()
         empty_state("🔎", "ms_empty_no_match", "ms_empty_no_match_body",
                     [("ms_clear_filters", lambda: _request_clear(scope), "ms_empty_clear_filters")])
         return
     _grid(filtered, chosen, mode, issues, scope)
-    _edit_tools(filtered, columns, table, scope, len(rows))
-    with export:
-        _downloads(filtered, chosen, mode, projects[project], tables[table])
+    # Layer 5 (LAYOUT_CONTRACT): at most one dialog per run, never both.
+    opened = st.session_state.get(DIALOG_KEY)
+    if opened == (EDIT, scope) and columns:
+        _show_dialog("ms_tools", _edit_dialog, filtered, columns, table, scope, len(rows))
+    elif opened == (EXPORT, scope):
+        _show_dialog("ms_export_title", _export_dialog, rows, filtered, columns, scope, projects[project],
+                     tables[table])
 
 
 def _request_clear(scope):
