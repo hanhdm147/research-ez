@@ -1395,3 +1395,28 @@ body:has([data-testid="stDialog"]) #rez-page-scroll { display: none; }
   background: var(--rez-card);
   border-top: 1px solid var(--rez-border-soft);
 }
+/* Matrix Studio batch 1 (M-01, M-02, M-04, M-07): stepper row, one toolbar row, one filter row, the grid card.
+   The pill stepper itself is untouched (LAYOUT_CONTRACT KEEP 1); only the eyebrow and the subtitle are hidden. */
+.st-key-ms_page { gap: var(--rez-sp-3); }
+.st-key-ms_head .rez-crumb,
+.st-key-ms_head .rez-sub { display: none; }
+.st-key-ms_head .rez-title { font-size: 1.3rem; }
+.st-key-ms_head .st-key-page_head { margin-bottom: 0; }
+.st-key-ms_toolbar { min-height: 38px; max-height: 44px; flex-wrap: nowrap; }
+.st-key-ms_toolbar [data-baseweb="select"] > div { min-height: 36px; }
+.st-key-ms_toolbar_actions { flex: 1 1 auto; min-width: 0; }
+.st-key-ms_filter_row { flex-wrap: nowrap; min-height: 38px; }
+.st-key-ms_filter_row [data-testid="stMarkdownContainer"] { margin-bottom: 0; }
+.st-key-ms_filter_row [data-testid="stMarkdownContainer"] p {
+  margin: 0; white-space: nowrap; font-weight: 600; color: var(--rez-caption);
+}
+.st-key-ms_filter_row [data-testid="stCaptionContainer"] { white-space: nowrap; margin: 0; }
+.st-key-ms_filter_row button p { white-space: nowrap; }
+.st-key-ms_grid_card {
+  background-color: var(--rez-card);
+  border: 1px solid var(--rez-border-soft);
+  border-radius: var(--rez-rad-outer);
+  box-shadow: var(--rez-card-bevel), var(--rez-card-layer);
+  padding: var(--rez-sp-2);
+}
+.st-key-ms_other_formats { gap: var(--rez-sp-2); }
