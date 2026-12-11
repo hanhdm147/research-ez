@@ -405,3 +405,13 @@ model." Nothing here starts before FB-16 is done; the repository stays private u
 - FB-177 Screen 4: Word .docx (APA 3-line table + APA 7 reference list), LaTeX .tex (booktabs/longtable), Obsidian/Notion .zip (Index_Matrix.md + one .md per paper with YAML frontmatter, [[AuthorYear]] links).
 - FB-178 Screen 4: NVivo/ATLAS.ti/MAXQDA case-attribute CSV layouts beyond the Level-1 JSON.
 - FB-179 Screen 3 Peek: "Wow" left-panel option 3 (page heat-map strip from stored rects) and option 2 (live column checklist).
+
+Added 2026-12-11 (Library request and the deep upgrades of `docs/specs/ux-audit-2026-12-10.md`):
+
+- FB-180 Library: add a paper by DOI or title (OpenAlex lookup, user confirms before saving). Post-15 batch 1.
+- FB-181 (DU1) Scout: save kept papers straight into a project. Post-15 batch 1.
+- FB-182 (DU2) One data source for screens 3 and 4 (unify `reader_fields` with the project matrix).
+- FB-183 (DU3) Simpler thematic map.
+- FB-184 (DU4) Bulk open-access PDF fetch.
+- FB-185 (DU5) Basic / advanced mode.
+- FB-186 (DU6) Dark-mode contrast pass.

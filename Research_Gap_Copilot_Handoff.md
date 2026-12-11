@@ -80,6 +80,10 @@ Product rules shared by all agents are in `AGENTS.md`. Further decisions:
 
 ## 7. Next steps (in order)
 
+**Merged (11/12):** Screen 3 R1–R4 and Matrix Studio are in `main` (`bd2236a`, pushed); the "not pushed or merged" notes about them below are out of date.
+
+**Post-15 batch 1 (11/12, prompts in `exports/codex/post15/`):** Codex works in `rez-codex` on `feat/post15-batch1`: add by DOI or title (FB-180), save into a project (FB-181), LaTeX and Obsidian export (part of FB-177). Antigravity reviews. Not verified yet; do not merge before the Dec 15 demo without a Claude check.
+
 **Screen 3 redesign R1–R4 (11/12, branches `feat/r1-reader-clean` → `feat/r4-polish`, local commits, not pushed or merged):** spec `docs/specs/screen3-4-redesign.md`, FB-170..179. Manual reading only (`services/reader_team_graph.py` FROZEN), two-row top bar with back-to-project, right-click menu and hotkeys on the PDF, reading map panel, paper tone. Walked on a temporary DB at 1366 × 768 (VI / EN / 繁體, light / dark, not every screen in every combination). Not tried: real academic PDFs, clipboard copy, opening Translate / Scholar, the thumbnail toggle in a browser. Screen 4 M4 is merged on top, see below.
 
 **Screen 4 Matrix Studio (11/12, branch `integrate/m4-studio` = Screen 3 chain + `feat/s4-m4-studio`, local, not pushed or merged into `main`):** step 4 is now "Refine & export" (`/matrix-studio`): health chips, filters, find & replace and value harmonizer with preview and one-step undo, XLSX / CSV / prompt pack / Markdown / BibTeX / RIS / JSON. The old Lit Review page (thematic map, evidence explorer, gap cards, PRISMA, meeting file, Zotero push) is only reachable by `/litreview`. Walked on a temporary DB at 1366 × 768. Not tried: opening the exported files in Excel / Zotero, real data. Known: Streamlit's own "Select all" stays in English (FB-150).
