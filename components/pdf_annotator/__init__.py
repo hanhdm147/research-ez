@@ -51,6 +51,13 @@ _LABELS = {
     "prompt_paper": "Paper",
     "prompt_page": "PDF page",
     "prompt_quote": "Quote",
+    # batch 4: templates the reader fills in (R-02 C-numbers, R-05 pager, R-06 rail legend)
+    "column_label": "C{n} · {name}",
+    "column_tag": "C{n}",
+    "prev_page_text": "‹ Previous page",
+    "next_page_text": "Next page ›",
+    "page_of": "Page {p} / {n}",
+    "map_with_quotes": "Sections with quotes",
 }
 
 _mount = st.components.v2.component(

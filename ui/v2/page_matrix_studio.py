@@ -6,7 +6,7 @@ import pandas as pd
 import streamlit as st
 
 from core import framing, library_storage, matrix_export, matrix_tools, reader_matrix_store
-from ui.v2.common import empty_state, go, lang, page_header, t
+from ui.v2.common import column_label, empty_state, go, lang, page_header, t
 from ui.v2.i18n import EN, VI, ZH
 from ui.v2.i18n_studio import STUDIO_TEXT
 
@@ -344,7 +344,7 @@ def _export_dialog(rows, filtered, columns, scope, project_name, table_name):
             st.code(data, language="markdown", height=200)
 
 
-def _grid(rows, chosen, mode, issues, scope):
+def _grid(rows, chosen, mode, issues, scope, columns=None):
     """M-03 / M-04: the matrix with a read-only Check column; Check and Citation key stay on the left."""
     labels = {**_export_labels(), "check": t("ms_check")}
     headers, records = matrix_export.matrix_records(rows, chosen, mode, labels=labels)
@@ -356,6 +356,10 @@ def _grid(rows, chosen, mode, issues, scope):
     frame.insert(0, check, [_check_text(counts.get(row["item_id"], {})) for row in rows])
     config = {check: st.column_config.TextColumn(check, disabled=True, pinned=True),
               labels["citekey"]: st.column_config.TextColumn(labels["citekey"], pinned=True)}
+    for column in chosen:   # M-08: "C1 · Theory", the same C-number as the Reader (R-02); labels only
+        name = column.get("name") or ""
+        if name and name in headers and name not in config:
+            config[name] = st.column_config.Column(column_label(column, columns or chosen))
     height = min(GRID_HEIGHT, GRID_HEAD + GRID_ROW * len(records))
     with st.container(key="ms_grid_card"):
         st.dataframe(frame, hide_index=True, height=height, column_config=config,
@@ -433,7 +437,7 @@ def _render_body():
         empty_state("🔎", "ms_empty_no_match", "ms_empty_no_match_body",
                     [("ms_clear_filters", lambda: _request_clear(scope), "ms_empty_clear_filters")])
         return
-    _grid(filtered, chosen, mode, issues, scope)
+    _grid(filtered, chosen, mode, issues, scope, columns)
     # Layer 5 (LAYOUT_CONTRACT): at most one dialog per run, never both.
     opened = st.session_state.get(DIALOG_KEY)
     if opened == (EDIT, scope) and columns:

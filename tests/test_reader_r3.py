@@ -102,4 +102,4 @@ def test_panel_is_narrow_enough():
     from pathlib import Path
 
     css = (Path(__file__).resolve().parents[1] / "components/pdf_annotator/frontend/reader.css").read_text("utf-8")
-    assert "flex: 0 0 224px;" in css
+    assert "flex: 0 0 232px;" in css   # batch 4 R-06: the rail is 232 px (was 224 px)

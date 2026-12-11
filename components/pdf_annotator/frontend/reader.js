@@ -134,6 +134,11 @@ function externalUrl(prefix, text, suffix = "") {
   return {url: prefix + encodeURIComponent(cut) + suffix, truncated: cut.length < text.length};
 }
 
+// Fill a Python-supplied template such as "C{n} · {name}"; unknown fields stay as written.
+function fill(template, values) {
+  return String(template ?? "").replace(/\{(\w+)\}/g, (field, name) => (name in values ? String(values[name]) : field));
+}
+
 function createReader(root) {
   const find = (selector) => root.querySelector(selector);
   const scroll = find("[data-scroll]");
@@ -148,6 +153,11 @@ function createReader(root) {
   const suggest = find("[data-suggest]");
   const progress = find("[data-progress]");
   const emptyColumns = find("[data-empty-columns]");
+  // R-06: one legend line above the section map (labels.map_with_quotes); index.html stays unchanged.
+  const mapLegend = document.createElement("p");
+  mapLegend.className = "rezc-pdf-map-legend";
+  mapLegend.hidden = true;
+  outlineTree.before(mapLegend);
   let noteFilter = null;
   let panelTab, activeSection, preferredSection;
   let outlineEntries = [];
@@ -189,13 +199,31 @@ function createReader(root) {
     status.textContent = data.labels[key] || "";
   }
 
+  // R-02: the C-number is the column's place in data.columns (sorted by col_order in Python).
+  function columnNumber(column) {
+    const index = column ? data.columns.indexOf(column) : -1;
+    return index < 0 ? null : index + 1;
+  }
+
+  function columnTag(column) {
+    const n = columnNumber(column);
+    return n ? fill(data.labels.column_tag, {n}) : "";
+  }
+
+  function columnLabel(column, name = column?.name ?? "") {
+    const n = columnNumber(column);
+    return n ? fill(data.labels.column_label, {n, name}) : String(name);
+  }
+
   function updateControls() {
     pageInput.closest("label").hidden = Boolean(data.page_ratios?.length);
     pageInput.disabled = !pdf;
     pageInput.value = pdf ? page : "";
     pageInput.max = pdf?.numPages ?? 1;
     for (const total of root.querySelectorAll("[data-total]")) {
-      total.textContent = pdf ? (total.closest(".rezc-pdf-bottom") ? `${page} / ` : "/ ") + pdf.numPages : "";
+      if (!pdf) total.textContent = "";
+      else if (total.closest(".rezc-pdf-bottom")) total.textContent = fill(data.labels.page_of, {p: page, n: pdf.numPages});
+      else total.textContent = "/ " + pdf.numPages;
     }
     for (const button of previous) button.disabled = !pdf || page <= 1;
     for (const button of next) button.disabled = !pdf || page >= pdf.numPages;
@@ -221,12 +249,11 @@ function createReader(root) {
     for (const col of data.columns) {
       const btn = document.createElement("button");
       btn.type = "button";
-      const orderTag = col.col_order ? `${col.col_order}. ` : "";
       const shortName = String(col.name || "").length > 18
         ? String(col.name).slice(0, 17) + "…"
         : String(col.name || "");
-      btn.textContent = `${orderTag}${shortName}`;
-      btn.title = `${orderTag}${col.name || ""}`;
+      btn.textContent = columnLabel(col, shortName);
+      btn.title = columnLabel(col);
       if (/^#[a-f\d]{6}$/i.test(col.color_hex)) btn.style.backgroundColor = col.color_hex;
       btn.onclick = (event) => {
         event.stopPropagation();
@@ -237,11 +264,52 @@ function createReader(root) {
     view.overlays.append(pop);
   }
 
+  // R-03: the right edge of the page's text, as a fraction of the page width (cached per drawn page).
+  function textRightEdge(view) {
+    if (view.textRight != null) return view.textRight;
+    const box = view.sheet.getBoundingClientRect();
+    let right = 0;
+    for (const span of view.layer.querySelectorAll("span")) {
+      const rect = span.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0 && span.textContent.trim()) right = Math.max(right, rect.right - box.left);
+    }
+    if (box.width > 0 && right > 0) view.textRight = right / box.width;
+    return view.textRight ?? null;
+  }
+
+  // R-03: put a column tag in the page's right margin, level with the first line of its highlight.
+  // Tags never overlap each other: a tag that would sit on an earlier one moves just below it.
+  function placeTag(view, tag, anchor, placed) {
+    const sheetWidth = view.sheet.offsetWidth;
+    const sheetHeight = view.sheet.offsetHeight;
+    if (!sheetWidth || !sheetHeight) {   // page not laid out yet: right edge, first line
+      tag.style.right = "4px";
+      tag.style.top = Math.max(0.015, anchor.y) * 100 + "%";
+      return;
+    }
+    const tagWidth = tag.offsetWidth;
+    const tagHeight = tag.offsetHeight;
+    const gap = 4;
+    const reserve = 18;   // room for the × that appears on hover, so the tag stays on the page
+    const edge = textRightEdge(view);
+    const fromText = edge == null ? sheetWidth : edge * sheetWidth + gap;
+    const left = Math.max(gap, Math.min(fromText, sheetWidth - tagWidth - reserve - gap));
+    let top = (anchor.y + anchor.height / 2) * sheetHeight - tagHeight / 2;
+    top = Math.max(gap, Math.min(top, sheetHeight - tagHeight - gap));
+    for (const other of placed.sort((first, second) => first.top - second.top)) {
+      if (top < other.top + other.height + 2 && top + tagHeight + 2 > other.top) top = other.top + other.height + 2;
+    }
+    placed.push({top, height: tagHeight});
+    tag.style.left = left + "px";
+    tag.style.top = top + "px";
+  }
+
   function updateAnnotations(view) {
     if (!view?.ready) return;
     view.saved.replaceChildren();
     view.overlays.replaceChildren();
     view.hits = [];
+    const placed = [];
     for (const annotation of data.annotations) {
       if (Number(annotation.page_num) !== view.page) continue;
       let rects = savedRectangles(annotation);
@@ -258,18 +326,16 @@ function createReader(root) {
       if (annotation.kind === "highlight" && annotation.id != null) view.hits.push({annotation, rects});
 
       const anchor = rects[0];
-      const colOrder = annotation.col_order ?? column?.col_order;
       const colName = annotation.column_name ?? column?.name ?? "";
+      const colTag = columnTag(column);
 
       if (annotation.kind === "highlight" && anchor) {
         const tag = document.createElement("div");
         tag.className = "rezc-pdf-col-tag";
-        tag.style.left = Math.min(0.95, Math.max(0.01, anchor.x)) * 100 + "%";
-        tag.style.top = Math.max(0.015, anchor.y) * 100 + "%";
         tag.style.backgroundColor = safeColor;
-        if (colName) tag.title = colOrder ? `C${colOrder}: ${colName}` : colName;
+        if (colName) tag.title = column ? columnLabel(column, colName) : colName;
         const labelSpan = document.createElement("span");
-        labelSpan.textContent = annotation.mark === "key" ? "★" : colOrder ? `[C${colOrder}]` : "•";
+        labelSpan.textContent = annotation.mark === "key" ? "★" : colTag || "•";
         tag.append(labelSpan);
         if (annotation.id != null) {
           const delBtn = document.createElement("button");
@@ -285,7 +351,9 @@ function createReader(root) {
           tag.append(delBtn);
         }
         if (fresh) tag.classList.add("rezc-pdf-badge-flash");
+        tag.tabIndex = 0;   // keyboard users reach the × through :focus-within
         view.overlays.append(tag);
+        placeTag(view, tag, anchor, placed);
       }
 
       if (annotation.kind === "translation" && annotation.translation_text) {
@@ -577,11 +645,14 @@ function createReader(root) {
       const ids = sections[section.index]?.column_ids ?? [];
       section.marks.replaceChildren(...ids.map((id) => {
         const mark = dot(columnById(id)?.color_hex);
-        mark.title = columnById(id)?.name ?? "";
+        mark.title = columnById(id) ? columnLabel(columnById(id)) : "";
         return mark;
       }));
-      if (!ids.length && map?.total) section.marks.textContent = data.labels.map_empty;
+      // R-06: no "empty" word per section; a section without quotes is greyed out instead.
+      section.button.closest(".rezc-pdf-outline-row").classList.toggle("is-empty", !ids.length && Boolean(map?.total));
     }
+    mapLegend.hidden = !map?.total || !outlineEntries.length;
+    mapLegend.replaceChildren(dot(""), data.labels.map_with_quotes ?? "");
     emptyColumns.replaceChildren();
     const empty = (map?.empty_columns ?? []).map(columnById).filter(Boolean);
     if (!empty.length) return;
@@ -590,7 +661,7 @@ function createReader(root) {
     emptyColumns.append(title, ...empty.map((column) => {
       const button = document.createElement("button");
       button.type = "button";
-      button.append(dot(column.color_hex), `${column.col_order}. ${column.name}`);
+      button.append(dot(column.color_hex), columnLabel(column));
       button.setAttribute("aria-pressed", String(column.id === data.active_column_id));
       button.onclick = () => component.setStateValue("picked_column", {column_id: column.id, event_id: nextEventId()});
       return button;
@@ -619,8 +690,8 @@ function createReader(root) {
       chip.type = "button";
       if (id == null) chip.textContent = data.labels.map_all;
       else {
-        chip.append(dot(columnById(id)?.color_hex), String(columnById(id)?.col_order ?? ""));
-        chip.title = columnById(id)?.name ?? "";
+        chip.append(dot(columnById(id)?.color_hex), columnTag(columnById(id)));
+        chip.title = columnById(id) ? columnLabel(columnById(id)) : "";
       }
       chip.setAttribute("aria-pressed", String(noteFilter === id));
       chip.onclick = () => {
@@ -1126,7 +1197,7 @@ function createReader(root) {
         const list = document.createElement("div");
         list.className = "rezc-pdf-menu-columns";
         data.columns.forEach((item, index) => list.append(menuButton(
-          `${item.col_order ? item.col_order + ". " : ""}${item.name}`, index < 9 ? String(index + 1) : "",
+          columnLabel(item), index < 9 ? String(index + 1) : "",
           () => emit("assign_column", item), item.color_hex)));
         menu.append(title, list);
         const note = menuButton(labels.menu_note, "Shift+A", askNote);
@@ -1281,6 +1352,13 @@ function createReader(root) {
       for (const [element, key] of [...previous.map((button) => [button, "previous_page"]),
         ...next.map((button) => [button, "next_page"]), [scroll, "document"]]) {
         element.setAttribute("aria-label", data.labels[key]);
+      }
+      // R-05: the pager under the page shows text buttons (prev_page_text / next_page_text); the text is the name.
+      for (const [buttons, key] of [[previous, "prev_page_text"], [next, "next_page_text"]]) {
+        for (const button of buttons.filter((item) => item.closest(".rezc-pdf-bottom"))) {
+          button.textContent = data.labels[key];
+          button.removeAttribute("aria-label");
+        }
       }
       setStatus(statusKey);
       const nextSource = pdfSource(component);

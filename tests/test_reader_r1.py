@@ -23,7 +23,7 @@ def test_new_labels_in_every_language(matrix_env, language):
     text = V2_TEXT[language]
     back = at.button(key=f"rm_back_project_{pid}")
     assert back.label == text["rm_back_project"] and back.proto.icon == ":material/arrow_back:"
-    assert at.button(key=f"rm_assign_{iid}").label == text["rm_pdf_highlight"]
+    assert at.button(key=f"rm_assign_{iid}").label == text["b4_assign"]   # batch 4 R-04: "Assign"
     assert at.button(key=f"rm_act_snowball_{iid}").label == text["ls_nav_snowball"] == text["ls_snowball_tab"]
     assert at.button(key=f"rm_act_overview_{iid}").label == text["rm_act_overview"]
     assert at.button(key=f"rm_act_pdf_{iid}").label == text["rm_act_manage_pdf"]
@@ -76,7 +76,7 @@ def test_active_column_progress_and_assign_request(matrix_env):
     first, second = [c["id"] for c in mstore.get_matrix_table(tid)["columns"]]
     mstore.upsert_matrix_cell(tid, first, iid, "N/A")                 # N/A counts as done
     at.run()
-    assert at.get_by_key(f"rd_columns_{iid}").proto.popover.label == "1/2"
+    assert at.get_by_key(f"rd_columns_{iid}").proto.popover.label == "1/2 columns"   # batch 4 R-04
     assert _payload(at)["active_column_id"] == first and _payload(at)["assign_request"] is None
     at.selectbox(key=f"rm_active_col_{tid}").set_value(second).run()
     at.button(key=f"rm_assign_{iid}").click().run()

@@ -36,7 +36,8 @@ from core import reader
 from core import reader_matrix_store as mstore
 from core import scout_store as store
 from core.pdf_text_clean import clean_quote, page_markers
-from ui.v2.common import STEPS, empty_state, go, help_tip, lang, open_view, t
+from ui.v2.common import (STEPS, column_label, column_number, empty_state, go, help_tip, lang, load_b4_css,
+                          open_view, t)
 from ui.v2.components import PAPERS_DIR, pdf_path
 from ui.v2.i18n import LANG_NAMES, VI, ZH, translate
 from ui.v2.page_scout import tier_badge
@@ -170,23 +171,26 @@ def download_oa(item: Dict[str, Any]):
 
     from core.discovery import download_pdf
 
-    with tempfile.TemporaryDirectory() as tmp:
-        res = download_pdf(
-            {
-                "oa_pdf_url": item.get("oa_pdf_url"),
-                "openalex_id": item["item_id"],
-                "pdf_locations": _oa_locations(item),
-                "doi": item.get("doi"),
-                "title": item.get("title"),
-                "year": item.get("year"),
-                "first_author": item.get("first_author"),
-            },
-            tmp,
-            allow_paid=False,
-        )
-        if res.get("ok"):
-            return Path(res["path"]).read_bytes(), None
-        return None, res.get("error") or "?"
+    try:
+        with tempfile.TemporaryDirectory() as tmp:
+            res = download_pdf(
+                {
+                    "oa_pdf_url": item.get("oa_pdf_url"),
+                    "openalex_id": item["item_id"],
+                    "pdf_locations": _oa_locations(item),
+                    "doi": item.get("doi"),
+                    "title": item.get("title"),
+                    "year": item.get("year"),
+                    "first_author": item.get("first_author"),
+                },
+                tmp,
+                allow_paid=False,
+            )
+            if res.get("ok"):
+                return Path(res["path"]).read_bytes(), None
+            return None, res.get("error") or "?"
+    except Exception as exc:  # noqa: BLE001 - FB-138 / L-07: a failed download (e.g. HTTP 403) never crashes a page
+        return None, str(exc) or type(exc).__name__
 
 
 def pdf_browser_links(row, item: Dict[str, Any]) -> None:
@@ -410,7 +414,7 @@ def _default_table_name(project_name: str, existing_count: int) -> str:
 
 
 def _table_option_label(tbl: Dict[str, Any]) -> str:
-    return t("rm_table_option", name=tbl["name"], n=tbl.get("column_count", 0))
+    return t("b4_table_label", name=tbl["name"])   # R-01: never "(4+5)"
 
 
 def _active_table_key(project_id: int) -> str:
@@ -571,22 +575,21 @@ def _render_matrix_builder(project: Dict[str, Any]) -> None:
 
         with st.container(key=f"rm_b_rows_{pid}"):
             for idx in range(n_cols):
-                order_num = 5 + idx
                 color_hex = st.session_state.get(f"rm_b_ccolor_{pid}_{idx}") or mstore.pastel_color_for(idx)
                 if f"rm_b_cname_{pid}_{idx}" not in st.session_state:
                     st.session_state[f"rm_b_cname_{pid}_{idx}"] = t("rm_custom_col_default", k=idx + 1)
                 c_ord, c_dot, c_name, c_hint = st.columns([0.08, 0.06, 0.38, 0.48], vertical_alignment="center")
-                c_ord.markdown(f"**#{order_num}**")
+                c_ord.markdown(f"**{t('b4_col_number', n=idx + 1)}**")   # R-02: C1..Cn, never "#5"
                 c_dot.html(
                     f"<span title='{escape(color_hex)}' style='display:inline-block;width:18px;height:18px;"
                     f"border-radius:50%;background:{escape(color_hex)};border:1px solid var(--rez-border-soft);"
                     f"vertical-align:middle'></span>"
                 )
                 c_name.text_input(
-                    t("rm_col_name_label", order=order_num),
+                    t("rm_col_name_label", order=t("b4_col_number", n=idx + 1)),
                     key=f"rm_b_cname_{pid}_{idx}",
                     label_visibility="collapsed",
-                    placeholder=t("rm_col_name_label", order=order_num),
+                    placeholder=t("rm_col_name_label", order=t("b4_col_number", n=idx + 1)),
                 )
                 c_hint.text_input(
                     t("rm_col_hint_label"),
@@ -605,11 +608,11 @@ def _render_matrix_builder(project: Dict[str, Any]) -> None:
                 st.session_state[f"rm_builder_err_{pid}"] = t("rm_err_table_name")
                 st.rerun()
             cols_payload: List[Dict[str, Any]] = []
-            bad_order: Optional[int] = None
+            bad_order: Optional[str] = None
             for idx in range(n_cols):
                 cname = (st.session_state.get(f"rm_b_cname_{pid}_{idx}") or "").strip()
                 if not cname:
-                    bad_order = 5 + idx
+                    bad_order = t("b4_col_number", n=idx + 1)
                     break
                 cols_payload.append(
                     {
@@ -688,54 +691,48 @@ def _render_matrix_tab(project: Dict[str, Any]) -> None:
         papers_dir=PAPERS_DIR,
     )
 
-    # 1-row table management toolbar
-    pick_key = f"rm_table_pick_{pid}"
-    st.session_state[pick_key] = active_tid
-
-    def _on_pick_table() -> None:
-        st.session_state[_active_table_key(pid)] = int(st.session_state[pick_key])
-        st.session_state.pop(f"rm_del_confirm_{pid}", None)
-
-    bar = st.container(horizontal=True, vertical_alignment="center", key=f"rd_bar_matrix_{pid}")
-    bar.selectbox(
-        t("rm_pick_table"),
-        list(table_map),
-        format_func=lambda tid: _table_option_label(table_map[tid]),
-        key=pick_key,
-        label_visibility="collapsed",
-        width=330,
-        on_change=_on_pick_table,
-    )
-    if bar.button(t("rm_btn_new_table"), key=f"rm_btn_new_{pid}", type="primary"):
-        _init_builder_state(project, tables, action="create", mode="tccm")
-        st.rerun()
-    if bar.button(t("rm_btn_edit_cols"), key=f"rm_btn_edit_{pid}"):
-        _init_builder_state(project, tables, action="edit", table_id=active_tid)
-        st.rerun()
-
+    # R-07: one toolbar line. The table picker is in the header (R-01, _header_table_picker).
     del_confirm_key = f"rm_del_confirm_{pid}"
-    if bar.button(t("rm_btn_delete_table"), key=f"rm_btn_del_{pid}"):
-        st.session_state[del_confirm_key] = active_tid
-        st.rerun()
-
-    csv_bytes = mstore.export_matrix_csv(grid)
-    bar.download_button(
-        t("rm_btn_export_csv"),
-        data=csv_bytes,
-        file_name=_safe_filename(active_table["name"], "csv"),
-        mime="text/csv",
-        key=f"rm_dl_csv_{pid}_{active_tid}",
-    )
-    if mstore.has_openpyxl():
-        xlsx_bytes = mstore.export_matrix_xlsx(grid)
-        bar.download_button(
-            t("rm_btn_export_xlsx"),
-            data=xlsx_bytes,
-            file_name=_safe_filename(active_table["name"], "xlsx"),
-            mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-            key=f"rm_dl_xlsx_{pid}_{active_tid}",
+    bar = st.container(horizontal=True, vertical_alignment="center", gap="xsmall", wrap=False,
+                       key=f"rd_bar_matrix_{pid}")
+    bar.toggle(t("rm_starred_only"), key=starred_key)
+    search = (bar.text_input(t("b4_search_table"), key=f"rm_search_{pid}", placeholder=t("b4_search_table"),
+                             label_visibility="collapsed", icon=":material/search:", width=220) or "").strip()
+    with bar.popover(t("b4_table_menu"), key=f"rm_table_menu_{pid}", icon=":material/table_chart:"):
+        if st.button(t("rm_btn_new_table"), key=f"rm_btn_new_{pid}", icon=":material/add:", width="stretch"):
+            _init_builder_state(project, tables, action="create", mode="tccm")
+            st.rerun()
+        if st.button(t("rm_btn_edit_cols"), key=f"rm_btn_edit_{pid}", icon=":material/edit:", width="stretch"):
+            _init_builder_state(project, tables, action="edit", table_id=active_tid)
+            st.rerun()
+        if st.button(t("rm_btn_delete_table"), key=f"rm_btn_del_{pid}", icon=":material/delete:",
+                     width="stretch"):
+            st.session_state[del_confirm_key] = active_tid
+            st.rerun()
+    with bar.popover(t("b4_export_menu"), key=f"rm_export_menu_{pid}", icon=":material/download:"):
+        st.download_button(
+            t("rm_btn_export_csv"),
+            data=mstore.export_matrix_csv(grid),
+            file_name=_safe_filename(active_table["name"], "csv"),
+            mime="text/csv",
+            key=f"rm_dl_csv_{pid}_{active_tid}",
+            width="stretch",
         )
-    bar.checkbox(t("rm_starred_only"), key=starred_key)
+        if mstore.has_openpyxl():
+            st.download_button(
+                t("rm_btn_export_xlsx"),
+                data=mstore.export_matrix_xlsx(grid),
+                file_name=_safe_filename(active_table["name"], "xlsx"),
+                mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                key=f"rm_dl_xlsx_{pid}_{active_tid}",
+                width="stretch",
+            )
+        if st.button(t("b4_go_refine"), key=f"rm_export_refine_{pid}", type="tertiary"):
+            go("matrix_studio")
+    save_slot = bar.empty()   # Save changes (n) is drawn here once the editor has counted the changes
+    # st.page_link takes no key; a keyed tertiary button does the same switch (go() is not used in a callback)
+    if bar.button(t("b4_go_refine"), key=f"rm_go_refine_{pid}", type="tertiary"):
+        go("matrix_studio")
 
     # 2-step delete confirmation strip
     if st.session_state.get(del_confirm_key) == active_tid:
@@ -761,7 +758,7 @@ def _render_matrix_tab(project: Dict[str, Any]) -> None:
         f"<span style='display:inline-flex;align-items:center;gap:5px;background:color-mix(in srgb, var(--rez-card) 82%, {escape(c['color_hex'])});"
         f"color:var(--rez-heading);padding:2px 8px;border-radius:999px;font-size:0.78rem;font-weight:600;"
         f"border:1px solid var(--rez-border-soft);margin:2px 3px 2px 0'>"
-        f"<b>{c['col_order']}.</b> {escape(c['name'])}</span>"
+        f"<b>{escape(t('b4_col_number', n=column_number(c, custom_cols)))}</b> {escape(c['name'])}</span>"
         for c in custom_cols
     )
     st.html(
@@ -769,13 +766,18 @@ def _render_matrix_tab(project: Dict[str, Any]) -> None:
         f"{escape(t('rm_col_legend_caption'))}</span>{chips}</div>"
     )
 
-    rows = grid["rows"]
-    if not rows:
+    all_rows = grid["rows"]
+    if not all_rows:
         st.info(t("rm_starred_empty"))
         return
+    rows = [r for r in all_rows if _row_matches(r, search)] if search else all_rows
+    if not rows:
+        st.caption(t("b4_search_none"))
 
     # Build DataFrame for st.data_editor (fixed cols 1..4 disabled, custom cols 5..4+n editable)
     editor_key = f"rm_editor_{pid}_{active_tid}_{int(starred_only)}_{lang()}"
+    if search:   # another row set needs its own editor (edits are kept by row position)
+        editor_key += "_" + hashlib.sha1(search.casefold().encode("utf-8")).hexdigest()[:8]
     # Unsaved edits are kept beside the editor: a new one (language change) starts from them.
     draft_key = f"rm_draft_{active_tid}_{int(starred_only)}"
     draft = st.session_state.get(draft_key) or {"seed": {}, "live": {}}
@@ -805,11 +807,11 @@ def _render_matrix_tab(project: Dict[str, Any]) -> None:
     }
     for col in custom_cols:
         cid = int(col["id"])
-        header_lbl = f"{col['col_order']}. {col['name']}"
+        header_lbl = column_label(col, custom_cols)   # R-02: "C1 · Theory"
         help_txt = col.get("ai_hint") or None
         col_cfg[f"c_{cid}"] = st.column_config.TextColumn(header_lbl, help=help_txt, width="medium")
 
-    edited_df = st.data_editor(
+    edited_df = df if not rows else st.data_editor(
         df,
         key=editor_key,
         column_config=col_cfg,
@@ -817,8 +819,11 @@ def _render_matrix_tab(project: Dict[str, Any]) -> None:
         num_rows="fixed",
         hide_index=True,
         width="stretch",
+        height=35 * (min(len(rows), 12) + 1) + 3,   # R-07: up to 12 rows show without an inner scroll bar
     )
-    typed: Dict[tuple, tuple] = {}
+    shown = {r["paper_id"] for r in rows}
+    # edits of rows the search hides stay in the draft
+    typed: Dict[tuple, tuple] = {k: v for k, v in draft["live"].items() if k[0] not in shown}
     for row_idx, r in enumerate(rows):
         for col in custom_cols:
             cid = int(col["id"])
@@ -829,8 +834,10 @@ def _render_matrix_tab(project: Dict[str, Any]) -> None:
                 typed[(r["paper_id"], cid)] = (old_val, new_val)
     st.session_state[draft_key] = {"seed": draft["seed"], "live": typed}
 
-    save_row = st.container(horizontal=True, vertical_alignment="center", key=f"rm_save_row_{pid}_{active_tid}")
-    if save_row.button(t("rm_btn_save_cells"), key=f"rm_save_cells_{pid}_{active_tid}", type="primary"):
+    save_row = save_slot.container(horizontal=True, vertical_alignment="center", width="content",
+                                   key=f"rm_save_row_{pid}_{active_tid}")
+    if save_row.button(t("b4_save_changes", n=len(typed)), key=f"rm_save_cells_{pid}_{active_tid}",
+                       type="primary", disabled=not typed, icon=":material/save:"):
         changed = len(typed)
         for (paper_id, cid), (_, new_val) in typed.items():
             mstore.upsert_matrix_cell(
@@ -849,6 +856,14 @@ def _render_matrix_tab(project: Dict[str, Any]) -> None:
             st.rerun()
         else:
             st.toast(t("rm_toast_no_cell_changes"))
+
+
+def _row_matches(row: Dict[str, Any], term: str) -> bool:
+    """R-07: "Search the table" matches the paper data and the cell texts, case-insensitively."""
+    needle = term.casefold()
+    texts = [row.get("title_display"), row.get("author_year"), row.get("journal")]
+    texts += [(cell or {}).get("content") for cell in (row.get("cells") or {}).values()]
+    return any(needle in str(text or "").casefold() for text in texts)
 
 
 # ------------------------------------------------------------------ Tab 1: Read Paper (100%-width PDF Annotator, Package C2-Wire)
@@ -949,12 +964,19 @@ def _pdf_annotator_labels() -> Dict[str, str]:
         "map_no_notes": t("rm_map_no_notes"),
         "no_outline": t("rd_no_outline"),
         "navigation_panel": t("rd_pdf_panel"),
+        # batch 4: templates the component fills in itself (R-02 C-numbers, R-05 pager, R-06 rail)
+        "column_label": t("b4_col_label"),
+        "column_tag": t("b4_col_number"),
+        "prev_page_text": t("b4_prev_page_text"),
+        "next_page_text": t("b4_next_page_text"),
+        "page_of": t("b4_page_of"),
+        "map_with_quotes": t("b4_map_with_quotes"),
     }
 
 
-def _column_option_label(col: Dict[str, Any]) -> str:
+def _column_option_label(col: Dict[str, Any], cols: Optional[List[Dict[str, Any]]] = None) -> str:
     dot = _pastel_dot_for(col.get("color_hex") or "", int(col["col_order"]) - 5)
-    return f"{dot} {col['col_order']}. {_short_col_name(col['name'])}"
+    return f"{dot} {column_label(col, cols, _short_col_name(col['name']))}"
 
 
 def _request_assign(item_id: str) -> None:
@@ -970,17 +992,16 @@ def _render_column_details(
 ) -> None:
     for idx, col in enumerate(cols):
         cid = int(col["id"])
-        c_order = int(col["col_order"])
         cell = paper_cells.get(cid) or {}
         content = str(cell.get("content") or "")
         page_refs = cell.get("page_refs") or []
         has_data = bool(content.strip())
         dot = _pastel_dot_for(col.get("color_hex") or "", idx)
         tick = " ✓" if has_data else ""
-        pill_label = f"{dot} {c_order}. {_short_col_name(col['name'])}{tick}"
+        pill_label = f"{dot} {column_label(col, cols, _short_col_name(col['name']))}{tick}"
 
         with st.expander(pill_label, key=f"rm_pill_pop_{active_tid}_{cid}_{iid}"):
-            st.markdown(f"**{dot} {c_order}. {col['name']}**")
+            st.markdown(f"**{dot} {column_label(col, cols)}**")
             if col.get("ai_hint"):
                 st.caption(col["ai_hint"])
             if page_refs:
@@ -1081,7 +1102,8 @@ def _handle_pdf_annotator_event(
             )
             st.session_state[f"rm_sticky_col_{active_tid}"] = cid      # the next Enter goes to the same column
             st.session_state[f"rm_flash_{paper_id}"] = {"id": annot_id, "nonce": uuid4().hex}
-            msg = t("rm_c2_toast_assigned", k=col["col_order"], col=col["name"], page=page_num)
+            msg = t("rm_c2_toast_assigned", k=t("b4_col_number", n=column_number(col, list(col_by_id.values()))),
+                    col=col["name"], page=page_num)
             st.toast(msg)
             st.session_state["rm_toast"] = msg
             st.rerun()
@@ -1113,13 +1135,14 @@ def _handle_pdf_annotator_event(
             st.rerun()
 
 
-def _pick_reader_paper(header, papers: List[Dict[str, Any]]) -> Dict[str, Any]:
+def _pick_reader_paper(header, papers: List[Dict[str, Any]], no_pdf: frozenset = frozenset()) -> Dict[str, Any]:
     marks = {"read": "✅ ", "skimmed": "👀 "}
     labels = {
         p["item_id"]: (
             ("⭐ " if p.get("starred") else "")
             + marks.get(p.get("read_status") or "", "")
             + (p.get("title") or mstore.format_author_year(p))
+            + (f" · {t('b4_pdf_missing')}" if p["item_id"] in no_pdf else "")   # R-08
         )
         for p in papers
     }
@@ -1143,12 +1166,125 @@ def _pick_reader_paper(header, papers: List[Dict[str, Any]]) -> Dict[str, Any]:
 
 def _create_note_table_button(bar, pid: int) -> None:
     bar.button(
-        t("rm_create_table_inline"), key=f"rm_c2_go_matrix_{pid}", icon=":material/add:", type="primary",
-        on_click=st.session_state.update, args=({"rm_top_tab": "matrix"},),
+        t("b4_create_note_table"), key=f"rm_c2_go_matrix_{pid}", type="primary",
+        on_click=st.session_state.update, args=({"rm_top_tab": "matrix", f"rm_tpl_dialog_{pid}": True},),
     )
 
 
-def _render_read_tab(project: Dict[str, Any], item: Dict[str, Any]) -> None:
+def _template_dialog(project: Dict[str, Any]) -> None:
+    """R-08: pick a template and create the first note table. The only st.dialog of the Reader."""
+    pid = int(project["id"])
+    flag = f"rm_tpl_dialog_{pid}"
+    modes = ("tccm", "quant", "custom")
+
+    def _close() -> None:
+        st.session_state.pop(flag, None)
+
+    @st.dialog(t("rm_empty_tables_title"), on_dismiss=_close)
+    def show() -> None:
+        pick_key = f"rm_tpl_pick_{pid}"
+        if st.session_state.get(pick_key) not in modes:
+            st.session_state[pick_key] = "tccm"
+        mode = st.pills(t("rm_mode_label"), modes, key=pick_key,
+                        format_func=lambda m: t(f"rm_tpl_{m}_title")) or "tccm"
+        st.caption(t(f"rm_tpl_{mode}_cols"))
+        if st.button(t("b4_create_table"), key=f"rm_tpl_create_{pid}", type="primary"):
+            if mode == "custom":
+                _init_builder_state(project, [], action="create", mode=mode)
+            else:
+                tid = mstore.create_matrix_table(
+                    pid, _default_table_name(project["name"], 0), _preset_columns_for_mode(mode),
+                )
+                st.session_state[_active_table_key(pid)] = tid
+                st.session_state["rm_toast"] = t("rm_toast_table_saved")
+            _close()
+            st.rerun()
+
+    show()
+
+
+def _header_table_picker(top, project: Dict[str, Any], tables: List[Dict[str, Any]], view: str) -> None:
+    """R-01: the note-table picker sits in the header row ("Table: name"); with 0 tables the header shows
+    "+ Create note table" instead of an empty picker (R-08)."""
+    pid = int(project["id"])
+    if not tables:
+        _create_note_table_button(top, pid)
+        return
+    active_tid = _sync_active_table(pid, tables)
+    tmap = {int(tb["id"]): tb for tb in tables}
+    # same keys as before the move: rm_table_pick_{pid} on the Notes tab, rm_read_table_pick_{pid} on Read
+    pick_key = f"rm_table_pick_{pid}" if view == "matrix" else f"rm_read_table_pick_{pid}"
+    st.session_state[pick_key] = active_tid
+
+    def _on_pick_table() -> None:
+        st.session_state[_active_table_key(pid)] = int(st.session_state[pick_key])
+        st.session_state.pop(f"rm_del_confirm_{pid}", None)
+
+    # labels are made here, not in format_func: AppTest calls format_func outside the script run
+    labels = {tid: _table_option_label(tb) for tid, tb in tmap.items()}
+    top.selectbox(
+        t("rm_pick_table"),
+        list(tmap),
+        format_func=labels.__getitem__,
+        key=pick_key,
+        label_visibility="collapsed",
+        width=190,
+        on_change=_on_pick_table,
+    )
+
+
+def _render_no_pdf_paper(project: Dict[str, Any], item: Dict[str, Any], papers: List[Dict[str, Any]],
+                         pdf_ids: set) -> None:
+    """R-08: the picked paper has no PDF: Upload PDF (primary), Find a free PDF, Pick another paper.
+    A failed free-PDF download is a warning in place (FB-138)."""
+    iid = item["item_id"]
+    failed_key = f"rd_free_failed_{iid}"
+    upload_open = f"rd_upload_open_{iid}"
+    with st.container(border=True, key=f"empty_b4_no_pdf_{iid}"):
+        st.markdown(f"### 📄 {t('b4_no_pdf_title')}")
+        row = st.container(horizontal=True, gap="xsmall", vertical_alignment="center", key=f"rd_no_pdf_row_{iid}")
+        if row.button(t("b4_upload_pdf"), key=f"rd_upload_pdf_{iid}", type="primary", icon=":material/upload:"):
+            st.session_state[upload_open] = True
+        fetch = row.button(t("b4_find_free_pdf"), key=f"rd_find_free_{iid}", icon=":material/travel_explore:")
+        others = [p for p in papers if p["item_id"] != iid]
+        if others and row.button(t("b4_pick_other"), key=f"rd_pick_other_{iid}", type="tertiary"):
+            nxt = next((p for p in others if p["item_id"] in pdf_ids), others[0])
+            st.session_state["rd_current"] = nxt["item_id"]   # rd_pick follows rd_current on the next run
+            st.rerun()
+        if fetch:
+            with st.spinner(t("b4_find_free_pdf")):
+                data, error = download_oa(item)
+            if error or not data:
+                st.session_state[failed_key] = error or "?"
+            else:
+                st.session_state.pop(failed_key, None)
+                _attach_reader_pdf(item, data)
+        if st.session_state.get(failed_key):
+            st.warning(t("b4_free_pdf_failed"), icon=":material/error:")
+        if st.session_state.get(upload_open) or st.session_state.get(failed_key):
+            upload = st.file_uploader(t("b4_upload_pdf"), type=["pdf"], key=f"rd_upload_{iid}")
+            if upload is not None and st.session_state.get(f"rd_upload_seen_{iid}") != upload.file_id:
+                st.session_state[f"rd_upload_seen_{iid}"] = upload.file_id
+                _attach_reader_pdf(item, upload.getvalue())
+
+
+def _attach_reader_pdf(item: Dict[str, Any], data: bytes) -> None:
+    """Store a PDF for a paper with the Library's own storage call, then reopen the Reader on it."""
+    iid = item["item_id"]
+    try:
+        saved = library.attach_pdf(iid, data, base_dir=None, replace=False)
+    except Exception:  # noqa: BLE001 - shown in place, never a traceback
+        st.session_state[f"rd_free_failed_{iid}"] = "attach"
+        return
+    for key in (f"rd_free_failed_{iid}", f"rd_upload_open_{iid}"):
+        st.session_state.pop(key, None)
+    name = getattr(saved, "name", "") or ""
+    st.session_state["rm_toast"] = t("ls_pdf_saved", filename=name) if name else t("lr_saved")
+    st.session_state["rd_current"] = iid
+    st.rerun()
+
+
+def _render_read_tab(project: Dict[str, Any], item: Dict[str, Any], more) -> None:
     pid = int(project["id"])
     tables = mstore.list_matrix_tables(pid)
     active_tid = _sync_active_table(pid, tables)
@@ -1176,29 +1312,9 @@ def _render_read_tab(project: Dict[str, Any], item: Dict[str, Any]) -> None:
         paper_cells = (row_match or {}).get("cells") or {}
 
     path_ok = bool(path and path.is_file())
-    right = bar.container(horizontal=True, vertical_alignment="center", gap="xxsmall",
+    right = bar.container(horizontal=True, vertical_alignment="center", gap="xxsmall", wrap=False,
                           horizontal_alignment="right", key=f"rd_note_controls_{iid}")
     active_col = None
-    if tables:
-        tmap = {int(tb["id"]): tb for tb in tables}
-        tpick_key = f"rm_read_table_pick_{pid}"
-        st.session_state[tpick_key] = active_tid
-
-        def _on_read_table_change() -> None:
-            st.session_state[_active_table_key(pid)] = int(st.session_state[tpick_key])
-
-        right.selectbox(
-            t("rm_pick_table"),
-            list(tmap),
-            format_func=lambda tid: _table_option_label(tmap[tid]),
-            key=tpick_key,
-            label_visibility="collapsed",
-            width=230,
-            on_change=_on_read_table_change,
-        )
-    else:
-        _create_note_table_button(right, pid)
-
     if cols:
         by_id = {int(c["id"]): c for c in cols}
         col_key = f"rm_active_col_{active_tid}"
@@ -1211,25 +1327,28 @@ def _render_read_tab(project: Dict[str, Any], item: Dict[str, Any]) -> None:
         # Reassigning keeps the sticky choice alive while another paper or view is shown.
         st.session_state[col_key] = (st.session_state.get(col_key)
                                      if st.session_state.get(col_key) in by_id else next(iter(by_id)))
+        # R-04: "Assigning to [● C1 · Theory] Assign  4/5 columns" in one compact row
+        right.html(f'<span class="rez-b4-assign-label">{escape(t("b4_assigning_to"))}</span>', width="content")
+        col_labels = {cid: _column_option_label(col, cols) for cid, col in by_id.items()}
         active_col = right.selectbox(
-            t("rm_pdf_column"),
+            t("b4_assigning_to"),
             list(by_id),
-            format_func=lambda cid: _column_option_label(by_id[cid]),
+            format_func=col_labels.__getitem__,
             key=col_key,
             label_visibility="collapsed",
-            width=170,
+            width=190,
         )
         right.button(
-            t("rm_pdf_highlight"), key=f"rm_assign_{iid}", disabled=not path_ok, help=t("rm_assign_help"),
-            on_click=_request_assign, args=(iid,),
+            t("b4_assign"), key=f"rm_assign_{iid}", disabled=not path_ok, help=t("rm_assign_help"),
+            type="primary", icon=":material/keyboard_return:", on_click=_request_assign, args=(iid,),
         )
         done = sum(bool(str((paper_cells.get(cid) or {}).get("content") or "").strip()) for cid in by_id)
-        with right.popover(f"{done}/{len(cols)}", key=f"rd_columns_{iid}", icon=":material/task_alt:",
+        progress = t("b4_assign_progress_one" if len(cols) == 1 else "b4_assign_progress", x=done, n=len(cols))
+        with right.popover(progress, key=f"rd_columns_{iid}", icon=":material/task_alt:",
                            help=t("rm_progress_help", done=done, total=len(cols))):
             _render_column_details(iid, active_tid, cols, paper_cells)
 
-    # FB-135: the less used controls sit in one menu, so this bar stays on one line
-    more = right.popover("", key=f"rd_more_{iid}", icon=":material/more_horiz:", help=t("rm_more_menu"))
+    # FB-135: the less used controls sit in one menu; R-01 puts the menu in the header row
     with more:
         _project_actions(pid, iid)  # first, so they are visible without scrolling
         st.divider()
@@ -1398,7 +1517,8 @@ def _resolve_active_project(projects: List[Dict[str, Any]]) -> Dict[str, Any]:
 
 
 def render() -> None:
-    st.html("<style>[data-testid='stMainBlockContainer']{padding-top:3rem}</style>")
+    # R-00: the old 3rem padding put the sticky header 6 px over the content; style_b4.css sets both
+    load_b4_css("reader", *(("reader_notes",) if st.session_state.get("rm_top_tab") == "matrix" else ()))
     if toast_msg := st.session_state.pop("rm_toast", None):
         st.toast(toast_msg)
 
@@ -1439,10 +1559,15 @@ def render() -> None:
         st.session_state[tab_key] = "read"
 
     pdf_papers = mstore.list_project_pdf_papers(active_pid, papers_dir=PAPERS_DIR)
+    pdf_ids = {p["item_id"] for p in pdf_papers}
+    # R-08: papers of the project without a PDF are listed too, so they can get one here
+    missing = [p for p in library.list_library_papers(project_id=active_pid) if p["item_id"] not in pdf_ids]
+    papers = pdf_papers + missing
 
-    # Keep project, paper and view in the first row.
+    # R-01: one header row: back, project, paper, note table, Read | Notes, the ... menu and "?".
     head = st.container(key="rd_head")
-    top = head.container(horizontal=True, vertical_alignment="center", gap="xsmall", key="rd_head_top")
+    top = head.container(horizontal=True, vertical_alignment="center", gap="xsmall", wrap=False,
+                         key="rd_head_top")
     if top.button(t("rm_back_project"), key=f"rm_back_project_{active_pid}", icon=":material/arrow_back:",
                   help=chosen_project["name"]):
         _go_to_project(active_pid)
@@ -1452,13 +1577,15 @@ def render() -> None:
         format_func=lambda pid: project_map[pid]["name"],
         key="rm_project_select",
         label_visibility="collapsed",
-        width=200,
+        width=170,
         on_change=_on_project_change,
     )
-    item = _pick_reader_paper(top, pdf_papers) if pdf_papers and st.session_state[tab_key] == "read" else None
+    reading = st.session_state[tab_key] == "read"
+    item = _pick_reader_paper(top, papers, frozenset(p["item_id"] for p in missing)) if papers and reading else None
+    _header_table_picker(top, chosen_project, tables, st.session_state[tab_key])
     tab_labels = {
-        "read": t("rm_tab_read"),
-        "matrix": t("rm_tab_matrix", n=len(tables)),
+        "read": t("b4_tab_read"),
+        "matrix": t("b4_tab_notes", n=len(tables)),
     }
     active_tab = top.segmented_control(
         t("rm_tab_switcher"),
@@ -1467,19 +1594,25 @@ def render() -> None:
         format_func=tab_labels.__getitem__,
         label_visibility="collapsed",
     ) or "read"
+    more = None
+    if active_tab == "read" and item is not None and item["item_id"] in pdf_ids:
+        more = top.popover("", key=f"rd_more_{item['item_id']}", icon=":material/more_horiz:",
+                           help=t("rm_more_menu"))
     with top:
         help_tip("rm_help_short", "page_reader")
 
     if active_tab == "matrix":
         _render_matrix_tab(chosen_project)
-    elif not pdf_papers:
-        if not tables:
-            _create_note_table_button(st, active_pid)
-        empty_state(
-            "📄",
-            "rm_no_pdf_title",
-            "rm_no_pdf_body",
-            [("rm_go_library", lambda: _open_library_for_project(active_pid), f"rm_btn_go_lib_{active_pid}")],
-        )
+    elif not papers:
+        # R-08: project with no paper: one sentence, one primary button
+        with st.container(border=True, key=f"empty_b4_no_paper_{active_pid}"):
+            st.markdown(f"### 📚 {t('b4_no_paper_title')}")
+            if st.button(t("rm_go_library"), key=f"rm_btn_go_lib_{active_pid}", type="primary",
+                         icon=":material/library_books:"):
+                _open_library_for_project(active_pid)
+    elif item is not None and item["item_id"] not in pdf_ids:
+        _render_no_pdf_paper(chosen_project, item, papers, pdf_ids)
     elif item is not None:
-        _render_read_tab(chosen_project, item)
+        _render_read_tab(chosen_project, item, more)
+    if not tables and st.session_state.get(f"rm_tpl_dialog_{active_pid}"):
+        _template_dialog(chosen_project)
