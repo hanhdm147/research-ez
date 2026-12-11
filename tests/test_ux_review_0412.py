@@ -209,9 +209,9 @@ def test_reader_empty_pdf_redirects_to_library(tmp_db):
     at.session_state["rd_library_project"] = proj["id"]
     _goto(at, "reader")
     assert not at.exception, [e.value for e in at.exception]
-    text = _all_text(at)
-    assert V2_TEXT[EN]["rm_no_pdf_body"] in text
-    assert any(b.key == f"rm_btn_go_lib_{proj['id']}" for b in at.button)
+    # batch 4 R-08: a paper without PDF offers the fix in place (the upload button replaces the Library link)
+    keys = {b.key for b in at.button}
+    assert {"rd_upload_pdf_W3", "rd_find_free_W3"} <= keys   # "Pick another paper" needs a second paper
 
 
 # ------------------------------------------------------------------ 5. weak-gap actions

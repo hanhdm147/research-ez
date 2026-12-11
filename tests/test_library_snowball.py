@@ -5,7 +5,7 @@ import pytest
 
 from core import library_snowball as snowball, library_storage as storage, openalex
 from test_scout_library_ui import _open, _seed_picker, library_ui
-from ui.v2.i18n import LANG_NAMES, V2_TEXT
+from ui.v2.i18n import EN, LANG_NAMES, V2_TEXT
 
 
 def _candidate(title, doi=None, year=2024, citations=0, direction="backward"):
@@ -84,14 +84,12 @@ def test_inbox_and_empty_project(library_ui, language):
     storage.save_library_paper("Unassigned paper")
     at = _open(language)
     labels = V2_TEXT[language]
-    at.button(key="ls_kpi_project_count").click().run()
-    assert labels["ls_sb_select_project"] in [box.value for box in at.info]
-    at.button(key="ls_back_projects").click().run()
-    at.button(key="ls_classify_now").click().run()
-    assert labels["ls_sb_inbox"] in [box.value for box in at.info]
-    at.button(key="ls_back_projects").click().run()
-    at.button(key=f"ls_open_project_{project['id']}").click().run()
-    assert labels["ls_sb_empty_project"] in [box.value for box in at.info]
+    # batch 4 L-01: the header picker replaces the KPI tiles and "Back to projects"; a new scope opens on Papers
+    for scope, message in (("all", "ls_sb_select_project"), ("inbox", "ls_sb_inbox"),
+                           (project["id"], "ls_sb_empty_project")):
+        at.selectbox(key="ls_project_pick").select(scope).run()
+        at.segmented_control(key="ls_tabs").set_value(labels["ls_snowball_tab"]).run()
+        assert labels[message] in [box.value for box in at.info]
 
 
 def _snow_rows(at):
@@ -114,6 +112,7 @@ def test_project_snowball_search_graph_and_cache(library_ui, monkeypatch):
 
     at = _open()
     at.button(key=f"ls_open_project_{project['id']}").click().run()
+    at.segmented_control(key="ls_tabs").set_value(V2_TEXT[EN]["ls_snowball_tab"]).run()   # batch 4: one view
     seeds = _seed_picker(at, project['id'])
     assert {label.split(" (", 1)[0] for label in seeds.options} == {"DOI seed", "OpenAlex seed", "Missing identifier"}
     seeds.set_value([missing, "W2", doi_seed]).run()

@@ -36,6 +36,7 @@ def test_map_empty_and_render_with_cached_graph(library_ui, language):
     at = _open(language)
     labels = V2_TEXT[language]
     at.button(key=f"ls_open_project_{project['id']}").click().run()
+    at.segmented_control(key="ls_tabs").set_value(labels["ls_snowball_tab"]).run()   # batch 4: one view drawn
     assert labels["ls_map_waiting"] in [c.value for c in at.caption]
     _seed_picker(at, project['id']).set_value([seed_id]).run()
     key = (project["id"], (seed_id,), "both")

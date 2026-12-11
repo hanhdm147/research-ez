@@ -398,10 +398,10 @@ def test_screen3_apptest_matrix_workflow_and_zero_ai(matrix_env, lang):
     assert f"rm_dl_csv_{pid}_{tid}" in dl_keys
     assert f"rm_dl_xlsx_{pid}_{tid}" in dl_keys
 
-    # Starred-only filter checkbox works cleanly
-    at.checkbox(key=f"rm_star_only_{pid}").check().run()
+    # Starred-only filter works cleanly (a toggle since batch 4 R-07)
+    at.toggle(key=f"rm_star_only_{pid}").set_value(True).run()
     assert not at.exception, [e.value for e in at.exception]
-    at.checkbox(key=f"rm_star_only_{pid}").uncheck().run()
+    at.toggle(key=f"rm_star_only_{pid}").set_value(False).run()
 
     # 2-step delete confirmation prevents accidental 1-click deletion
     at.button(key=f"rm_btn_del_{pid}").click().run()
@@ -608,15 +608,15 @@ def test_c2_apptest_full_width_pdf_columns_menu_and_deduped_events(matrix_env, m
     # The Columns menu contains the inline editors for all custom columns.
     columns_menu = at.get_by_key(f"rd_columns_{p1}")
     labels = [block.label for block in columns_menu.get("expander")]
-    assert any("5. Lý thuyết" in label and "✓" not in label for label in labels)
-    assert any("6. Phương pháp" in label for label in labels)
+    assert any("C1 · Lý thuyết" in label and "✓" not in label for label in labels)   # batch 4 R-02
+    assert any("C2 · Phương pháp" in label for label in labels)
 
     at.text_area(key=f"rm_qf_txt_{tid}_{c1_id}_{p1}").set_value("Resource-based view").run()
     at.button(key=f"rm_qf_save_{tid}_{c1_id}_{p1}").click().run()
     assert not at.exception, [e.value for e in at.exception]
 
     labels = [block.label for block in at.get_by_key(f"rd_columns_{p1}").get("expander")]
-    assert any("5. Lý thuyết ✓" in label for label in labels)
+    assert any("C1 · Lý thuyết ✓" in label for label in labels)
 
     # Clear the cell from the same editor
     at.button(key=f"rm_qf_clear_{tid}_{c1_id}_{p1}").click().run()
