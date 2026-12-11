@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 188 36" width="188" height="36" role="img" aria-label="Research EZ dark">
+  <rect x="2" y="2" width="32" height="32" rx="8.5" fill="#133628" stroke="#245440" stroke-width="1.25" />
+  <rect x="8.5" y="8.5" width="5" height="19" rx="2" fill="#F4F8F6" />
+  <rect x="16" y="8.5" width="11.5" height="4.5" rx="1.75" fill="#7FA393" />
+  <rect x="16" y="15.75" width="11.5" height="4.5" rx="1.75" fill="#B6E548" />
+  <rect x="16" y="23" width="7.5" height="4.5" rx="1.75" fill="#F4F8F6" />
+  <text x="44" y="24.5" fill="#F4F8F6" font-family="&#39;Plus Jakarta Sans&#39;, &#39;Be Vietnam Pro&#39;, system-ui, -apple-system, sans-serif" font-size="20" font-weight="700" letter-spacing="-0.02em">Research</text>
+  <rect x="144" y="6" width="40" height="24" rx="6.5" fill="#B6E548" />
+  <text x="164" y="23" text-anchor="middle" fill="#071E15" font-family="&#39;Plus Jakarta Sans&#39;, &#39;Be Vietnam Pro&#39;, system-ui, -apple-system, sans-serif" font-size="15" font-weight="800" letter-spacing="0.03em">EZ</text>
+</svg>
