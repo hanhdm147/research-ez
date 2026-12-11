@@ -1445,6 +1445,7 @@ add("rm_c2_no_table_banner", "Chưa có bảng tổng hợp cho dự án này", 
 add("rm_c2_create_table_now", "+ Tạo bảng ngay", "+ Create table now", "+ 立即建立表格")
 add("rm_c2_pill_empty_hint", "Ô này chưa có dữ liệu cho bài hiện tại. Tô đoạn văn trên PDF để gán nhanh hoặc gõ trực tiếp bên dưới.", "This cell is empty for the current paper. Highlight text on the PDF to assign quickly, or type directly below.", "此論文在此欄位尚無資料。請直接在 PDF 反白段落指派，或在下方手動輸入。")
 add("rm_c2_pill_page_refs", "Trang tham chiếu: {refs}", "Page refs: {refs}", "參考頁碼：{refs}")
+add("rm_c2_pill_page_hint", "Gõ (p.X) để ghi trang PDF.", "Type (p.X) to record the PDF page.", "輸入 (p.X) 以記錄 PDF 頁碼。")
 add("rm_c2_pill_save", "Lưu", "Save", "儲存")
 add("rm_c2_pill_clear", "Xóa nội dung ô", "Clear cell", "清除內容")
 add("rm_c2_pill_cleared", "Đã xóa nội dung ô \"{col}\".", "Cleared cell \"{col}\".", "已清除「{col}」欄內容。")

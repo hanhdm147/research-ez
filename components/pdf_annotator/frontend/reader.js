@@ -279,7 +279,8 @@ function createReader(root) {
           delBtn.title = data.labels.delete || "Delete";
           delBtn.onclick = (event) => {
             event.stopPropagation();
-            triggerEvent({action: "delete_annotation", annotation_id: annotation.id, page_num: view.page});
+            // same as "Remove" in the right-click menu: the quote also leaves its table cell
+            triggerEvent({action: "unlink", annotation_id: annotation.id, page_num: view.page});
           };
           tag.append(delBtn);
         }

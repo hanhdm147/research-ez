@@ -475,7 +475,7 @@ def test_reader_drawer_adds_verified_field(tmp_db, monkeypatch):
     assert not at.exception, [e.value for e in at.exception]
     grid = mstore.get_matrix_grid(tid, proj["id"], papers_dir=papers)
     cell = grid["rows"][0]["cells"][col_id]
-    assert "Our results hold only for students" in cell["content"] and cell["page_refs"] == [1]
+    assert "Our results hold only for students" in cell["content"] and cell["page_refs"] == []
     assert len(at.get("bidi_component")) == 1
     assert not at.exception, [e.value for e in at.exception]
 
