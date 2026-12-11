@@ -1,4 +1,4 @@
-"""Research EZ Scout, Screen 3: lit review table, author-stated gap leads, Gap Framing cards, exports.
+"""Research EZ, Screen 3: lit review table, author-stated gap leads, Gap Framing cards, exports.
 No UI text: column titles and labels come from the caller (APP / ui translate them); English defaults.
 
 Gap Framing card = 2-3 verified quotes the user picks + four boxes:
@@ -467,7 +467,7 @@ def to_ics(start, minutes: int = 60, title: str = "", labels: Optional[Dict] = N
     end = start + timedelta(minutes=int(minutes))
     stamp = (now or datetime.now(timezone.utc)).strftime("%Y%m%dT%H%M%SZ")
     fmt = "%Y%m%dT%H%M%S"
-    raw = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Research EZ Scout//Meeting//EN", "CALSCALE:GREGORIAN",
+    raw = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Research EZ//Meeting//EN", "CALSCALE:GREGORIAN",
            "METHOD:PUBLISH", "BEGIN:VEVENT", f"UID:{uuid.uuid4()}@research-ez.local", f"DTSTAMP:{stamp}",
            f"DTSTART:{start.strftime(fmt)}", f"DTEND:{end.strftime(fmt)}",
            f"SUMMARY:{_ics_text(title or "Meeting")}",

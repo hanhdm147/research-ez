@@ -1,4 +1,4 @@
-"""Research EZ Scout Streamlit entry point.
+"""Research EZ Streamlit entry point.
 
 The Workspace sidebar lists the four steps in order: Scout & Shortlist, Library,
 Key Paper Reader, and Lit Review & Gaps. Each step expands to its own views. Settings is under System, and the
@@ -15,7 +15,8 @@ from pathlib import Path
 
 import streamlit as st
 
-st.set_page_config(page_title="Research EZ Scout", page_icon=":material/travel_explore:", layout="wide")
+_BRAND = Path(__file__).resolve().parent / "assets" / "brand"
+st.set_page_config(page_title="Research EZ", page_icon=str(_BRAND / "favicon32_dark.svg"), layout="wide")
 
 from ui.style import CSS_FILE as BASE_CSS_FILE
 from ui.v2.style_v2 import CSS_FILE, CJK_CSS, FONT_IMPORT, active_theme, page_scroll_controls, reader_css
@@ -69,10 +70,8 @@ def _pick_lang():
 
 
 st.session_state["v2_lang_pick"] = st.session_state[LANG_KEY]
-# The sidebar is dark in both themes, so use the white-on-forest brand mark above the menu.
-_LOGO = Path(__file__).resolve().parent / "assets" / "research_ez_logo.svg"
-if _LOGO.is_file():
-    st.logo(str(_LOGO), size="medium")
+# The sidebar is dark in both themes: dark lockup above the menu, the mark alone when it is collapsed.
+st.logo(str(_BRAND / "lockup_dark.svg"), size="large", icon_image=str(_BRAND / "mark_dark.svg"))
 
 
 def _scout():

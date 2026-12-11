@@ -1,4 +1,4 @@
-"""UI text of Research EZ Scout (12/2026): Screens 1-3, the agent's event codes, the SJR file setting,
+"""UI text of Research EZ (12/2026): Screens 1-3, the agent's event codes, the SJR file setting,
 library links. Same keys in the 3 languages, same str.format params. Merged into V2_TEXT by ui/v2/i18n.py.
 """
 
@@ -122,12 +122,12 @@ add("sc_unranked_help",
     "Có thể là tạp chí mới, tên chưa khớp hoặc không nằm trong danh sách nào đã nạp. Không có nghĩa là chất lượng thấp.",
     "May be a new or unmatched journal, or one outside the loaded lists. It does not mean low quality.",
     "可能是新期刊、名稱未比對成功，或不在已載入的清單中。不代表品質低。")
-add("sc_rank_t1", "Hạng đỉnh do REZ Scout tổng hợp từ nhiều bảng xếp hạng, mang tính chất tham khảo.",
-    "Top tier compiled by REZ Scout from multiple rankings for reference.", "REZ Scout 綜合多種排名所得的頂尖等級，僅供參考。")
-add("sc_rank_t2", "Hạng cao do REZ Scout tổng hợp từ nhiều bảng xếp hạng, mang tính chất tham khảo.",
-    "High tier compiled by REZ Scout from multiple rankings for reference.", "REZ Scout 綜合多種排名所得的高等級，僅供參考。")
-add("sc_rank_t3", "Hạng chuẩn do REZ Scout tổng hợp từ nhiều bảng xếp hạng, mang tính chất tham khảo.",
-    "Standard tier compiled by REZ Scout from multiple rankings for reference.", "REZ Scout 綜合多種排名所得的標準等級，僅供參考。")
+add("sc_rank_t1", "Hạng đỉnh do Research EZ tổng hợp từ nhiều bảng xếp hạng, mang tính chất tham khảo.",
+    "Top tier compiled by Research EZ from multiple rankings for reference.", "Research EZ 綜合多種排名所得的頂尖等級，僅供參考。")
+add("sc_rank_t2", "Hạng cao do Research EZ tổng hợp từ nhiều bảng xếp hạng, mang tính chất tham khảo.",
+    "High tier compiled by Research EZ from multiple rankings for reference.", "Research EZ 綜合多種排名所得的高等級，僅供參考。")
+add("sc_rank_t3", "Hạng chuẩn do Research EZ tổng hợp từ nhiều bảng xếp hạng, mang tính chất tham khảo.",
+    "Standard tier compiled by Research EZ from multiple rankings for reference.", "Research EZ 綜合多種排名所得的標準等級，僅供參考。")
 add("sc_rank_sjr", "Nhóm tứ phân vị chính thức của tạp chí theo SCImago Journal Rank.",
     "The journal’s official SCImago Journal Rank quartile.", "期刊在 SCImago Journal Rank 的官方四分位。")
 add("sc_rank_est", "Tứ phân vị ước tính từ số trích dẫn trung bình hai năm trên OpenAlex, so với tạp chí lõi cùng phân ngành.",

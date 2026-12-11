@@ -1,7 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="200" height="40" viewBox="0 0 200 40" role="img" aria-label="Research EZ Scout">
+<svg xmlns="http://www.w3.org/2000/svg" width="200" height="40" viewBox="0 0 200 40" role="img" aria-label="Research EZ">
   <rect x="1" y="2" width="36" height="36" rx="10" fill="#1A3E30"/>
   <path d="M11 27 L19 11 L27 27 Z" fill="none" stroke="#B4F105" stroke-width="3" stroke-linejoin="round"/>
   <circle cx="19" cy="22" r="2.6" fill="#B4F105"/>
-  <text x="46" y="19" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="800" fill="#FFFFFF">Research EZ</text>
-  <text x="46" y="34" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="600" fill="#A3B8AE">Scout</text>
+  <text x="46" y="26" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="800" fill="#FFFFFF">Research EZ</text>
 </svg>

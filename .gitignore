@@ -26,7 +26,7 @@ data/project_scope.json
 # local export packs (review zips)
 exports/
 
-# Research EZ Scout: official SCImago file (redistribution needs SCImago's written permission),
+# Research EZ: official SCImago file (redistribution needs SCImago's written permission),
 # search cache and agent checkpoints stay on this computer
 data/sjr/
 data/scout_cache/

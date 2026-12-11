@@ -1,4 +1,4 @@
-"""Journal tiers for Research EZ Scout: a pluggable lookup, highest tier wins. No UI text.
+"""Journal tiers for Research EZ: a pluggable lookup, highest tier wins. No UI text.
 
 Search is broad (any journal); the tier only sorts, badges and filters (minimum tier). Signals,
 checked on 2026-12-04 against the live OpenAlex API (a work's primary_location.source carries

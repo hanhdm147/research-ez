@@ -113,8 +113,8 @@ def render() -> None:
     if busy:
         st.info(t("set_busy"))
     render_api_settings(API_TEXT.get(lang()) or API_TEXT[EN], busy, expand_backup=expand_backup, main_card=True)
-    _sjr_box()      # Research EZ Scout: optional official SJR file, next to the API keys
-    _proxy_box()    # Research EZ Scout: library proxy prefix for "Open via library"
+    _sjr_box()      # Research EZ: optional official SJR file, next to the API keys
+    _proxy_box()    # Research EZ: library proxy prefix for "Open via library"
     from ui.v2.pending_ui import zotero_settings_box
     with st.expander(t("set_optional_zotero"), expanded=False, key="set_zotero_optional"):
         zotero_settings_box()

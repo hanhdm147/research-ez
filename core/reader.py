@@ -1,4 +1,4 @@
-"""Research EZ Scout, Screen 2: the Key Paper Reader. One structured LLM call per paper. No UI text.
+"""Research EZ, Screen 2: the Key Paper Reader. One structured LLM call per paper. No UI text.
 
 1. select_pages(): which PDF pages the AI reads (pure Python, no AI):
    - drop the tail from the first page whose line is a stand-alone "References" / "Bibliography" heading

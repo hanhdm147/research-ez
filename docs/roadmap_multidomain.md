@@ -1,4 +1,4 @@
-# Roadmap: multi-domain Research EZ Scout (post-Dec-15, ideas only)
+# Roadmap: multi-domain Research EZ (post-Dec-15, ideas only)
 
 Status: **ideas only**. Recorded on 2026-12-05 at Hân's request. Nothing here is built before the Dec 15 demo,
 and the scope of the current batches does not change. The demo keeps the default Business / IS pack.

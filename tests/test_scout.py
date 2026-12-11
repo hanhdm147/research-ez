@@ -1,4 +1,4 @@
-"""Tests for Research EZ Scout (12/2026). No API call: a fake OpenAlex client, a fake LLM, a fake Crossref.
+"""Tests for Research EZ (12/2026). No API call: a fake OpenAlex client, a fake LLM, a fake Crossref.
 
   1. journal tiers: signals from listed_in / curated lists / estimate / official SJR file, highest wins,
      minimum-tier filter, SCImago CSV check (year, outdated), local file save + remove.

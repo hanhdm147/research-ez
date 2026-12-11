@@ -141,7 +141,7 @@ UX walk after batches A–F (2026-12-10, no API keys, temporary DB):
   instead of a topic percentage; the order of results is unchanged.
 - **FB-169** `done` (2026-12-10) P2 – The "how this keyword suggestion differs" text (FB-160) is back as a tooltip.
 
-### Research EZ Scout (2026-12-04): ideas from Hân's external reviews, after Dec 15
+### Research EZ (2026-12-04): ideas from Hân's external reviews, after Dec 15
 
 Logged on 2026-12-04 while the Scout pivot was built (Hân approved the pivot the same day). Done in the
 Scout batch: tiers, Key Paper Scout, reader, gap framing, OA PDF fetch, library proxy / DOI / Scholar

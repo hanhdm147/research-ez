@@ -1,4 +1,4 @@
-"""Screen 3 of Research EZ Scout: Key Paper Reader (Package C1).
+"""Screen 3 of Research EZ: Key Paper Reader (Package C1).
 
 Project-scoped PDF reader and multi-table synthesis matrix (`4 fixed + n custom` columns, `1 <= n <= 16`).
 Strictly zero automatic AI calls on open (`0 token AI` in Package C1).

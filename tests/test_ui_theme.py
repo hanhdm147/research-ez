@@ -138,6 +138,17 @@ def test_logo_files():                                              # AC14
     assert "st.logo(" in (ROOT / "APP_v2.py").read_text(encoding="utf-8")
 
 
+def test_brand_files_and_page_title():
+    import xml.etree.ElementTree as ET
+
+    names = [f"{kind}_{tone}.svg" for kind in ("lockup", "mark", "favicon16", "favicon32") for tone in ("light", "dark")]
+    for name in names:
+        assert ET.parse(ROOT / "assets" / "brand" / name).getroot().tag.endswith("svg")
+    app = (ROOT / "APP_v2.py").read_text(encoding="utf-8")
+    assert 'page_title="Research EZ",' in app
+    assert 'st.logo(str(_BRAND / "lockup_dark.svg"), size="large"' in app
+
+
 def test_style_tier_badge_has_icon():                                     # AC12: never colour alone
     from ui.v2.page_scout import tier_badge
 

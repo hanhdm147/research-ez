@@ -1530,7 +1530,7 @@ from ui.v2.i18n_b3 import B3_TEXT as _B3_TEXT  # noqa: E402
 for _lang, _table in _B3_TEXT.items():
     V2_TEXT[_lang].update(_table)
 
-# Research EZ Scout (12/2026): screens 1-3, agent event codes, SJR file, library proxy
+# Research EZ (12/2026): screens 1-3, agent event codes, SJR file, library proxy
 from ui.v2.i18n_scout import SCOUT_TEXT as _SCOUT_TEXT  # noqa: E402
 
 for _lang, _table in _SCOUT_TEXT.items():

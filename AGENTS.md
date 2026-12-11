@@ -1,4 +1,4 @@
-# AGENTS.md - Research EZ Scout
+# AGENTS.md - Research EZ
 
 The one rule file for every coding agent. Local Streamlit app on Windows (`.venv`, Python 3.14) for PhD
 students doing a literature review. Course project: working and measurable beats perfect.
