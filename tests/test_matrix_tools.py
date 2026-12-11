@@ -83,3 +83,38 @@ def test_papers_without_a_citekey_get_a_readable_one():
             {"item_id": "a01", "citekey": None, "authors": "Logg, J.", "first_author": "", "year": 2019}]
     tools._fill_citekeys(rows)
     assert [row["citekey"] for row in rows] == ["Logg_2019", "Logg_2019_2"]
+
+
+def _cells(content, refs):
+    return [{"item_id": "a", "cells": {1: {"id": 1, "content": content, "page_refs": refs}}}]
+
+
+def test_harmonize_changes_only_the_matching_quote_and_keeps_notes():
+    rows = _cells("Survey — my note (p.4)\nExperiment (p.7)\nPanel • Survey (p.9)", [4, 7, 9])
+    assert tools.value_counts(rows, 1) == {"Survey": 1, "Experiment": 1, "Panel": 1}
+    [change] = tools.preview_harmonize(rows, 1, ["Survey"], "Questionnaire")
+    assert change.after == "Questionnaire — my note (p.4)\nExperiment (p.7)\nPanel • Questionnaire (p.9)"
+    assert change.after_refs == (4, 7, 9)
+
+
+def test_normalized_replace_keeps_the_other_entries():
+    rows = _cells("Quote  A (p.3)\nQuote  B (p.5)", [3, 5])
+    [change] = tools.preview_replace(rows, 1, "Quote A", "Quote A1", normalize=True)
+    assert change.after == "Quote A1 (p.3)\nQuote  B (p.5)"
+
+
+def test_replacing_a_page_marker_updates_page_refs_and_undo_restores_them(matrix_db):
+    project, table, (theory, _) = matrix_db
+    with db.get_connection() as conn:
+        conn.execute("UPDATE project_matrix_cells SET content = 'Trust (p.3)' WHERE paper_id = 'a' "
+                     "AND column_id = ?", (theory,))
+
+    def refs():
+        _, rows, _ = tools.load_matrix(project, table)
+        return next(row for row in rows if row["item_id"] == "a")["cells"][theory]["page_refs"]
+
+    _, rows, _ = tools.load_matrix(project, table)
+    tools.apply_changes(table, tools.preview_replace(rows, theory, " (p.3)", ""))
+    assert refs() == []
+    tools.undo_changes(table)
+    assert refs() == [3]

@@ -64,12 +64,12 @@ def remove_from_cell(existing: str, quote: str, page: int) -> str:
     return "\n".join(out).strip()
 
 
-_MARKER = r"[ \t]*\(pp?\.\s*[\d ,]+\)"
+PAGE_MARKER = r"[ \t]*\(pp?\.\s*[\d ,]+\)"
 
 
 def strip_page_markers(content: str) -> str:
     """The cell text without its `(p.X)` markers."""
-    return re.sub(_MARKER, "", content or "").strip()
+    return re.sub(PAGE_MARKER, "", content or "").strip()
 
 
 def page_markers(content: str) -> list[int]:
