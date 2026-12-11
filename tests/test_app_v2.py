@@ -464,7 +464,7 @@ def test_language_switch_keeps_the_view(full_db):
 
 
 def test_stepper_and_next_step_button(full_db):
-    """Research EZ Scout: Scout opens first; "Next step" and the stepper move between the 4 screens;
+    """Research EZ: Scout opens first; "Next step" and the stepper move between the 4 screens;
     the four screens of redesign step 7 are hidden pages that still open by their links."""
     at = _app().run()
     at.session_state["v2_lang"] = EN

@@ -1,4 +1,4 @@
-"""Screen 1 of Research EZ Scout: Scout & Shortlist.
+"""Screen 1 of Research EZ: Scout & Shortlist.
 
 FB-95 / FB-96 (05/12): the user writes an idea in plain words -> "Let's chat!" -> the agent team of
 core/scout_agent.py (Alvin, MiMi, Leo, Bella; LangGraph supervisor) runs in a background job while a chat

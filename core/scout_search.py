@@ -1,4 +1,4 @@
-"""Research EZ Scout: broad OpenAlex search, journal tiers, ranking, badges, cache. No AI, no UI text.
+"""Research EZ: broad OpenAlex search, journal tiers, ranking, badges, cache. No AI, no UI text.
 
 API facts (checked 2026-12-04, help.openalex.org pricing / authentication pages and a live call):
   - free key: $1 per day; search $1 per 1,000 calls ($0.001 each, meta.cost_usd says so);
@@ -53,7 +53,7 @@ CACHE_DIR = Path("data/scout_cache")
 SEMANTIC_SCHOLAR = "https://api.semanticscholar.org/graph/v1/paper/search"
 CROSSREF = "https://api.crossref.org/works/"
 CROSSREF_MAX = 25           # at most this many abstract look-ups per search (free API, polite)
-USER_AGENT = "ResearchEZScout/1.0 (local literature review tool)"
+USER_AGENT = "ResearchEZ/1.0 (local literature review tool)"
 
 
 def emit(on_status: StatusFn, code: str, **params) -> None:

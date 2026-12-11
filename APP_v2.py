@@ -1,4 +1,4 @@
-"""Research EZ Scout Streamlit entry point.
+"""Research EZ Streamlit entry point.
 
 The Workspace sidebar lists the four steps in order: Scout & Shortlist, Library,
 Key Paper Reader, and Lit Review & Gaps. Each step expands to its own views. Settings is under System, and the
@@ -15,7 +15,7 @@ from pathlib import Path
 
 import streamlit as st
 
-st.set_page_config(page_title="Research EZ Scout", page_icon=":material/travel_explore:", layout="wide")
+st.set_page_config(page_title="Research EZ", page_icon=":material/travel_explore:", layout="wide")
 
 from ui.style import CSS_FILE as BASE_CSS_FILE
 from ui.v2.style_v2 import CSS_FILE, CJK_CSS, FONT_IMPORT, active_theme, page_scroll_controls, reader_css

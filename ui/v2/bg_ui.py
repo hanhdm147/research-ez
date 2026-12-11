@@ -1,4 +1,4 @@
-"""Progress cards for the background AI jobs of Research EZ Scout (core/bg_jobs.py).
+"""Progress cards for the background AI jobs of Research EZ (core/bg_jobs.py).
 
 UX review 04/12 (issue 1): the Scout run, the "Draft the next 15" call and the Key Paper Reader run in a
 thread; the page stays usable. A card polls the jobs table every 1.5 s (a fragment with run_every):

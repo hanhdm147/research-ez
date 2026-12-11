@@ -1,4 +1,4 @@
-Motion Spec - Research EZ Scout ("Spark" v2)
+Motion Spec - Research EZ ("Spark" v2)
 Status: Draft (2026-12-10). Runtime: local Streamlit 1.67, 1366x768, light & dark, VI / EN / zh-TW. Inspiration: motion principles adapted from google-gemini/demolab (skills/gemini-frontend-design/SKILL.md, Apache License 2.0 - concepts only, no code copied).
 
 Goal

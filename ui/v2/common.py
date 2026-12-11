@@ -28,7 +28,7 @@ _PAGES: Dict[str, object] = {}
 # B2 (FB-17): four workspace screens. The earlier screens stay as hidden pages (old links keep
 # working), but go() / open_view() send the user to the screen that now holds them, on that view.
 # Redesign step 7 (FB-54): Home is gone; old links to it open Screen 1 (Papers).
-# Research EZ Scout (12/2026): the workspace is Scout -> Reader -> Lit Review; Home opens Scout.
+# Research EZ (12/2026): the workspace is Scout -> Reader -> Lit Review; Home opens Scout.
 ALIASES: Dict[str, Tuple[str, Dict[str, str]]] = {
     "home": ("scout", {}),
     "review": ("fix", {"v2_fix_view": "rows"}),

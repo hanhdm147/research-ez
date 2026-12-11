@@ -1,4 +1,4 @@
-# Research EZ Scout
+# Research EZ
 
 A local Streamlit app for PhD literature reviews. It is an AIoT Product Development Practice
 course project at National Central University. The pilot topic is algorithm aversion and

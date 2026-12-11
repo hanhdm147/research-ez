@@ -10,7 +10,7 @@
 
 Local Streamlit app on Windows (`C:\Users\hanhd\research-gap-copilot`, `.venv`, Python 3.14, Streamlit 1.67) for PhD students doing a literature review. Course project (AIoT), demo on **Dec 15**. Pilot topic: algorithm aversion / human-algorithm collaboration. GitHub (private): `hanhdm147/research-ez`.
 
-Since the 04/12 pivot the product is **Research EZ Scout**: a broad management / IS topic becomes a top-journal reading list and a page-verified Motivation / RQ / Hypotheses matrix, using a LangGraph scout agent with human approval. Core flow: Scout & Shortlist → Library → Key Paper Reader → Lit Review & Gaps. The older relationship pipeline (X → Y extraction, normalization, knowledge graph, gap agent, research model) is kept on hidden pages.
+Since the 04/12 pivot the product is **Research EZ**: a broad management / IS topic becomes a top-journal reading list and a page-verified Motivation / RQ / Hypotheses matrix, using a LangGraph scout agent with human approval. Core flow: Scout & Shortlist → Library → Key Paper Reader → Lit Review & Gaps. The older relationship pipeline (X → Y extraction, normalization, knowledge graph, gap agent, research model) is kept on hidden pages.
 
 **Last full check (09/12, `chore/cleanup`):** `python -m pytest tests eval -q -p no:cacheprovider --basetemp=exports\pt-codex` returned 1231 passed and 3 failed. The CRLF guard flagged a newly added spec, and two Research Model AppTests timed out. After normalizing the spec, all 27 guards and both AppTests passed in a focused rerun (29 passed). No real API was called.
 **License:** AGPL-3.0 (PyMuPDF); free app, no commercial plans.

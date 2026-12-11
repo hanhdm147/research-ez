@@ -1,4 +1,4 @@
-"""Research EZ Scout tables: search runs (the Search & Screening Log), the shortlist (kept papers with
+"""Research EZ tables: search runs (the Search & Screening Log), the shortlist (kept papers with
 the user's curiosity note), reader fields (Motivation / RQ / hypotheses / limitations / future research,
 each with a PDF page and a quote check) and Gap Framing cards. No UI text.
 """

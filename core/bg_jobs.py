@@ -1,4 +1,4 @@
-"""Background jobs of Research EZ Scout: slow LLM work runs in a thread so the page stays usable.
+"""Background jobs of Research EZ: slow LLM work runs in a thread so the page stays usable.
 
 UX review 04/12 (issue 1): the Scout run and the Key Paper Reader blocked the whole page for 1-4 minutes.
 A job is one row of the SQLite table `scout_jobs` (state, progress, log, cancel flag) and one Python

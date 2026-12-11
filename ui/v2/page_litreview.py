@@ -1,4 +1,4 @@
-"""Step 4 of Research EZ Scout: Lit Review & Gap Leads.
+"""Step 4 of Research EZ: Lit Review & Gap Leads.
 
 Compact Search & Screening Log (PRISMA-style counts) | lit review table (~7 columns) | author-stated gap
 leads (verbatim, page-clickable) | Gap Framing cards (What is known: AI may draft 2 sentences from the

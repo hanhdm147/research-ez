@@ -271,7 +271,7 @@ def init_db() -> None:
             updated_at TEXT DEFAULT (datetime('now', 'localtime'))
         )
     """)
-    # Research EZ Scout (12/2026): search runs, shortlist, reader fields, framing cards, journal tiers
+    # Research EZ (12/2026): search runs, shortlist, reader fields, framing cards, journal tiers
     from core import bg_jobs, journal_tiers, scout_store   # late import: these modules import this one
     scout_store.ensure_tables(conn)
     journal_tiers.ensure_tables(conn)
