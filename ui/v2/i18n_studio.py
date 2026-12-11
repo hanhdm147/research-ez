@@ -147,6 +147,27 @@ _LABELS = {
                             "仍有 {n} 格空白、{m} 格缺頁碼，仍可匯出。"),
     "ms_download_n": ("Tải {format} ({n} bài)", "Download {format} ({n} papers)", "下載 {format}（{n} 篇）"),
     "ms_close": ("Đóng", "Close", "關閉"),
+    # Batch 3 small fix: English singular when a count is 1 (VI and zh-TW have no plural, same text).
+    # `_one`: {n} is 1 (ms_row_count: {total} is 1); `_m_one`: {m} is 1.
+    "ms_chip_empty_one": ("Ô trống · {n}", "Empty cell · {n}", "空白儲存格 · {n}"),
+    "ms_row_count_one": ("{n}/{total} bài", "{n} of {total} paper", "{n}/{total} 篇論文"),
+    "ms_will_change_one": ("{n} ô sẽ đổi", "{n} cell will change", "將變更 {n} 格"),
+    "ms_apply_n_one": ("Áp dụng {n} thay đổi", "Apply {n} change", "套用 {n} 項變更"),
+    "ms_applied_one": ("Đã đổi {n} ô ở {column}", "Changed {n} cell in {column}", "已變更 {column} 的 {n} 格"),
+    "ms_scope_all_one": ("Tất cả {n} bài", "All {n} paper", "全部 {n} 篇"),
+    "ms_scope_filtered_one": ("{n} bài đang lọc", "{n} filtered paper", "目前篩選的 {n} 篇"),
+    "ms_export_warn_empty_one": ("Còn {n} ô trống. Bạn vẫn xuất được.", "{n} cell is empty. You can still export.",
+                                 "仍有 {n} 格空白，仍可匯出。"),
+    "ms_export_warn_both_one": ("Còn {n} ô trống và {m} ô thiếu số trang. Bạn vẫn xuất được.",
+                                "{n} cell is empty and {m} have no page number. You can still export.",
+                                "仍有 {n} 格空白、{m} 格缺頁碼，仍可匯出。"),
+    "ms_export_warn_both_m_one": ("Còn {n} ô trống và {m} ô thiếu số trang. Bạn vẫn xuất được.",
+                                  "{n} cells are empty and {m} has no page number. You can still export.",
+                                  "仍有 {n} 格空白、{m} 格缺頁碼，仍可匯出。"),
+    "ms_export_warn_both_one_m_one": ("Còn {n} ô trống và {m} ô thiếu số trang. Bạn vẫn xuất được.",
+                                      "{n} cell is empty and {m} has no page number. You can still export.",
+                                      "仍有 {n} 格空白、{m} 格缺頁碼，仍可匯出。"),
+    "ms_download_n_one": ("Tải {format} ({n} bài)", "Download {format} ({n} paper)", "下載 {format}（{n} 篇）"),
 }
 
 STUDIO_TEXT = {
