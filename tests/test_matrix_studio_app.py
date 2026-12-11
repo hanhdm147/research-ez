@@ -17,7 +17,7 @@ def test_matrix_studio_workflow(matrix_db):
     at.selectbox(key="ms_project").select(project).run()
     assert at.selectbox(key=f"ms_table_{project}").value == table
     assert not at.exception
-    at.button_group(key=f"{scope}_health").set_value("variants").run()
+    at.button_group(key=f"{scope}_health_{EN}").set_value("variants").run()
     assert len(at.dataframe[0].value) == 2
     at.checkbox(key=f"{scope}_starred").check().run()
     assert len(at.dataframe[0].value) == 1
@@ -33,7 +33,7 @@ def test_matrix_studio_workflow(matrix_db):
     at.button(key=f"{scope}_undo").click().run()
     assert "Trust" in at.dataframe[0].value.iloc[0]["Theory"]
     assert not matrix_tools.can_undo(table)
-    at.button_group(key=f"{scope}_method").set_value("harmonize").run()
+    at.button_group(key=f"{scope}_method_{EN}").set_value("harmonize").run()
     at.multiselect(key=f"{scope}_harm_values_{theory}").set_value(["Trust"])
     at.text_input(key=f"{scope}_standard").set_value("Trust theory")
     at.button(key=f"{scope}_preview").click().run()
@@ -61,3 +61,29 @@ def test_filter_choice_survives_a_language_change(matrix_db):
     at.button_group(key="v2_lang_pick").set_value(VI).run()
     assert not at.exception
     assert at.selectbox(key=f"{scope}_page_mode_{VI}").value == "hidden"
+
+
+def test_chips_and_method_survive_a_language_change_and_apply_clears_harmonize(matrix_db):
+    project, table, (theory, _) = matrix_db
+    scope = f"ms_matrix_{table}"
+    at = AppTest.from_file("../APP_v2.py", default_timeout=30)
+    at.session_state["v2_lang"] = EN
+    at.run()
+    at.button(key="stepper_matrix_studio").click().run()
+    at.selectbox(key="ms_project").select(project).run()
+    at.button_group(key=f"{scope}_health_{EN}").set_value("variants").run()
+    at.button_group(key=f"{scope}_method_{EN}").set_value("harmonize").run()
+    at.button_group(key="v2_lang_pick").set_value(VI).run()
+    assert not at.exception
+    assert at.session_state[f"{scope}_health"] == "variants"
+    assert at.session_state[f"{scope}_method"] == "harmonize"
+    at.multiselect(key=f"{scope}_harm_values_{theory}").set_value(["Trust"])
+    at.text_input(key=f"{scope}_standard").set_value("Trust theory")
+    at.button(key=f"{scope}_preview").click().run()
+    at.button(key=f"{scope}_apply").click().run()
+    assert not at.exception
+    assert at.multiselect(key=f"{scope}_harm_values_{theory}").value == []
+    assert at.text_input(key=f"{scope}_standard").value == ""
+    at.checkbox(key=f"{scope}_starred").check().run()
+    expected = STUDIO_TEXT[VI]["ms_edit_scope"].format(n=0, total=2)
+    assert expected in [caption.value for caption in at.caption]

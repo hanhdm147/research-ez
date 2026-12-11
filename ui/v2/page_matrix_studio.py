@@ -20,12 +20,19 @@ def _select(target, label, labels, state_key):
     return choice
 
 
+def _choice(widget, label, labels, state_key, default=None):
+    """pills / segmented control with translated options: same language rule as `_select`."""
+    current = st.session_state.get(state_key, default)
+    choice = widget(label, list(labels), default=current if current in labels else default,
+                    format_func=labels.get, key=f"{state_key}_{lang()}")
+    st.session_state[state_key] = choice
+    return choice
+
+
 def _filters(rows, issues, scope):
     with st.container(horizontal=True, key=f"{scope}_filters"):
-        issue = st.pills(
-            t("ms_health"), list(issues), key=f"{scope}_health",
-            format_func=lambda key: f"{t(f'ms_{key}')} · {len(issues[key])}",
-        )
+        chips = {key: f"{t(f'ms_{key}')} · {len(issues[key])}" for key in issues}
+        issue = _choice(st.pills, t("ms_health"), chips, f"{scope}_health")
     with st.container(horizontal=True, key=f"{scope}_search_filters", vertical_alignment="bottom"):
         search = st.text_input(t("ms_search"), key=f"{scope}_search").strip().casefold()
         starred = st.checkbox(t("ms_key_papers"), key=f"{scope}_starred")
@@ -51,15 +58,19 @@ def _filters(rows, issues, scope):
     return filtered
 
 
-def _edit_tools(rows, columns, table_id, scope):
+def _edit_tools(rows, columns, table_id, scope, total):
     if not columns:
         return
+    # after an Apply the picked values no longer exist: empty both harmonize inputs
+    for key, empty in st.session_state.pop(f"{scope}_reset", []):
+        st.session_state[key] = empty
     with st.expander(t("ms_tools")):
+        if len(rows) < total:
+            st.caption(t("ms_edit_scope", n=len(rows), total=total))
         names = {col["id"]: col["name"] for col in columns}
         papers = {row["item_id"]: row["title"] for row in rows}
         methods = {key: t(f"ms_{key}") for key in ("replace", "harmonize")}
-        method = st.segmented_control(t("ms_tool"), methods, default="replace",
-                                      format_func=methods.get, key=f"{scope}_method")
+        method = _choice(st.segmented_control, t("ms_tool"), methods, f"{scope}_method", "replace") or "replace"
         if method == "harmonize":
             column = st.selectbox(t("ms_column"), list(names), format_func=names.get, key=f"{scope}_harm_column")
             counts = matrix_tools.value_counts(rows, column)
@@ -85,6 +96,7 @@ def _edit_tools(rows, columns, table_id, scope):
             if st.button(t("ms_preview"), key=f"{scope}_preview"):
                 st.session_state[preview_key] = [asdict(change) for change in changes]
             undo = st.button(t("ms_undo"), key=f"{scope}_undo", disabled=not matrix_tools.can_undo(table_id))
+        st.caption(t("ms_undo_hint"))
         preview = st.session_state.get(preview_key)
         if preview == [asdict(change) for change in changes]:
             if changes:
@@ -104,6 +116,9 @@ def _edit_tools(rows, columns, table_id, scope):
                 st.warning(t("ms_conflict"))
             else:
                 st.session_state.pop(preview_key, None)
+                if apply and method == "harmonize":
+                    st.session_state[f"{scope}_reset"] = [(f"{scope}_harm_values_{column}", []),
+                                                          (f"{scope}_standard", "")]
                 st.rerun()
 
 
@@ -165,6 +180,6 @@ def render():
         st.info(t("ms_no_rows"))
     st.dataframe(pd.DataFrame(records, columns=headers), hide_index=True,
                  key=f"{scope}_grid", alt=t("ms_matrix"))
-    _edit_tools(filtered, columns, table, scope)
+    _edit_tools(filtered, columns, table, scope, len(rows))
     chosen = [column for column in columns if column["id"] in selected]
     _download_bar(filtered, chosen, mode, projects[project], tables[table])

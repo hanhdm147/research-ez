@@ -53,6 +53,8 @@ _LABELS = {
     "ms_no_changes": ("Không có ô nào thay đổi.", "No cells would change.", "沒有儲存格會變更。"),
     "ms_apply": ("Áp dụng", "Apply", "套用"),
     "ms_undo": ("Hoàn tác lần sửa cuối", "Undo last edit", "復原上次編輯"),
+    "ms_edit_scope": ("Chỉ sửa {n}/{total} bài đang hiển thị theo bộ lọc.", "Edits apply only to the {n} of {total} papers shown by the filters.", "只會編輯篩選後顯示的 {n}/{total} 篇論文。"),
+    "ms_undo_hint": ("Hoàn tác chỉ khôi phục lần Áp dụng gần nhất.", "Undo restores only the latest Apply.", "復原僅能還原最近一次套用。"),
     "ms_conflict": ("Ma trận đã thay đổi. Hãy tải lại và xem trước lần sửa.", "The matrix changed. Refresh and preview the edit again.", "矩陣已有變更。請重新整理並再次預覽。"),
     "ms_xlsx": ("Tải XLSX", "Download XLSX", "下載 XLSX"),
     "ms_other": ("Định dạng khác", "Other formats", "其他格式"),
