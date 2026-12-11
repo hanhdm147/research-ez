@@ -44,6 +44,7 @@ add("step_short_litreview", "Tổng quan & khoảng trống", "Review & gaps", "
 add("kpi_shortlist", "Bài đã chọn", "Shortlisted", "候選論文")
 add("kpi_pdf", "Có PDF", "With PDF", "有 PDF")
 add("kpi_read", "Đã đọc bằng AI", "Read by AI", "已由 AI 閱讀")
+add("kpi_read_any", "Đã đọc", "Read", "已讀")
 add("kpi_star", "Bài chính", "Key papers", "關鍵論文")
 add("kpi_cards", "Thẻ gap", "Gap cards", "缺口卡")
 # FB-91 ("Spark" look): the next action on the featured stat card

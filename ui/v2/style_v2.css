@@ -530,11 +530,14 @@ body:has([data-testid="stDialog"]) #rez-page-scroll { display: none; }
 
 /* the chosen option of a segmented control / slider values: Streamlit draws them in the primary colour, which
    is too faint on the dark canvas (#15803D, 3.5:1); a forest / mint pill keeps 4.5:1 in both themes */
-[data-testid="stMain"] [data-testid="stButtonGroup"] button[aria-checked="true"] {
+:is([data-testid="stMain"], [data-testid="stPopoverBody"], [role="dialog"]) [data-testid="stButtonGroup"]
+  button:is([aria-checked="true"], [aria-pressed="true"], [data-selected="true"]) {
+  color: var(--rez-pill-text) !important;
   background-color: var(--rez-pill-bg) !important;
   border-color: color-mix(in srgb, var(--rez-pill-text) 45%, transparent) !important;
 }
-[data-testid="stMain"] [data-testid="stButtonGroup"] button[aria-checked="true"] p { color: var(--rez-pill-text); font-weight: 700; }
+:is([data-testid="stMain"], [data-testid="stPopoverBody"], [role="dialog"]) [data-testid="stButtonGroup"]
+  button:is([aria-checked="true"], [aria-pressed="true"], [data-selected="true"]) p { color: var(--rez-pill-text); font-weight: 700; }
 [data-testid="stSliderThumbValue"], [data-testid="stSliderTickBar"], [data-testid="stSliderTickBar"] p {
   color: var(--rez-heading);
 }
