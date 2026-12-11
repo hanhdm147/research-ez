@@ -128,18 +128,25 @@ def _show_preview(changes, papers, names, scope):
                  hide_index=True, key=f"{scope}_diff", alt=t("ms_preview"))
 
 
+def _export_labels():
+    keys = ("title", "authors", "year", "journal", "doi", "citekey", "page_refs",
+            "sheet_matrix", "sheet_meta", "prompt_title", "prompt_project", "prompt_table", "prompt_rule")
+    return {key: t(f"ms_{key}") for key in keys}
+
+
 def _download_bar(rows, columns, mode, project_name, table_name):
     filename = framing.safe_name(table_name, fallback="matrix")
+    labels = _export_labels()
     with st.container(horizontal=True, key="ms_export_bar", vertical_alignment="center"):
-        st.download_button(t("ms_xlsx"), matrix_export.to_xlsx(rows, columns, mode),
+        st.download_button(t("ms_xlsx"), matrix_export.to_xlsx(rows, columns, mode, labels=labels),
                            f"{filename}.xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                            key="ms_download_xlsx", type="primary", on_click="ignore")
         with st.popover(t("ms_other"), key="ms_other_formats"):
-            prompt = matrix_export.to_prompt(rows, columns, project_name, table_name)
+            prompt = matrix_export.to_prompt(rows, columns, project_name, table_name, labels=labels)
             exports = (
-                ("csv", "csv", "text/csv", matrix_export.to_csv(rows, columns, mode)),
+                ("csv", "csv", "text/csv", matrix_export.to_csv(rows, columns, mode, labels=labels)),
                 ("prompt", "md", "text/markdown", prompt),
-                ("markdown", "md", "text/markdown", matrix_export.to_markdown(rows, columns, mode)),
+                ("markdown", "md", "text/markdown", matrix_export.to_markdown(rows, columns, mode, labels=labels)),
                 ("bib", "bib", "application/x-bibtex", matrix_export.to_bibtex(rows, columns)),
                 ("ris", "ris", "application/x-research-info-systems", matrix_export.to_ris(rows, columns)),
                 ("json", "json", "application/json", matrix_export.to_json(rows, columns)),
@@ -152,7 +159,8 @@ def _download_bar(rows, columns, mode, project_name, table_name):
 
 
 def render():
-    page_header(":material/table_view:", "nav_matrix_studio", "ms_caption", show_kpi=False)
+    page_header(":material/table_view:", "nav_matrix_studio", "ms_caption", help_page="matrix_studio",
+                show_kpi=False)
     projects = {project["id"]: project["name"] for project in library_storage.list_projects()}
     if not projects:
         st.info(t("ms_no_projects"))
@@ -174,12 +182,11 @@ def render():
                                   format_func=names.get, placeholder=t("ms_choose"), key=f"{scope}_export_columns")
         modes = {key: t(f"ms_{key}") for key in ("inline", "separate", "hidden")}
         mode = _select(st, t("ms_page_refs"), modes, f"{scope}_page_mode")
-    labels = {key: t(f"ms_{key}") for key in ("citekey", "title", "page_refs")}
-    headers, records = matrix_export.matrix_records(filtered, columns, mode, labels=labels)
+    chosen = [column for column in columns if column["id"] in selected]
+    headers, records = matrix_export.matrix_records(filtered, chosen, mode, labels=_export_labels())
     if not filtered:
         st.info(t("ms_no_rows"))
     st.dataframe(pd.DataFrame(records, columns=headers), hide_index=True,
                  key=f"{scope}_grid", alt=t("ms_matrix"))
     _edit_tools(filtered, columns, table, scope, len(rows))
-    chosen = [column for column in columns if column["id"] in selected]
     _download_bar(filtered, chosen, mode, projects[project], tables[table])

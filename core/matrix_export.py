@@ -10,9 +10,13 @@ import pandas as pd
 from core import lit_export
 from core.pdf_text_clean import page_markers, strip_page_markers
 from core.reader_matrix_store import format_author_year
+from core.sheet_safe import clean_cell, csv_cell
 
 METADATA = {"title": "Title", "authors": "Authors", "year": "Year", "journal": "Journal",
             "doi": "DOI", "citekey": "Citekey", "page_refs": "Page Refs"}
+SHEETS = {"sheet_matrix": "Matrix", "sheet_meta": "Metadata & DOI"}
+PROMPT = {"prompt_title": "Matrix synthesis", "prompt_project": "Project", "prompt_table": "Table",
+          "prompt_rule": "synthesise only from the data below and keep the [Author, Year, p.X] codes"}
 
 
 def case_key(row):
@@ -64,29 +68,29 @@ def matrix_records(rows, columns, mode="inline", *, full_metadata=False, labels=
     return headers, records
 
 
-def to_csv(rows, columns, mode="inline"):
+def to_csv(rows, columns, mode="inline", *, labels=None):
     out = io.StringIO(newline="")
     writer = csv.writer(out)
-    headers, records = matrix_records(rows, columns, mode, full_metadata=True)
-    writer.writerows([headers, *records])
+    headers, records = matrix_records(rows, columns, mode, full_metadata=True, labels=labels)
+    writer.writerows([[csv_cell(value) for value in line] for line in (headers, *records)])
     return out.getvalue().encode("utf-8-sig")
 
 
-def to_xlsx(rows, columns, mode="inline"):
+def to_xlsx(rows, columns, mode="inline", *, labels=None):
     from openpyxl import load_workbook
-    from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
     from openpyxl.styles import Alignment
 
-    def clean(values):  # PDF text can carry control characters that Excel files reject
-        return [ILLEGAL_CHARACTERS_RE.sub("", v) if isinstance(v, str) else v for v in values]
+    def clean(values):
+        return [clean_cell(value) for value in values]
 
-    headers, records = matrix_records(rows, columns, mode)
-    meta_headers, meta_records = matrix_records(rows, [], full_metadata=True)
+    sheets = {**SHEETS, **{k: v for k, v in (labels or {}).items() if k in SHEETS}}
+    headers, records = matrix_records(rows, columns, mode, labels=labels)
+    meta_headers, meta_records = matrix_records(rows, [], full_metadata=True, labels=labels)
     headers, records = clean(headers), [clean(r) for r in records]
     meta_records = [clean(r) for r in meta_records]
     source = lit_export.matrix_to_xlsx({
-        "Matrix": pd.DataFrame(records, columns=headers),
-        "Metadata & DOI": pd.DataFrame(meta_records, columns=meta_headers),
+        sheets["sheet_matrix"]: pd.DataFrame(records, columns=headers),
+        sheets["sheet_meta"]: pd.DataFrame(meta_records, columns=meta_headers),
     })
     workbook = load_workbook(io.BytesIO(source))
     for sheet in workbook:
@@ -111,12 +115,13 @@ def _markdown_table(headers, records):
     return "\n".join([line(headers), line(["---"] * len(headers)), *(line(row) for row in records)]) + "\n"
 
 
-def to_markdown(rows, columns, mode="inline"):
-    return _markdown_table(*matrix_records(rows, columns, mode))
+def to_markdown(rows, columns, mode="inline", *, labels=None):
+    return _markdown_table(*matrix_records(rows, columns, mode, labels=labels))
 
 
-def to_prompt(rows, columns, project, table):
-    headers, _ = matrix_records([], columns)
+def to_prompt(rows, columns, project, table, *, labels=None):
+    text = {**PROMPT, **{k: v for k, v in (labels or {}).items() if k in PROMPT}}
+    headers, _ = matrix_records([], columns, labels=labels)
     records = []
     for row in rows:
         author = format_author_year({**row, "year": None})
@@ -131,8 +136,8 @@ def to_prompt(rows, columns, project, table):
             citations = " ".join(f"[{author_year}, p.{page}]" for page in pages if page not in named)
             values.append(" ".join(part for part in (value, citations) if part))
         records.append(values)
-    return (f"# Matrix synthesis\n\nProject: {project}\n\nTable: {table}\n\n"
-            "synthesise only from the data below and keep the [Author, Year, p.X] codes\n\n"
+    return (f"# {text['prompt_title']}\n\n{text['prompt_project']}: {project}\n\n"
+            f"{text['prompt_table']}: {table}\n\n{text['prompt_rule']}\n\n"
             + _markdown_table(headers, records))
 
 

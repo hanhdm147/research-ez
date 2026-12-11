@@ -3,9 +3,14 @@ import csv
 import io
 import json
 
+import pytest
 from openpyxl import load_workbook
 
 from core import matrix_export as export
+from core import reader_matrix_store as reader_store
+from core import sheet_safe
+from ui.v2.i18n import EN, VI, ZH
+from ui.v2.i18n_studio import STUDIO_TEXT
 
 
 def test_exports_keep_unicode_metadata_and_pdf_pages():
@@ -60,3 +65,30 @@ def test_pages_already_written_by_the_reader_are_not_repeated():
     prompt = export.to_prompt(rows, columns, "P", "T")
     assert "(p." not in prompt and prompt.count("p.1]") == 1
     assert "first quote [Kim, 2023, p.1]<br>second quote [Kim, 2023, p.3] [Kim, 2023, p.5]" in prompt
+
+
+def test_formula_like_text_stays_text_in_every_spreadsheet():
+    columns = [{"id": 1, "name": "Effect"}]
+    rows = [{"item_id": "a", "title": "=1+1", "cells": {1: {"content": "-0.42*** (p.6)\x0c", "page_refs": [6]}}}]
+    record = next(csv.DictReader(io.StringIO(export.to_csv(rows, columns).decode("utf-8-sig"))))
+    assert (record["Title"], record["Effect"]) == ("'=1+1", "'-0.42*** (p.6)")
+    assert sheet_safe.csv_cell("-0.42") == "-0.42"
+    grid = {"table": {"name": "T"}, "custom_columns": [{"id": 1, "name": "Effect", "color_hex": "#FEF08A"}],
+            "fixed_columns": [{"name": name} for name in ("STT", "Title", "Author", "Journal")],
+            "rows": [{"stt": 1, "title": "=1+1", "cells": {1: {"content": "= 0.15\x0c"}}}]}
+    sheet = load_workbook(io.BytesIO(reader_store.export_matrix_xlsx(grid))).active
+    assert (sheet["B2"].data_type, sheet["B2"].value, sheet["E2"].value) == ("s", "=1+1", "= 0.15")
+    assert "'= 0.15" in reader_store.export_matrix_csv(grid).decode("utf-8-sig")
+
+
+@pytest.mark.parametrize("language", (VI, EN, ZH))
+def test_exports_use_the_interface_language(language):
+    labels = {key[3:]: text for key, text in STUDIO_TEXT[language].items() if key.startswith("ms_")}
+    columns = [{"id": 1, "name": "Theory"}]
+    rows = [{"item_id": "a", "title": "T", "cells": {}}]
+    header = export.to_csv(rows, columns, labels=labels).decode("utf-8-sig").splitlines()[0]
+    assert header.split(",")[:3] == [labels["citekey"], labels["title"], labels["authors"]]
+    book = load_workbook(io.BytesIO(export.to_xlsx(rows, columns, labels=labels)))
+    assert book.sheetnames == [labels["sheet_matrix"], labels["sheet_meta"]]
+    prompt = export.to_prompt(rows, columns, "P", "Q", labels=labels)
+    assert prompt.startswith(f"# {labels['prompt_title']}") and labels["prompt_rule"] in prompt

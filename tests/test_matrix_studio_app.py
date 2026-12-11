@@ -87,3 +87,18 @@ def test_chips_and_method_survive_a_language_change_and_apply_clears_harmonize(m
     at.checkbox(key=f"{scope}_starred").check().run()
     expected = STUDIO_TEXT[VI]["ms_edit_scope"].format(n=0, total=2)
     assert expected in [caption.value for caption in at.caption]
+
+
+def test_grid_shows_only_the_chosen_columns_and_the_page_has_help(matrix_db):
+    project, table, (theory, _) = matrix_db
+    at = AppTest.from_file("../APP_v2.py", default_timeout=30)
+    at.session_state["v2_lang"] = ZH
+    at.run()
+    at.button(key="stepper_matrix_studio").click().run()
+    at.selectbox(key="ms_project").select(project).run()
+    at.multiselect(key=f"ms_matrix_{table}_export_columns").set_value([theory]).run()
+    assert not at.exception
+    assert list(at.dataframe[0].value.columns) == [STUDIO_TEXT[ZH]["ms_citekey"], STUDIO_TEXT[ZH]["ms_title"],
+                                                   "Theory"]
+    first_line = STUDIO_TEXT[ZH]["help_page_matrix_studio"].splitlines()[0]
+    assert any(first_line in item.value for item in at.markdown)
