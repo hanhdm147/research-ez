@@ -44,6 +44,7 @@ add("step_short_litreview", "Tổng quan & khoảng trống", "Review & gaps", "
 add("kpi_shortlist", "Bài đã chọn", "Shortlisted", "候選論文")
 add("kpi_pdf", "Có PDF", "With PDF", "有 PDF")
 add("kpi_read", "Đã đọc bằng AI", "Read by AI", "已由 AI 閱讀")
+add("kpi_read_any", "Đã đọc", "Read", "已讀")
 add("kpi_star", "Bài chính", "Key papers", "關鍵論文")
 add("kpi_cards", "Thẻ gap", "Gap cards", "缺口卡")
 # FB-91 ("Spark" look): the next action on the featured stat card
@@ -1445,6 +1446,7 @@ add("rm_c2_no_table_banner", "Chưa có bảng tổng hợp cho dự án này", 
 add("rm_c2_create_table_now", "+ Tạo bảng ngay", "+ Create table now", "+ 立即建立表格")
 add("rm_c2_pill_empty_hint", "Ô này chưa có dữ liệu cho bài hiện tại. Tô đoạn văn trên PDF để gán nhanh hoặc gõ trực tiếp bên dưới.", "This cell is empty for the current paper. Highlight text on the PDF to assign quickly, or type directly below.", "此論文在此欄位尚無資料。請直接在 PDF 反白段落指派，或在下方手動輸入。")
 add("rm_c2_pill_page_refs", "Trang tham chiếu: {refs}", "Page refs: {refs}", "參考頁碼：{refs}")
+add("rm_c2_pill_page_hint", "Gõ (p.X) để ghi trang PDF.", "Type (p.X) to record the PDF page.", "輸入 (p.X) 以記錄 PDF 頁碼。")
 add("rm_c2_pill_save", "Lưu", "Save", "儲存")
 add("rm_c2_pill_clear", "Xóa nội dung ô", "Clear cell", "清除內容")
 add("rm_c2_pill_cleared", "Đã xóa nội dung ô \"{col}\".", "Cleared cell \"{col}\".", "已清除「{col}」欄內容。")

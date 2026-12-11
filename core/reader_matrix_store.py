@@ -21,6 +21,7 @@ from typing import Any, Callable, Dict, Iterator, List, Optional, Sequence
 
 from core import db, scout_store
 from core.pdf_text_clean import NOTE_SEPARATOR, merge_cell_text, page_markers, remove_from_cell
+from core.sheet_safe import clean_cell, csv_cell
 
 PASTEL_COLORS: List[str] = [
     "#FEF08A",
@@ -592,9 +593,9 @@ def export_matrix_csv(grid: Dict[str, Any]) -> bytes:
     headers, data_rows = _grid_headers_and_matrix(grid)
     buf = io.StringIO(newline="")
     writer = csv.writer(buf, lineterminator="\r\n")
-    writer.writerow(headers)
+    writer.writerow([csv_cell(value) for value in headers])
     for r in data_rows:
-        writer.writerow(r)
+        writer.writerow([csv_cell(value) for value in r])
     return buf.getvalue().encode("utf-8-sig")
 
 
@@ -624,7 +625,7 @@ def export_matrix_xlsx(grid: Dict[str, Any]) -> bytes:
         raw_title = raw_title.replace(ch, "_")
     ws.title = (raw_title[:31] or "Matrix")
 
-    ws.append(headers)
+    ws.append([clean_cell(value) for value in headers])
     fixed_fill = PatternFill(start_color="E2E8F0", end_color="E2E8F0", fill_type="solid")
     header_font = Font(bold=True, color="0F172A")
     header_align = Alignment(vertical="center", wrap_text=True)
@@ -643,10 +644,14 @@ def export_matrix_xlsx(grid: Dict[str, Any]) -> bytes:
 
     body_align = Alignment(vertical="top", wrap_text=True)
     for r_vals in data_rows:
-        ws.append(r_vals)
+        ws.append([clean_cell(value) for value in r_vals])
         cur_row = ws.max_row
         for col_idx in range(1, len(headers) + 1):
             ws.cell(row=cur_row, column=col_idx).alignment = body_align
+    for row in ws.iter_rows():
+        for cell in row:
+            if cell.data_type in {"f", "e"}:   # a quote starting with "=" stays text
+                cell.data_type = "s"
 
     ws.freeze_panes = "C2"
     widths = [8, 38, 24, 24] + [32] * len(custom_cols)

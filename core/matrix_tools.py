@@ -8,7 +8,8 @@ import re
 import sqlite3
 
 from core import db, library_storage, lit_export, paper_id, scout_store
-from core.pdf_text_clean import page_markers, strip_page_markers
+from core.pdf_text_clean import (NOTE_SEPARATOR, PAGE_MARKER, SEPARATOR, page_markers,
+                                 strip_page_markers)
 from core.reader_matrix_store import _parse_page_refs, get_matrix_table
 
 
@@ -85,10 +86,29 @@ def normalize_text(value):
     return " ".join(value.split())
 
 
+def _entries(value):
+    """Cell entries: a line ending with a page marker closes one, other line breaks are PDF wrapping."""
+    entries, lines = [], []
+    for line in value.split("\n"):
+        lines.append(line)
+        if re.search(PAGE_MARKER + r"\s*$", line):
+            entries.append("\n".join(lines))
+            lines = []
+    if lines:
+        entries.append("\n".join(lines))
+    return entries
+
+
+def _values(content):
+    """The values inside one cell: one per quote, without its note and page marker."""
+    return {value for line in content.split("\n") for part in line.split(SEPARATOR)
+            if (value := strip_page_markers(part.partition(NOTE_SEPARATOR)[0]))}
+
+
 def value_counts(rows, column):
-    """Counts of the values in one column, ignoring the `(p.X)` markers."""
-    return Counter(value for row in rows
-                   if (cell := row["cells"].get(column)) and (value := strip_page_markers(cell["content"])))
+    """How many cells of one column hold each value (quotes counted separately, notes ignored)."""
+    return Counter(value for row in rows if (cell := row["cells"].get(column))
+                   for value in _values(cell["content"]))
 
 
 @dataclass(frozen=True)
@@ -98,6 +118,15 @@ class Change:
     column_id: int
     before: str
     after: str
+    before_refs: tuple | None = None
+    after_refs: tuple | None = None
+
+
+def _synced_refs(before, after, refs):
+    """Pages named in the new text, plus stored pages the old text never named."""
+    named = page_markers(after)
+    old_named = page_markers(before)
+    return tuple(named + [page for page in refs if page not in old_named and page not in named])
 
 
 def _preview(rows, column, transform):
@@ -108,7 +137,9 @@ def _preview(rows, column, transform):
                 before = cell["content"]
                 after = transform(before)
                 if before != after:
-                    changes.append(Change(cell["id"], row["item_id"], cid, before, after))
+                    refs = tuple(cell.get("page_refs") or ())
+                    changes.append(Change(cell["id"], row["item_id"], cid, before, after,
+                                          refs, _synced_refs(before, after, refs)))
     return changes
 
 
@@ -120,8 +151,16 @@ def preview_replace(rows, column, find, replacement, *, match_case=False, normal
     pattern = re.compile(re.escape(find), 0 if match_case else re.IGNORECASE)
 
     def replace(value):
-        candidate = normalize_text(value) if normalize else value
-        return pattern.sub(lambda _: replacement, candidate) if pattern.search(candidate) else value
+        if not normalize:
+            return pattern.sub(lambda _: replacement, value)
+        entries = _entries(value)
+        changed = False
+        for index, entry in enumerate(entries):
+            candidate = normalize_text(entry)
+            if pattern.search(candidate):
+                entries[index] = pattern.sub(lambda _: replacement, candidate)
+                changed = True
+        return "\n".join(entries) if changed else value
 
     return _preview(rows, column, replace)
 
@@ -133,13 +172,21 @@ def preview_harmonize(rows, column, selected, standard):
         return []
 
     def merge(value):
-        if strip_page_markers(value) not in selected:
-            return value
-        pages = page_markers(value)
-        if not pages:
-            return standard
-        label = "p." if len(pages) == 1 else "pp."
-        return f"{standard} ({label}{', '.join(map(str, pages))})"
+        lines = value.split("\n")
+        for index, line in enumerate(lines):
+            parts, changed = [], False
+            for part in line.split(SEPARATOR):
+                head, separator, note = part.partition(NOTE_SEPARATOR)
+                if strip_page_markers(head) in selected:
+                    part = standard + "".join(re.findall(PAGE_MARKER, head)) + separator + note
+                    changed = True
+                    # two quotes of one line merged into the same value: keep one, with the page marker
+                    if parts and strip_page_markers(parts[-1]) == standard == strip_page_markers(part):
+                        part = max(parts.pop(), part, key=len)
+                parts.append(part)
+            if changed:
+                lines[index] = SEPARATOR.join(parts)
+        return "\n".join(lines)
 
     return _preview(rows, column, merge)
 
@@ -147,14 +194,17 @@ def preview_harmonize(rows, column, selected, standard):
 def _write_changes(conn, table_id, changes, *, undo=False):
     for change in changes:
         before, after = (change.after, change.before) if undo else (change.before, change.after)
+        refs = change.before_refs if undo else change.after_refs
         updated = conn.execute(
-            """UPDATE project_matrix_cells SET content = ?, updated_at = CURRENT_TIMESTAMP
+            """UPDATE project_matrix_cells SET content = ?, page_refs = COALESCE(?, page_refs),
+               updated_at = CURRENT_TIMESTAMP
                WHERE id = ? AND table_id = ? AND paper_id = ? AND column_id = ? AND content = ?
                AND EXISTS (SELECT 1 FROM shortlist s JOIN project_matrix_tables t
                            ON t.project_id = s.project_id
                            WHERE s.item_id = project_matrix_cells.paper_id AND s.removed = 0
                            AND t.id = project_matrix_cells.table_id)""",
-            (after, change.cell_id, table_id, change.paper_id, change.column_id, before),
+            (after, None if refs is None else json.dumps(list(refs)), change.cell_id, table_id,
+             change.paper_id, change.column_id, before),
         )
         if updated.rowcount != 1:
             raise ValueError("matrix_conflict")

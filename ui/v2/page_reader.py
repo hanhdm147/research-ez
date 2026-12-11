@@ -35,7 +35,7 @@ from core import library_storage as library
 from core import reader
 from core import reader_matrix_store as mstore
 from core import scout_store as store
-from core.pdf_text_clean import clean_quote
+from core.pdf_text_clean import clean_quote, page_markers
 from ui.v2.common import STEPS, empty_state, go, help_tip, lang, open_view, t
 from ui.v2.components import PAPERS_DIR, pdf_path
 from ui.v2.i18n import LANG_NAMES, VI, ZH, translate
@@ -775,6 +775,12 @@ def _render_matrix_tab(project: Dict[str, Any]) -> None:
         return
 
     # Build DataFrame for st.data_editor (fixed cols 1..4 disabled, custom cols 5..4+n editable)
+    editor_key = f"rm_editor_{pid}_{active_tid}_{int(starred_only)}_{lang()}"
+    # Unsaved edits are kept beside the editor: a new one (language change) starts from them.
+    draft_key = f"rm_draft_{active_tid}_{int(starred_only)}"
+    draft = st.session_state.get(draft_key) or {"seed": {}, "live": {}}
+    if editor_key not in st.session_state:
+        draft["seed"] = dict(draft["live"])
     df_records: List[Dict[str, Any]] = []
     for r in rows:
         rec: Dict[str, Any] = {
@@ -785,7 +791,9 @@ def _render_matrix_tab(project: Dict[str, Any]) -> None:
         }
         for col in custom_cols:
             cid = int(col["id"])
-            rec[f"c_{cid}"] = (r["cells"].get(cid) or {}).get("content") or ""
+            stored = (r["cells"].get(cid) or {}).get("content") or ""
+            kept = draft["seed"].get((r["paper_id"], cid))   # (stored value when typed, typed value)
+            rec[f"c_{cid}"] = kept[1] if kept and kept[0] == stored else stored
         df_records.append(rec)
 
     df = pd.DataFrame(df_records)
@@ -801,7 +809,6 @@ def _render_matrix_tab(project: Dict[str, Any]) -> None:
         help_txt = col.get("ai_hint") or None
         col_cfg[f"c_{cid}"] = st.column_config.TextColumn(header_lbl, help=help_txt, width="medium")
 
-    editor_key = f"rm_editor_{pid}_{active_tid}_{int(starred_only)}"
     edited_df = st.data_editor(
         df,
         key=editor_key,
@@ -811,30 +818,31 @@ def _render_matrix_tab(project: Dict[str, Any]) -> None:
         hide_index=True,
         width="stretch",
     )
+    typed: Dict[tuple, tuple] = {}
+    for row_idx, r in enumerate(rows):
+        for col in custom_cols:
+            cid = int(col["id"])
+            raw_val = edited_df.iloc[row_idx][f"c_{cid}"]
+            new_val = "" if pd.isna(raw_val) else str(raw_val)
+            old_val = (r["cells"].get(cid) or {}).get("content") or ""
+            if new_val != old_val:
+                typed[(r["paper_id"], cid)] = (old_val, new_val)
+    st.session_state[draft_key] = {"seed": draft["seed"], "live": typed}
 
     save_row = st.container(horizontal=True, vertical_alignment="center", key=f"rm_save_row_{pid}_{active_tid}")
     if save_row.button(t("rm_btn_save_cells"), key=f"rm_save_cells_{pid}_{active_tid}", type="primary"):
-        changed = 0
-        for row_idx, r in enumerate(rows):
-            paper_id = r["paper_id"]
-            for col in custom_cols:
-                cid = int(col["id"])
-                col_key = f"c_{cid}"
-                raw_val = edited_df.iloc[row_idx][col_key]
-                new_val = "" if pd.isna(raw_val) else str(raw_val)
-                old_val = (r["cells"].get(cid) or {}).get("content") or ""
-                if new_val != old_val:
-                    existing_refs = (r["cells"].get(cid) or {}).get("page_refs") or []
-                    mstore.upsert_matrix_cell(
-                        active_tid,
-                        cid,
-                        paper_id,
-                        new_val,
-                        source="manual",
-                        page_refs=existing_refs,
-                        append=False,
-                    )
-                    changed += 1
+        changed = len(typed)
+        for (paper_id, cid), (_, new_val) in typed.items():
+            mstore.upsert_matrix_cell(
+                active_tid,
+                cid,
+                paper_id,
+                new_val,
+                source="manual",
+                page_refs=page_markers(new_val),   # only the pages the text names
+                append=False,
+            )
+        st.session_state.pop(draft_key, None)
         if changed:
             st.toast(t("rm_toast_cells_saved", n=changed))
             st.session_state["rm_toast"] = t("rm_toast_cells_saved", n=changed)
@@ -980,6 +988,7 @@ def _render_column_details(
                 st.caption(t("rm_c2_pill_page_refs", refs=refs_str))
             elif not has_data:
                 st.caption(t("rm_c2_pill_empty_hint"))
+            st.caption(t("rm_c2_pill_page_hint"))
 
             txt_key = f"rm_qf_txt_{active_tid}_{cid}_{iid}"
             sync_sig_key = f"rm_qf_sig_{active_tid}_{cid}_{iid}"
@@ -997,9 +1006,8 @@ def _render_column_details(
             act_row = st.container(horizontal=True, vertical_alignment="center", key=f"rm_pill_btns_{active_tid}_{cid}_{iid}")
             if act_row.button(t("rm_c2_pill_save"), key=f"rm_qf_save_{active_tid}_{cid}_{iid}", type="primary"):
                 new_val = str(st.session_state.get(txt_key) or "")
-                kept_refs = page_refs if new_val.strip() else []
-                if new_val.strip() and not kept_refs:
-                    kept_refs = [int(st.session_state.get(_pg_key(iid)) or 1)]
+                # typed text only claims the pages it names; an unchanged cell keeps its stored pages
+                kept_refs = page_refs if new_val == content else page_markers(new_val)
                 mstore.upsert_matrix_cell(
                     active_tid,
                     cid,
