@@ -20,6 +20,7 @@ from pathlib import Path
 from typing import Any, Callable, Dict, Iterator, List, Optional, Sequence
 
 from core import db, scout_store
+from core.pdf_text_clean import NOTE_SEPARATOR, merge_cell_text, page_markers, remove_from_cell
 
 PASTEL_COLORS: List[str] = [
     "#FEF08A",
@@ -702,7 +703,7 @@ def list_pdf_annotations(
     paper_id: str,
     table_id: Optional[int] = None,
 ) -> List[Dict[str, Any]]:
-    """Return highlights belonging to `table_id` plus shared translations for `(project_id, paper_id)`.
+    """Return highlights belonging to `table_id` plus shared translations and marks for `(project_id, paper_id)`.
 
     Includes `col_order` and `column_name` joined from `project_matrix_columns` so the PDF annotator
     component can render `[C5]` column tags.
@@ -721,6 +722,7 @@ def list_pdf_annotations(
               AND a.paper_id = ?
               AND (
                     a.kind = 'translation'
+                    OR a.mark != ''
                     OR (a.kind = 'highlight' AND a.table_id = ?)
                   )
             ORDER BY a.page_num ASC, a.id ASC
@@ -735,7 +737,7 @@ def list_pdf_annotations(
             FROM pdf_annotations a
             WHERE a.project_id = ?
               AND a.paper_id = ?
-              AND a.kind = 'translation'
+              AND (a.kind = 'translation' OR a.mark != '')
             ORDER BY a.page_num ASC, a.id ASC
         """
         params = (int(project_id), str(paper_id))
@@ -762,8 +764,10 @@ def add_highlight_and_assign_cell(
     quote_text: str,
     rects: Optional[Sequence[Dict[str, Any]]],
     color_hex: str = "",
+    *,
+    note: str = "",
 ) -> int:
-    """Save a `highlight` annotation into `pdf_annotations` and append `quote_text` with `(p.X)` to the target cell."""
+    """Save a `highlight` annotation and add `quote_text` (plus the user's `note`) with `(p.X)` to the cell."""
     clean_quote = str(quote_text or "").strip()
     if not clean_quote:
         raise ValueError("quote_text_required")
@@ -805,16 +809,84 @@ def add_highlight_and_assign_cell(
         )
         annot_id = int(cur.lastrowid)
 
+    existing = get_paper_matrix_cells(int(table_id), str(paper_id)).get(int(column_id)) or {}
+    piece = f"{clean_quote}{NOTE_SEPARATOR}{note.strip()}" if note.strip() else clean_quote
     upsert_matrix_cell(
         int(table_id),
         int(column_id),
         str(paper_id),
-        clean_quote,
+        merge_cell_text(existing.get("content") or "", piece, p_num),
         source="manual",
-        page_refs=[p_num],
-        append=True,
+        page_refs=[*(existing.get("page_refs") or []), p_num],
     )
     return annot_id
+
+
+MARK_COLORS = {"plain": "#CBD5E1", "key": "#FDBA74"}
+
+
+def add_mark(
+    project_id: int,
+    paper_id: str,
+    page_num: int,
+    quote_text: str,
+    rects: Optional[Sequence[Dict[str, Any]]],
+    mark: str,
+) -> int:
+    """Save a highlight that belongs to the paper only (`plain` or `key`): no table cell is written."""
+    if mark not in MARK_COLORS:
+        raise ValueError(f"unknown_mark:{mark!r}")
+    quote = str(quote_text or "").strip()
+    if not quote:
+        raise ValueError("quote_text_required")
+    p_num = max(1, int(page_num or 1))
+    q_hash = compute_quote_hash(quote)
+    now = _now()
+    with _connect(write=True) as conn:
+        same = conn.execute(
+            "SELECT id FROM pdf_annotations WHERE project_id = ? AND paper_id = ? AND page_num = ? "
+            "AND quote_hash = ? AND mark != ''",
+            (int(project_id), str(paper_id), p_num, q_hash),
+        ).fetchone()
+        if same is not None:
+            conn.execute("UPDATE pdf_annotations SET mark = ?, color_hex = ?, updated_at = ? WHERE id = ?",
+                         (mark, MARK_COLORS[mark], now, same["id"]))
+            return int(same["id"])
+        cur = conn.execute(
+            """
+            INSERT INTO pdf_annotations (
+                project_id, paper_id, table_id, column_id, kind, page_num,
+                quote_text, quote_hash, color_hex, translation_text, rects_json,
+                is_collapsed, created_at, updated_at, mark
+            )
+            VALUES (?, ?, NULL, NULL, 'highlight', ?, ?, ?, ?, '', ?, 0, ?, ?, ?)
+            """,
+            (int(project_id), str(paper_id), p_num, quote, q_hash, MARK_COLORS[mark],
+             _serialize_rects(rects), now, now, mark),
+        )
+        return int(cur.lastrowid)
+
+
+def unlink_annotation(annotation_id: int, project_id: int, paper_id: str) -> bool:
+    """Delete a highlight and take its quote out of the cell it filled. True when something was removed."""
+    with _connect() as conn:
+        row = conn.execute(
+            "SELECT * FROM pdf_annotations WHERE id = ? AND project_id = ? AND paper_id = ?",
+            (int(annotation_id), int(project_id), str(paper_id)),
+        ).fetchone()
+    if row is None:
+        return False
+    delete_pdf_annotation(row["id"])
+    if row["table_id"] is None or row["column_id"] is None:
+        return True
+    cell = get_paper_matrix_cells(row["table_id"], str(paper_id)).get(int(row["column_id"]))
+    if cell:
+        content = remove_from_cell(cell["content"], row["quote_text"], row["page_num"])
+        if content != cell["content"]:
+            marked = page_markers(content)
+            upsert_matrix_cell(row["table_id"], row["column_id"], str(paper_id), content,
+                               source=cell["source"], page_refs=marked)
+    return True
 
 
 def get_or_create_translation_annotation(

@@ -77,7 +77,7 @@ def test_reader_header_two_rows(tmp_db, monkeypatch):               # AC8
     _goto(at, "reader")
     assert not at.exception, [e.value for e in at.exception]
     bodies = [h.proto.body for h in at.get("html")]
-    assert any('class="rez-step-pill"' in b for b in bodies)                    # static step pill
+    assert any((b.key or "").startswith("rm_back_project_") for b in at.button)  # R1: back replaces the pill
     assert any(re.search(r":(yellow|blue|gray)-badge\[", m.value) for m in at.markdown)   # tier pill in the header
     src = (ROOT / "ui" / "v2" / "page_reader.py").read_text(encoding="utf-8")
     assert 'key="rd_head_top"' in src and 'key="rd_head_bottom"' in src

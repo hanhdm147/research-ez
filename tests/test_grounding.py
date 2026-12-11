@@ -197,7 +197,6 @@ def test_reader_cache_and_reextract(tmp_db, monkeypatch):
         return {"fields": [{"field": "rq", "text": "Why?", "page": 1, "quote": "We ask why.", "verify": "verified",
                             "verified_page": 1}], "pages_sent": [1], "model": "fake/model:free"}
     monkeypatch.setattr(page_reader.reader, "read_paper", fake_read)
-    monkeypatch.setattr(page_reader, "_ask", lambda on_status=None, grounded=False: (lambda p, s: None))
     # Package C1: opening Screen 3 must trigger 0 automatic AI calls
     at = _app()
     at.session_state["v2_lang"] = EN

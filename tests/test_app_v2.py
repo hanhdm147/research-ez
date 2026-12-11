@@ -474,9 +474,9 @@ def test_stepper_and_next_step_button(full_db):
     assert not at.exception, [e.value for e in at.exception]
     assert any(b.key and b.key.startswith("ls_") for b in at.button)
     _goto(at, "scout")
-    at.button(key="stepper_litreview").click().run()               # jump to step 4, nothing is locked
+    at.button(key="stepper_matrix_studio").click().run()               # jump to step 4, nothing is locked
     assert not at.exception, [e.value for e in at.exception]
-    assert V2_TEXT[EN]["lr_caption"] in _texts(at)
+    assert V2_TEXT[EN]["ms_caption"] in _texts(at)
     _goto(at, "library")                                           # hidden page, still reachable
     assert not at.exception, [e.value for e in at.exception]
     assert V2_TEXT[EN]["lib_caption"] in _texts(at)
@@ -584,14 +584,16 @@ def test_sidebar_accordion_keeps_manual_peek_and_syncs_when_step_changes(empty_d
     assert _sidebar_children(at) == {"sb_go_rd_read", "sb_go_rd_matrix"}
     at.sidebar.button(key="sb_toggle_reader").click().run()
     assert not _sidebar_children(at)
-    at.sidebar.button(key="sb_step_litreview").click().run()
-    assert _sidebar_children(at) == {"sb_go_lr_table", "sb_go_lr_thematic", "sb_go_lr_evidence", "sb_go_lr_gaps"}
+    at.sidebar.button(key="sb_step_matrix_studio").click().run()
+    assert at.session_state["_nav_current_page"] == "matrix_studio"
+    assert not _sidebar_children(at)
+    assert "sb_toggle_matrix_studio" not in {button.key for button in at.sidebar.button}
     assert not at.exception
 
 
 def test_sidebar_every_step_and_settings_reachable_on_empty_database(empty_db):
     at = _app().run()
-    for step in ("scout_library", "reader", "litreview", "scout", "settings"):
+    for step in ("scout_library", "reader", "matrix_studio", "scout", "settings"):
         button = at.sidebar.button(key=f"sb_step_{step}")
         assert not button.proto.disabled
         button.click().run()
@@ -624,17 +626,6 @@ def test_sidebar_note_tables_deep_link(empty_db, locale, tmp_path):
     at.sidebar.button(key="sb_go_rd_matrix").click().run()
     assert not at.exception
     assert at.segmented_control(key="rm_top_tab").value == "matrix"
-
-
-@pytest.mark.parametrize("locale", LANG_NAMES)
-def test_sidebar_gap_cards_deep_link(empty_db, locale):
-    at = _app()
-    at.session_state["v2_lang"] = locale
-    at.run()
-    at.sidebar.button(key="sb_step_litreview").click().run()
-    at.sidebar.button(key="sb_go_lr_gaps").click().run()
-    assert not at.exception
-    assert at.session_state["lr_tab"] == translate(locale, "s4_tab_gaps")
 
 
 @pytest.mark.parametrize("with_project", [False, True])

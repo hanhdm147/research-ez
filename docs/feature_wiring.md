@@ -14,6 +14,13 @@ below with a reason. A new core module that is neither wired nor listed fails th
 To unfreeze a module: wire it into a screen, add the UI strings in 3 languages and an AppTest,
 then delete its row here.
 
+## Matrix Studio
+
+Screen 4 (`/matrix-studio`) wires `matrix_tools` and `matrix_export`. Its
+AppTest covers project selection, health and key-paper filters, edit previews,
+apply, undo, and the download controls in all three languages. The previous
+Lit Review screen remains available at its hidden route.
+
 ## FROZEN
 
 One row per module: `| module | reason |`. The test reads the first column.
@@ -42,6 +49,12 @@ diagram in Lit Review, FB-71, via `core/scout_prisma.py`), `zotero_local_api`,
 `zotero_snapshot`, `zotero_models`, `zotero_dedup` ("Import from Zotero" on Screen 1, FB-72).
 
 The Lit Review & Gaps Thematic map tab reaches `core/thematic_map.py` through its matrix controls.
+
+## Frozen outside `core/`
+
+| module | reason |
+|---|---|
+| services/reader_team_graph | AI chat removed from Screen 3 on 10/12 (users should read themselves); LangGraph stays in core/scout_agent.py. Its tests (`tests/test_reader_team_graph.py`) are kept. |
 
 ## Wired only through the hidden classic pages
 

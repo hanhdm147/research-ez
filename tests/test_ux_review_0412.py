@@ -101,7 +101,7 @@ def _pdf_item(tmp_db, monkeypatch, item_ids=("W1",)):
     return page_reader
 
 
-def test_reader_zero_auto_ai_and_c3_mode_toggle(tmp_db, monkeypatch):
+def test_reader_zero_auto_ai(tmp_db, monkeypatch):
     _fill_shortlist()
     store.set_item("W1", read_at=None)
     page_reader = _pdf_item(tmp_db, monkeypatch, ("W1", "W3"))
@@ -112,95 +112,15 @@ def test_reader_zero_auto_ai_and_c3_mode_toggle(tmp_db, monkeypatch):
         raise AssertionError("Package C1 must never automatically call LLM on Reader open")
 
     monkeypatch.setattr(page_reader.reader, "read_paper", forbidden_read)
-    monkeypatch.setattr(page_reader, "_ask", lambda *a, **k: forbidden_read)
     at = _app()
     at.session_state["v2_lang"] = EN
     _goto(at, "reader")
     assert not at.exception, [e.value for e in at.exception]
     assert calls == []
-    assert at.segmented_control(key="rm_read_mode").value == "manual"
-    at.segmented_control(key="rm_read_mode").set_value("team").run()
-    assert not at.exception, [e.value for e in at.exception]
-    assert calls == []
-    assert V2_TEXT[EN]["rm_manual_no_table"] in _all_text(at)
+    assert not [w for w in at.segmented_control if w.key == "rm_read_mode"]   # R1: manual reading only
     assert bg_jobs.running() == []
 
 
-def test_reader_team_pdf_cross_check_and_approval(tmp_db, monkeypatch):
-    from core import library_storage, reader_matrix_store as matrix
-
-    _fill_shortlist()
-    page_reader = _pdf_item(tmp_db, monkeypatch)
-    pid = library_storage.list_projects()[0]["id"]
-    tid = matrix.create_matrix_table(pid, "Team review", [{"name": name} for name in ("Methods", "Sample", "Findings")])
-    first, second, third = matrix.get_matrix_table(tid)["columns"]
-    quote = "We study algorithm aversion in W1."
-    pdf = {}
-    event = {}
-    calls, notes = [], []
-    chat_html = page_reader.scout_chat.chat_html
-
-    def ask(prompt, schema, **kwargs):
-        calls.append(prompt)
-        return schema(summary="Summary", draft_text="Initial draft", page_num=1, evidence_quote=quote)
-
-    def annotator(*args, **kwargs):
-        pdf.update(kwargs)
-        return event.pop("next", None)
-
-    def render_chat(messages, typing=None, note="", **kwargs):
-        if note:
-            notes.append(note)
-        return chat_html(messages, typing, note, **kwargs)
-
-    monkeypatch.setattr(page_reader.speed, "discover_configured_candidates", lambda **_: [("gemini", "test")])
-    monkeypatch.setattr(page_reader.speed.core_llm, "ask_json_once", ask)
-    monkeypatch.setattr(page_reader.scout_chat, "chat_html", render_chat)
-    monkeypatch.setattr(page_reader, "render_pdf_annotator", annotator)
-    at = _app()
-    at.session_state["v2_lang"] = EN
-    _goto(at, "reader")
-    assert not calls
-    at.segmented_control(key="rm_read_mode").set_value("team").run()
-    assert not at.exception
-    assert len(calls) == 1
-    assert "Drafting the cell from" in notes[0]
-
-    def button(suffix):
-        return next(b for b in at.button if b.key and b.key.endswith(suffix))
-
-    assert button(":approve").label == "Save to column 5"
-    assert "Click View on PDF to check before saving." in [caption.value for caption in at.caption]
-    button(":pdf").click().run()
-    assert at.get_by_key("rm_team_floating")
-    assert at.segmented_control(key="rm_read_mode").value == "manual"
-    assert pdf["focus_request"]["page_num"] == 1
-    assert pdf["focus_request"]["quote_text"] == quote
-    assert pdf["focus_request"]["nonce"]
-    event["next"] = {"action": "assign_column", "column_id": first["id"], "page_num": 1,
-                     "quote_text": "Manual evidence", "event_id": "reader-team-manual"}
-    at.run()
-    button(":reopen").click().run()
-    assert not at.exception
-    assert len(calls) == 2 and "Sample" in calls[-1]
-    note = next(widget for widget in at.chat_input if widget.key.endswith(":refine"))
-    note.set_value("Separate the sample from the methods.").run()
-    assert len(calls) == 3 and "Separate the sample" in calls[-1]
-    draft = next(widget for widget in at.text_area if widget.key.endswith(":draft"))
-    draft.set_value("Edited sample")
-    button(":approve").click().run()
-    assert not at.exception
-    assert len(calls) == 4 and "Findings" in calls[-1]
-    button(":skip").click().run()
-    assert not at.exception
-    cells = matrix.get_paper_matrix_cells(tid, "W1")
-    assert cells[first["id"]]["source"] == "manual"
-    assert "Manual evidence" in cells[first["id"]]["content"]
-    assert cells[second["id"]] == {"content": "Edited sample", "source": "ai_approved", "page_refs": [1]}
-    assert third["id"] not in cells
-
-
-# ------------------------------------------------------------------ 2. review table and single-paper motivation
 def test_review_top10_and_draft_more(tmp_db, monkeypatch):
     from ui.v2 import page_scout
     monkeypatch.setattr(jt, "estimate_quartiles", lambda client, sources: 0)
@@ -260,7 +180,7 @@ def test_reader_compact_header(tmp_db, monkeypatch):
     keys = {b.key for b in at.button}
     assert not any(k and k.startswith("stepper_") for k in keys)          # no duplicate top nav
     assert at.selectbox(key="rd_pick") is not None
-    meta = next(p for p in at.get("popover") if p.proto.popover.label == V2_TEXT[EN]["rm_more_menu"])
+    meta = at.get_by_key("rd_more_W1")
     assert V2_TEXT[EN]["rd_cite_links"] in [p.label for p in meta.get("expander")]
     from ui.v2.page_reader import PANE_H
     assert PANE_H == 680

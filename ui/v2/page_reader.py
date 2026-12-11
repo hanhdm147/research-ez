@@ -4,14 +4,14 @@ Project-scoped PDF reader and multi-table synthesis matrix (`4 fixed + n custom`
 Strictly zero automatic AI calls on open (`0 token AI` in Package C1).
 
 Layout (`1366x768` optimized):
-  - Compact 1-row top bar: Project selector (synced with Section 2) + `(?)` help tip on the left;
-    2-tab horizontal switcher (`Read paper` | `Synthesis tables (k)`) on the right.
+  - Two-row top bar. Row 1: back to the project, project and paper pickers, `Read paper` |
+    `Synthesis tables (k)` switch and `(?)`. Row 2 (read view): PDF controls on the left; table,
+    active column + Assign, column progress and the `...` menu on the right.
   - Guided empty states when no project exists or the selected project has no local PDF files yet.
   - Tab `Synthesis tables`: 1-row table management bar, modal/expander column configurator (`4 + n`),
     quick 1-click preset empty state (`TCCM 4+6`, `Quantitative 4+7`, `Custom 4+n`),
     inline `st.data_editor` with locked fixed columns 1..4, and UTF-8-SIG CSV / `.xlsx` exports.
-  - Tab `Read paper`: 1-row paper + active table + status + `⭐ Key paper` + mode toggle (`Manual reading` |
-    `Chat with REZC Team`), paired with the scrollable PDF.js viewer.
+  - Tab `Read paper`: manual reading only (no AI call), paired with the scrollable PDF.js viewer.
 """
 
 from __future__ import annotations
@@ -22,28 +22,24 @@ import json
 import re
 from html import escape
 from pathlib import Path
-from threading import RLock
 from typing import Any, Dict, List, Optional
 from urllib.parse import quote_plus
 from uuid import uuid4
 
 import pandas as pd
 import streamlit as st
-from pydantic import BaseModel
 
 import core.db as db
 from components.pdf_annotator import render_pdf_annotator
 from core import library_storage as library
-from core import llm_speed_guard as speed
 from core import reader
 from core import reader_matrix_store as mstore
 from core import scout_store as store
-from services import reader_team_graph as team
-from ui.v2 import scout_chat
+from core.pdf_text_clean import clean_quote
 from ui.v2.common import STEPS, empty_state, go, help_tip, lang, open_view, t
 from ui.v2.components import PAPERS_DIR, pdf_path
-from ui.v2.i18n import VI, ZH
-from ui.v2.page_scout import _ask, _ask_safe, tier_badge
+from ui.v2.i18n import LANG_NAMES, VI, ZH, translate
+from ui.v2.page_scout import tier_badge
 
 VERIFY_STATUS = {
     "verified": "VERIFIED",
@@ -58,8 +54,9 @@ RESULT_COLOR = {"supported": "green", "not_supported": "red", "partial": "orange
 
 STATUS = ("unread", "skimmed", "read")
 FIELD_ORDER = ("motivation", "rq", "method", "hypothesis", "limitation", "future")
-ADD_FIELDS = ("motivation", "rq", "hypothesis", "limitation", "future")
 PANE_H = 680
+PAPER_TONES = ("white", "warm", "dim")
+TONE_PREF = "reader_paper_tone"
 EXPAND_KEY = "rd_expanded"
 # Plain rules, no :has(): page-wide :has() rules are slow while PDF.js is drawing (see ui/v2/style_v2.py).
 EXPANDED_CSS = """<style>
@@ -355,32 +352,6 @@ def _legacy_evidence(iid: str, total: int, fields: list[dict]) -> None:
                               on_click=_goto_page, args=(iid, page, field["quote"]))
 
 
-def _page_text_card(item: dict, page: int) -> None:
-    from core.pdf_view import page_sentences
-
-    iid = item["item_id"]
-    citekey = item.get("citekey")
-    with st.expander(t("rd_drawer"), key=f"rd_drawer_{iid}", on_change="rerun") as drawer:
-        if not drawer.open or not citekey:
-            return
-        text = _pages(citekey).get(page, "")
-        sentences = page_sentences(text)
-        st.caption(t("rd_drawer_help", page=page))
-        selected = st.selectbox(t("rd_pick_sentence"), sentences, index=None, key=f"rd_sentence_{iid}_{page}")
-        pasted = st.text_area(t("rd_paste"), key=f"rd_paste_{iid}_{page}")
-        field = st.selectbox(t("rd_add_to"), ADD_FIELDS, key=f"rd_add_to_{iid}",
-                             format_func=lambda kind: t("rd_f_" + kind))
-        if st.button(t("rd_add"), key=f"rd_add_{iid}"):
-            excerpt = (pasted or selected or "").strip()
-            if not excerpt:
-                st.warning(t("rd_add_empty"))
-                return
-            normalized = " ".join(re.sub(r"-\n(?=[a-z])", "", text).split())
-            quote = excerpt if " ".join(excerpt.split()) in normalized else ""
-            store.add_user_field(iid, field, excerpt, page, quote)
-            st.rerun()
-
-
 # ------------------------------------------------------------------ Matrix presets & state helpers
 def _fixed_labels() -> Dict[str, str]:
     return {
@@ -464,6 +435,25 @@ def _open_library_for_project(project_id: Optional[int]) -> None:
         open_view("scout_library", {"ls_scope": int(project_id)})
     else:
         go("scout_library")
+
+
+def _go_to_project(project_id: int, **state: Any) -> None:
+    """Open this project on the Library Documents tab; `state` adds Library hooks (e.g. the paper dialog)."""
+    st.session_state.update(ls_scope=int(project_id), ls_tab_target="documents", **state)
+    go("scout_library")
+
+
+def _project_actions(project_id: int, item_id: str) -> None:
+    if st.button(t("rm_act_overview"), key=f"rm_act_overview_{item_id}", icon=":material/folder_open:",
+                 type="tertiary"):
+        _go_to_project(project_id)
+    if st.button(t("ls_nav_snowball"), key=f"rm_act_snowball_{item_id}", icon=":material/hub:",
+                 type="tertiary"):
+        st.session_state["ls_snowball_request"] = (int(project_id), [item_id])
+        go("scout_library")
+    if st.button(t("rm_act_manage_pdf"), key=f"rm_act_pdf_{item_id}", icon=":material/picture_as_pdf:",
+                 type="tertiary"):
+        _go_to_project(project_id, ls_detail_id=item_id)
 
 
 def _safe_filename(name: str, ext: str) -> str:
@@ -880,61 +870,60 @@ def _cached_pdf_base64(paper_path: str, mtime: float) -> str:
     return base64.b64encode(p.read_bytes()).decode("ascii")
 
 
-def _target_translation_lang_code() -> str:
-    ui_lang = lang()
-    if ui_lang == VI:
-        return "vi"
-    if ui_lang == ZH:
-        return "zh-TW"
-    return "en"
+PDF_MENU_LABELS = ("menu_assign_last", "menu_assign_to", "menu_note", "menu_note_placeholder", "menu_highlight_only", "menu_key_quote", "menu_copy_cite", "menu_copy_prompt", "menu_translate", "menu_scholar", "menu_remove", "copied", "copy_failed", "truncated", "prompt_paper", "prompt_page", "prompt_quote")
 
 
-def _translate_pdf_quote(quote_text: str, target_lang: str) -> str:
-    """Translate a highlighted PDF quote using the app's configured LLM models (graceful on missing key / error)."""
-    from pydantic import BaseModel
+def _sections(outline: List[Dict[str, Any]], total: int) -> List[Dict[str, Any]]:
+    """Outline entries with their last page; a PDF without an outline is cut into page ranges."""
+    if not outline:
+        step = max(1, -(-total // 8))
+        return [{"level": 1, "title": f"p.{first}–{min(total, first + step - 1)}", "page": first, "anchor": "",
+                 "end": min(total, first + step - 1)} for first in range(1, total + 1, step)]
+    out = []
+    for index, entry in enumerate(outline):
+        following = next((later["page"] for later in outline[index + 1:] if later["level"] <= entry["level"]),
+                         total + 1)
+        out.append({**entry, "end": max(entry["page"], following - 1)})
+    return out
 
-    from core import llm_errors
-    from core.scout_agent import TRANSLATE_TO, translate_drafts
 
-    try:
-        ask = _ask_safe(task="fast")
-    except Exception:  # noqa: BLE001
-        ask = _ask()
-    if ask is None:
-        st.session_state["rm_toast"] = t("rm_c2_tr_no_key")
-        return ""
+def _reading_map(outline, total, cols, annotations, paper_cells) -> Dict[str, Any]:
+    """Coverage of the active table for one paper, sent to the left panel of the viewer."""
+    excerpts = [a for a in annotations if a.get("kind") == "highlight" and a.get("column_id") is not None]
+    sections = _sections(outline, total)
+    for section in sections:
+        section["column_ids"] = sorted({a["column_id"] for a in excerpts
+                                        if section["page"] <= a["page_num"] <= section["end"]})
+    empty = [int(c["id"]) for c in cols
+             if not str((paper_cells.get(int(c["id"])) or {}).get("content") or "").strip()]
+    return {"sections": sections, "done": len(cols) - len(empty), "total": len(cols), "excerpts": len(excerpts),
+            "empty_columns": empty}
 
-    class _QuoteTranslation(BaseModel):
-        translation: str = ""
 
-    try:
-        if target_lang in TRANSLATE_TO:
-            res = translate_drafts("", quote_text, target_lang, ask)
-            return (res.get("abstract") or "").strip()
-        prompt = (
-            "Translate the following academic quote into clear English (or provide a concise plain-English "
-            "explanation if it is already in English). Preserve technical terms.\n"
-            f"quote: <<<{quote_text[:4500]}>>>\n"
-            'Answer as JSON: {"translation": "..."}'
-        )
-        ans = ask(prompt, _QuoteTranslation)
-        return " ".join((getattr(ans, "translation", "") or "").split())[:5000]
-    except Exception as exc:  # noqa: BLE001
-        err_code = llm_errors.classify_error(exc)
-        err_label = t(f"llm_err_{err_code}")
-        st.session_state["rm_toast"] = t("rm_c2_tr_failed", err=err_label)
-        return ""
+def _suggested_column(sections, page: int, cols) -> Optional[int]:
+    """The column the current section usually fills (Method/Sample or Limitation/Future), else None."""
+    title = next((s["title"] for s in reversed(sections) if s["page"] <= page), "").lower()
+    for group in ("method", "limits"):
+        words = [word for code in LANG_NAMES for word in translate(code, "rm_suggest_words_" + group).split(",")]
+        if any(word in title for word in words):
+            return next((int(c["id"]) for c in cols if any(word in c["name"].lower() for word in words)), None)
+    return None
+
+
+def _translate_target() -> str:
+    return {VI: "vi", ZH: "zh-TW"}.get(lang(), "en")
 
 
 def _pdf_annotator_labels() -> Dict[str, str]:
     return {
+        **{name: t("rm_pdf_" + name) for name in PDF_MENU_LABELS},
         "previous_page": t("rm_pdf_prev_page"),
         "next_page": t("rm_pdf_next_page"),
         "page": t("rm_pdf_page"),
         "document": t("rm_pdf_document"),
         "column": t("rm_pdf_column"),
         "highlight": t("rm_pdf_highlight"),
-        "translate": t("rm_pdf_translate"),
+        "select_first": t("rm_pdf_select_first"),
         "translations": t("rm_pdf_translations"),
         "translation_note": t("rm_pdf_tr_note"),
         "collapse": t("rm_pdf_collapse"),
@@ -945,10 +934,24 @@ def _pdf_annotator_labels() -> Dict[str, str]:
         "empty": t("rm_pdf_empty"),
         "quote_missing": t("rm_pdf_quote_missing"),
         "thumbnails": t("rd_thumbnails"),
-        "outline": t("rd_outline"),
+        "outline": t("rm_map_tab"),
+        "map_empty": t("rm_map_empty"),
+        "map_empty_columns": t("rm_map_empty_columns"),
+        "map_all": t("rm_map_all"),
+        "map_no_notes": t("rm_map_no_notes"),
         "no_outline": t("rd_no_outline"),
         "navigation_panel": t("rd_pdf_panel"),
     }
+
+
+def _column_option_label(col: Dict[str, Any]) -> str:
+    dot = _pastel_dot_for(col.get("color_hex") or "", int(col["col_order"]) - 5)
+    return f"{dot} {col['col_order']}. {_short_col_name(col['name'])}"
+
+
+def _request_assign(item_id: str) -> None:
+    """Ask the browser component to assign its current text selection to the active column."""
+    st.session_state[f"rm_assign_req_{item_id}"] = {"nonce": uuid4().hex}
 
 
 def _render_column_details(
@@ -1024,6 +1027,12 @@ def _render_column_details(
                 st.rerun()
 
 
+def _citation_props(item: Dict[str, Any]) -> Dict[str, Any]:
+    """What the browser needs for "copy with citation": short APA-style author, year and title."""
+    author = mstore.format_author_year({**item, "year": None})
+    return {"author": "" if author == "?" else author, "year": item.get("year"), "title": item.get("title") or ""}
+
+
 def _handle_pdf_annotator_event(
     event: Optional[Dict[str, Any]],
     *,
@@ -1045,48 +1054,41 @@ def _handle_pdf_annotator_event(
     action = str(event.get("action") or "")
     page_num = max(1, int(event.get("page_num") or 1))
 
+    quote_text = clean_quote(str(event.get("quote_text") or ""))
     if action in ("assign_column", "highlight"):
         raw_cid = event.get("column_id")
-        if active_tid is not None and raw_cid is not None and int(raw_cid) in col_by_id:
+        if active_tid is not None and raw_cid is not None and int(raw_cid) in col_by_id and quote_text:
             cid = int(raw_cid)
             col = col_by_id[cid]
-            quote_text = str(event.get("quote_text") or "").strip()
-            if quote_text:
-                mstore.add_highlight_and_assign_cell(
-                    project_id,
-                    paper_id,
-                    active_tid,
-                    cid,
-                    page_num,
-                    quote_text,
-                    event.get("rects") or [],
-                    col.get("color_hex") or event.get("color_hex") or mstore.pastel_color_for(0),
-                )
-                msg = t("rm_c2_toast_assigned", k=col["col_order"], col=col["name"], page=page_num)
-                st.toast(msg)
-                st.session_state["rm_toast"] = msg
-                st.rerun()
-
-    elif action == "translate":
-        quote_text = str(event.get("quote_text") or "").strip()
-        if quote_text:
-            target_lang = _target_translation_lang_code()
-            res = mstore.get_or_create_translation_annotation(
+            annot_id = mstore.add_highlight_and_assign_cell(
                 project_id,
                 paper_id,
+                active_tid,
+                cid,
                 page_num,
                 quote_text,
                 event.get("rects") or [],
-                _translate_pdf_quote,
-                target_lang=target_lang,
+                col.get("color_hex") or event.get("color_hex") or mstore.pastel_color_for(0),
+                note=clean_quote(str(event.get("note") or "")),
             )
-            if res.get("translation_text"):
-                msg = (
-                    t("rm_c2_toast_translated_cached")
-                    if res.get("cached")
-                    else t("rm_c2_toast_translated", page=page_num)
-                )
-                st.session_state["rm_toast"] = msg
+            st.session_state[f"rm_sticky_col_{active_tid}"] = cid      # the next Enter goes to the same column
+            st.session_state[f"rm_flash_{paper_id}"] = {"id": annot_id, "nonce": uuid4().hex}
+            msg = t("rm_c2_toast_assigned", k=col["col_order"], col=col["name"], page=page_num)
+            st.toast(msg)
+            st.session_state["rm_toast"] = msg
+            st.rerun()
+
+    elif action in ("highlight_only", "key_quote"):
+        if quote_text:
+            mstore.add_mark(project_id, paper_id, page_num, quote_text, event.get("rects") or [],
+                            "key" if action == "key_quote" else "plain")
+            st.session_state["rm_toast"] = t("rm_toast_marked", page=page_num)
+            st.rerun()
+
+    elif action == "unlink":
+        annot_id = event.get("annotation_id")
+        if annot_id is not None and mstore.unlink_annotation(int(annot_id), project_id, paper_id):
+            st.session_state["rm_toast"] = t("rm_c2_toast_annot_deleted")
             st.rerun()
 
     elif action == "toggle_translation":
@@ -1100,255 +1102,6 @@ def _handle_pdf_annotator_event(
         if annot_id is not None:
             mstore.delete_pdf_annotation(int(annot_id))
             st.session_state["rm_toast"] = t("rm_c2_toast_annot_deleted")
-            st.rerun()
-
-
-class _ReaderTeamDraft(BaseModel):
-    summary: str
-    draft_text: str
-    page_num: int | None
-    evidence_quote: str
-
-
-def _reader_team_models(system_prompt: str, user_prompt: str) -> dict:
-    prompt = f"{system_prompt}\n\nPDF and column data (JSON):\n{user_prompt}"
-    return speed.configured_model_calls(prompt, _ReaderTeamDraft)
-
-
-@st.cache_resource(show_spinner=False)
-def _reader_team_resources(db_path: str):
-    checkpoint_path = Path(db_path).with_suffix(".reader_checkpoints.db")
-    return team.build_reader_team_graph(
-        None, team.create_reader_checkpointer(str(checkpoint_path)), speed_models=_reader_team_models
-    ), RLock()
-
-
-def _collapse_reader_team(thread_id: str, order: int | None, focus_key: str, draft=None) -> None:
-    st.session_state["rm_team_minimized"] = (thread_id, order)
-    st.session_state["rm_read_mode_request"] = "manual"
-    if draft:
-        st.session_state[focus_key] = {
-            "nonce": uuid4().hex,
-            "page_num": draft["page_num"],
-            "quote_text": draft["evidence_quote"],
-        }
-
-
-def _render_reader_team_strip(messages, waiting: bool) -> None:
-    stages = (
-        ("alvin", "coordinator", "route(state)"),
-        ("mimi", "pdf_tool", "index & retrieve"),
-        ("bella", "draft_cell", "LLM(Column)"),
-        ("leo", "verify_quote", "rule check"),
-        ("user", "human_review", "HITL · interrupt()"),
-    )
-    done = {message["node_meta"] for message in messages}
-    pills = []
-    for who, node, layer in stages:
-        style = "on rez-node-hitl" if who == "user" and waiting else ("done" if node in done else "todo")
-        pills.append(
-            f'<span class="rez-node rez-node-{style}">{scout_chat._avatar(who, 18)}'
-            f'<span class="rez-node-txt"><b>{escape(scout_chat.name_of(who))}</b>'
-            f'<small>{escape(t(f"rm_team_role_{who}"))}</small>'
-            f'<em class="rez-layer">{escape(node)} · {escape(layer)}</em></span></span>'
-        )
-    st.html('<div class="rez-strip">' + "".join(pills) + "</div>")
-
-
-def _render_reader_team(pid, tid, item, path, cols, thread_id, focus_key) -> None:
-    iid = item["item_id"]
-    config = {"configurable": {"thread_id": thread_id}}
-    minimized = st.session_state.get("rm_team_minimized")
-    if minimized and minimized[0] == thread_id:
-        st.session_state.pop("rm_team_minimized")
-
-    pending_key = f"{thread_id}:pending_order"
-    save_key = f"{thread_id}:approved_cell"
-    opening = True
-
-    def dismiss():
-        _collapse_reader_team(thread_id, st.session_state.get(pending_key), focus_key)
-
-    def save_approved_cell():
-        if approved := st.session_state.get(save_key):
-            cid, cell, page = approved
-            mstore.upsert_matrix_cell(
-                tid, cid, iid, cell["content"], source=cell["source"],
-                page_refs=[page] if page else [], preserve_manual=True,
-            )
-            del st.session_state[save_key]
-
-    @st.dialog(t("sc_chat_title").upper(), width="large", on_dismiss=dismiss)
-    def dialog():
-        nonlocal opening
-
-        def show_error():
-            st.error(t("rm_team_error"))
-            if st.button(t("rm_team_retry"), key=f"{thread_id}:retry"):
-                st.rerun()
-
-        if st.button(t("sc_chat_hide"), key="rm_team_hide", type="primary"):
-            dismiss()
-            st.rerun()
-
-        progress = st.empty()
-
-        def on_stage_change(stage):
-            progress.html(scout_chat.chat_html([], "bella", t(f"rm_team_speed_{stage}"),
-                                               typing_key="rm_team_writing"))
-
-        try:
-            graph, lock = _reader_team_resources(db.DB_PATH)
-            with lock, team.draft_stage_callback(on_stage_change):
-                save_approved_cell()
-                stored = mstore.get_paper_matrix_cells(tid, iid)
-                cells = {cid: {"content": cell["content"], "source": cell["source"]}
-                         for cid, cell in stored.items()}
-                snapshot = graph.get_state(config).values
-                # Avoid re-answering an identical interrupt on text input reruns.
-                if opening or any(
-                    snapshot.get("existing_cells", {}).get(cid) != cell
-                    for cid, cell in cells.items() if cell["source"] == "manual"
-                ):
-                    team.sync_manual_cells(graph, config, cells)
-                    opening = False
-                state = team.start_or_resume_session(graph, config, {
-                    "project_id": pid, "table_id": tid, "paper_id": iid,
-                    "paper_title": item.get("title") or iid, "pdf_path": str(path),
-                    "lang": "vi" if lang() == VI else "zh" if lang() == ZH else "en",
-                    "columns": cols, "existing_cells": cells,
-                })
-                checkpoint = graph.get_state(config).config["configurable"]["checkpoint_id"]
-        except Exception:
-            progress.empty()
-            show_error()
-            return
-
-        progress.empty()
-        messages = state.get("messages", [])
-        pending = state.get("__pending__") or state.get("current_draft")
-        waiting = bool(pending and state["status"] == "awaiting_review")
-        st.session_state[pending_key] = pending["col_order"] if waiting else None
-        _render_reader_team_strip(messages, waiting)
-        fallback = bool(waiting and pending.get("is_fast_fallback"))
-        chat = scout_chat.chat_html([
-            {"who": msg["agent"],
-             "text": t(msg["text_key"]) if msg.get("text_key") else (
-                 t("rm_team_unverified_excerpt")
-                 if fallback and msg is messages[-1] and msg["node_meta"] == "verify_quote" else msg["text"]
-             ),
-             "trace": t("rm_team_node", node=msg["node_meta"])}
-            for msg in messages
-        ])
-        # The shared chat renderer uses Scout's agent roles for its author headings.
-        for who in ("alvin", "mimi", "leo", "bella"):          # the Reader team has its own duties (FB-154)
-            name = escape(scout_chat.name_of(who))
-            chat = chat.replace(f'<div class="rez-chat-name">{name} · {escape(scout_chat.role_of(who))}</div>',
-                                f'<div class="rez-chat-name">{name} · {escape(t("rm_team_role_" + who))}</div>')
-        with st.container(height=184, key="rm_team_chat_scroll", autoscroll=True):
-            st.html(chat)
-        if not waiting:
-            return
-
-        draft = pending
-        cid, order, page = draft["column_id"], draft["col_order"], draft["page_num"]
-        draft_key = f"{thread_id}:{cid}:{len(messages)}"
-        with st.container(border=True, key="rm_team_review", gap="xxsmall"):
-            top = st.container(horizontal=True, vertical_alignment="center")
-            top.markdown(f"**{escape(t('rm_team_column', order=order, name=draft['column_name']))}**")
-            verified = draft["verified"] and not fallback
-            badge_key = ("rm_team_unverified_excerpt" if fallback else
-                         "rm_team_verified" if verified else "rm_team_unverified")
-            top.badge(t(badge_key, page=page), color="green" if verified else "orange")
-            if page and top.button(t("rm_team_view_pdf", page=page), key=f"{draft_key}:pdf"):
-                _collapse_reader_team(thread_id, order, focus_key, draft)
-                st.rerun()
-
-            if page:
-                st.caption(t("rm_team_unverified_hint"))
-            final_text = st.text_area(t("rm_team_draft"), value=draft["draft_text"], key=f"{draft_key}:draft",
-                                      label_visibility="collapsed", height=100, persist_state="page")
-            actions = st.container(horizontal=True)
-            approve = actions.button(t("rm_team_approve", order=order), key=f"{draft_key}:approve", type="primary",
-                                     disabled=not final_text.strip())
-            skip = actions.button(t("rm_team_skip"), key=f"{draft_key}:skip")
-            note = st.chat_input(t("rm_team_refine"), key=f"{draft_key}:refine")
-        if not (approve or skip or note):
-            return
-
-        try:
-            progress = st.empty()
-            with lock, team.draft_stage_callback(on_stage_change):
-                current = graph.get_state(config)
-                if current.config["configurable"]["checkpoint_id"] != checkpoint:
-                    st.rerun()
-                latest = mstore.get_paper_matrix_cells(tid, iid).get(cid, {})
-                if latest.get("source") == "manual":
-                    team.sync_manual_cells(graph, config, {cid: {
-                        "content": latest["content"], "source": "manual",
-                    }})
-                elif approve:
-                    try:
-                        team.submit_approve_column(graph, config, final_text.strip())
-                    finally:
-                        # LangGraph checkpoints approval before drafting the next column.
-                        approved = graph.get_state(config).values["existing_cells"].get(cid, {})
-                        if approved.get("source") == "ai_approved":
-                            st.session_state[save_key] = (cid, approved, page)
-                            save_approved_cell()
-                elif skip:
-                    team.submit_skip_manual(graph, config, already_filled=False)
-                else:
-                    team.submit_refine_note(graph, config, note)
-        except Exception:
-            progress.empty()
-            show_error()
-            return
-        st.rerun()
-
-    st.html("""<style>
-        [role="dialog"]:has(.st-key-rm_team_hide) {
-            position: relative;
-            padding-block: .75rem;
-        }
-        [role="dialog"]:has(.st-key-rm_team_hide) h2 {
-            padding-block: .75rem;
-            padding-inline-end: 5rem;
-        }
-        .st-key-rm_team_hide {
-            position: absolute;
-            top: 1.375rem;
-            right: 3rem;
-            width: max-content;
-            z-index: 1;
-        }
-        .st-key-rm_team_hide button {
-            background: var(--rez-btn-primary-bg); border-color: var(--rez-btn-primary-bg);
-            color: var(--rez-btn-primary-text);
-            border-radius: 999px; padding: .25rem .85rem;
-        }
-        .st-key-rm_team_chat_scroll {
-            border: none; border-radius: 1rem; scrollbar-gutter: stable;
-            background: var(--rez-chat-canvas);
-        }
-        .st-key-rm_team_review button[kind="primary"] {
-            background-color: var(--rez-btn-primary-bg); border-color: var(--rez-btn-primary-bg);
-            color: var(--rez-btn-primary-text);
-        }
-        .rez-node.rez-node-hitl { border-color: var(--rez-lime); }
-        </style>""")
-    dialog()
-
-
-def _render_minimized_reader_team(thread_id: str) -> None:
-    minimized = st.session_state.get("rm_team_minimized")
-    if not minimized or minimized[0] != thread_id:
-        return
-    with st.container(key="rm_team_floating", horizontal=True, vertical_alignment="center", border=True):
-        order = minimized[1]
-        st.caption(t("rm_team_waiting", order=order) if order is not None else t("rm_team_floating"))
-        if st.button(t("rm_team_reopen"), key=f"{thread_id}:reopen"):
-            st.session_state["rm_read_mode_request"] = "team"
             st.rerun()
 
 
@@ -1398,26 +1151,6 @@ def _render_read_tab(project: Dict[str, Any], item: Dict[str, Any]) -> None:
     toolbar = bar.container(horizontal=True, vertical_alignment="center", gap="xxsmall",
                             width="content", key=f"rd_pdf_controls_{iid}")
     workspace = region.container(key="rd_read_workspace", gap=None)
-    if tables:
-        tmap = {int(tb["id"]): tb for tb in tables}
-        tpick_key = f"rm_read_table_pick_{pid}"
-        st.session_state[tpick_key] = active_tid
-
-        def _on_read_table_change() -> None:
-            st.session_state[_active_table_key(pid)] = int(st.session_state[tpick_key])
-
-        bar.selectbox(
-            t("rm_pick_table"),
-            list(tmap),
-            format_func=lambda tid: _table_option_label(tmap[tid]),
-            key=tpick_key,
-            label_visibility="collapsed",
-            width=252,
-            on_change=_on_read_table_change,
-        )
-    else:
-        _create_note_table_button(bar, pid)
-
     # Index PDF pages locally with PyMuPDF (pure Python, 0 AI calls)
     path = _paper_pdf(item)
     if path is not None:
@@ -1434,13 +1167,64 @@ def _render_read_tab(project: Dict[str, Any], item: Dict[str, Any]) -> None:
         row_match = next((r for r in grid["rows"] if r["paper_id"] == iid), None)
         paper_cells = (row_match or {}).get("cells") or {}
 
-    if active_tid is not None and cols:
-        with bar.popover(t("rm_columns_menu", n=len(cols)), key=f"rd_columns_{iid}"):
+    path_ok = bool(path and path.is_file())
+    right = bar.container(horizontal=True, vertical_alignment="center", gap="xxsmall",
+                          horizontal_alignment="right", key=f"rd_note_controls_{iid}")
+    active_col = None
+    if tables:
+        tmap = {int(tb["id"]): tb for tb in tables}
+        tpick_key = f"rm_read_table_pick_{pid}"
+        st.session_state[tpick_key] = active_tid
+
+        def _on_read_table_change() -> None:
+            st.session_state[_active_table_key(pid)] = int(st.session_state[tpick_key])
+
+        right.selectbox(
+            t("rm_pick_table"),
+            list(tmap),
+            format_func=lambda tid: _table_option_label(tmap[tid]),
+            key=tpick_key,
+            label_visibility="collapsed",
+            width=230,
+            on_change=_on_read_table_change,
+        )
+    else:
+        _create_note_table_button(right, pid)
+
+    if cols:
+        by_id = {int(c["id"]): c for c in cols}
+        col_key = f"rm_active_col_{active_tid}"
+        picked = st.session_state.get(f"rm_pdf_annotator_{pid}_{iid}", {}).get("picked_column")
+        if isinstance(picked, dict) and picked.get("event_id") != st.session_state.get(f"rm_picked_seen_{iid}"):
+            st.session_state[f"rm_picked_seen_{iid}"] = picked.get("event_id")
+            st.session_state[f"rm_sticky_col_{active_tid}"] = picked.get("column_id")
+        if (sticky := st.session_state.pop(f"rm_sticky_col_{active_tid}", None)) in by_id:
+            st.session_state[col_key] = sticky
+        # Reassigning keeps the sticky choice alive while another paper or view is shown.
+        st.session_state[col_key] = (st.session_state.get(col_key)
+                                     if st.session_state.get(col_key) in by_id else next(iter(by_id)))
+        active_col = right.selectbox(
+            t("rm_pdf_column"),
+            list(by_id),
+            format_func=lambda cid: _column_option_label(by_id[cid]),
+            key=col_key,
+            label_visibility="collapsed",
+            width=170,
+        )
+        right.button(
+            t("rm_pdf_highlight"), key=f"rm_assign_{iid}", disabled=not path_ok, help=t("rm_assign_help"),
+            on_click=_request_assign, args=(iid,),
+        )
+        done = sum(bool(str((paper_cells.get(cid) or {}).get("content") or "").strip()) for cid in by_id)
+        with right.popover(f"{done}/{len(cols)}", key=f"rd_columns_{iid}", icon=":material/task_alt:",
+                           help=t("rm_progress_help", done=done, total=len(cols))):
             _render_column_details(iid, active_tid, cols, paper_cells)
 
     # FB-135: the less used controls sit in one menu, so this bar stays on one line
-    more = bar.popover(t("rm_more_menu"), key=f"rd_more_{iid}")
+    more = right.popover("", key=f"rd_more_{iid}", icon=":material/more_horiz:", help=t("rm_more_menu"))
     with more:
+        _project_actions(pid, iid)  # first, so they are visible without scrolling
+        st.divider()
         sk = f"rd_status_{iid}"
         st.session_state[sk] = item.get("read_status") or "unread"
 
@@ -1487,20 +1271,14 @@ def _render_read_tab(project: Dict[str, Any], item: Dict[str, Any]) -> None:
             st.toast(t("lr_saved"))
         with st.expander(t("rd_cite_links"), key=f"rd_cite_{iid}"):
             links_row(item, iid)
-
-    mode_key = "rm_read_mode"
-    if requested_mode := st.session_state.pop("rm_read_mode_request", None):
-        st.session_state[mode_key] = requested_mode
-    if st.session_state.get(mode_key) not in ("manual", "team"):
-        st.session_state[mode_key] = "manual"
-    mode_labels = {"manual": t("rm_mode_manual"), "team": t("rm_mode_team")}
-    read_mode = bar.segmented_control(
-        t("rm_mode_switch_label"),
-        ("manual", "team"),
-        key=mode_key,
-        format_func=mode_labels.__getitem__,
-        label_visibility="collapsed",
-    ) or "manual"
+        tone_key = "rd_paper_tone"
+        saved_tone = store.get_pref(TONE_PREF)
+        st.session_state[tone_key] = saved_tone if saved_tone in PAPER_TONES else "white"
+        tone_labels = {tone: t("rm_tone_" + tone) for tone in PAPER_TONES}
+        st.segmented_control(
+            t("rm_tone_label"), PAPER_TONES, key=tone_key, format_func=tone_labels.__getitem__,
+            on_change=lambda: store.set_pref(TONE_PREF, st.session_state.get(tone_key) or "white"),
+        )
 
     pdf_b64 = _cached_pdf_base64(str(path), path.stat().st_mtime) if (path and path.is_file()) else ""
     annotations = mstore.list_pdf_annotations(pid, iid, table_id=active_tid)
@@ -1508,24 +1286,17 @@ def _render_read_tab(project: Dict[str, Any], item: Dict[str, Any]) -> None:
     fields = store.reader_fields(iid, fields=FIELD_ORDER) if ratios else []
     with more:
         _legacy_evidence(iid, len(ratios), fields)
-        hidden = f"rm_notable_hidden_{pid}"
-        if not tables and read_mode == "team" and not st.session_state.get(hidden):
-            st.caption(t("rm_manual_no_table"))
-            st.button(t("rm_notice_dismiss"), key=f"rm_notable_close_{pid}", icon=":material/close:",
-                      type="tertiary", on_click=st.session_state.update, args=({hidden: True},))
     pdf_id = ""
     if pdf_b64:
         stat = path.stat()
         pdf_id = hashlib.sha1(f"{path}|{stat.st_mtime_ns}|{stat.st_size}".encode("utf-8")).hexdigest()
-    thread_id = f"reader_team:{pid}:{active_tid}:{iid}"
-    focus_key = f"rm_pdf_focus:{thread_id}"
-    focus_req = (st.session_state.pop(f"rd_jump_{iid}", None) or st.session_state.pop(focus_key, None)
+    focus_req = (st.session_state.pop(f"rd_jump_{iid}", None)
                  or st.session_state.get("rm_pdf_focus_request") or st.session_state.get(f"rm_pdf_focus_{iid}"))
     pk = _pg_key(iid)
     component_key = f"rm_pdf_annotator_{pid}_{iid}"
     component_state = st.session_state.get(component_key, {})
     tab_key = f"rd_panel_tab_{iid}"
-    if component_state.get("panel_tab") in ("outline", "thumbnails"):
+    if component_state.get("panel_tab") in ("outline", "notes", "thumbnails"):
         st.session_state[tab_key] = component_state["panel_tab"]
     panel_tab = st.session_state.get(tab_key, "outline")
     visible = component_state.get("visible_page")
@@ -1556,7 +1327,22 @@ def _render_read_tab(project: Dict[str, Any], item: Dict[str, Any]) -> None:
     settings = None
     if ratios:
         settings = _pdf_toolbar(toolbar, iid, len(ratios))
-        settings.update(panel_tab=panel_tab, outline=_pdf_outline(path, len(ratios), fields))
+        outline = _pdf_outline(path, len(ratios), fields)
+        reading_map = _reading_map(outline, len(ratios), cols, annotations, paper_cells)
+        reading_map["summary"] = t("rm_map_summary", done=reading_map["done"], total=reading_map["total"],
+                                   excerpts=reading_map["excerpts"])
+        suggested = _suggested_column(reading_map["sections"], initial_page, cols) if outline else None
+        suggest = None
+        if suggested is not None and suggested != active_col:
+            name = next(c["name"] for c in cols if int(c["id"]) == suggested)
+            suggest = {"column_id": suggested, "label": t("rm_suggest", col=_short_col_name(name)),
+                       "help": t("rm_suggest_help")}
+        settings.update(reading_map=reading_map, suggestion=suggest, panel_tab=panel_tab, outline=outline,
+                        active_column_id=active_col,
+                        assign_request=st.session_state.pop(f"rm_assign_req_{iid}", None),
+                        cite=_citation_props(item), translate_to=_translate_target(),
+                        paper_tone=st.session_state["rd_paper_tone"],
+                        flash=st.session_state.pop(f"rm_flash_{iid}", None))
         _pdf_search_menu(toolbar, iid, path)
         _expand_button(toolbar)
     with workspace:
@@ -1564,7 +1350,8 @@ def _render_read_tab(project: Dict[str, Any], item: Dict[str, Any]) -> None:
             pdf_b64,
             cols,
             annotations,
-            labels=_pdf_annotator_labels(),
+            labels={**_pdf_annotator_labels(), "notes_tab": t(
+                "rm_map_notes", n=sum(a.get("kind") != "evidence" for a in annotations))},
             initial_page=initial_page,
             focus_request=focus_req,
             height=620,
@@ -1574,9 +1361,6 @@ def _render_read_tab(project: Dict[str, Any], item: Dict[str, Any]) -> None:
             on_visible_page_change=lambda: None,
             viewer_settings=settings,
         )
-    if ratios:
-        with region:
-            _page_text_card(item, initial_page)
     col_by_id = {int(c["id"]): c for c in cols}
     _handle_pdf_annotator_event(
         event,
@@ -1585,11 +1369,6 @@ def _render_read_tab(project: Dict[str, Any], item: Dict[str, Any]) -> None:
         active_tid=active_tid,
         col_by_id=col_by_id,
     )
-
-    if read_mode == "team" and active_tid is not None and path:
-        _render_reader_team(pid, active_tid, item, path, cols, thread_id, focus_key)
-    elif read_mode == "manual":
-        _render_minimized_reader_team(thread_id)
 
 
 # ------------------------------------------------------------------ Top-level entry point
@@ -1656,17 +1435,16 @@ def render() -> None:
     # Keep project, paper and view in the first row.
     head = st.container(key="rd_head")
     top = head.container(horizontal=True, vertical_alignment="center", gap="xsmall", key="rd_head_top")
-    top.html(
-        f'<span class="rez-step-pill"><b>3</b>{escape(t("step_short_reader"))} · 3/{STEPS}</span>',
-        width="content",
-    )
+    if top.button(t("rm_back_project"), key=f"rm_back_project_{active_pid}", icon=":material/arrow_back:",
+                  help=chosen_project["name"]):
+        _go_to_project(active_pid)
     top.selectbox(
         t("rm_project_picker"),
         list(project_map),
         format_func=lambda pid: project_map[pid]["name"],
         key="rm_project_select",
         label_visibility="collapsed",
-        width=224,
+        width=200,
         on_change=_on_project_change,
     )
     item = _pick_reader_paper(top, pdf_papers) if pdf_papers and st.session_state[tab_key] == "read" else None

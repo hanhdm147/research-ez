@@ -22,7 +22,7 @@ add("sc_nav_field", "Tìm theo lĩnh vực", "Field search", "領域探索")
 add("sc_nav_locked", "Miễn phí & kết nối", "Free & connections", "免費與連線")
 add("ls_nav_projects", "Dự án", "Projects", "專案列表")
 add("ls_nav_unsorted", "Chưa xếp dự án", "Unsorted", "未分類")
-add("ls_nav_snowball", "Mở rộng trích dẫn", "Citation expansion", "引文延伸")
+add("ls_nav_snowball", "Mở rộng trích dẫn", "Expand citations", "延伸引文")
 add("rd_nav_read", "Đọc bài", "Read paper", "閱讀全文")
 add("rd_nav_matrix", "Bảng ghi chú", "Note tables", "筆記總表")
 add("lr_nav_table", "Bảng & nhật ký", "Table & log", "總表與紀錄")
@@ -409,16 +409,6 @@ add("rd_search_none", "Không thấy trong PDF.", "Not found in the PDF.", "PDF 
 add("rd_marks_missing", "{n} câu trích của trang này chưa được tô (không tìm thấy nguyên văn).",
     "{n} quotes of this page could not be boxed (exact words not found).", "本頁有 {n} 句引文無法標示（找不到原文）。")
 add("rd_evidence_cards", "Thẻ dẫn chứng", "Evidence cards", "證據卡片")
-add("rd_drawer", "Chữ của trang này: chọn hoặc dán một câu vào thẻ", "Page text: pick or paste a sentence into the card",
-    "本頁文字：挑選或貼上一句加入卡片")
-add("rd_drawer_help", "Câu được thêm với trang {page}; nếu có nguyên văn trên trang thì được tô màu và đánh dấu đã kiểm.",
-    "The sentence is added with page {page}; when its exact words are on the page it is boxed and marked verified.",
-    "句子會標上第 {page} 頁；若頁面上有原文，會被標示並註記為已核對。")
-add("rd_pick_sentence", "Chọn một câu của trang", "Pick a sentence of the page", "挑選本頁的一句")
-add("rd_paste", "…hoặc dán câu bạn đã sao chép", "…or paste a sentence you copied", "…或貼上您複製的句子")
-add("rd_add_to", "Thêm vào", "Add to", "加入")
-add("rd_add", "Thêm vào thẻ", "Add to card", "加入卡片")
-add("rd_add_empty", "Hãy chọn hoặc dán một câu.", "Pick or paste a sentence first.", "請先挑選或貼上一句。")
 add("rd_note", "Ghi chú bên lề", "Margin note", "旁註")
 add("rd_note_ph", "Ý của bạn khi đọc bài này", "Your thoughts while reading this paper", "您閱讀這篇論文時的想法")
 add("rd_status_label", "Tình trạng đọc", "Reading status", "閱讀狀態")
@@ -1081,7 +1071,7 @@ add("ls_missing_pdf_count", "Thiếu file PDF", "Missing PDF", "缺少 PDF")
 add("ls_ready_to_read_count", "Sẵn sàng đọc", "Ready to read", "可開始閱讀")
 add("ls_clear_quick", "Bỏ lọc nhanh", "Clear quick filter", "清除快速篩選")
 add("ls_documents", "Dự án & Tài liệu", "Projects & Papers", "專案與論文")
-add("ls_snowball_tab", "Mở rộng từ trích dẫn", "Expand from citations", "從引文拓展")
+add("ls_snowball_tab", "Mở rộng trích dẫn", "Expand citations", "延伸引文")
 add("ls_sb_inbox", "Chọn dự án để tìm trích dẫn từ các bài trong dự án.", "Choose a project to explore citations from its papers.", "請選擇專案以探索其中論文的引文。")
 add("ls_sb_select_project", "Chọn dự án để tiếp tục.", "Choose a project to continue.", "請選擇專案以繼續。")
 add("ls_sb_empty_project", "Dự án chưa có bài. Hãy gán bài vào dự án để chọn hạt giống.", "This project is empty. Assign papers to the project to select seeds.", "此專案尚無論文。請先將論文分配至專案，以選擇種子論文。")
@@ -1400,7 +1390,6 @@ add("rm_col_legend_caption", "Màu cột trên PDF:", "Column ink colors on the 
 add("rm_read_status_unread", "Chưa đọc", "Unread", "未讀")
 add("rm_read_status_skimmed", "Đang đọc", "Reading", "閱讀中")
 add("rm_read_status_read", "Đã đọc", "Read", "已讀")
-add("rm_mode_switch_label", "Chế độ đọc", "Reading mode", "閱讀模式")
 add("sc_save_none_help", "Giữ ít nhất một bài (mở tên bài, bấm Giữ) rồi mới lưu được.",
     "Keep at least one paper (open a title, press Keep) before saving.", "請先保留至少一篇（點開標題後按「保留」）再儲存。")
 add("sc_busy_other", "Đang có một lượt tìm khác chạy ở trang \"{page}\". Đợi nó xong rồi hãy bắt đầu lượt mới.",
@@ -1418,9 +1407,6 @@ add("sc_field_banner", "Lượt quét đang chờ bạn xác nhận tiêu chí t
 add("sc_field_open_btn", "Xác nhận tiêu chí", "Confirm the criteria", "確認條件")
 add("ph_choose", "Chọn…", "Choose…", "請選擇…")
 add("rm_more_menu", "Thông tin", "Paper info", "文獻資訊")
-add("rm_columns_menu", "Cột ({n})", "Columns ({n})", "欄位（{n}）")
-add("rm_mode_manual", "Đọc", "Read", "閱讀")
-add("rm_mode_team", "Nhóm trợ lý", "Assistant team", "助理團隊")
 add("rm_team_role_alvin", "Điều phối", "Coordinator", "協調")
 add("rm_team_role_mimi", "Soi PDF", "PDF inspection", "檢查 PDF")
 add("rm_team_role_bella", "Biên tập", "Editor", "編輯")
@@ -1463,11 +1449,7 @@ add("rm_c2_pill_save", "Lưu", "Save", "儲存")
 add("rm_c2_pill_clear", "Xóa nội dung ô", "Clear cell", "清除內容")
 add("rm_c2_pill_cleared", "Đã xóa nội dung ô \"{col}\".", "Cleared cell \"{col}\".", "已清除「{col}」欄內容。")
 add("rm_c2_toast_assigned", "Đã đưa vào Cột {k} · {col} (p.{page})", "Assigned to Column {k} · {col} (p.{page})", "已填入第 {k} 欄 · {col} (p.{page})")
-add("rm_c2_toast_translated", "Đã tạo chú thích dịch (p.{page}).", "Translation note added (p.{page}).", "已建立翻譯註解 (p.{page})。")
-add("rm_c2_toast_translated_cached", "Đã mở bản dịch đã lưu trên máy.", "Opened the locally saved translation.", "已開啟儲存在本機的翻譯。")
 add("rm_c2_toast_annot_deleted", "Đã xóa ghi chú trên PDF.", "Removed PDF annotation.", "已刪除 PDF 標註。")
-add("rm_c2_tr_no_key", "Chưa cấu hình API key AI ở mục Cài đặt nên chưa thể dịch đoạn văn.", "No AI API key configured in Settings; unable to translate quote.", "尚未在「設定」中配置 AI API 金鑰，無法翻譯段落。")
-add("rm_c2_tr_failed", "Chưa dịch được đoạn văn ({err}).", "Could not translate quote ({err}).", "無法翻譯段落（{err}）。")
 add("rm_c2_note_popover", "Ghi chú bài", "Paper note", "論文筆記")
 
 # Localized labels passed into render_pdf_annotator (`VI / EN / 繁體中文`)
@@ -1795,3 +1777,55 @@ add("set_optional_proxy", "Tùy chọn · Liên kết thư viện trường (EZp
     "Optional · University library link (EZproxy)", "選用 · 學校圖書館代理連結 (EZproxy)")
 add("set_optional_zotero", "Tùy chọn · Kết nối Zotero", "Optional · Zotero connection", "選用 · Zotero 連線設定")
 add("set_optional_classic", "Tùy chọn · Giao diện cũ 7 tab", "Optional · Classic 7-tab interface", "選用 · 傳統 7 分頁介面")
+
+# Screen 3 redesign, batch R1
+add("rm_back_project", "Dự án", "Project", "專案")
+add("rm_assign_help", "Bôi đen một đoạn trong PDF rồi bấm để ghi vào cột đang chọn.",
+    "Select text in the PDF, then press to write it into the chosen column.", "先在 PDF 中選取文字，再按此填入所選欄位。")
+add("rm_progress_help", "{done}/{total} cột đã có ghi chép. Bấm để xem hoặc sửa.",
+    "{done}/{total} columns have notes. Open to read or edit.", "{done}/{total} 個欄位已有筆記。點開可查看或編輯。")
+add("rm_act_overview", "Mở tổng quan dự án", "Open project overview", "開啟專案總覽")
+add("rm_act_manage_pdf", "Quản lý / thay PDF", "Manage or replace PDF", "管理或更換 PDF")
+add("rm_pdf_select_first", "Hãy bôi đen một đoạn trong PDF trước.", "Select text in the PDF first.", "請先在 PDF 中選取文字。")
+
+# Screen 3 redesign, batch R2: PDF right-click menu
+add("rm_pdf_menu_assign_last", "Gán vào cột đang chọn", "Assign to current column", "填入目前欄位")
+add("rm_pdf_menu_assign_to", "Gán vào cột…", "Assign to column…", "填入欄位…")
+add("rm_pdf_menu_note", "Gán kèm ghi chú của tôi", "Assign with my note", "附上我的筆記填入")
+add("rm_pdf_menu_note_placeholder", "Ghi chú một dòng, Enter để lưu", "One-line note, Enter to save", "一行筆記，按 Enter 儲存")
+add("rm_pdf_menu_highlight_only", "Chỉ tô sáng", "Highlight only", "僅標示")
+add("rm_pdf_menu_key_quote", "Đánh dấu trích dẫn chính", "Mark as key quote", "標記為重要引文")
+add("rm_pdf_menu_copy_cite", "Sao chép kèm trích dẫn", "Copy with citation", "複製並附引註")
+add("rm_pdf_menu_copy_prompt", "Sao chép thành prompt AI", "Copy as AI prompt", "複製為 AI 提示詞")
+add("rm_pdf_menu_translate", "Dịch (mở trình duyệt)", "Translate (opens browser)", "翻譯（開啟瀏覽器）")
+add("rm_pdf_menu_scholar", "Google Scholar (mở trình duyệt)", "Google Scholar (opens browser)", "Google 學術（開啟瀏覽器）")
+add("rm_pdf_menu_remove", "Xoá tô sáng và đoạn trong bảng", "Remove highlight and its note", "移除標示與表格摘錄")
+add("rm_pdf_copied", "Đã sao chép.", "Copied.", "已複製。")
+add("rm_pdf_copy_failed", "Trình duyệt không cho sao chép.", "The browser blocked copying.", "瀏覽器不允許複製。")
+add("rm_pdf_truncated", "Đoạn dài đã được cắt bớt khi mở trang web.", "Long text was shortened for the web page.", "文字過長，開啟網頁時已截短。")
+add("rm_pdf_prompt_paper", "Bài báo", "Paper", "論文")
+add("rm_pdf_prompt_page", "Trang PDF", "PDF page", "PDF 頁碼")
+add("rm_pdf_prompt_quote", "Trích đoạn", "Quote", "引文")
+add("rm_toast_marked", "Đã lưu phần tô sáng (p.{page}).", "Highlight saved (p.{page}).", "已儲存標示 (p.{page})。")
+
+# Screen 3 redesign, batch R3: reading map
+add("rm_map_tab", "Bản đồ mục", "Section map", "章節地圖")
+add("rm_map_notes", "Ghi chép ({n})", "Notes ({n})", "筆記（{n}）")
+add("rm_map_summary", "{done}/{total} cột · {excerpts} đoạn trích", "{done}/{total} columns · {excerpts} excerpts",
+    "{done}/{total} 欄 · {excerpts} 段摘錄")
+add("rm_map_empty", "trống", "empty", "空")
+add("rm_map_empty_columns", "Cột còn trống", "Empty columns", "尚未填寫的欄位")
+add("rm_map_all", "Tất cả", "All", "全部")
+add("rm_map_no_notes", "Chưa có ghi chép cho bài này.", "No notes for this paper yet.", "本文尚無筆記。")
+add("rm_suggest", "Gợi ý: {col}", "Suggestion: {col}", "建議：{col}")
+add("rm_suggest_help", "Mục đang đọc thường điền vào cột này. Bấm để chọn.",
+    "This section usually fills that column. Press to choose it.", "目前章節通常對應此欄位。按一下即可選取。")
+# Matching words only (all three languages are searched), comma separated.
+add("rm_suggest_words_method", "phương pháp,mẫu,dữ liệu", "method,sample,data,participant", "方法,樣本,資料,數據")
+add("rm_suggest_words_limits", "hạn chế,hướng nghiên cứu", "limitation,future", "限制,未來")
+
+# Screen 3 redesign, batch R4: paper warmth
+add("rm_tone_label", "Màu nền PDF", "PDF paper", "PDF 紙張顏色")
+add("rm_tone_white", "Trắng", "White", "白色")
+add("rm_tone_warm", "Ấm", "Warm", "暖色")
+add("rm_tone_dim", "Dịu", "Dim", "柔暗")

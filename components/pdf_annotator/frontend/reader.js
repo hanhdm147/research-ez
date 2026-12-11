@@ -118,6 +118,22 @@ function addMarks(container, rects, color, focused = false) {
   return marks;
 }
 
+// Same rules as core/pdf_text_clean.clean_quote, for the commands that never reach Python.
+function cleanQuote(text) {
+  return text.replace(/\u00ad/g, "")
+    .replace(/(\p{L})-[ \t]*\r?\n\s*(?=\p{Ll})/gu, "$1")
+    .replace(/([\p{L}\p{N}])-[ \t]*\r?\n\s*(?=[\p{L}\p{N}])/gu, "$1-")
+    .replace(/\s+/g, " ").trim();
+}
+
+// Translation and Scholar pages: keep the address under the length browsers and sites accept.
+function externalUrl(prefix, text, suffix = "") {
+  const limit = 1800 - prefix.length - suffix.length;
+  let cut = text;
+  while (encodeURIComponent(cut).length > limit) cut = cut.slice(0, Math.floor(cut.length * 0.9));
+  return {url: prefix + encodeURIComponent(cut) + suffix, truncated: cut.length < text.length};
+}
+
 function createReader(root) {
   const find = (selector) => root.querySelector(selector);
   const scroll = find("[data-scroll]");
@@ -128,6 +144,11 @@ function createReader(root) {
   const outlineTree = find("[data-outline-tree]");
   const outlineEmpty = find("[data-outline-empty]");
   const rail = find("[data-thumbnails]");
+  const notes = find("[data-notes]");
+  const suggest = find("[data-suggest]");
+  const progress = find("[data-progress]");
+  const emptyColumns = find("[data-empty-columns]");
+  let noteFilter = null;
   let panelTab, activeSection, preferredSection;
   let outlineEntries = [];
   const thumbnailQueue = new Set();
@@ -146,12 +167,12 @@ function createReader(root) {
   const previous = [...root.querySelectorAll("[data-previous]")];    // above and below the page
   const next = [...root.querySelectorAll("[data-next]")];
   const pageInput = find("[data-page]");
-  const columnInput = find("[data-column]");
-  const highlight = find('[data-label="highlight"]');
-  const translate = find('[data-label="translate"]');
   const translations = find("[data-translations]");
   const status = find("[data-status]");
   const focusNonces = new Set();
+  const assignNonces = new Set();
+  let menu, target, flashId, growTimer;
+  const flashNonces = new Set();
   let component, data, source, pdfjs, pdf, documentTask;
   const views = new Map();
   let placeholders = [];
@@ -178,8 +199,6 @@ function createReader(root) {
     }
     for (const button of previous) button.disabled = !pdf || page <= 1;
     for (const button of next) button.disabled = !pdf || page >= pdf.numPages;
-    highlight.disabled = !selection || !columnInput.value;
-    translate.disabled = !selection;
   }
 
   function triggerEvent(payload) {
@@ -215,16 +234,6 @@ function createReader(root) {
       };
       pop.append(btn);
     }
-
-    const trBtn = document.createElement("button");
-    trBtn.type = "button";
-    trBtn.className = "rezc-pdf-pop-tr";
-    trBtn.textContent = "🌐 " + (data.labels.translate || "Translate");
-    trBtn.onclick = (event) => {
-      event.stopPropagation();
-      emit("translate");
-    };
-    pop.append(trBtn);
     view.overlays.append(pop);
   }
 
@@ -232,6 +241,7 @@ function createReader(root) {
     if (!view?.ready) return;
     view.saved.replaceChildren();
     view.overlays.replaceChildren();
+    view.hits = [];
     for (const annotation of data.annotations) {
       if (Number(annotation.page_num) !== view.page) continue;
       let rects = savedRectangles(annotation);
@@ -242,7 +252,10 @@ function createReader(root) {
       const column = data.columns.find((item) => item.id === annotation.column_id);
       const color = annotation.color_hex || column?.color_hex;
       const safeColor = /^#[a-f\d]{6}$/i.test(color) ? color : "#fef08a";
-      addMarks(view.saved, rects, safeColor);
+      const marks = addMarks(view.saved, rects, safeColor);
+      const fresh = annotation.id != null && annotation.id === flashId;
+      if (fresh) for (const mark of marks) mark.classList.add("rezc-pdf-grow");
+      if (annotation.kind === "highlight" && annotation.id != null) view.hits.push({annotation, rects});
 
       const anchor = rects[0];
       const colOrder = annotation.col_order ?? column?.col_order;
@@ -256,7 +269,7 @@ function createReader(root) {
         tag.style.backgroundColor = safeColor;
         if (colName) tag.title = colOrder ? `C${colOrder}: ${colName}` : colName;
         const labelSpan = document.createElement("span");
-        labelSpan.textContent = colOrder ? `[C${colOrder}]` : "•";
+        labelSpan.textContent = annotation.mark === "key" ? "★" : colOrder ? `[C${colOrder}]` : "•";
         tag.append(labelSpan);
         if (annotation.id != null) {
           const delBtn = document.createElement("button");
@@ -270,6 +283,7 @@ function createReader(root) {
           };
           tag.append(delBtn);
         }
+        if (fresh) tag.classList.add("rezc-pdf-badge-flash");
         view.overlays.append(tag);
       }
 
@@ -351,15 +365,26 @@ function createReader(root) {
     translations.hidden = !list.childElementCount;
   }
 
+  // One short confirmation on the excerpt that was just assigned; CSS turns it off for reduced motion.
+  function acceptFlash() {
+    const nonce = data.flash?.nonce;
+    if (!nonce || flashNonces.has(nonce)) return false;
+    flashNonces.add(nonce);
+    flashId = data.flash.id;
+    clearTimeout(growTimer);
+    growTimer = setTimeout(() => { flashId = null; }, 400);
+    return true;
+  }
+
   function showFocus() {
     const view = views.get(Number(pendingFocus?.page_num));
     if (!view?.ready) return;
-    const {quote_text: quote, quiet} = pendingFocus;
+    const {quote_text: quote, quiet, rects: saved} = pendingFocus;
     pendingFocus = null;
     clearTimeout(flashTimer);
     for (const active of views.values()) active.focus?.replaceChildren();
-    const range = quoteRange(view.layer, quote);
-    const rects = range ? rectangles(range, view.sheet) : [];
+    const range = saved?.length ? null : quoteRange(view.layer, quote);
+    const rects = saved?.length ? saved : range ? rectangles(range, view.sheet) : [];
     if (!rects.length) {
       if (quote && !quiet) setStatus("quote_missing");
       return;
@@ -482,7 +507,7 @@ function createReader(root) {
   function buildOutline() {
     const tree = document.createDocumentFragment();
     const stack = [];
-    const entries = (data.outline ?? []).map((entry) => {
+    const entries = mapSections().map((entry, index) => {
       while (stack.length && stack.at(-1).level >= entry.level) stack.pop();
       const parent = stack.at(-1);
       const wrapper = document.createElement("div");
@@ -509,7 +534,11 @@ function createReader(root) {
         parent.disclosure.hidden = false;
         setBranch(parent, true);
       }
-      row.append(disclosure, button);
+      const marks = document.createElement("span");
+      marks.className = "rezc-pdf-dots";
+      section.marks = marks;
+      section.index = index;
+      row.append(disclosure, button, marks);
       wrapper.append(row, children);
       (parent?.children ?? tree).append(wrapper);
       stack.push(section);
@@ -520,6 +549,106 @@ function createReader(root) {
     outlineEntries = entries.sort((first, second) => first.page - second.page);
     activeSection = preferredSection = null;
     for (const view of views.values()) view.outlineOffsets = null;
+  }
+
+  function mapSections() {
+    return data.reading_map?.sections ?? data.outline ?? [];
+  }
+
+  function columnById(id) {
+    return data.columns.find((item) => item.id === id);
+  }
+
+  function dot(color) {
+    const mark = document.createElement("i");
+    if (/^#[a-f\d]{6}$/i.test(color)) mark.style.backgroundColor = color;
+    return mark;
+  }
+
+  function updateMap() {
+    const map = data.reading_map;
+    progress.hidden = sidebar.hidden || !map?.total || !rail.hidden;
+    progress.querySelector("progress").max = map?.total || 1;
+    progress.querySelector("progress").value = map?.done ?? 0;
+    progress.querySelector("small").textContent = map?.summary ?? "";
+    const sections = mapSections();
+    for (const section of outlineEntries) {
+      const ids = sections[section.index]?.column_ids ?? [];
+      section.marks.replaceChildren(...ids.map((id) => {
+        const mark = dot(columnById(id)?.color_hex);
+        mark.title = columnById(id)?.name ?? "";
+        return mark;
+      }));
+      if (!ids.length && map?.total) section.marks.textContent = data.labels.map_empty;
+    }
+    emptyColumns.replaceChildren();
+    const empty = (map?.empty_columns ?? []).map(columnById).filter(Boolean);
+    if (!empty.length) return;
+    const title = document.createElement("p");
+    title.textContent = data.labels.map_empty_columns;
+    emptyColumns.append(title, ...empty.map((column) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.append(dot(column.color_hex), `${column.col_order}. ${column.name}`);
+      button.setAttribute("aria-pressed", String(column.id === data.active_column_id));
+      button.onclick = () => component.setStateValue("picked_column", {column_id: column.id, event_id: nextEventId()});
+      return button;
+    }));
+  }
+
+  // A faint chip under the column picker; it changes the column only when pressed.
+  function updateSuggestion() {
+    const hint = data.suggestion;
+    suggest.hidden = !hint;
+    if (!hint) return;
+    suggest.textContent = hint.label;
+    suggest.title = hint.help;
+    suggest.onclick = () => component.setStateValue("picked_column",
+      {column_id: hint.column_id, event_id: nextEventId()});
+  }
+
+  function updateNotes() {
+    const all = data.annotations.filter((item) => item.kind !== "evidence");
+    const ids = [...new Set(all.map((item) => item.column_id).filter((id) => id != null))];
+    if (noteFilter != null && !ids.includes(noteFilter)) noteFilter = null;
+    const chips = document.createElement("div");
+    chips.className = "rezc-pdf-chips";
+    for (const id of ids.length ? [null, ...ids] : []) {
+      const chip = document.createElement("button");
+      chip.type = "button";
+      if (id == null) chip.textContent = data.labels.map_all;
+      else {
+        chip.append(dot(columnById(id)?.color_hex), String(columnById(id)?.col_order ?? ""));
+        chip.title = columnById(id)?.name ?? "";
+      }
+      chip.setAttribute("aria-pressed", String(noteFilter === id));
+      chip.onclick = () => {
+        noteFilter = id;
+        updateNotes();
+      };
+      chips.append(chip);
+    }
+    const items = all.filter((item) => noteFilter == null || item.column_id === noteFilter).map((item) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "rezc-pdf-note";
+      const head = document.createElement("small");
+      head.append(dot(item.color_hex), `p.${item.page_num}`, item.mark === "key" ? " ★" : "");
+      const body = document.createElement("span");
+      body.textContent = item.quote_text;
+      button.append(head, body);
+      button.onclick = () => {
+        pendingFocus = {page_num: item.page_num, quote_text: item.quote_text, rects: savedRectangles(item)};
+        goTo(Number(item.page_num), true);
+      };
+      return button;
+    });
+    if (!items.length) {
+      const none = document.createElement("p");
+      none.textContent = data.labels.map_no_notes;
+      items.push(none);
+    }
+    notes.replaceChildren(chips, ...items);
   }
 
   function outlineOffset(section, view) {
@@ -578,6 +707,7 @@ function createReader(root) {
     panelTab = tab;
     sidebar.hidden = !open;
     outline.hidden = !open || tab !== "outline";
+    notes.hidden = !open || tab !== "notes";
     rail.hidden = !open || tab !== "thumbnails";
     if (rail.hidden) thumbnailQueue.clear();
     for (const button of sidebarTabs) {
@@ -591,17 +721,21 @@ function createReader(root) {
     if (tab === panelTab) return;
     showPanel(tab, !sidebar.hidden);
     component.setStateValue("panel_tab", tab);
+    updateMap();
     updateOutlinePage();
     updateThumbnailPage(true);
   }
 
   for (const button of sidebarTabs) {
-    button.onclick = () => switchTab(button.dataset.tab);
+    // The thumbnail button is a toggle: pressing it again returns to the section map.
+    button.onclick = () => switchTab(button.dataset.tab === "thumbnails" && panelTab === "thumbnails"
+      ? "outline" : button.dataset.tab);
     button.onkeydown = (event) => {
       if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
       event.preventDefault();
-      const nextButton = event.key === "Home" ? sidebarTabs[0] :
-        event.key === "End" ? sidebarTabs.at(-1) : sidebarTabs.find((item) => item !== button);
+      const step = event.key === "ArrowLeft" ? sidebarTabs.length - 1 : 1;
+      const nextButton = event.key === "Home" ? sidebarTabs[0] : event.key === "End" ? sidebarTabs.at(-1)
+        : sidebarTabs[(sidebarTabs.indexOf(button) + step) % sidebarTabs.length];
       switchTab(nextButton.dataset.tab);
       nextButton.focus();
     };
@@ -761,6 +895,7 @@ function createReader(root) {
   }
 
   function resetDocument() {
+    closeMenu();
     clearTimeout(reportTimer);
     cancelAnimationFrame(scrollFrame);
     scrollFrame = null;
@@ -837,7 +972,8 @@ function createReader(root) {
         candidate.layer.contains(range.startContainer) && candidate.layer.contains(range.endContainer));
       if (view) {
         // Range.toString() omits PDF.js line-break nodes. Native selection includes them.
-        const quote = native.toString().replace(/\s+/g, " ").trim();
+        // Line breaks stay in: Python and cleanQuote() need them to join hyphenated words.
+        const quote = native.toString().trim();
         const rects = rectangles(range, view.sheet);
         if (quote && rects.length) selection = {page_num: view.page, quote_text: quote, rects};
       }
@@ -846,31 +982,259 @@ function createReader(root) {
     updateControls();
   }
 
-  function emit(action, explicitColumn = null) {
+  function activeColumn() {
+    return data.columns.find((item) => item.id === data.active_column_id) ?? data.columns[0];
+  }
+
+  // The "Assign" button lives in the app toolbar; the selection lives here.
+  function acceptAssign() {
+    const nonce = data.assign_request?.nonce;
+    if (!nonce || assignNonces.has(nonce)) return;
+    assignNonces.add(nonce);
+    if (!selection) setStatus("select_first");
+    else setTimeout(() => emit("assign_column"), 0);
+  }
+
+  function emit(action, explicitColumn = null, extra = {}) {
     if (!selection) return;
-    const column = explicitColumn ?? data.columns.find((item) => String(item.id) === columnInput.value);
+    const column = explicitColumn ?? activeColumn();
     if ((action === "assign_column" || action === "highlight") && !column) return;
     triggerEvent({
       action, ...selection, column_id: column?.id ?? null,
-      color_hex: column?.color_hex ?? "#FEF08A",
+      color_hex: column?.color_hex ?? "#FEF08A", ...extra,
     });
+    clearSelection();
+  }
+
+  function clearSelection() {
     selection = null;
     window.getSelection()?.removeAllRanges();
+    closeMenu();
     renderSelectionPopover();
     updateControls();
+  }
+
+  function selectedText() {
+    return selection?.quote_text ?? target?.quote_text ?? "";
+  }
+
+  function selectedPage() {
+    return selection?.page_num ?? Number(target?.page_num);
+  }
+
+  async function copy(text) {
+    try {
+      await navigator.clipboard.writeText(text);
+      setStatus("copied");
+    } catch {
+      setStatus("copy_failed");
+    }
+  }
+
+  function copyWithCitation() {
+    const cite = data.cite ?? {};
+    const source = [cite.author, cite.year, "p." + selectedPage()].filter(Boolean).join(", ");
+    void copy(`"${cleanQuote(selectedText())}" (${source})`);
+    closeMenu();
+  }
+
+  function copyAsPrompt() {
+    const {labels, cite = {}} = data;
+    void copy([`${labels.prompt_paper}: ${cite.title ?? ""}`, `${labels.prompt_page}: ${selectedPage()}`,
+      `${labels.prompt_quote}: "${cleanQuote(selectedText())}"`].join("\n"));
+    closeMenu();
+  }
+
+  function openExternal(prefix, suffix) {
+    const {url, truncated} = externalUrl(prefix, cleanQuote(selectedText()), suffix);
+    window.open(url, "_blank", "noopener");
+    closeMenu();
+    if (truncated) setStatus("truncated");
+  }
+
+  const translateSelection = () => openExternal(
+    `https://translate.google.com/?sl=auto&tl=${encodeURIComponent(data.translate_to ?? "en")}&text=`, "&op=translate");
+  const lookUpSelection = () => openExternal("https://scholar.google.com/scholar?q=", "");
+
+  function removeHighlight() {
+    if (target?.id == null) return;
+    triggerEvent({action: "unlink", annotation_id: target.id, page_num: Number(target.page_num)});
+    clearSelection();
+  }
+
+  function closeMenu() {
+    menu?.remove();
+    menu = null;
+    target = null;
+  }
+
+  function menuButton(label, hint, action, color) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.setAttribute("role", "menuitem");
+    const text = document.createElement("span");
+    if (color && /^#[a-f\d]{6}$/i.test(color)) {
+      const dot = document.createElement("i");
+      dot.style.backgroundColor = color;
+      text.append(dot);
+    }
+    text.append(label);
+    const key = document.createElement("kbd");
+    key.textContent = hint;
+    button.append(text, key);
+    button.onclick = (event) => {
+      event.stopPropagation();
+      action();
+    };
+    return button;
+  }
+
+  function askNote() {
+    if (!menu || !selection || !activeColumn()) return;
+    let input = menu.querySelector("input");
+    if (!input) {
+      input = document.createElement("input");
+      input.type = "text";
+      input.maxLength = 300;
+      input.placeholder = data.labels.menu_note_placeholder;
+      input.onkeydown = (event) => {
+        event.stopPropagation();
+        if (event.key === "Enter") emit("assign_column", null, {note: input.value});
+        if (event.key === "Escape") closeMenu();
+      };
+      menu.querySelector("[data-note]").after(input);
+    }
+    input.focus();
+  }
+
+  function openMenu(x, y, hit) {
+    closeMenu();
+    target = hit;
+    const {labels} = data;
+    menu = document.createElement("div");
+    menu.className = "rezc-pdf-menu";
+    menu.setAttribute("role", "menu");
+    // Keep the text selected while the menu is used; the note box still takes focus.
+    menu.onmousedown = (event) => { if (event.target.tagName !== "INPUT") event.preventDefault(); };
+    if (selection) {
+      const column = activeColumn();
+      if (column) {
+        menu.append(menuButton(labels.menu_assign_last, "Enter", () => emit("assign_column")));
+        const title = document.createElement("p");
+        title.textContent = labels.menu_assign_to;
+        const list = document.createElement("div");
+        list.className = "rezc-pdf-menu-columns";
+        data.columns.forEach((item, index) => list.append(menuButton(
+          `${item.col_order ? item.col_order + ". " : ""}${item.name}`, index < 9 ? String(index + 1) : "",
+          () => emit("assign_column", item), item.color_hex)));
+        menu.append(title, list);
+        const note = menuButton(labels.menu_note, "Shift+A", askNote);
+        note.dataset.note = "";
+        menu.append(note);
+      }
+      menu.append(
+        menuButton(labels.menu_highlight_only, "H", () => emit("highlight_only")),
+        menuButton(labels.menu_key_quote, "Q", () => emit("key_quote")),
+      );
+    }
+    menu.append(
+      menuButton(labels.menu_copy_cite, "Alt+C", copyWithCitation),
+      menuButton(labels.menu_copy_prompt, "Alt+Shift+C", copyAsPrompt),
+      menuButton(labels.menu_translate, "T", translateSelection),
+      menuButton(labels.menu_scholar, "S", lookUpSelection),
+    );
+    if (hit) menu.append(menuButton(labels.menu_remove, "Del", removeHighlight));
+    slot.querySelector(".rezc-pdf-pop")?.remove();     // the column chips would cover the menu
+    root.append(menu);
+    // Keep the whole menu on screen: the viewer can reach below the bottom of the window.
+    const box = root.getBoundingClientRect();
+    const bottom = Math.min(box.bottom, window.innerHeight);
+    menu.style.left = Math.max(0, Math.min(x - box.left, box.width - menu.offsetWidth - 4)) + "px";
+    menu.style.top = Math.min(y, bottom - menu.offsetHeight - 4) - box.top + "px";
+  }
+
+  function highlightAt(x, y) {
+    for (const view of views.values()) {
+      if (!view.ready) continue;
+      const box = view.sheet.getBoundingClientRect();
+      if (x < box.left || x > box.right || y < box.top || y > box.bottom) continue;
+      const px = (x - box.left) / box.width;
+      const py = (y - box.top) / box.height;
+      return view.hits?.find(({rects}) => rects.some((rect) => px >= rect.x && px <= rect.x + rect.width
+        && py >= rect.y && py <= rect.y + rect.height))?.annotation ?? null;
+    }
+    return null;
+  }
+
+  function onContextMenu(event) {
+    if (!slot.contains(event.target)) return;
+    captureSelection();
+    const hit = highlightAt(event.clientX, event.clientY);
+    if (!selection && !hit) {
+      closeMenu();
+      return;                       // nothing of ours here: keep the browser's own menu
+    }
+    event.preventDefault();
+    openMenu(event.clientX, event.clientY, hit);
+  }
+
+  function onKeyDown(event) {
+    if (event.key === "Escape") return closeMenu();
+    if (event.ctrlKey || event.metaKey || event.repeat) return;
+    if (event.target.closest?.("input, textarea, select, [contenteditable='true']")) return;
+    if (document.querySelector('[role="dialog"]')) return;
+    const native = window.getSelection();
+    const inPdf = native && !native.isCollapsed && slot.contains(native.anchorNode);
+    if (!menu && !(selection && inPdf)) return;
+    const run = (action) => {
+      event.preventDefault();
+      action();
+    };
+    if (event.altKey) {
+      if (event.code === "KeyC") run(event.shiftKey ? copyAsPrompt : copyWithCitation);
+      return;
+    }
+    const key = event.key.toLowerCase();
+    if (event.shiftKey) {
+      if (key === "a" && selection) {
+        run(() => {
+          if (!menu) {
+            const box = native.getRangeAt(0).getBoundingClientRect();
+            openMenu(box.left, box.bottom, null);
+          }
+          askNote();
+        });
+      }
+      return;
+    }
+    if (key === "t") return run(translateSelection);
+    if (key === "s") return run(lookUpSelection);
+    if (key === "delete" && target) return run(removeHighlight);
+    if (!selection) return;
+    // Enter on a focused menu item presses that item.
+    if (key === "enter" && !event.target.closest?.("button")) run(() => emit("assign_column"));
+    else if (key === "h") run(() => emit("highlight_only"));
+    else if (key === "q") run(() => emit("key_quote"));
+    else if (/^[1-9]$/.test(key) && data.columns[Number(key) - 1]) {
+      run(() => emit("assign_column", data.columns[Number(key) - 1]));
+    }
+  }
+
+  function onOutsidePointer(event) {
+    if (menu && !menu.contains(event.target)) closeMenu();
   }
 
   for (const button of previous) button.onclick = () => goTo(page - 1);
   for (const button of next) button.onclick = () => goTo(page + 1);
   pageInput.onchange = () => goTo(Number(pageInput.value));
-  columnInput.onchange = updateControls;
-  highlight.onmousedown = translate.onmousedown = (event) => event.preventDefault();
-  highlight.onclick = () => emit("assign_column");
-  translate.onclick = () => emit("translate");
   root.onpointerup = (event) => {
-    if (event.target.closest?.(".rezc-pdf-pop")) return;
+    if (event.button === 2 || event.target.closest?.(".rezc-pdf-pop, .rezc-pdf-menu")) return;
     if (slot.contains(event.target)) captureSelection();
   };
+  root.oncontextmenu = onContextMenu;
+  document.addEventListener("keydown", onKeyDown);
+  document.addEventListener("pointerdown", onOutsidePointer);
+  scroll.addEventListener("scroll", closeMenu, {passive: true});
   root.onkeyup = (event) => {
     if (slot.contains(event.target) || event.target === scroll) captureSelection();
   };
@@ -885,17 +1249,23 @@ function createReader(root) {
       component = nextComponent;
       const previousData = data;
       data = component.data;
+      const flashing = acceptFlash();
+      root.dataset.tone = data.paper_tone ?? "white";
       showPanel(data.panel_tab ?? "outline", Boolean(data.panel_open));
       sidebar.setAttribute("aria-label", data.labels.navigation_panel);
       find("[data-sidebar-tabs]").setAttribute("aria-label", data.labels.navigation_panel);
-      for (const [button, panel] of [[sidebarTabs[0], outline], [sidebarTabs[1], rail]]) {
+      sidebarTabs[2].setAttribute("aria-label", data.labels.thumbnails);
+      sidebarTabs[2].title = data.labels.thumbnails;
+      for (const [button, panel] of [[sidebarTabs[0], outline], [sidebarTabs[1], notes], [sidebarTabs[2], rail]]) {
         const id = component.key + "-" + button.dataset.tab;
         button.id = id + "-tab";
         panel.id = id + "-panel";
         button.setAttribute("aria-controls", panel.id);
         panel.setAttribute("aria-labelledby", button.id);
       }
-      if (JSON.stringify(previousData?.outline) !== JSON.stringify(data.outline)) buildOutline();
+      const shape = (value) => JSON.stringify((value?.reading_map?.sections ?? value?.outline ?? [])
+        .map((entry) => [entry.level, entry.title, entry.page, entry.anchor]));
+      if (!previousData || shape(previousData) !== shape(data)) buildOutline();
       else if (previousData?.labels.collapse !== data.labels.collapse) {
         for (const section of outlineEntries) {
           if (!section.disclosure.hidden) setBranch(section, !section.children.hidden);
@@ -904,15 +1274,13 @@ function createReader(root) {
       for (const element of root.querySelectorAll("[data-label]")) {
         element.textContent = data.labels[element.dataset.label];
       }
+      updateMap();
+      updateNotes();
+      updateSuggestion();
       for (const [element, key] of [...previous.map((button) => [button, "previous_page"]),
-        ...next.map((button) => [button, "next_page"]), [scroll, "document"], [columnInput, "column"]]) {
+        ...next.map((button) => [button, "next_page"]), [scroll, "document"]]) {
         element.setAttribute("aria-label", data.labels[key]);
       }
-      const columnId = columnInput.value;
-      columnInput.replaceChildren(...data.columns.map((column) =>
-        new Option(column.col_order ? `${column.col_order}. ${column.name}` : column.name, String(column.id))));
-      if (data.columns.some((column) => String(column.id) === columnId)) columnInput.value = columnId;
-      columnInput.hidden = !data.columns.length;
       setStatus(statusKey);
       const nextSource = pdfSource(component);
       if (data.pdf_id && !nextSource) {
@@ -944,7 +1312,7 @@ function createReader(root) {
           reportedPage = Number(pendingFocus.page_num);
           goTo(pendingFocus.page_num);
         }
-        if (JSON.stringify(previousData?.annotations) !== JSON.stringify(data.annotations)
+        if (flashing || JSON.stringify(previousData?.annotations) !== JSON.stringify(data.annotations)
             || JSON.stringify(previousData?.columns) !== JSON.stringify(data.columns)
             || JSON.stringify(previousData?.labels) !== JSON.stringify(data.labels)) {
           for (const view of views.values()) updateAnnotations(view);
@@ -952,12 +1320,16 @@ function createReader(root) {
           renderSelectionPopover();
         }
         updateControls();
+        acceptAssign();
       }
     },
     destroy() {
       dead = true;
       observer.disconnect();
       scroll.removeEventListener("scroll", onScroll);
+      scroll.removeEventListener("scroll", closeMenu);
+      document.removeEventListener("keydown", onKeyDown);
+      document.removeEventListener("pointerdown", onOutsidePointer);
       resetDocument();
     },
   };

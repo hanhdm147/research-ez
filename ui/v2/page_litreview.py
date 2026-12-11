@@ -17,7 +17,7 @@ import streamlit as st
 from core import evidence_explorer, framing, gap_lint, library_storage, reader_matrix_store
 from core import scout_store as store
 from ui.v2 import page_thematic, pending_ui
-from ui.v2.common import go, kpi_row, lang, page_header, t
+from ui.v2.common import go, kpi_row, lang, page_header, scout_status_bar, t
 from ui.v2.components import open_evidence
 from ui.v2.page_reader import VERIFY_STATUS, _fixed_labels, verify_badge
 from ui.v2.page_scout import _ask
@@ -388,7 +388,8 @@ def render() -> None:
     tab_target = st.session_state.pop("lr_tab_target", None)
     if tab_target in ("table", "thematic", "evidence", "gaps"):
         st.session_state["lr_tab"] = t("s4_tab_" + tab_target)
-    page_header("??", "nav_litreview", "lr_caption", step=3, help_page="litreview")
+    page_header("", "nav_litreview", "lr_caption", help_page="litreview")
+    scout_status_bar()
     pending_ui.show_dialog("litreview")   # PRISMA / meeting / Zotero dialog, when one is open
     projects = {project["id"]: project["name"] for project in library_storage.list_projects()}
     scopes = {0: t("s4_all_papers"), **projects}
