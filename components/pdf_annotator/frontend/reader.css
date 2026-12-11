@@ -41,7 +41,7 @@
 }
 .rezc-pdf-annotator .rezc-pdf-sidebar {
   display: flex;
-  flex: 0 0 224px;
+  flex: 0 0 232px;   /* R-06: 232 px rail */
   flex-direction: column;
   min-width: 0;
   border-inline-end: 1px solid var(--rezc-edge);
@@ -184,8 +184,7 @@
   z-index: 4;
 }
 .rezc-pdf-annotator .rezc-pdf-col-tag {
-  position: absolute;
-  transform: translateY(-92%);
+  position: absolute;   /* R-03: left/top in px from reader.js placeTag (right margin, first line) */
   display: inline-flex;
   align-items: center;
   gap: 0.2rem;
@@ -423,3 +422,26 @@
 .rezc-pdf-annotator .rezc-pdf-suggest[hidden] { display: none; }
 
 .rezc-pdf-annotator .rezc-pdf-tr-head .rezc-pdf-mini-btn { opacity: 1; }
+
+/* Batch 4 */
+/* R-03: the × of a column tag shows only while the tag is hovered or focused. */
+.rezc-pdf-annotator .rezc-pdf-col-tag .rezc-pdf-mini-btn { display: none; }
+.rezc-pdf-annotator .rezc-pdf-col-tag:is(:hover, :focus-within) .rezc-pdf-mini-btn { display: inline-flex; }
+.rezc-pdf-annotator .rezc-pdf-col-tag:is(:hover, :focus-within) { z-index: 1; }
+.rezc-pdf-annotator .rezc-pdf-col-tag:focus-visible { outline: 2px solid var(--rezc-accent); outline-offset: 1px; }
+/* R-05: the pager under the page: text buttons, kept on one line. */
+.rezc-pdf-annotator .rezc-pdf-bottom { padding: 0.375rem 0; flex: 0 0 auto; }
+.rezc-pdf-annotator .rezc-pdf-bottom button { white-space: nowrap; cursor: pointer; }
+.rezc-pdf-annotator .rezc-pdf-bottom [data-total] { min-width: 6.5rem; text-align: center; white-space: nowrap; }
+/* R-06: sections without quotes are greyed out (no "empty" word); one legend line above the map. */
+.rezc-pdf-annotator .rezc-pdf-outline-row.is-empty [data-outline-page]:not([aria-current]) { opacity: 0.5; }
+.rezc-pdf-annotator .rezc-pdf-map-legend { display: flex; align-items: center; margin: 0 8px 4px; font-size: 0.72rem; opacity: 0.8; }
+.rezc-pdf-annotator .rezc-pdf-map-legend[hidden] { display: none; }
+.rezc-pdf-annotator .rezc-pdf-map-legend i {
+  display: inline-block;
+  width: 0.55rem;
+  height: 0.55rem;
+  margin-inline-end: 0.3rem;
+  border-radius: 50%;
+  background: var(--rezc-accent);
+}

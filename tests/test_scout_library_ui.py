@@ -7,6 +7,7 @@ from streamlit.util import calc_hash
 from core import db, library_storage as storage, scout_store
 from ui.v2 import page_scout_library as library_page
 from ui.v2.i18n import LANG_NAMES, V2_TEXT
+from ui.v2.i18n_b4 import B4_TEXT
 from ui.v2.i18n_scout import EN
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -39,17 +40,32 @@ def _rows(at):
             if widget.key.startswith("ls_pick_")}
 
 
-def _kpis(at, expected, language=EN):
-    for key, value in zip(("project_count", "inbox_count", "missing_pdf_count", "ready_to_read_count"), expected):
-        label = V2_TEXT[language][f"ls_{key}"]
-        assert at.button(key=f"ls_kpi_{key}").label == f"**{value}** · {label}"
+def _chips(at, expected, language=EN):
+    """Batch 4 L-02: the status chips (Has PDF, No PDF, Key papers, Unread) replace the four KPI tiles."""
+    labels = B4_TEXT[language]
+    keys = ("b4_chip_has_pdf", "b4_chip_no_pdf", "b4_chip_key", "b4_chip_unread")
+    # st.pills draws the leading emoji of "⭐ Key papers · 1" as the option's icon
+    shown = [" ".join(filter(None, (o.content_icon, o.content))) for o in at.pills(key="ls_chip").proto.options]
+    assert shown == [labels["b4_chip_all"], *(labels[key].format(n=n) for key, n in zip(keys, expected))]
+
+
+def _pick(at, scope):
+    """Batch 4 L-01: the project picker of the header replaces "Back to projects" and the KPI tiles."""
+    at.selectbox(key="ls_project_pick").select(scope).run()
+    assert not at.exception
+
+
+def _view(at, tab):
+    """Batch 4 L-01: the Papers | Expand citations switch replaces the two tabs (same ls_tabs values)."""
+    at.segmented_control(key="ls_tabs").set_value(V2_TEXT[EN][tab]).run()
+    assert not at.exception
 
 
 @pytest.mark.parametrize("language", LANG_NAMES)
-def test_library_page_and_kpis_in_three_languages(library_ui, language):
+def test_library_page_and_chips_in_three_languages(library_ui, language):
     at = _open(language)
     labels = V2_TEXT[language]
-    _kpis(at, (0, 0, 0, 0), language)
+    _chips(at, (0, 0, 0, 0), language)
     links = [button.label for button in at.sidebar.button if button.key.startswith(("sb_step_", "sb_go_"))]
     expected = ("nav_scout", "nav_scout_library", "ls_nav_projects", "ls_nav_unsorted", "ls_nav_snowball",
                 "nav_reader", "nav_matrix_studio", "nav_settings")
@@ -59,15 +75,18 @@ def test_library_page_and_kpis_in_three_languages(library_ui, language):
     assert sum(button.key == "ls_project_save_new" for button in at.button) == 1
     assert labels["ls_no_projects"] in [caption.value for caption in at.caption]
     assert not at.tabs
-    at.button(key="ls_kpi_project_count").click().run()
-    for key in ("ls_pdf", "ls_read", "ls_source", "ls_rank", "ls_order"):
+    _pick(at, "all")
+    assert not any(box.key == "ls_pdf" for box in at.selectbox)       # batch 4 L-02: replaced by the chips
+    for key in ("ls_read", "ls_source", "ls_rank", "ls_order"):
         field = at.selectbox(key=key)
-        assert field.proto.label_visibility.value == (2 if key == "ls_pdf" else 0)
+        assert field.proto.label_visibility.value == 0
         assert field.options[0] == labels[f"{key}_option"].format(
             value=labels["ls_newest" if key == "ls_order" else "ls_all"])
     assert labels["ls_source_option"].format(value=labels["ls_scout"]) in at.selectbox(key="ls_source").options
     assert at.text_input(key="ls_search").proto.label_visibility.value == 2
-    assert [tab.label for tab in at.tabs] == [labels["ls_documents"], labels["ls_snowball_tab"]]
+    assert not at.tabs
+    assert [o.content for o in at.segmented_control(key="ls_tabs").proto.options] == [
+        B4_TEXT[language]["b4_papers"], B4_TEXT[language]["b4_expand_citations"]]
     assert labels["ls_empty"] in [caption.value for caption in at.caption]
     assert not library_ui.exists()
 
@@ -83,13 +102,13 @@ def test_short_author_names(authors, expected, monkeypatch):
     assert library_page._short_authors(authors) == expected
 
 
-@pytest.mark.parametrize(("code", "tone"), [
-    ("project_count", "neutral"), ("inbox_count", "warning"),
-    ("missing_pdf_count", "warning"), ("ready_to_read_count", "ready"),
-])
-def test_kpi_tone(code, tone):
-    assert library_page._kpi_tone(code, 0) == "neutral"
-    assert library_page._kpi_tone(code, 1) == tone
+def test_chip_counts_and_match():                                      # batch 4 L-02 (was test_kpi_tone)
+    papers = [dict(has_pdf=True, starred=True, read_status="read"), dict(has_pdf=False, starred=False,
+                                                                         read_status=None)]
+    assert library_page._chip_counts(papers) == {"all": 2, "has_pdf": 1, "missing_pdf": 1, "key": 1, "unread": 1}
+    for chip in library_page.CHIPS:
+        assert sum(library_page._chip_match(paper, chip) for paper in papers) == \
+            library_page._chip_counts(papers)[chip]
 
 
 def test_library_b2_strings_preserve_localized_characters():
@@ -172,7 +191,7 @@ def test_library_dashboard_actions_and_unsorted_row(library_ui, language):
     at.button(key=f"ls_details_{iid}").click().run()
     assert at.selectbox(key=f"ls_edit_project_{iid}").value is None
     storage.assign_papers_to_project([iid], second["id"])
-    at.button(key="ls_back_projects").click().run()
+    _pick(at, "dashboard")
     assert primary_actions() == [f"ls_open_project_{first['id']}"]
 
 
@@ -186,8 +205,8 @@ def test_library_help_filters_and_add_menu(library_ui):
     assert header.get_by_key("help_page_scout_library").proto.popover.label == "?"
     assert header.button(key="stepper_scout_library")
     add = at.get_by_key("ls_add_papers")
-    assert add.proto.popover.label == "Add papers"
-    assert [b.label for b in add.button] == ["Upload PDF", "Import from Zotero"]
+    assert add.proto.popover.label == "+ Add papers"                     # batch 4 L-01 / L-06
+    assert [b.label for b in add.button] == ["Upload PDFs", "Import from Zotero"]
     at.button(key="ls_add_upload_pdf").click().run()
     at.file_uploader(key=f"ls_file_{iid}_new").upload("article.pdf", PDF, "application/pdf").run()
     assert storage.list_library_papers(project_id=project["id"])[0]["has_pdf"]
@@ -208,13 +227,14 @@ def test_library_i18n_create_project_assign_unsorted_and_move_between_projects(l
     first = storage.save_library_paper("First paper")["item_id"]
     second = storage.save_library_paper("Second paper")["item_id"]
     at = _open()
-    _kpis(at, (0, 2, 2, 0))
+    _chips(at, (0, 2, 0, 2))
     at.text_input(key="ls_project_name_new").set_value("Dissertation")
     at.button(key="ls_project_save_new").click().run()
     project, = storage.list_projects()
     assert project["name"] == "Dissertation"
     assert (library_ui / project["folder_name"]).is_dir()
-    _kpis(at, (1, 2, 2, 0))
+    assert at.button(key=f"ls_open_project_{project['id']}")
+    _chips(at, (0, 2, 0, 2))
 
     assert "2 unsorted papers" in " ".join(element.value for element in at.markdown)
     at.button(key="ls_classify_now").click().run()
@@ -231,8 +251,9 @@ def test_library_i18n_create_project_assign_unsorted_and_move_between_projects(l
     assert not at.exception
     assert _rows(at) == set()
     assert {p["item_id"] for p in storage.list_library_papers(project["id"])} == {first, second}
-    at.button(key="ls_back_projects").click().run()
-    _kpis(at, (1, 0, 2, 0))
+    _pick(at, "dashboard")
+    assert not any(button.key == "ls_classify_now" for button in at.button)   # nothing left in Unsorted
+    _chips(at, (0, 2, 0, 2))
 
     other = storage.create_project("Reading list")
     at.button(key=f"ls_open_project_{project['id']}").click().run()
@@ -251,25 +272,26 @@ def test_pdf_filters_status_and_deletion(library_ui):
     storage.assign_papers_to_project([ready, missing], project["id"])
     path = storage.attach_pdf(ready, PDF)
     at = _open()
-    _kpis(at, (1, 0, 1, 1))
+    _chips(at, (1, 1, 0, 2))
 
-    at.button(key="ls_kpi_missing_pdf_count").click().run()
+    at.pills(key="ls_chip").set_value("missing_pdf").run()             # batch 4 L-02: chips, not KPI tiles
+    assert at.session_state["ls_scope"] == "all"
     assert _rows(at) == {missing}
-    at.selectbox(key="ls_pdf").select("all").run()
+    at.pills(key="ls_chip").set_value("all").run()
     assert _rows(at) == {ready, missing}
-    at.selectbox(key="ls_pdf").select("has_pdf").run()
+    at.pills(key="ls_chip").set_value("has_pdf").run()
     assert _rows(at) == {ready}
     at.selectbox(key="ls_read").select("skimmed").run()
     assert _rows(at) == set()
 
-    at.button(key="ls_back_projects").click().run()
-    at.button(key="ls_kpi_ready_to_read_count").click().run()
+    _pick(at, "dashboard")
+    at.pills(key="ls_chip").set_value("has_pdf").run()                 # from the overview: no other filter
     assert _rows(at) == {ready}
     at._page_hash = calc_hash("settings")
     at.run()
     at._page_hash = calc_hash("scout-library")
     at.run()
-    assert at.selectbox(key="ls_pdf").value == "has_pdf"
+    assert at.pills(key="ls_chip").value == "has_pdf"
     assert _rows(at) == {ready}
     at.button(key=f"ls_details_{ready}").click().run()
     at.segmented_control(key=f"ls_edit_status_{ready}").set_value("skimmed")
@@ -277,8 +299,11 @@ def test_pdf_filters_status_and_deletion(library_ui):
     assert storage.list_library_papers(read_status="skimmed")[0]["item_id"] == ready
     at.segmented_control(key=f"ls_edit_status_{ready}").set_value("read")
     at.button(key=f"ls_save_note_{ready}").click().run()
-    assert _rows(at) == set()
+    assert _rows(at) == {ready}                                        # still has a PDF
+    at.pills(key="ls_chip").set_value("unread").run()
+    assert _rows(at) == {missing}                                      # the read paper drops out
     at.session_state["ls_detail_id"] = None
+    at.pills(key="ls_chip").set_value("all").run()
     at.selectbox(key="ls_read").select("read").run()
     assert _rows(at) == {ready}
 
@@ -288,8 +313,8 @@ def test_pdf_filters_status_and_deletion(library_ui):
     assert [p["item_id"] for p in storage.list_library_papers()] == [missing]
     assert not path.exists()
     assert (library_ui / "_Trash" / path.name).read_bytes() == PDF
-    at.button(key="ls_back_projects").click().run()
-    _kpis(at, (1, 0, 1, 0))
+    _pick(at, "dashboard")
+    _chips(at, (0, 1, 0, 1))
 
 
 def test_upload_duplicate_missing_file_and_project_deletion(library_ui):
@@ -326,8 +351,9 @@ def test_upload_duplicate_missing_file_and_project_deletion(library_ui):
     assert at.session_state["ls_scope"] == "inbox"
     assert path.is_file()
     assert {p["item_id"] for p in storage.list_library_papers(inbox_only=True)} == {first, second}
-    at.button(key="ls_back_projects").click().run()
-    _kpis(at, (0, 2, 1, 1))
+    _pick(at, "dashboard")
+    assert at.button(key="ls_classify_now")
+    _chips(at, (1, 1, 0, 2))
 
 
 def test_selection_toolbar_and_snowball_transfer(library_ui):
@@ -338,14 +364,14 @@ def test_selection_toolbar_and_snowball_transfer(library_ui):
 
     inbox = storage.save_library_paper("Inbox paper")["item_id"]
     at.run()
-    for button_key in ("ls_kpi_project_count", "ls_classify_now"):
-        at.button(key=button_key).click().run()
+    for open_scope in (lambda: _pick(at, "all"), lambda: at.button(key="ls_classify_now").click().run()):
+        open_scope()
         assert not [button for button in at.button if button.key and button.key.startswith("ls_open_folder_")]
         assert not any(widget.key == f"ls_project_name_{project['id']}" for widget in at.text_input)
         assert not any(button.key == f"ls_confirm_project_{project['id']}" for button in at.button)
         at.checkbox(key=f"ls_pick_{inbox}").check().run()
         assert not any(button.key == "ls_sb_transfer" for button in at.button)
-        at.button(key="ls_back_projects").click().run()
+        _pick(at, "dashboard")
 
     at.button(key=f"ls_open_project_{project['id']}").click().run()
     assert not any(button.key == "ls_assign" for button in at.button)
@@ -359,7 +385,8 @@ def test_selection_toolbar_and_snowball_transfer(library_ui):
     assert not at.exception
     assert set(_seed_picker(at, project['id']).value) == set(ids[:5])
     assert at.session_state["ls_tabs"] == V2_TEXT[EN]["ls_snowball_tab"]
-    at.button(key="ls_clear_selection").click().run()
+    # batch 4 L-01: only the chosen view is drawn, so the Papers view comes back without a selection
+    _view(at, "ls_documents")
     assert not any(button.key == "ls_assign" for button in at.button)
 
 
@@ -429,14 +456,14 @@ def test_dialog_oa_note_reader_and_snowball_handoffs(library_ui, monkeypatch):
     at.segmented_control(key="rd_status_W42").set_value("read").run()
     at._page_hash = calc_hash("scout-library")
     at.run()
-    at.button(key="ls_back_projects").click().run()
+    _pick(at, "dashboard")
     assert any("PDF: 2/3 · ⭐ Key: 0 · Read: 1" in c.value for c in at.caption)
     at.button(key=f"ls_open_project_{project['id']}").click().run()
-    assert any("Useful methodology" == c.value for c in at.caption)
+    assert "Useful methodology" in at.button(key="ls_title_W42").proto.help   # batch 4 L-04: one meta line
     at.button(key="ls_star_W42").click().run()
-    at.checkbox(key="ls_key_only").check().run()
+    at.pills(key="ls_chip").set_value("key").run()                      # batch 4 L-02: "Key papers" chip
     assert _rows(at) == {"W42"}
-    at.checkbox(key="ls_key_only").uncheck().run()
+    at.pills(key="ls_chip").set_value("all").run()
 
     at.button(key="ls_title_W42").click().run()
     at.segmented_control(key="ls_edit_status_W42").set_value("skimmed")
@@ -447,6 +474,7 @@ def test_dialog_oa_note_reader_and_snowball_handoffs(library_ui, monkeypatch):
     assert not any(button.key == f"ls_save_note_{missing}" for button in at.button)
     assert at.session_state["ls_tabs"] == V2_TEXT[EN]["ls_snowball_tab"]
     assert _seed_picker(at, project['id']).value == [missing]
+    _view(at, "ls_documents")
     at.button(key="ls_reader_W42").click().run()
     assert at.selectbox(key="rd_pick").value == "W42"
 
@@ -496,6 +524,7 @@ def test_citation_explorer_project_filters_and_paper_actions(library_ui, monkeyp
 
     at = _open()
     at.button(key=f"ls_open_project_{project['id']}").click().run()
+    _view(at, "ls_snowball_tab")
     assert not any(box.key.startswith("ls_sb_project_") for box in at.selectbox)
     assert "Original seed" in _seed_picker(at, project['id']).options[0]
     at.session_state["ls_scope"] = target["id"]
@@ -558,6 +587,7 @@ def test_snowball_paginates_845_results_and_supports_inline_actions(library_ui):
     storage.assign_papers_to_project([seed_id], project["id"])
     at = _open()
     at.button(key=f"ls_open_project_{project['id']}").click().run()
+    _view(at, "ls_snowball_tab")
     _seed_picker(at, project['id']).set_value([seed_id]).run()
     assert _seed_picker(at, project['id']).options == ["Kim (2020)"]
     papers = [
@@ -622,6 +652,7 @@ def test_refused_oa_download_warns_without_crash(library_ui, monkeypatch, langua
     at.button(key="ls_fetch_oa_W43").click().run()
     assert not at.exception
     labels = V2_TEXT[language]
-    assert labels["rd_blocked"] in [w.value for w in at.warning]
+    assert B4_TEXT[language]["b4_free_pdf_failed"] in [w.value for w in at.warning]     # batch 4 L-07
     assert labels["rd_blocked_help"].format(error="HTTP 403") in [c.value for c in at.caption]
+    assert at.button(key="ls_oa_retry_W43").label == B4_TEXT[language]["b4_try_again"]
     assert scout_store.get_item("W43")["pdf_path"] in (None, "")

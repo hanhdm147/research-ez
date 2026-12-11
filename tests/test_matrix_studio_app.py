@@ -548,3 +548,22 @@ def test_batch3_long_preview_keeps_apply_above_a_scrolling_table(matrix_db, lang
     assert heights[f"{scope}_diff"] == page.GRID_HEAD + page.GRID_ROW
     at.button(key=f"{scope}_apply").click().run()
     assert not at.exception and not _has_key(at, "ms_edit_footer")
+
+
+# ---------- Batch 4 (M-08): the grid names each table column with the Reader's C-number ----------
+@LANGUAGES
+def test_m08_custom_columns_use_the_reader_c_numbers(matrix_db, language):
+    import json
+
+    from ui.v2.i18n_b4 import B4_TEXT
+
+    project, table, _ = matrix_db
+    at = _open(project, language)
+    columns, _, _ = matrix_tools.load_matrix(project, table)
+    ordered = sorted(columns, key=lambda column: column.get("col_order") or 0)
+    config = json.loads(at.dataframe[0].proto.columns)
+    for number, column in enumerate(ordered, start=1):
+        expected = B4_TEXT[language]["b4_col_label"].format(n=number, name=column["name"])
+        assert config[column["name"]]["label"] == expected
+    # Check and Citation key keep their own labels (no C-number)
+    assert STUDIO_TEXT[language]["ms_check"] in config

@@ -1,0 +1,215 @@
+/* Research EZ, batch 4 styles (Reader R-00..R-08, Library L-01..L-09).
+   Loaded by ui.v2.common.load_b4_css(): this common part, then the "page" sections the page asks for.
+   Only --rez-* variables (tokens.css). No page-wide :has() rules: the Reader is served without them
+   (tests/test_reader_focus.py), and every rule here is scoped by an st-key class of the page. */
+
+.rez-b4-assign-label {
+  color: var(--rez-caption);
+  font-size: 0.8125rem;
+  white-space: nowrap;
+}
+
+/* === page: reader === */
+/* R-00: the Reader no longer sets its own 3rem top padding (it put the sticky header 6 px over the content).
+   The main container keeps the global N-07 padding: Streamlit's 3.75rem top bar plus 12 px. The sticky
+   header now sticks right under that top bar, so its resting place and its sticky place no longer differ. */
+[data-testid="stLayoutWrapper"]:has(> .st-key-rd_head) {
+  top: 3.75rem !important;
+  padding-bottom: var(--rez-sp-1);
+}
+.st-key-rd_head {
+  top: 3.75rem !important;
+  padding: 2px var(--rez-sp-3) !important;
+  gap: var(--rez-sp-1);
+}
+/* R-01: one header row, at most 44 px tall, no clipped labels */
+.st-key-rd_head_top {
+  flex-wrap: nowrap;
+  min-height: 0;
+}
+.st-key-rd_head_top :is(button, input) {
+  min-height: 2.25rem;
+}
+.st-key-rd_head_top button p {
+  white-space: nowrap;
+}
+.st-key-rd_head_top [data-testid="stSelectbox"] {
+  min-width: 7rem;
+}
+/* R-04: "Assigning to [C1 · Theory] Assign  4/5 columns" stays on one row */
+.st-key-rd_head_bottom [class*="st-key-rd_note_controls_"] {
+  flex-wrap: nowrap;
+}
+.st-key-rd_head_bottom [class*="st-key-rm_assign_"] button p {
+  font-weight: 600;
+}
+/* R-05: the PDF component takes the viewport height minus the app bar, the header and the toolbar row,
+   so its bottom page switcher is visible at 1366x768 and the PDF scrolls inside the component.
+   EXPANDED_CSS (page_reader.py) comes later in the page and still wins in expanded mode. */
+.st-key-rd_read_workspace :is([class*="st-key-rm_pdf_annotator_"], .rezc-pdf-annotator) {
+  height: max(300px, calc(100dvh - 196px)) !important;
+}
+/* Streamlit fixes the component's wrappers at the Python height (flex-basis 620 px); let them follow the
+   component, or the page switcher is clipped at 75 % zoom. */
+.st-key-rd_read_workspace [class*="st-key-rm_pdf_annotator_"] {
+  flex: 0 0 auto !important;
+}
+.st-key-rd_read_workspace [class*="st-key-rm_pdf_annotator_"] > div,
+.st-key-rd_read_workspace [data-testid="stBidiComponentRegular"] {
+  height: auto !important;
+}
+/* Narrow windows (150 % zoom): both header rows scroll sideways instead of cutting off or overlapping. */
+@media (max-width: 1100px) {
+  .st-key-rd_head_top,
+  .st-key-rd_head_bottom {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+  }
+  .st-key-rd_head_top > *,
+  .st-key-rd_head_bottom > * {
+    flex-shrink: 0 !important;
+  }
+  .st-key-rd_head_bottom > *,
+  .st-key-rd_head_bottom [class*="st-key-rd_note_controls_"] {
+    flex: 0 0 auto !important;
+    width: max-content !important;
+  }
+  .st-key-rd_head_bottom [class*="st-key-rm_active_col_"] {
+    flex: 0 0 11rem !important;
+  }
+}
+/* R-08: the empty-state cards keep one row of actions */
+[class*="st-key-rd_no_pdf_row_"] {
+  flex-wrap: wrap;
+}
+
+/* === page: reader_notes === */
+/* R-07: the Notes tab toolbar is one line; the big "Next step" row below the page is hidden here
+   (the toolbar has its own "Go to Refine & Export ->" link). */
+[class*="st-key-rd_bar_matrix_"] {
+  flex-wrap: nowrap;
+  gap: var(--rez-sp-2);
+}
+[class*="st-key-rd_bar_matrix_"] button p {
+  white-space: nowrap;
+}
+[class*="st-key-rd_bar_matrix_"] [class*="st-key-rm_go_refine_"] {
+  margin-inline-start: auto;
+}
+.st-key-next_step_btn,
+[data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] .st-key-next_step_btn),
+[data-testid="stMainBlockContainer"] > [data-testid="stVerticalBlock"] > [data-testid="stElementContainer"]:has(hr) {
+  display: none !important;
+}
+
+/* === page: library === */
+/* L-01: the pill stepper keeps its step names on the Library (style_v2.css hides them there, because the old
+   header also held "New project" and "Add papers"; those now sit in the header row below). Below 1100 px the
+   global rule still shows numbers only. */
+@media (min-width: 1101px) {
+  .st-key-page_head_tools:has(.st-key-help_page_scout_library) .st-key-stepper [data-testid="stBaseButton-tertiary"] p {
+    font-size: 0.82rem;
+  }
+  .st-key-page_head_tools:has(.st-key-help_page_scout_library) .st-key-stepper [data-testid="stBaseButton-tertiary"] strong {
+    margin-right: var(--rez-sp-1);
+  }
+}
+/* L-01: one header row (38 px): title, project picker, ⋯, Papers | Expand citations | + New project, + Add papers */
+.st-key-ls_head,
+.st-key-ls_head_left,
+.st-key-ls_head_right {
+  flex-wrap: nowrap;
+  min-height: 0;
+}
+.st-key-ls_head {
+  justify-content: space-between;
+  min-height: 38px;
+}
+.st-key-ls_head_left {
+  min-width: 0;
+}
+.st-key-ls_head :is(button, input, [data-testid="stSelectbox"] > div) {
+  min-height: 2.25rem;
+}
+.st-key-ls_head button p {
+  white-space: nowrap;
+}
+.rez-ls-title {
+  color: var(--rez-heading);
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1.2;
+  margin: 0;
+  padding: 0;
+  white-space: nowrap;
+}
+/* L-03: search, status chips and "More filters" on one line, labels never cut (FB-152) */
+.st-key-ls_filter_tray {
+  flex-wrap: nowrap;
+  padding: 4px 8px;
+}
+.st-key-ls_filter_tray button p {
+  white-space: nowrap;
+}
+/* L-04: 50 px rows, left-aligned one-line titles that end with an ellipsis */
+[class*="st-key-ls_row_"] {
+  height: 50px;
+  box-sizing: border-box;
+  justify-content: center;
+  border-bottom: 1px solid var(--rez-border-soft);
+}
+[class*="st-key-ls_row_"]:hover {
+  background: var(--rez-row-hover);
+}
+[class*="st-key-ls_row_"] button {
+  min-height: 2rem;
+  padding-block: 0;
+}
+[class*="st-key-ls_row_"] button p {
+  white-space: nowrap;
+}
+.st-key-ls_papers [class*="st-key-ls_row_"] [class*="st-key-ls_title_"] button {
+  max-width: 100%;
+  min-height: 1.5rem;
+  overflow: hidden;
+}
+.st-key-ls_papers [class*="st-key-ls_row_"] [class*="st-key-ls_title_"] button > div {
+  min-width: 0;
+  max-width: 100%;
+  justify-content: flex-start;
+}
+.st-key-ls_papers_head p {
+  white-space: nowrap;
+}
+.st-key-ls_papers [class*="st-key-ls_row_"] [class*="st-key-ls_title_"] button p {
+  display: block;
+  -webkit-line-clamp: unset;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+.rez-ls-pdf-pill {
+  display: inline-block;
+  border-radius: var(--rez-rad-pill);
+  padding: 1px 8px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.rez-ls-pdf-pill.is-ok {
+  background: var(--rez-ok-bg);
+  color: var(--rez-ok-text);
+}
+.rez-ls-pdf-pill.is-missing {
+  background: var(--rez-accent-soft);
+  color: var(--rez-accent);
+}
+/* L-09: the three actions of the empty library sit on one row */
+.st-key-ls_empty_actions {
+  flex-wrap: wrap;
+}
+.st-key-ls_empty_actions > * {
+  flex: 0 0 auto !important;
+  width: auto !important;
+}

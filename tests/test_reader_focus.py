@@ -86,9 +86,10 @@ def test_reader_empty_project_create_button_and_template_cards(matrix_env, langu
     assert not at.exception
     assert at.button(key="next_step_btn").proto.type == "secondary"
     create = at.button(key=f"rm_c2_go_matrix_{empty}")
-    assert create.label == V2_TEXT[language]["rm_create_table_inline"]
+    # batch 4 R-08: "+ Create note table" (the "+" is in the label, so the button has no icon)
+    assert create.label == V2_TEXT[language]["b4_create_note_table"]
     assert create.proto.type == "primary"
-    assert create.proto.icon == ":material/add:"
+    assert not create.proto.icon
     create.click().run()
     assert not at.exception
     assert at.segmented_control(key="rm_top_tab").value == "matrix"

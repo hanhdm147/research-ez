@@ -9,16 +9,26 @@ from __future__ import annotations
 
 import re
 from html import escape
+from pathlib import Path
 from typing import Callable, Dict, List, Optional, Sequence, Tuple
 
 import streamlit as st
 
 from ui.v2.i18n import DEFAULT_LANG, LANG_NAMES, V2_TEXT, translate
+from ui.v2.i18n_b4 import B4_TEXT
 from ui.v2.i18n_studio import STUDIO_TEXT
 
 # Matrix Studio translations.
 for _lang, _table in STUDIO_TEXT.items():
     V2_TEXT[_lang].update(_table)
+# Batch 4 translations (Reader, PDF component, Library), merged the same way.
+for _lang, _table in B4_TEXT.items():
+    V2_TEXT[_lang].update(_table)
+
+# Batch 4: new CSS lives in style_b4.css. A section that starts with "/* === page: <name> === */" is served
+# only on that page (load_b4_css), so no rule needs a page-wide :has() (slow on the Reader, see style_v2.py).
+B4_CSS_FILE = Path(__file__).resolve().parent / "style_b4.css"
+_B4_SECTION = re.compile(r"/\* === page: ([a-z_]+) === \*/")
 
 LANG_KEY = "v2_lang"
 _PAGES: Dict[str, object] = {}
@@ -68,6 +78,37 @@ def lang() -> str:
 def t(key: str, **params) -> str:
     """Translated UI text of `key` in the current language (see ui/v2/i18n.py)."""
     return translate(lang(), key, **params)
+
+
+def column_number(column: Dict, columns: Optional[Sequence[Dict]] = None) -> int:
+    """R-02 / M-08: the C-number of a custom column, its 1-based place among the custom columns of its
+    table (by col_order). The fixed paper-data columns are never numbered, so the first custom column is C1
+    on Screen 3 (picker, tags, rail, notes table, legend, key 1) and on Screen 4."""
+    if columns:
+        ordered = sorted(columns, key=lambda item: int(item.get("col_order") or 0))
+        for index, item in enumerate(ordered, start=1):
+            if item.get("id") == column.get("id"):
+                return index
+    # custom columns are stored after the 4 fixed ones (col_order 5..4+n)
+    return max(1, int(column.get("col_order") or 5) - 4)
+
+
+def column_label(column: Dict, columns: Optional[Sequence[Dict]] = None, name: Optional[str] = None) -> str:
+    """R-02 / M-08: "C1 · Theory", the one label of a custom column on Screen 3 and Screen 4."""
+    return t("b4_col_label", n=column_number(column, columns),
+             name=(column.get("name") or "") if name is None else name)
+
+
+def load_b4_css(*pages: str) -> None:
+    """Batch 4: inject style_b4.css: the common part (before the first page section) and the sections named
+    in `pages`. Same st.html <style> pattern as the other page styles; a missing file is skipped quietly."""
+    try:
+        css = B4_CSS_FILE.read_text(encoding="utf-8")
+    except OSError:
+        return
+    parts = _B4_SECTION.split(css)
+    kept = [parts[0]] + [body for name, body in zip(parts[1::2], parts[2::2]) if name in pages]
+    st.html("<style>" + "".join(kept) + "</style>")
 
 
 def register_pages(pages: Dict[str, object], current: Optional[str] = None) -> None:
