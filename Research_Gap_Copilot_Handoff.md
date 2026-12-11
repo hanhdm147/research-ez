@@ -1,6 +1,6 @@
 # Research EZ (Research Gap Copilot) – Project Handoff
 
-*Current state only, updated 09/12/2026. Keep this file under 20 KB: put batch details in `docs/handoff_history.md` and change only the lines here that are no longer true.*
+*Current state only, updated 12/12/2026. Keep this file under 20 KB: put batch details in `docs/handoff_history.md` and change only the lines here that are no longer true.*
 *Dated build notes (all former sections, including 2b–2u) are in `docs/handoff_history.md`; design in `Research_Gap_Copilot_Guidebook.md`.*
 *Order of trust: **code > handoff > guidebook > proposal**.*
 
@@ -12,7 +12,7 @@ Local Streamlit app on Windows (`C:\Users\hanhd\research-gap-copilot`, `.venv`, 
 
 Since the 04/12 pivot the product is **Research EZ**: a broad management / IS topic becomes a top-journal reading list and a page-verified Motivation / RQ / Hypotheses matrix, using a LangGraph scout agent with human approval. Core flow: Scout & Shortlist → Library → Key Paper Reader → Lit Review & Gaps. The older relationship pipeline (X → Y extraction, normalization, knowledge graph, gap agent, research model) is kept on hidden pages.
 
-**Last full check (09/12, `chore/cleanup`):** `python -m pytest tests eval -q -p no:cacheprovider --basetemp=exports\pt-codex` returned 1231 passed and 3 failed. The CRLF guard flagged a newly added spec, and two Research Model AppTests timed out. After normalizing the spec, all 27 guards and both AppTests passed in a focused rerun (29 passed). No real API was called.
+**Last full check (12/12, `main` after Duet batch 4):** `python -m pytest tests eval -q -p no:cacheprovider` returned 1481 passed. No real API was called.
 **License:** AGPL-3.0 (PyMuPDF); free app, no commercial plans.
 
 ---
@@ -82,7 +82,9 @@ Product rules shared by all agents are in `AGENTS.md`. Further decisions:
 
 **Merged (11/12):** Screen 3 R1–R4 and Matrix Studio are in `main` (`bd2236a`, pushed); the "not pushed or merged" notes about them below are out of date.
 
-**Matrix Studio redesign from Claude Duet (11/12):** batch 1 (one toolbar, check chips and column, empty states) batch 2 (M-05 Edit tools dialog with preview, M-06 Export dialog) and batch 3 (N-07 global top padding, English singulars, Apply above a capped preview) are merged into `main` (`afce40e`, `9974c21`, `cd6bc14`). Walked on a temporary DB at 1366 × 768 (VI / EN / 繁體, light / dark). The first Matrix Studio row is at y 306 px with 13 rows (the spec asked 14; 13 is accepted because the stepper is kept). The Reader page head is still clipped by 6 px (fix in Screen 3 batch R-01). Branch `rename/research-ez` (product renamed to Research EZ; logo in `assets/brand/`, text outlined) is merged into `main` (`432ee79`), not pushed. Next: the Duet Screen 3 Streamlit batch (R-01, R-02, R-04, R-07, R-08). Still open: `feat/post15-batch1` will conflict in `ui/v2/page_matrix_studio.py` and `core/matrix_export.py`.
+**Matrix Studio redesign from Claude Duet (11/12):** batch 1 (one toolbar, check chips and column, empty states) batch 2 (M-05 Edit tools dialog with preview, M-06 Export dialog) and batch 3 (N-07 global top padding, English singulars, Apply above a capped preview) are merged into `main` (`afce40e`, `9974c21`, `cd6bc14`). Walked on a temporary DB at 1366 × 768 (VI / EN / 繁體, light / dark). The first Matrix Studio row is at y 306 px with 13 rows (the spec asked 14; 13 is accepted because the stepper is kept). Branch `rename/research-ez` (product renamed to Research EZ; logo in `assets/brand/`, text outlined) is merged into `main` (`432ee79`), not pushed. Still open: `feat/post15-batch1` will conflict in `ui/v2/page_matrix_studio.py` and `core/matrix_export.py`.
+
+**Duet batch 4 (12/12, merged into `main`, not pushed):** Reader one-row header, C1..Cn column numbers (also in Matrix Studio), assign row, one-line notes toolbar, three empty states; PDF margin tags, text pager, 232 px reading map; Library one-row header, status chips, 50 px rows, empty state. New text in `ui/v2/i18n_b4.py`, new CSS in `ui/v2/style_b4.css`. Walked on a temporary DB at 1366 x 768 (VI / EN / zh-TW, light / dark, zoom 75-150% emulated by viewport size). Not tried: highlighting and assigning with the mouse, real API calls. Open: C-tags cover text at 150% with the reading map open; the row menu dots touch the chevron; switching Papers / Expand citations clears the selection. Duet batches for Scout and the sidebar are advised after Dec 15 (not decided).
 
 **Post-15 batch 1 (11/12, prompts in `exports/codex/post15/`):** Codex works in `rez-codex` on `feat/post15-batch1`: add by DOI or title (FB-180), save into a project (FB-181), LaTeX and Obsidian export (part of FB-177). Antigravity reviews. Not verified yet; do not merge before the Dec 15 demo without a Claude check.
 
