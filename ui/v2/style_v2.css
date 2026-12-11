@@ -51,7 +51,11 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 @media (min-width: 900px) {
   [data-testid="stSidebar"] { min-width: 260px; max-width: 260px; }
 }
-[data-testid="stMainBlockContainer"] { overflow-x: clip; padding-top: 3.4rem; max-width: 1440px; }
+/* N-07: the page_head card starts 12px below Streamlit's top bar (stHeader, 3.75rem = 60px tall in 1.67, opaque
+   while it holds the main menu), so nothing is hidden under it; 24px at the sides instead of 1rem / 5rem. */
+[data-testid="stMainBlockContainer"] {
+  overflow-x: clip; padding-top: calc(3.75rem + var(--rez-sp-3)); padding-inline: 24px; max-width: 1440px;
+}
 /* Style-only st.html blocks sit out of flex flow so they do not add blank vertical gaps above page_head. */
 [data-testid="stElementContainer"]:has(> [data-testid="stHtml"] > style:only-child) {
   position: absolute; width: 0; height: 0; overflow: hidden; margin: 0;

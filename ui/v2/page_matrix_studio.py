@@ -21,6 +21,8 @@ FILTER_DEFAULTS = {"status": "all", "starred": False, "sort": "newest"}
 GRID_HEIGHT = 520
 GRID_ROW = 35
 GRID_HEAD = 38
+# Batch 3: a long Edit tools preview scrolls inside its own table (about 6 rows) so Apply stays in view at 1366x768.
+PREVIEW_HEIGHT = GRID_HEAD + GRID_ROW * 6
 
 
 def _select(target, label, labels, state_key, **kwargs):
@@ -62,9 +64,14 @@ def _radio(label, labels, state_key, default, **kwargs):
     return choice
 
 
-def _count_text(name, n):
-    """Batch 2 fix: English uses the singular when n is 1 ("1 case variant"); only keys with a `_one` text."""
-    return t(f"{name}_one" if n == 1 and f"{name}_one" in STUDIO_TEXT[EN] else name, n=n)
+def _count_text(name, count, **values):
+    """Batch 2 fix: English uses the singular when the count is 1 ("1 case variant"); only keys with a `_one`
+    text. Batch 3: the same for every Matrix Studio count ("1 cell", "1 change", "1 paper"). `count` picks the
+    form and is the {n} of the text unless `values` gives another {n} (the row count picks the form by its
+    {total}); a second count {m} of 1 uses a `_m_one` text. VI and zh-TW keep the same words."""
+    values.setdefault("n", count)
+    key = name + ("_one" if count == 1 else "") + ("_m_one" if values.get("m") == 1 else "")
+    return t(key if key in STUDIO_TEXT[EN] else name, **values)
 
 
 def _current(state_key, default):
@@ -143,7 +150,7 @@ def _filters(rows, issues, scope):
         texts.extend(cell["content"] for cell in row["cells"].values())
         if not search or any(search in value.casefold() for value in texts):
             filtered.append(row)
-    count.caption(t("ms_row_count", n=len(filtered), total=len(rows)))
+    count.caption(_count_text("ms_row_count", len(rows), n=len(filtered), total=len(rows)))
     if sort == "year":
         return sorted(filtered, key=lambda row: row["year"] or 0, reverse=True)
     if sort != "newest":
@@ -206,19 +213,15 @@ def _edit_dialog(rows, columns, table_id, scope, total):
             st.session_state[preview_key] = [asdict(change) for change in changes]
     # Apply is ready only while the shown preview matches the current inputs
     ready = st.session_state.get(preview_key) == [asdict(change) for change in changes]
-    if ready:
-        if changes:
-            st.markdown(f"**{t('ms_will_change', n=len(changes))}**")
-            _show_preview(changes, papers, names, scope)
-        else:
-            st.info(t("ms_no_changes"))
+    # Batch 3: Cancel and Apply sit right under Preview, above the preview table, so a long preview never
+    # pushes Apply below the fold; the table itself is capped at PREVIEW_HEIGHT.
     with st.container(horizontal=True, vertical_alignment="center", gap="small", key="ms_edit_footer"):
         st.caption(t("ms_undo_hint"))
         if st.button(t("ms_cancel"), key="ms_edit_cancel", type="tertiary"):
             _close_dialog()
             st.rerun()
         can_apply = ready and bool(changes)
-        label = t("ms_apply_n", n=len(changes)) if can_apply else t("ms_apply")
+        label = _count_text("ms_apply_n", len(changes)) if can_apply else t("ms_apply")
         if st.button(label, type="primary", key=f"{scope}_apply", disabled=not can_apply):
             try:
                 matrix_tools.apply_changes(table_id, changes)
@@ -229,9 +232,15 @@ def _edit_dialog(rows, columns, table_id, scope, total):
                     st.session_state[f"{scope}_reset"] = [(f"{scope}_harm_values_{column}", []),
                                                           (f"{scope}_standard", "")]
                 changed = ", ".join(dict.fromkeys(names[change.column_id] for change in changes))
-                st.session_state[TOAST_KEY] = t("ms_applied", n=len(changes), column=changed)
+                st.session_state[TOAST_KEY] = _count_text("ms_applied", len(changes), column=changed)
                 _close_dialog()
                 st.rerun()
+    if ready:
+        if changes:
+            st.markdown(f"**{_count_text('ms_will_change', len(changes))}**")
+            _show_preview(changes, papers, names, scope)
+        else:
+            st.info(t("ms_no_changes"))
 
 
 def _undo(table_id, scope):
@@ -248,7 +257,8 @@ def _undo(table_id, scope):
 def _show_preview(changes, papers, names, scope):
     records = [(papers[c.paper_id], names[c.column_id], c.before, c.after) for c in changes]
     st.dataframe(pd.DataFrame(records, columns=[t(f"ms_{key}") for key in ("title", "column", "before", "after")]),
-                 hide_index=True, key=f"{scope}_diff", alt=t("ms_preview"))
+                 hide_index=True, height=min(PREVIEW_HEIGHT, GRID_HEAD + GRID_ROW * len(records)),
+                 key=f"{scope}_diff", alt=t("ms_preview"))
 
 
 def _export_labels():
@@ -311,22 +321,23 @@ def _export_dialog(rows, filtered, columns, scope, project_name, table_name):
                          captions=[t(f"ms_fmt_{key}_cap") for key in FORMATS])
         with right:
             selected, mode = _export_settings(columns, scope)
-            scopes = {"all": t("ms_scope_all", n=len(rows)), "filtered": t("ms_scope_filtered", n=len(filtered))}
+            scopes = {"all": _count_text("ms_scope_all", len(rows)),
+                      "filtered": _count_text("ms_scope_filtered", len(filtered))}
             which = _radio(t("ms_export_scope"), scopes, f"{scope}_export_scope", "filtered", horizontal=True)
             export_rows = filtered if which == "filtered" else rows
             chosen = [column for column in columns if column["id"] in selected]
             issues = matrix_tools.health(export_rows, [column["id"] for column in chosen])
             empty, unreferenced = len(issues["empty"]), len(issues["unreferenced"])
             if empty:
-                st.warning(t("ms_export_warn_both", n=empty, m=unreferenced) if unreferenced
-                           else t("ms_export_warn_empty", n=empty), icon=":material/warning:")
+                st.warning(_count_text("ms_export_warn_both", empty, m=unreferenced) if unreferenced
+                           else _count_text("ms_export_warn_empty", empty), icon=":material/warning:")
             data, file_name, mime = _export_file(fmt, export_rows, chosen, mode, project_name, table_name)
             with st.container(horizontal=True, horizontal_alignment="right", vertical_alignment="center",
                               gap="small", key="ms_export_footer"):
                 if st.button(t("ms_close"), key="ms_export_close", type="tertiary"):
                     _close_dialog()
                     st.rerun()
-                st.download_button(t("ms_download_n", format=formats[fmt], n=len(export_rows)), data, file_name,
+                st.download_button(_count_text("ms_download_n", len(export_rows), format=formats[fmt]), data, file_name,
                                    mime, key=f"ms_download_{fmt}", type="primary", icon=":material/download:",
                                    on_click="ignore")
         if fmt == "prompt":

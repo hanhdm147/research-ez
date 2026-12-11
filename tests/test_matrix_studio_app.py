@@ -52,7 +52,7 @@ def test_matrix_studio_workflow(matrix_db):
             at.radio(key=f"{scope}_export_format_{language}").set_value(key).run()
             labels |= {item.proto.label for item in at.get("download_button")}
         text = STUDIO_TEXT[language]
-        expected = {text["ms_download_n"].format(format=text[f"ms_fmt_{key}"], n=1) for key in FORMATS}
+        expected = {text["ms_download_n_one"].format(format=text[f"ms_fmt_{key}"], n=1) for key in FORMATS}
         assert labels == expected
         navigation = {link.label for link in at.sidebar.button}
         assert STUDIO_TEXT[language]["nav_matrix_studio"] in navigation
@@ -171,7 +171,7 @@ def test_m02_chips_count_cells_and_filter_rows(matrix_db, language):
     at = _open(project, language)
     text = STUDIO_TEXT[language]
     chips = at.button_group(key=f"{scope}_health_{language}")
-    assert chips.options == [text["ms_chip_empty"].format(n=1), text["ms_chip_unreferenced"].format(n=1),
+    assert chips.options == [text["ms_chip_empty_one"].format(n=1), text["ms_chip_unreferenced"].format(n=1),
                              text["ms_chip_variants"].format(n=2)]
     assert text["ms_row_count"].format(n=2, total=2) in [caption.value for caption in at.caption]
     at.button_group(key=f"{scope}_health_{language}").set_value(["empty"]).run()
@@ -373,7 +373,7 @@ def test_m06_export_dialog_formats_scope_warning_and_one_download(matrix_db, lan
     assert at.radio(key=f"{scope}_export_scope_{language}").options == [
         text["ms_scope_all"].format(n=2), text["ms_scope_filtered"].format(n=2)]
     # one empty cell (paper b, Method) and one cell without a page number (paper b, Theory): warn, do not block
-    assert [item.value for item in at.warning] == [text["ms_export_warn_both"].format(n=1, m=1)]
+    assert [item.value for item in at.warning] == [text["ms_export_warn_both_one_m_one"].format(n=1, m=1)]
     label, _, file_name, _ = _download(at, downloads)
     assert label == text["ms_download_n"].format(format=text["ms_fmt_xlsx"], n=2)
     stem = framing.safe_name("Evidence", fallback="matrix")
@@ -382,7 +382,7 @@ def test_m06_export_dialog_formats_scope_warning_and_one_download(matrix_db, lan
     at.multiselect(key=f"{scope}_export_columns").set_value([theory]).run()
     assert [item.value for item in at.warning] == []
     at.multiselect(key=f"{scope}_export_columns").set_value([method]).run()
-    assert [item.value for item in at.warning] == [text["ms_export_warn_empty"].format(n=1)]
+    assert [item.value for item in at.warning] == [text["ms_export_warn_empty_one"].format(n=1)]
     # the same CSV as a direct export of both papers and the chosen column
     at.radio(key=f"{scope}_export_format_{language}").set_value("csv").run()
     label, data, file_name, mime = _download(at, downloads)
@@ -404,7 +404,7 @@ def test_m06_export_dialog_formats_scope_warning_and_one_download(matrix_db, lan
     at.button(key="ms_export").click().run()
     assert at.radio(key=f"{scope}_export_format_{language}").value == "prompt"
     label, *_ = _download(at, downloads)
-    assert label == text["ms_download_n"].format(format=text["ms_fmt_prompt"], n=1)
+    assert label == text["ms_download_n_one"].format(format=text["ms_fmt_prompt"], n=1)
     assert "Nguyen2024b" in at.code[0].value and "Giá trị nghiên cứu" not in at.code[0].value
     at.radio(key=f"{scope}_export_scope_{language}").set_value("all").run()
     label, *_ = _download(at, downloads)
@@ -426,3 +426,125 @@ def test_small_fix_english_singular_case_variant(matrix_db, language, monkeypatc
     else:   # Vietnamese and zh-TW keep the same words
         assert text["ms_check_variants_one"] == text["ms_check_variants"]
         assert text["ms_chip_variants_one"] == text["ms_chip_variants"]
+
+
+# ---------- Batch 3 (two small fixes): every test runs in VI, EN and zh-TW ----------
+def _walk(node):
+    """Every element and block of the app in drawing order (dialogs included)."""
+    yield node
+    for child in getattr(node, "children", {}).values():
+        yield from _walk(child)
+
+
+def _position(at, element):
+    return next(index for index, node in enumerate(_walk(at._tree)) if node is element)
+
+
+@LANGUAGES
+def test_batch3_english_singular_for_one_cell_change_and_paper(matrix_db, language, downloads):
+    from ui.v2 import page_matrix_studio as page
+
+    project, table, (theory, _) = matrix_db
+    scope = f"ms_matrix_{table}"
+    text = STUDIO_TEXT[language]
+    at = _open(project, language)
+    # one empty cell: the chip uses the singular text
+    assert at.button_group(key=f"{scope}_health_{language}").options[0] == text["ms_chip_empty_one"].format(n=1)
+    # one change: "1 cell will change", "Apply 1 change", toast "Changed 1 cell in Theory"
+    at.button(key="ms_edit_tools").click().run()
+    at.text_input(key=f"{scope}_find").set_value("Trust")
+    at.text_input(key=f"{scope}_replacement").set_value("Belief")
+    at.checkbox(key=f"{scope}_case").check()
+    at.button(key=f"{scope}_preview").click().run()
+    assert len(at.dataframe[1].value) == 1
+    assert any(text["ms_will_change_one"].format(n=1) in item.value for item in at.markdown)
+    assert at.button(key=f"{scope}_apply").proto.label == text["ms_apply_n_one"].format(n=1)
+    at.button(key=f"{scope}_apply").click().run()
+    assert [toast.value for toast in at.toast] == [text["ms_applied_one"].format(n=1, column="Theory")]
+    # one filtered paper: scope option and download label
+    at.button_group(key=f"{scope}_health_{language}").set_value(["empty"]).run()
+    at.button(key="ms_export").click().run()
+    assert at.radio(key=f"{scope}_export_scope_{language}").options == [
+        text["ms_scope_all"].format(n=2), text["ms_scope_filtered_one"].format(n=1)]
+    label, *_ = _download(at, downloads)
+    assert label == text["ms_download_n_one"].format(format=text["ms_fmt_xlsx"], n=1)
+    assert not at.exception
+    # the texts the fixture cannot reach with a count of 1
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(page, "t", lambda key, **kwargs: text[key].format(**kwargs))
+        assert page._count_text("ms_row_count", 1, n=0, total=1) == text["ms_row_count_one"].format(n=0, total=1)
+        assert page._count_text("ms_row_count", 2, n=1, total=2) == text["ms_row_count"].format(n=1, total=2)
+        assert page._count_text("ms_scope_all", 1) == text["ms_scope_all_one"].format(n=1)
+        assert page._count_text("ms_export_warn_empty", 1) == text["ms_export_warn_empty_one"].format(n=1)
+        for n, m, key in ((1, 2, "ms_export_warn_both_one"), (2, 1, "ms_export_warn_both_m_one"),
+                          (1, 1, "ms_export_warn_both_one_m_one"), (2, 2, "ms_export_warn_both")):
+            assert page._count_text("ms_export_warn_both", n, m=m) == text[key].format(n=n, m=m)
+        if language == EN:
+            assert page._count_text("ms_row_count", 1, n=1, total=1) == "1 of 1 paper"
+            assert page._count_text("ms_export_warn_both", 1, m=1) == (
+                "1 cell is empty and 1 has no page number. You can still export.")
+            assert page._count_text("ms_apply_n", 2) == "Apply 2 changes"
+    # VI and zh-TW have no plural: every new singular text is the same as its plural text
+    for key, value in text.items():
+        if key.endswith("_one") and language != EN:
+            base = key.replace("_one_m_one", "").replace("_m_one", "").removesuffix("_one")
+            assert value == text[base]
+    if language == EN:
+        shown = [item.value for item in (*at.markdown, *at.caption, *at.warning, *at.toast)]
+        shown += [item.proto.label for item in (*at.button, *at.get("download_button"))]
+        assert not [value for value in shown if any(word in value for word in ("1 cells", "1 changes", "1 papers"))]
+
+
+@LANGUAGES
+def test_batch3_long_preview_keeps_apply_above_a_scrolling_table(matrix_db, language, monkeypatch):
+    import streamlit as st
+    from core import db
+    from ui.v2 import page_matrix_studio as page
+
+    project, table, (theory, _) = matrix_db
+    papers = [f"p{index:02d}" for index in range(20)]
+    with db.get_connection() as conn:
+        conn.executemany(
+            """INSERT INTO shortlist (item_id, title, authors, first_author, year, citekey, project_id, starred)
+               VALUES (?, ?, 'Tran, A.', 'Tran', 2023, ?, ?, 0)""",
+            [(paper, f"Paper {paper}", f"Tran2023{paper}", project) for paper in papers],
+        )
+        conn.executemany(
+            """INSERT INTO project_matrix_cells
+               (table_id, column_id, paper_id, content, page_refs, updated_at)
+               VALUES (?, ?, ?, 'trust', '[1]', 'original')""",
+            [(table, theory, paper) for paper in papers],
+        )
+    heights = {}
+    original = st.dataframe
+
+    def record(data=None, *args, **kwargs):
+        heights[kwargs.get("key")] = kwargs.get("height")
+        return original(data, *args, **kwargs)
+
+    monkeypatch.setattr(st, "dataframe", record)
+    scope = f"ms_matrix_{table}"
+    text = STUDIO_TEXT[language]
+    at = _open(project, language)
+    at.button(key="ms_edit_tools").click().run()
+    at.text_input(key=f"{scope}_find").set_value("trust")
+    at.text_input(key=f"{scope}_replacement").set_value("Belief")
+    at.button(key=f"{scope}_preview").click().run()
+    assert not at.exception
+    diff = at.dataframe[1]
+    assert len(diff.value) == 22
+    # the preview table scrolls inside a fixed height instead of growing with the 22 rows
+    assert heights[f"{scope}_diff"] == page.PREVIEW_HEIGHT < page.GRID_HEAD + page.GRID_ROW * 22
+    # Preview, then Cancel and Apply, then the "will change" line and the table: Apply is never under the table
+    apply = at.button(key=f"{scope}_apply")
+    assert apply.proto.label == text["ms_apply_n"].format(n=22) and not apply.disabled
+    will_change = next(item for item in at.markdown if text["ms_will_change"].format(n=22) in item.value)
+    assert (_position(at, at.button(key=f"{scope}_preview")) < _position(at, at.button(key="ms_edit_cancel"))
+            < _position(at, apply) < _position(at, will_change) < _position(at, diff))
+    # a short preview keeps its own height
+    at.text_input(key=f"{scope}_find").set_value("Trust")
+    at.checkbox(key=f"{scope}_case").check()
+    at.button(key=f"{scope}_preview").click().run()
+    assert heights[f"{scope}_diff"] == page.GRID_HEAD + page.GRID_ROW
+    at.button(key=f"{scope}_apply").click().run()
+    assert not at.exception and not _has_key(at, "ms_edit_footer")
