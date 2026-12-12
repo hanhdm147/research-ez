@@ -40,3 +40,11 @@ def test_no_section_numbers_in_ui_text():
     old = re.compile(r"Mục [1-4]\b|Section [1-4]\b|第 ?[1-4] ?節")
     hits = [(lang, key) for lang, table in V2_TEXT.items() for key, text in table.items() if old.search(str(text))]
     assert not hits
+
+
+def test_popup_text_colour_leaves_button_labels_alone():
+    """A popup paragraph rule must not repaint button labels (dark text on the dark primary button)."""
+    from pathlib import Path
+
+    css = (Path(__file__).resolve().parents[1] / "ui" / "v2" / "style_b5.css").read_text(encoding="utf-8")
+    assert '[role="menuitem"]):not(button p)' in css
