@@ -84,9 +84,9 @@ def test_l01_one_line_header(library_ui, language):
     b4 = B4_TEXT[language]
     html = " ".join(h.proto.body for h in at.get("html"))
     assert "rez-crumb" not in html and "rez-title" not in html                  # no eyebrow, no big title
-    assert f'<h1 class="rez-ls-title">{b4["b4_lib_title"]}</h1>' in html
-    assert at.get_by_key("page_head_tools").button(key="stepper_scout_library")  # the pill stepper stays
-    head = at.get_by_key("ls_head")
+    assert f'<h1 class="rez-b7-title">{b4["b4_lib_title"]}</h1>' in html
+    assert at.get_by_key("b7_workspace_steps").button(key="stepper_scout_library")  # the pill stepper stays
+    head = at.get_by_key("b7_toolbar_library")
     picker = head.selectbox(key="ls_project_pick")
     assert picker.options[0] == b4["b4_all_projects"]
     assert picker.value == "dashboard"
@@ -101,7 +101,7 @@ def test_l01_one_line_header(library_ui, language):
     picker.select(project["id"]).run()
     assert not at.exception
     assert at.session_state["ls_scope"] == project["id"]
-    assert at.get_by_key("ls_head").get_by_key(f"ls_project_actions_{project['id']}")
+    assert at.get_by_key("b7_toolbar_library").get_by_key(f"ls_project_actions_{project['id']}")
     at.segmented_control(key="ls_tabs").set_value(V2_TEXT[language]["ls_snowball_tab"]).run()
     assert not at.exception
     assert at.button(key="ls_sb_run")                                           # the old "Expand citations" tab

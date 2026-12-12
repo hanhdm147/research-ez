@@ -201,7 +201,7 @@ def test_library_help_filters_and_add_menu(library_ui):
     storage.assign_papers_to_project([iid], project["id"])
     at = _open()
 
-    header = at.get_by_key("page_head_tools")
+    header = at.get_by_key("b7_workspace_steps")
     assert header.get_by_key("help_page_scout_library").proto.popover.label == "?"
     assert header.button(key="stepper_scout_library")
     add = at.get_by_key("ls_add_papers")

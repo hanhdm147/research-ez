@@ -1,14 +1,14 @@
 /* Workspace outline and tonal actions. */
-.stMain :is([data-testid="stBaseButton-secondary"], [data-testid="stPopoverButton"]):enabled,
+.stMain :is([data-testid="stBaseButton-secondary"], [data-testid="stPopoverButton"]):enabled:not([kind="primary"]),
 [data-testid="stPopoverBody"] [data-testid="stBaseButton-secondary"]:enabled {
   border-color: var(--rez-btn-outline-border);
 }
-.stMain :is([data-testid="stBaseButton-secondary"], [data-testid="stPopoverButton"]):enabled:hover {
+.stMain :is([data-testid="stBaseButton-secondary"], [data-testid="stPopoverButton"]):enabled:not([kind="primary"]):hover {
   background: var(--rez-btn-tonal-bg);
   border-color: var(--rez-btn-tonal-border);
   color: var(--rez-btn-tonal-text);
 }
-.stMain :is([data-testid="stBaseButton-secondary"], [data-testid="stPopoverButton"]):enabled:hover p {
+.stMain :is([data-testid="stBaseButton-secondary"], [data-testid="stPopoverButton"]):enabled:not([kind="primary"]):hover p {
   color: inherit;
 }
 
@@ -67,4 +67,89 @@
 }
 .st-key-ms_filter_row [class*="_health_"] button p {
   color: inherit;
+}
+
+/* Shared header card and its separate page controls. */
+[data-testid="stMain"] {
+  scrollbar-gutter: stable;
+}
+.st-key-b7_workspace_steps {
+  flex: 1 0 auto;
+}
+[class*="st-key-b7_header_"] {
+  min-height: 58px;
+  padding-inline: var(--rez-sp-3);
+  background: var(--rez-card);
+  border: 1px solid var(--rez-border-soft);
+  border-radius: var(--rez-rad-outer);
+  box-shadow: var(--rez-card-shadow);
+}
+[class*="st-key-b7_toolbar_"] {
+  height: 44px;
+  min-height: 44px;
+  max-height: 44px;
+  overflow-x: auto;
+}
+@media (max-width: 850px) {
+  [class*="st-key-b7_header_"] {
+    overflow-x: auto;
+  }
+}
+[data-testid="stApp"] [data-testid="stMainBlockContainer"] .rez-b7-title {
+  margin: 0;
+  padding: 0;
+  color: var(--rez-heading);
+  font-size: 1.25rem;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+[class*="st-key-b7_toolbar_"] button {
+  min-height: 32px;
+  max-height: 38px;
+}
+.st-key-b7_workspace_header { gap: var(--rez-sp-3); }
+[class*="st-key-b7_toolbar_"] :is(button p, button span) {
+  white-space: nowrap;
+}
+.st-key-rd_head {
+  border-radius: var(--rez-rad-outer);
+}
+.st-key-b7_toolbar_library [class*="st-key-ls_project_actions_"] [data-testid="stPopoverButton"] {
+  width: 30px;
+  height: 30px;
+  min-height: 30px;
+  padding: 0;
+  border-radius: var(--rez-rad-pill);
+}
+.st-key-b7_toolbar_library [class*="st-key-ls_project_actions_"] [data-testid="stPopoverButton"] svg,
+.st-key-rd_head_top [class*="st-key-rd_more_"] [data-testid="stPopoverButton"] svg {
+  display: none;
+}
+.st-key-sc_form {
+  gap: var(--rez-sp-2);
+}
+.st-key-sc_form h4 {
+  margin-block: 0;
+}
+.st-key-sc_form [data-testid="stTextArea"] textarea {
+  min-height: 96px;
+}
+[data-testid="stLayoutWrapper"]:has(> .st-key-b7_field_input) {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+}
+.st-key-b7_field_input {
+  background: var(--rez-bg);
+  padding-block: var(--rez-sp-1);
+}
+[data-testid="stChatInput"] [data-testid="stChatInputSubmitButton"] {
+  border: 1px solid var(--rez-btn-primary-bg);
+  background: var(--rez-btn-primary-bg);
+  color: var(--rez-btn-primary-text);
+}
+[data-testid="stChatInput"] [data-testid="stChatInputSubmitButton"]:disabled {
+  border-color: var(--rez-btn-outline-border);
+  background: var(--rez-card);
+  color: var(--rez-caption);
 }

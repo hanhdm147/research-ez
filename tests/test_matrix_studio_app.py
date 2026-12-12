@@ -161,7 +161,7 @@ def test_m01_stepper_and_one_toolbar_with_undo_and_export(matrix_db, language):
     assert at.button(key=f"ms_matrix_{table}_undo").proto.label == text["ms_undo"]
     assert at.button(key="ms_export").proto.label == text["ms_export_btn"]
     assert not at.button(key="ms_export").disabled
-    assert {"ms_toolbar", "ms_filter_row", "ms_grid_card"} <= _keys(at.main)
+    assert {"b7_toolbar_matrix", "ms_filter_row", "ms_grid_card"} <= _keys(at.main)
 
 
 @LANGUAGES
@@ -172,7 +172,7 @@ def test_m02_chips_count_cells_and_filter_rows(matrix_db, language):
     text = STUDIO_TEXT[language]
     chips = at.button_group(key=f"{scope}_health_{language}")
     assert chips.options == [text["ms_chip_empty_one"].format(n=1), text["ms_chip_unreferenced"].format(n=1),
-                             text["ms_chip_variants"].format(n=2)]
+                             text["ms_chip_variants"].format(n=2), text["ms_chip_flagged"].format(n=0)]
     assert text["ms_row_count"].format(n=2, total=2) in [caption.value for caption in at.caption]
     at.button_group(key=f"{scope}_health_{language}").set_value(["empty"]).run()
     assert len(at.dataframe[0].value) == 1

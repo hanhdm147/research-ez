@@ -730,7 +730,7 @@ def _render_matrix_tab(project: Dict[str, Any]) -> None:
         if st.button(t("b4_go_refine"), key=f"rm_export_refine_{pid}", type="tertiary"):
             go("matrix_studio")
     save_slot = bar.empty()   # Save changes (n) is drawn here once the editor has counted the changes
-    # st.page_link takes no key; a keyed tertiary button does the same switch (go() is not used in a callback)
+    # Keep the navigation action at the end of the notes toolbar.
     if bar.button(t("b4_go_refine"), key=f"rm_go_refine_{pid}", type="secondary",
                   icon=":material/arrow_forward:"):
         go("matrix_studio")

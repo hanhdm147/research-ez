@@ -177,7 +177,7 @@ def test_header_and_kpis_in_app(lang_name, tmp_path, monkeypatch):   # AC10, AC1
     for key in ("scroll_to_top", "scroll_to_bottom"):
         label = escape(translate(lang_name, key))
         assert f'title="{label}" aria-label="{label}" hidden' in controls
-    assert any('class="rez-title"' in b for b in bodies)                                      # header card
+    assert any('class="rez-b7-title"' in b for b in bodies)                                      # header card
     assert not [b for b in bodies if 'class="rez-kpi-grid"' in b]                             # UX-3: no KPIs on Screen 1
     assert not at.title                                                                       # no emoji H1
     assert {b.key for b in at.button if b.key and b.key.startswith("stepper_")} == {

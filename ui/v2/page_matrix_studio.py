@@ -6,7 +6,7 @@ import pandas as pd
 import streamlit as st
 
 from core import framing, library_storage, matrix_export, matrix_tools, reader_matrix_store
-from ui.v2.common import column_label, empty_state, go, lang, page_header, t
+from ui.v2.common import column_label, empty_state, go, lang, t, page_header_card
 from ui.v2.i18n import EN, VI, ZH
 from ui.v2.i18n_studio import STUDIO_TEXT
 
@@ -125,8 +125,8 @@ def _filters(rows, issues, scope):
     _clear_filters(scope)
     with st.container(horizontal=True, key="ms_filter_row", vertical_alignment="center", gap="small"):
         st.markdown(t("ms_checks"), width="content")
-        chips = {key: _count_text(f"ms_chip_{key}", len(issues[key])) for key in ISSUES if key in issues}
-        warning_pills = [index for index, key in enumerate(chips, 1) if issues[key]]
+        chips = {key: _count_text(f"ms_chip_{key}", len(issues.get(key, ()))) for key in ISSUES}
+        warning_pills = [index for index, key in enumerate(chips, 1) if issues.get(key)]
         if warning_pills:
             # Keep the widget's selection state when the counts change.
             selector = f'[class*="st-key-{scope}_health_"]'
@@ -376,13 +376,13 @@ def _grid(rows, chosen, mode, issues, scope, columns=None):
 
 def render():
     with st.container(key="ms_page"):
-        with st.container(key="ms_head"):
-            page_header(":material/table_view:", "nav_matrix_studio", "ms_caption", help_page="matrix_studio",
-                        show_kpi=False)
-        _render_body()
+        title = t("nav_matrix_studio").split(". ", 1)[-1]
+        toolbar = page_header_card(title, 4, "help_page_matrix_studio", key="matrix",
+                                   help_id="page_matrix_studio", details=("ms_caption",))
+        _render_body(toolbar)
 
 
-def _render_body():
+def _render_body(toolbar):
     projects = {project["id"]: project["name"] for project in library_storage.list_projects()}
     if not projects:
         st.info(t("ms_no_projects"))
@@ -391,7 +391,6 @@ def _render_body():
     if toast:
         st.toast(toast, icon=":material/check_circle:")
     # M-01: one toolbar row: Project, Table on the left; Edit tools, Undo and Export… at the right end.
-    toolbar = st.container(horizontal=True, key="ms_toolbar", vertical_alignment="center", gap="small")
     with toolbar:
         project = st.selectbox(t("ms_project"), list(projects), format_func=projects.get, key="ms_project",
                                label_visibility="collapsed", width=240)

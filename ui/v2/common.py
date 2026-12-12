@@ -215,6 +215,25 @@ def page_header(icon: str, title_key: str, caption_key: str, step: Optional[int]
         scout_status_bar() if title_key in SCOUT_TITLES else status_bar()
 
 
+def page_header_card(title: str, step: int, help_key: str, *, key: str, help_id: str,
+                     details: Sequence[str] = (), back: Optional[Tuple[str, Callable[[], None]]] = None):
+    """Draw the shared workspace header and return the controls row directly below it."""
+    with st.container(key="b7_workspace_header", gap="small"):
+        card = st.container(horizontal=True, vertical_alignment="center", gap="small",
+                            key=f"b7_header_{key}", wrap=False)
+        if back:
+            label, action = back
+            if card.button(label, key=f"b7_back_{key}", icon=":material/arrow_back:"):
+                action()
+        card.html(f'<h1 class="rez-b7-title">{escape(title)}</h1>', width="content")
+        with card.container(horizontal=True, horizontal_alignment="right", vertical_alignment="center",
+                            gap="xsmall", key="b7_workspace_steps", wrap=False):
+            stepper(step)
+            help_tip(help_key, help_id, details=details)
+        return st.container(horizontal=True, horizontal_alignment="right", vertical_alignment="center",
+                            gap="xsmall", wrap=False, key=f"b7_toolbar_{key}")
+
+
 def stepper(step: int) -> None:
     """FB-54: a clickable stepper in workflow order. Every step can be
     opened at any time (no blocking gate); the current one is highlighted. FB-90: short labels, drawn as
@@ -349,10 +368,12 @@ def empty_state(icon: str, title_key: str, body_key: str,
                     callback()
 
 
-def help_tip(text_key: str, key: str, **params) -> None:
+def help_tip(text_key: str, key: str, *, details: Sequence[str] = (), **params) -> None:
     """A small round "?" button; a click opens a short explanation of the feature next to it."""
     with st.popover("?", key=f"help_{key}", help=t("help_tip_hint")):
         st.markdown(t(text_key, **params))
+        for detail in details:
+            st.markdown(t(detail))
 
 
 def section_title(title: str, help_key: str, key: str, level: int = 4, **params) -> None:

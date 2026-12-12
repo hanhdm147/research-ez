@@ -38,7 +38,7 @@ from core import scout_store as store
 from core import scout_trends as trends
 from ui.v2 import bg_ui
 from ui.v2 import scout_chat as chat
-from ui.v2.common import PENDING_KEY, go, help_tip, lang, open_view, stepper, t
+from ui.v2.common import PENDING_KEY, go, lang, open_view, t, page_header_card
 from ui.v2.i18n import VI, ZH, translate
 
 THREAD_KEY = "sc_thread"
@@ -1402,7 +1402,7 @@ def _form() -> None:
         st.session_state["sc_idea"] = st.session_state.get("sc_last_idea", "")
     with st.container(border=True, key="sc_form"):
         st.markdown(f"#### {t('sc_idea_title')}")
-        st.text_area(t("sc_idea_title"), key="sc_idea", height=130, max_chars=sa.IDEA_MAX_CHARS,
+        st.text_area(t("sc_idea_title"), key="sc_idea", height=106, max_chars=sa.IDEA_MAX_CHARS,
                      placeholder=t("sc_idea_ph"), label_visibility="collapsed")
         idea_now = st.session_state.get("sc_idea") or ""
         words, chars = sa.idea_words(idea_now), sa.idea_chars(idea_now)
@@ -1645,18 +1645,23 @@ def _configuration() -> Dict:
 def _scout_header(route: str, saved: int | None = None) -> None:
     from ui.v2 import pending_ui
 
+    if route != "scout":
+        st.session_state.pop("b7_scout_dashboard", None)
     if saved is None:
         saved = len(pending_ui.history_runs())
     config = _configuration()
-    with st.container(horizontal=True, vertical_alignment="center", gap="small", key="b5_scout_top"):
-        stepper(1)
-        help_tip("help_page_scout", "page_scout")
+    detail = {
+        "scout_idea": ("sc_idea_help",),
+        "scout_field": ("sc_hub_field_help",),
+        "scout_history": ("sc_hub_history_help",),
+        "scout_locked": ("sc_hub_locked_help",),
+    }
     labels = {"scout_idea": t("b5_idea"), "scout_field": t("b5_field"),
               "scout_history": t("b5_history", n=saved)}
-    title = t("nav_scout").split(". ", 1)[-1]
-    with st.container(horizontal=True, horizontal_alignment="distribute", vertical_alignment="center",
-                      key="b5_scout_toolbar"):
-        st.html(f'<h1 class="rez-title">{escape(title)}</h1>', width="content")
+    title = t("sc_hub_locked") if route == "scout_locked" else t("nav_scout").split(". ", 1)[-1]
+    back = (t("b7_dashboard"), _open_dashboard) if route != "scout" else None
+    with page_header_card(title, 1, "help_page_scout", key=route, help_id="page_scout",
+                          details=detail.get(route, ()), back=back):
         st.session_state["b5_scout_mode"] = route if route in labels else None
         st.segmented_control(t("b5_mode"), labels, key="b5_scout_mode",
                                     format_func=labels.__getitem__, label_visibility="collapsed",
@@ -1676,11 +1681,16 @@ def _choose_scout_mode() -> None:
         st.session_state[PENDING_KEY] = {"page": route}
 
 
+def _open_dashboard() -> None:
+    open_view("scout", {"b7_scout_dashboard": True})
+
+
 def render() -> None:
     from ui.v2 import pending_ui
 
     saved = len(pending_ui.history_runs())
-    if saved or st.session_state.get(THREAD_KEY) or bg_jobs.active("scout"):
+    dashboard = st.session_state.get("b7_scout_dashboard", False)
+    if not dashboard and (saved or st.session_state.get(THREAD_KEY) or bg_jobs.active("scout")):
         go("scout_idea")
         return
     _scout_header("scout", saved)
@@ -1694,7 +1704,8 @@ def render() -> None:
                 if st.button(t(action), key=f"sc_hub_open_{route}",
                              type="primary" if route == "scout_idea" else "secondary"):
                     go(route)
-        st.caption(t("b5_empty"))
+        if not saved:
+            st.caption(t("b5_empty"))
 
 
 def render_field() -> None:
@@ -1721,20 +1732,22 @@ def _field_inputs(key: str, initial: radar.Criteria) -> radar.Criteria:
     start, end = radar.year_range(initial.model_copy(update={"scan_mode": scan_mode}), year)
     start = max(1900, min(start or 1900, year))
     end = max(start, min(end, year))
-    start, end = st.slider(t("sc_years"), 1900, year, (start, end), key=f"{key}_years_{scan_mode}")
-    keywords = st.text_input(t("sc_field_keywords"), value=initial.keywords, key=f"{key}_keywords")
+    years, extra = st.columns(2)
+    start, end = years.slider(t("sc_years"), 1900, year, (start, end), key=f"{key}_years_{scan_mode}")
+    keywords = extra.text_input(t("sc_field_keywords"), value=initial.keywords, key=f"{key}_keywords")
     return radar.Criteria(fields=chosen, journal=journal.strip(), min_tier=tier, scan_mode=scan_mode,
                           year_from=None if start == 1900 else start, year_to=end, keywords=keywords.strip())
 
 
 def _field_form() -> None:
-    idea = st.chat_input(t("sc_field_prompt"), key="sc_field_chat", max_chars=sa.IDEA_MAX_CHARS)
-    with st.container(border=True, key="sc_field_quick"):
+    with st.container(border=True, key="sc_field_quick", gap="xsmall"):
         st.markdown(f"**{t('sc_field_quick')}**")
         kept = st.session_state.get("sc_last_field") if st.session_state.get(FAIL_KEY) else None
         criteria = _field_inputs("sc_field_quick", radar.Criteria.model_validate(kept or {}))
         quick = st.button(t("sc_field_review"), key="sc_field_review", type="primary")
     chat.render_team()
+    with st.container(key="b7_field_input"):
+        idea = st.chat_input(t("sc_field_prompt"), key="sc_field_chat", max_chars=sa.IDEA_MAX_CHARS)
     if idea or quick:
         plan = None if idea else criteria.model_dump()
         text = idea or criteria.journal or ", ".join(criteria.fields) or t("sc_hub_field_search")
@@ -1755,7 +1768,6 @@ def render_locked() -> None:
 
 
 def _connections(config: Dict, location: str) -> None:
-    st.subheader(t("sc_hub_locked"))
     with st.container(border=True, key=f"sc_locked_status_{location}", gap="xsmall"):
         st.markdown(f"**{t('sc_connection_heading')}**")
         for column, name in zip(st.columns(4), config):

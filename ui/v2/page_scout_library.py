@@ -18,7 +18,7 @@ import streamlit as st
 from core import library_snowball, library_topic_map, openalex
 from core import library_storage as storage
 from ui.v2 import page_reader, pending_ui, style_v2, theme_tokens
-from ui.v2.common import WORKFLOW, go, help_tip, lang, load_b4_css, stepper, t
+from ui.v2.common import WORKFLOW, go, lang, load_b4_css, t, page_header_card
 from ui.v2.i18n import translate
 from ui.v2.page_scout import _md_escape
 
@@ -73,7 +73,7 @@ def _step():
 
 def _add_papers():
     # L-06: "Import from Zotero" sits in "+ Add papers" (existing pending_ui import code, key pf_zi_btn).
-    with st.popover(t("b4_add_papers"), key="ls_add_papers"):
+    with st.popover(t("b4_add_papers"), key="ls_add_papers", type="primary"):
         st.button(t("b4_upload_pdfs"), key="ls_add_upload_pdf", icon=":material/upload_file:",
                   width="stretch", on_click=pending_ui.open_dialog, args=("library_upload",))
         pending_ui.zotero_import_button()
@@ -84,7 +84,11 @@ def _scope_options(projects):
 
 
 def _pick_scope():
-    _set_scope(st.session_state["ls_project_pick"])
+    expanding = st.session_state.get("ls_tabs") == t("ls_snowball_tab")
+    scope = st.session_state["ls_project_pick"]
+    _set_scope(scope)
+    if expanding and scope != "dashboard":
+        st.session_state["ls_tabs"] = t("ls_snowball_tab")
 
 
 def _project_picker(scope, projects):
@@ -121,23 +125,16 @@ def _header(scope, projects, base_dir):
     """L-01: layer 1 is the pill stepper row (LAYOUT_CONTRACT keeps it; only the eyebrow and the big title
     are gone), layer 2 is one header row: title, project picker, ⋯, Papers | Expand citations, + New project,
     + Add papers."""
-    with st.container(horizontal=True, horizontal_alignment="right", vertical_alignment="center",
-                      gap="xsmall", key="page_head_tools", wrap=False):
-        stepper(_step())
-        help_tip("ls_help", "page_scout_library")
-    with st.container(horizontal=True, vertical_alignment="center", gap="small", key="ls_head", wrap=False):
-        with st.container(horizontal=True, vertical_alignment="center", gap="xsmall", key="ls_head_left",
-                          wrap=False):
-            st.html(f'<h1 class="rez-ls-title">{escape(t("b4_lib_title"))}</h1>', width="content")
-            _project_picker(scope, projects)
-            if scope in projects:
-                _project_actions(projects[scope], base_dir, compact=True)
-            view = _view_switch(projects)
-        with st.container(horizontal=True, horizontal_alignment="right", vertical_alignment="center",
-                          gap="xsmall", key="ls_head_right", width="content", wrap=False):
-            _project_form(base_dir=base_dir)
-            if projects:
-                _add_papers()
+    details = tuple(f"ls_sb_help_{line}" for line in ("seed", "core", "formula", "zones", "map"))
+    with page_header_card(t("b4_lib_title"), _step(), "ls_help", key="library", help_id="page_scout_library",
+                          details=details):
+        _project_picker(scope, projects)
+        if scope in projects:
+            _project_actions(projects[scope], base_dir, compact=True)
+        view = _view_switch(projects)
+        _project_form(base_dir=base_dir)
+        if projects:
+            _add_papers()
     return view
 
 
@@ -176,7 +173,6 @@ def _set_scope(scope, *, keep_chip=False):
     if scope == "dashboard" and not keep_chip:
         st.session_state["ls_chip"] = "all"
     st.session_state.pop("ls_tabs", None)
-    st.session_state.pop(f"ls_sb_project_{scope}", None)
     _close_snowball_paper()
     _close_paper()
 
@@ -912,15 +908,7 @@ def _sync_seed_options(seed_key, picker_key):
 
 def _snowball_tab(scope, projects, library):
     target = scope if scope in projects else None
-    if target is None:
-        project_labels = {pid: entry["name"] for pid, entry in projects.items()}
-        target_key = f"ls_sb_project_{scope}"
-        if st.session_state.get(target_key) not in projects:
-            st.session_state[target_key] = None
-        target = st.selectbox(t("ls_sb_project"), list(projects), index=None, format_func=project_labels.__getitem__,
-                              placeholder=t("ls_sb_project"), key=target_key, persist_state="page")
-    picks, direction, action, help_col = st.columns(
-        [6, 1.7, 1.4, 0.55], gap="xsmall", vertical_alignment="bottom")
+    picks, direction, action = st.columns([6, 1.7, 1.4], gap="xsmall", vertical_alignment="bottom")
     inbox_seed = st.session_state.get("ls_sb_inbox_seed") if scope == "inbox" else None
     seed_scope = target or ("inbox" if inbox_seed else None)
     seeds = {p["item_id"]: p for p in library if seed_scope is not None
@@ -954,9 +942,6 @@ def _snowball_tab(scope, projects, library):
     mode_labels = {d: t(f"ls_sb_mode_{d}") for d in library_snowball.DIRECTIONS}
     mode = direction.selectbox(t("ls_sb_direction"), list(mode_labels), index=2,
                                format_func=mode_labels.__getitem__, key="ls_sb_mode")
-    with help_col.popover(t("ls_sb_help"), key="ls_sb_help"):
-        for line in ("seed", "core", "formula", "zones", "map"):
-            st.markdown(t(f"ls_sb_help_{line}"))
     run_key = (seed_scope, tuple(sorted(seed_ids)), mode)
     cache = st.session_state.setdefault("ls_snowball_cache", {})
     search_clicked = action.button(t("ls_sb_run"), key="ls_sb_run", type="primary", width="stretch",
