@@ -15,7 +15,7 @@
   border-color: var(--rez-tooltip-border);
 }
 :is([data-testid="stPopoverBody"], [data-testid="stDialog"] [role="dialog"], [role="listbox"], [role="menu"])
-  :is(p, [role="option"], [role="menuitem"]) {
+  :is(p, [role="option"], [role="menuitem"]):not(button p) {
   color: var(--rez-text);
 }
 .st-key-sb_step_row_scout .stBadge, .st-key-sb_step_row_scout_active .stBadge {
