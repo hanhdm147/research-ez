@@ -731,7 +731,8 @@ def _render_matrix_tab(project: Dict[str, Any]) -> None:
             go("matrix_studio")
     save_slot = bar.empty()   # Save changes (n) is drawn here once the editor has counted the changes
     # st.page_link takes no key; a keyed tertiary button does the same switch (go() is not used in a callback)
-    if bar.button(t("b4_go_refine"), key=f"rm_go_refine_{pid}", type="tertiary"):
+    if bar.button(t("b4_go_refine"), key=f"rm_go_refine_{pid}", type="secondary",
+                  icon=":material/arrow_forward:"):
         go("matrix_studio")
 
     # 2-step delete confirmation strip

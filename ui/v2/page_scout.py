@@ -38,7 +38,7 @@ from core import scout_store as store
 from core import scout_trends as trends
 from ui.v2 import bg_ui
 from ui.v2 import scout_chat as chat
-from ui.v2.common import PENDING_KEY, go, help_tip, lang, open_view, section_title, stepper, t
+from ui.v2.common import PENDING_KEY, go, help_tip, lang, open_view, stepper, t
 from ui.v2.i18n import VI, ZH, translate
 
 THREAD_KEY = "sc_thread"
@@ -1401,7 +1401,7 @@ def _form() -> None:
     if st.session_state.get(FAIL_KEY) and not st.session_state.get("sc_idea"):
         st.session_state["sc_idea"] = st.session_state.get("sc_last_idea", "")
     with st.container(border=True, key="sc_form"):
-        section_title(t("sc_idea_title"), "sc_idea_help", "sc_idea")
+        st.markdown(f"#### {t('sc_idea_title')}")
         st.text_area(t("sc_idea_title"), key="sc_idea", height=130, max_chars=sa.IDEA_MAX_CHARS,
                      placeholder=t("sc_idea_ph"), label_visibility="collapsed")
         idea_now = st.session_state.get("sc_idea") or ""
@@ -1412,9 +1412,9 @@ def _form() -> None:
         meta.caption(t("sc_idea_tip"))
         examples = meta.container(horizontal=True, vertical_alignment="center", gap="small", width="content",
                                   key="sc_examples")
-        examples.markdown(f":small[:gray[{t('b5_examples')}]]", width="content")
+        examples.markdown(f":small[:gray[{t('b7_examples')}]]", width="content")
         for i, key in enumerate(EXAMPLES, 1):
-            examples.button(t(f"sc_example_{i}"), key=f"sc_example_{i}", width=144,
+            examples.button(t(f"sc_example_{i}"), key=f"sc_example_{i}", icon=":material/lightbulb:",
                             on_click=_fill_example, args=(key,))
         meta.caption((":red[{}]" if over else "{}").format(t("sc_idea_words", n=chars, max=sa.IDEA_MAX_CHARS)),
                      width="content")
@@ -1763,10 +1763,11 @@ def _connections(config: Dict, location: str) -> None:
             status = "sc_connection_ready" if config[name] else (
                 "sc_connection_ai_off" if name == "ai" else "sc_hub_local")
             column.badge(t(status), color="green" if config[name] else "gray")
-            if name == "openalex":
-                column.caption(t("sc_connection_oa_key" if config[name] else "sc_connection_oa_free"))
-            if column.button(t("nav_settings"), key=f"sc_locked_settings_{location}_{name}", type="tertiary"):
+        for column, name in zip(st.columns(4), config):
+            if column.button(t("nav_settings"), key=f"sc_locked_settings_{location}_{name}",
+                             type="secondary", icon=":material/settings:"):
                 go("settings")
+        st.caption(t("sc_connection_oa_key" if config["openalex"] else "sc_connection_oa_free"))
     st.markdown(f"**{t('sc_fallback_heading')}**")
     st.caption(t("sc_fallback_intro"))
     st.table([{

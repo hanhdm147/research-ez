@@ -33,7 +33,7 @@ def _stylesheet(path: Path) -> str:
 
 
 from ui.v2.common import (
-    LANG_KEY, NAV_KEYS, WORKFLOW, WORKFLOW_ICONS, apply_pending_nav, lang, load_b5_css, open_view,
+    LANG_KEY, NAV_KEYS, WORKFLOW, WORKFLOW_ICONS, apply_pending_nav, lang, load_b5_css, load_b7_css, open_view,
     register_pages, t,
 )
 from ui.v2.i18n import LANG_NAMES, LANG_SHORT, ZH
@@ -295,6 +295,7 @@ fresh = not library_storage.list_projects() and not scout_store.list_shortlist()
     run["status"] == "done" for run in scout_store.list_runs()
 )
 load_b5_css("scout" if active_step == "scout" else active_step)
+load_b7_css()
 
 with st.sidebar:
     with st.container(key="sb_layout", gap=None):

@@ -126,6 +126,14 @@ def _filters(rows, issues, scope):
     with st.container(horizontal=True, key="ms_filter_row", vertical_alignment="center", gap="small"):
         st.markdown(t("ms_checks"), width="content")
         chips = {key: _count_text(f"ms_chip_{key}", len(issues[key])) for key in ISSUES if key in issues}
+        warning_pills = [index for index, key in enumerate(chips, 1) if issues[key]]
+        if warning_pills:
+            # Keep the widget's selection state when the counts change.
+            selector = f'[class*="st-key-{scope}_health_"]'
+            rules = ", ".join(f"{selector} button:nth-of-type({index})" for index in warning_pills)
+            st.html(f"<style>{rules} {{ --rez-check-bg: var(--rez-pill-warn-bg); "
+                    "--rez-check-border: var(--rez-pill-warn-border); "
+                    "--rez-check-text: var(--rez-pill-warn-text); }</style>")
         selected = _choices(t("ms_checks"), chips, f"{scope}_health")
         search = st.text_input(t("ms_search"), key=f"{scope}_search", placeholder=t("ms_search"),
                                label_visibility="collapsed", width=240).strip().casefold()

@@ -1,0 +1,70 @@
+/* Workspace outline and tonal actions. */
+.stMain :is([data-testid="stBaseButton-secondary"], [data-testid="stPopoverButton"]):enabled,
+[data-testid="stPopoverBody"] [data-testid="stBaseButton-secondary"]:enabled {
+  border-color: var(--rez-btn-outline-border);
+}
+.stMain :is([data-testid="stBaseButton-secondary"], [data-testid="stPopoverButton"]):enabled:hover {
+  background: var(--rez-btn-tonal-bg);
+  border-color: var(--rez-btn-tonal-border);
+  color: var(--rez-btn-tonal-text);
+}
+.stMain :is([data-testid="stBaseButton-secondary"], [data-testid="stPopoverButton"]):enabled:hover p {
+  color: inherit;
+}
+
+:is(.st-key-sc_hub_open_scout_field, .st-key-ls_project_new, .st-key-ms_edit_tools,
+    [class*="st-key-pf_hist_open_"], [class*="st-key-sc_locked_settings_"],
+    [class*="st-key-rm_go_refine_"], [class*="st-key-b7_tonal_"])
+  :is([data-testid="stBaseButton-secondary"], [data-testid="stPopoverButton"]):enabled {
+  background: var(--rez-btn-tonal-bg);
+  border-color: var(--rez-btn-tonal-border);
+  color: var(--rez-btn-tonal-text);
+  font-weight: 700;
+}
+:is(.st-key-sc_hub_open_scout_field, .st-key-ls_project_new, .st-key-ms_edit_tools,
+    [class*="st-key-pf_hist_open_"], [class*="st-key-sc_locked_settings_"],
+    [class*="st-key-rm_go_refine_"], [class*="st-key-b7_tonal_"])
+  :is([data-testid="stBaseButton-secondary"], [data-testid="stPopoverButton"]):enabled:hover {
+  background: var(--rez-btn-tonal-hover);
+}
+:is(.st-key-sc_hub_open_scout_field, .st-key-ls_project_new, .st-key-ms_edit_tools,
+    [class*="st-key-pf_hist_open_"], [class*="st-key-sc_locked_settings_"],
+    [class*="st-key-rm_go_refine_"], [class*="st-key-b7_tonal_"])
+  :is([data-testid="stBaseButton-secondary"], [data-testid="stPopoverButton"]):enabled p {
+  color: var(--rez-btn-tonal-text);
+  font-weight: 700;
+}
+
+:is([class*="st-key-help_"], [class*="st-key-rd_more_"]) [data-testid="stPopoverButton"]:enabled {
+  width: 30px;
+  height: 30px;
+  min-width: 30px;
+  min-height: 30px;
+  padding: 0;
+  border-radius: var(--rez-rad-pill);
+}
+[class*="st-key-help_"] [data-testid="stPopoverButton"]:enabled {
+  border-color: transparent;
+  background: transparent;
+}
+[class*="st-key-help_"] [data-testid="stPopoverButton"]:enabled p {
+  width: 30px;
+  height: 30px;
+  border-color: var(--rez-help-border);
+  background: var(--rez-help-bg);
+  color: var(--rez-on-lime);
+}
+
+.st-key-ms_filter_row [class*="_health_"] button {
+  background-color: var(--rez-check-bg, var(--rez-surface-subtle));
+  border-color: var(--rez-check-border, var(--rez-btn-outline-border));
+  color: var(--rez-check-text, var(--rez-text));
+  white-space: nowrap;
+}
+.st-key-ms_filter_row [class*="_health_"] button[aria-pressed="true"] {
+  outline: 2px solid var(--rez-focus);
+  outline-offset: -2px;
+}
+.st-key-ms_filter_row [class*="_health_"] button p {
+  color: inherit;
+}
