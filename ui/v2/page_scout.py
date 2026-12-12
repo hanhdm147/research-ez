@@ -381,8 +381,8 @@ def _inline_filters(thread_id, rnd, shown, values):
                 field_filters, grouped = _field_toolbar(thread_id, rnd, shown, field_criteria.get("fields") or [])
                 filters.update(field_filters)
             filtered = apply_filters(shown, filters)
-            more = bool(field_criteria) or len(filtered) <= TOP_N or st.toggle(
-                t("sc_show_more", n=len(filtered) - TOP_N), key=f"sc_more_{thread_id}_{rnd}")
+            # the toggle itself sits under the table rows, so hidden papers can be found
+            more = bool(field_criteria) or st.session_state.get(f"sc_more_{thread_id}_{rnd}", False)
             if counts:
                 st.caption(t("sc_counter", shown=len(filtered), after=counts.get("after_tier", 0),
                              unique=counts.get("unique", 0),
@@ -1095,6 +1095,8 @@ def _review(values: Dict, thread_id: str, history: bool = False) -> None:
                 _rows_table(rows, kept, disc, thread_id, rnd, radar_mode)
             else:
                 st.info(t("sc_f_empty"))
+            if not values.get("field_criteria") and len(filtered) > TOP_N:
+                st.toggle(t("sc_show_more", n=len(filtered) - TOP_N), key=more_key)
     if rows:
         _render_hover(rows)
     if not history and (dj := st.session_state.get(DRAFT_JOB_KEY)):
@@ -1408,9 +1410,12 @@ def _form() -> None:
         meta = st.container(horizontal=True, horizontal_alignment="distribute", vertical_alignment="center",
                             key="sc_idea_meta")
         meta.caption(t("sc_idea_tip"))
+        examples = meta.container(horizontal=True, vertical_alignment="center", gap="small", width="content",
+                                  key="sc_examples")
+        examples.markdown(f":small[:gray[{t('b5_examples')}]]", width="content")
         for i, key in enumerate(EXAMPLES, 1):
-            meta.button(t(f"sc_example_{i}"), key=f"sc_example_{i}", width=144,
-                        on_click=_fill_example, args=(key,))
+            examples.button(t(f"sc_example_{i}"), key=f"sc_example_{i}", width=144,
+                            on_click=_fill_example, args=(key,))
         meta.caption((":red[{}]" if over else "{}").format(t("sc_idea_words", n=chars, max=sa.IDEA_MAX_CHARS)),
                      width="content")
         if _ask() is None:
@@ -1584,7 +1589,8 @@ def _render_run(mode: str) -> None:
                 _launch(values["idea"], values.get("year_from"), values.get("year_to"),
                         values.get("min_tier", jt.DEFAULT_MIN_TIER), wider)
                 st.rerun()
-        if (values.get("__pending__") or {}).get("kind") != "review":
+        done_screen = not values.get("__next__") and st.session_state.get(HIST_KEY) != thread
+        if (values.get("__pending__") or {}).get("kind") != "review" and not done_screen:
             _edit_queries_button(values)
     if thread and values and values.get("__pending__"):
         pend = values.get("__pending__") or {}

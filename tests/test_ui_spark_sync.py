@@ -279,6 +279,6 @@ def test_reader_pill_is_step_three_of_four(lang_name, tmp_db, monkeypatch, tmp_p
 def test_sidebar_icons_are_one_family(tmp_db):
     at = _open(EN)
     icons = [button.proto.icon for button in at.sidebar.button if button.key.startswith("sb_")]
-    assert len(icons) == 12
+    assert len(icons) == 9   # five step rows + the four Scout sub-links; the expand chevrons are gone (N-02)
     assert all(icon.startswith(":material/") for icon in icons), icons
 

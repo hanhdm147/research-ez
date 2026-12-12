@@ -38,6 +38,7 @@ _LABELS = {
     "b5_open_library": ("Mở Thư viện →", "Open Library →", "開啟文獻庫 →"),
     "b5_new_search": ("Cuộc trò chuyện mới", "New conversation", "新對話"),
     "b5_keep_picking": ("Chọn tiếp", "Keep picking", "繼續挑選"),
+    "b5_examples": ("Ví dụ:", "Examples:", "範例："),
 }
 
 B5_TEXT = {language: {key: labels[index] for key, labels in _LABELS.items()}
