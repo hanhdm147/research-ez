@@ -20,11 +20,11 @@ def add(key: str, vi: str, en: str, zh: str) -> None:
 # Design review 05/12: the streak was cut (PhD reading is bursty); the line keeps x/N read + a thin bar.
 add("pf_read_line", "📖 Bạn đã đọc {read}/{total} · AI đã đọc {ai}", "📖 You read {read}/{total} · AI read {ai}",
     "📖 你已讀 {read}/{total} · AI 已讀 {ai}")
-add("pf_read_help", "\"Bạn đã đọc\" = bài bạn đánh dấu Đã đọc ở màn hình 2. \"AI đã đọc\" = bài đã được AI trích các mục "
+add("pf_read_help", "\"Bạn đã đọc\" = bài bạn đánh dấu Đã đọc trong Thư viện. \"AI đã đọc\" = bài đã được AI trích các mục "
     "(cùng số với thẻ \"Đã đọc bằng AI\").",
-    "\"You read\" = papers you marked Read on Screen 2. \"AI read\" = papers whose fields the AI extracted (the same "
+    "\"You read\" = papers you marked Read in Library. \"AI read\" = papers whose fields the AI extracted (the same "
     "number as the \"Read by AI\" card).",
-    "「你已讀」= 你在畫面 2 標為「已讀」的論文。「AI 已讀」= AI 已擷取欄位的論文（與「已由 AI 閱讀」卡片的數字相同）。")
+    "「你已讀」= 你在文獻庫標為「已讀」的論文。「AI 已讀」= AI 已擷取欄位的論文（與「已由 AI 閱讀」卡片的數字相同）。")
 
 # ---------------------------------------------------------------- FB-71 PRISMA 2020 diagram (Screen 3 + packet)
 add("pf_prisma_title", "Sơ đồ PRISMA 2020", "PRISMA 2020 flow diagram", "PRISMA 2020 流程圖")

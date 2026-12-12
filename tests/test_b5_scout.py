@@ -61,20 +61,20 @@ def test_shortlist_filters_picked_and_save(scout_review, language):
 
 
 @pytest.mark.parametrize("language", LANG_NAMES)
-def test_idea_criteria_reused(scout_review, language):
+def test_idea_criteria_asked_again_in_a_new_conversation(scout_review, language):
     at = scout_review
     at.session_state["v2_lang"] = language
     at.session_state["sc_chat"] = None
-    defaults = at.session_state["b5_idea_criteria"]
     at.run()
     at.button(key="sc_new_search").click().run()
     assert not at.exception
-    assert "sc_years" not in {slider.key for slider in at.slider}
+    assert "b5_idea_criteria" not in at.session_state
+    at.slider(key="sc_years").set_value((2018, 2024))
     at.text_area(key="sc_idea").set_value("algorithm aversion in hiring decisions")
     at.button(key="sc_run").click().run()
     _confirm_search(at)
-    assert at.session_state["b5_idea_criteria"] == defaults
-    assert at.session_state["sc_values"]["year_from"] == defaults[0]
+    assert at.session_state["b5_idea_criteria"][:2] == (2018, 2024)
+    assert at.session_state["sc_values"]["year_from"] == 2018
 
 
 def test_edit_queries_stays_available_without_results(scout_review):

@@ -226,9 +226,9 @@ add("help_page_reader",
     "**3. Đọc bài chính**\n\n- Chọn bài, đưa PDF vào (tải bản truy cập mở hoặc tự tải lên).\n- **Đọc bằng AI**: Python chọn trang (mở đầu, giả thuyết/kết quả, hạn chế/kết luận), AI trả về Lý do nghiên cứu, câu hỏi nghiên cứu, phương pháp, giả thuyết (được ủng hộ hay không), hạn chế, hướng nghiên cứu.\n- ✅ **Đã kiểm p.X**: câu trích có trên trang đó. ⚠ **Diễn giải, cần xem**: không tìm thấy nguyên văn.\n- Mở trang PDF với câu được tô vàng; sửa;  ⭐ đánh dấu bài chính.",
     "**3. Key Paper Reader**\n\n- Pick a paper, add its PDF (fetch the open-access copy or upload it).\n- **Read with AI**: Python picks the pages (introduction, hypotheses/results, limitations/conclusion); the AI returns study rationale, research question, method, hypotheses (supported or not), limitations, future research.\n- ✅ **Verified p.X**: the quote is on that page. ⚠ **Paraphrased – check**: the exact words were not found.\n- Open the PDF page with the quote boxed, edit the entry, or ⭐ mark a key paper.",
     "**3. 關鍵論文閱讀**\n\n- 選擇論文並加入 PDF（取得開放取用版本或自行上傳）。\n- **用 AI 閱讀**：Python 選頁（引言、假設／結果、限制／結論），AI 回傳動機、研究問題、方法、假設（是否獲支持）、限制、未來研究。\n- ✅ **已核對 第 X 頁**：引文在該頁。⚠ **轉述，請檢查**：找不到原文。\n- 開啟標示引文的 PDF 頁面；編輯；⭐ 標記關鍵論文。")
-add("rd_empty", "Chưa có bài nào trong danh sách. Hãy trò chuyện với đội agent ở màn 1.", "The shortlist is empty. Chat with the agent team on screen 1.",
-    "候選清單是空的。請在第 1 頁與代理團隊聊聊。")
-add("rd_go_scout", "← Mở màn 1. Tìm & chọn bài", "← Open 1. Scout & Shortlist", "← 開啟 1. 搜尋與篩選")
+add("rd_empty", "Chưa có bài nào trong danh sách. Hãy trò chuyện với đội agent ở Tìm & chọn bài.", "The shortlist is empty. Chat with the agent team in Scout & Shortlist.",
+    "候選清單是空的。請在「搜尋與篩選」與代理團隊聊聊。")
+add("rd_go_scout", "← Mở Tìm & chọn bài", "← Open Scout & Shortlist", "← 開啟搜尋與篩選")
 add("rd_status", "{n} bài · có PDF {pdf} · đã đọc {read} · bài chính ⭐ {star}", "{n} papers · PDF {pdf} · read {read} · key ⭐ {star}",
     "{n} 篇 · 有 PDF {pdf} · 已讀 {read} · 關鍵 ⭐ {star}")
 add("rd_pick", "Bài", "Paper", "論文")
@@ -383,8 +383,8 @@ add("sjr_save", "Nạp file", "Load file", "載入檔案")
 add("sjr_remove", "Gỡ file", "Remove file", "移除檔案")
 add("px_title", "Truy cập qua thư viện (tùy chọn)", "Library access (optional)", "圖書館存取（可選）")
 add("px_body",
-    "Dán tiền tố proxy của thư viện trường (EZproxy), vd. `https://ezproxy.truong.edu.vn/login?url=`. Nút **Mở qua thư viện** ở màn 3 sẽ mở DOI qua proxy với tài khoản trường của bạn.",
-    "Paste your university library's proxy prefix (EZproxy), e.g. `https://ezproxy.university.edu/login?url=`. The **Open via library** button on screen 3 then opens the DOI through it with your own campus login.",
+    "Dán tiền tố proxy của thư viện trường (EZproxy), vd. `https://ezproxy.truong.edu.vn/login?url=`. Nút **Mở qua thư viện** ở Đọc bài chính sẽ mở DOI qua proxy với tài khoản trường của bạn.",
+    "Paste your university library's proxy prefix (EZproxy), e.g. `https://ezproxy.university.edu/login?url=`. The **Open via library** button in Key Paper Reader then opens the DOI through it with your own campus login.",
     "貼上學校圖書館的代理前綴（EZproxy），例如 `https://ezproxy.university.edu/login?url=`。精讀關鍵論文的**透過圖書館開啟**按鈕會以您的校園帳號透過代理開啟 DOI。")
 add("px_label", "Tiền tố proxy", "Proxy prefix", "代理前綴")
 add("px_save", "Lưu", "Save", "儲存")
@@ -423,9 +423,9 @@ add("sc_wait_draft", "Các model AI miễn phí có thể mất 1–2 phút cho 
     "Free AI models can take 1–2 minutes for this step.",
     "免費 AI 模型在此步驟可能需要 1–2 分鐘。")
 add("sc_queries_used", "Truy vấn đã dùng ({n})", "Queries used ({n})", "使用的查詢（{n}）")
-add("next_step_empty_scout", "Chưa có bài nào trong danh sách chọn: trò chuyện với đội agent ở màn 1 và giữ vài bài trước đã.",
-    "Your shortlist is empty: chat with the agent team on screen 1 and keep some papers first.",
-    "候選清單是空的：請先在第 1 頁與代理團隊聊聊並保留幾篇論文。")
+add("next_step_empty_scout", "Chưa có bài nào trong danh sách chọn: trò chuyện với đội agent ở Tìm & chọn bài và giữ vài bài trước đã.",
+    "Your shortlist is empty: chat with the agent team in Scout & Shortlist and keep some papers first.",
+    "候選清單是空的：請先在「搜尋與篩選」與代理團隊聊聊並保留幾篇論文。")
 add("next_step_empty_reader", "Chưa đọc bài nào: mở một bài có PDF rồi điền các ô cột phía trên trang trước đã.",
     "No paper read yet: open one with a PDF and fill the column boxes above the page first.",
     "尚未閱讀任何論文：請先開啟一篇有 PDF 的論文，並填寫頁面上方的欄位。")
@@ -512,7 +512,7 @@ add("lr_weak_citing_help", "OpenAlex: các bài (hạng 2 trở lên) đã tríc
 add("lr_citing_none", "Chưa thấy bài Tier 2 trở lên nào trích dẫn bài này.", "No Tier 2+ paper cites this one yet.",
     "尚無 Tier 2 以上的論文引用此文。")
 add("lr_weak_scout", "3. Tìm bài theo cụm từ này", "3. Scout this phrase", "3. 以此詞組搜尋")
-add("lr_weak_scout_help", "Mở màn 1 với chủ đề: {topic}", "Opens Screen 1 with the topic: {topic}", "開啟畫面 1，主題：{topic}")
+add("lr_weak_scout_help", "Mở Tìm & chọn bài với chủ đề: {topic}", "Opens Scout & Shortlist with the topic: {topic}", "開啟搜尋與篩選，主題：{topic}")
 add("lr_filter_on", "Đang chỉ hiện trích dẫn của các bài khác (cho thẻ #{card}).",
     "Showing only the other papers' quotes (for card #{card}).", "僅顯示其他論文的引文（卡片 #{card}）。")
 add("lr_filter_off", "Hiện tất cả", "Show all", "顯示全部")
@@ -528,7 +528,7 @@ add("rd_blocked_help", "Mã lỗi kỹ thuật: {error}. Nhiều nhà xuất b�
     "技術代碼：{error}。許多出版社封鎖程式下載，但在您的瀏覽器中可正常開啟。")
 add("rd_open_browser", "1. Mở PDF trong trình duyệt", "1. Open PDF in browser", "1. 在瀏覽器開啟 PDF")
 add("rd_drop_pdf", "2. Thả file PDF đã lưu vào đây", "2. Drop the saved PDF here", "2. 將已儲存的 PDF 拖放到這裡")
-add("lr_filter_read", "→ Mở màn 3. Đọc bài chính", "→ Open 3. Key Paper Reader", "→ 開啟 3. 關鍵論文閱讀")
+add("lr_filter_read", "→ Mở Đọc bài chính", "→ Open Key Paper Reader", "→ 開啟精讀關鍵論文")
 # stable extraction (04/12 stability review)
 add("rd_repaired", "§ Đã kiểm p.{page} (sửa nhẹ)", "§ Verified p.{page} (repaired)", "§ 已核對 第 {page} 頁（已修正）")
 add("rd_likely", "🟠 Có lẽ p.{page} – hãy xác nhận", "🟠 Likely p.{page} – confirm", "🟠 可能在第 {page} 頁 – 請確認")
@@ -574,7 +574,7 @@ add("lr_hyp_none", "Chưa có bài chính nào kiểm định {x} → {y}.", "No
 add("lr_hyp_found", "{n} giả thuyết đã kiểm định", "{n} tested hypotheses", "{n} 個已檢驗假設")
 add("lr_hyp_empty", "Chưa có giả thuyết ghi cả X và Y.",
     "No hypothesis names both X and Y yet.", "目前沒有同時標明 X 和 Y 的假設。")
-add("lr_hyp_old", "{n} giả thuyết được đọc trước khi app ghi X và Y: bấm Đọc lại ở màn 3 để đưa chúng vào.",
+add("lr_hyp_old", "{n} giả thuyết được đọc trước khi app ghi X và Y: bấm Đọc lại trong Đọc bài chính để đưa chúng vào.",
     "{n} hypotheses were read before X and Y were recorded: Re-extract those papers on screen 3 to include them.",
     "有 {n} 個假設是在記錄 X 與 Y 之前讀取的：請在第 2 個畫面重新擷取這些論文以納入。")
 
@@ -738,9 +738,9 @@ add("chat_sc_wrap_up",
     "Great, I am saving the {n} papers you kept to your shortlist.",
     "好的，我正在把你保留的 {n} 篇論文存入候選清單。")
 add("chat_sc_saved",
-    "Đã lưu {n} bài vào danh sách rồi nhé! Bạn sang bước đọc bài để kiểm chứng chi tiết từng bài nha 🐨",
-    "All {n} papers are saved in your shortlist! Ready for you to dive in on Screen 2 🐨",
-    "這 {n} 篇已存進清單！接下來就到下個畫面精讀吧 🐨")
+    "Đã lưu {n} bài vào danh sách rồi nhé! Bạn sang Đọc bài chính để kiểm chứng chi tiết từng bài nha 🐨",
+    "All {n} papers are saved in your shortlist! Ready for you to dive in with Key Paper Reader 🐨",
+    "這 {n} 篇已存進清單！接下來就到「精讀關鍵論文」吧 🐨")
 add("chat_sc_trend_papers",
     "Mình vừa tra số bài thật trên OpenAlex (không đoán mò đâu nha): {term} từ {n0} bài ({y0}) lên {n1} bài ({y1}), thay đổi {growth:+d}% 🐱",
     "I checked actual paper counts on OpenAlex (no guessing!): {term} went from {n0} papers ({y0}) to {n1} ({y1}), {growth:+d}% 🐱",
@@ -1300,20 +1300,20 @@ add("rm_tab_switcher", "Chế độ đọc", "Reader view", "閱讀檢視")
 add("rm_tab_read", "Đọc bài", "Read", "閱讀")
 add("rm_tab_matrix", "Bảng ghi chú ({n})", "Note tables ({n})", "筆記表 ({n})")
 add("rm_help_short",
-    "**3. Đọc bài chính (theo Dự án)**\n\n- Chỉ hiển thị các bài trong dự án **đã có file PDF cục bộ** (bài gắn `⭐` đứng đầu).\n- **Đọc bài**: Đọc thủ công với trình xem PDF cục bộ, đồng bộ trạng thái đọc & `⭐ Bài chính` với Mục 2. Chạy miễn phí trên máy này (không dùng AI).\n- **Bảng tổng hợp**: Tạo nhiều bảng ma trận `4 + n` cột (tối đa 20 cột = 4 cố định + 16 tùy biến), sửa trực tiếp và xuất CSV / Excel.",
-    "**3. Key Paper Reader (by Project)**\n\n- Shows only papers in the selected project **with a valid local PDF** (`⭐` key papers first).\n- **Read paper**: Manual PDF reading synced two-way with Section 2 (`⭐ Key paper` & reading status). Runs free on this computer (no AI).\n- **Synthesis tables**: Build multiple `4 + n` matrix tables (up to 20 columns = 4 fixed + 16 custom), edit inline, and export CSV / Excel.",
-    "**3. 關鍵論文閱讀（依專案）**\n\n- 僅顯示所選專案中**已有本機 PDF 檔案**的論文（`⭐` 關鍵論文優先排列）。\n- **閱讀論文**：本機 PDF 手動閱讀，與第 2 節雙向同步閱讀狀態與 `⭐ 關鍵論文`（在此電腦上免費執行（不使用 AI））。\n- **綜合矩陣表**：建立多張 `4 + n` 矩陣表（最多 20 欄 = 4 固定欄 + 16 自訂欄），直接編輯並匯出 CSV / Excel。")
+    "**3. Đọc bài chính (theo Dự án)**\n\n- Chỉ hiển thị các bài trong dự án **đã có file PDF cục bộ** (bài gắn `⭐` đứng đầu).\n- **Đọc bài**: Đọc thủ công với trình xem PDF cục bộ, đồng bộ trạng thái đọc & `⭐ Bài chính` với Thư viện. Chạy miễn phí trên máy này (không dùng AI).\n- **Bảng tổng hợp**: Tạo nhiều bảng ma trận `4 + n` cột (tối đa 20 cột = 4 cố định + 16 tùy biến), sửa trực tiếp và xuất CSV / Excel.",
+    "**3. Key Paper Reader (by Project)**\n\n- Shows only papers in the selected project **with a valid local PDF** (`⭐` key papers first).\n- **Read paper**: Manual PDF reading synced two-way with Library (`⭐ Key paper` & reading status). Runs free on this computer (no AI).\n- **Synthesis tables**: Build multiple `4 + n` matrix tables (up to 20 columns = 4 fixed + 16 custom), edit inline, and export CSV / Excel.",
+    "**3. 精讀關鍵論文（依專案）**\n\n- 僅顯示所選專案中**已有本機 PDF 檔案**的論文（`⭐` 關鍵論文優先排列）。\n- **閱讀論文**：本機 PDF 手動閱讀，與文獻庫雙向同步閱讀狀態與 `⭐ 關鍵論文`（在此電腦上免費執行（不使用 AI））。\n- **綜合矩陣表**：建立多張 `4 + n` 矩陣表（最多 20 欄 = 4 固定欄 + 16 自訂欄），直接編輯並匯出 CSV / Excel。")
 add("rm_no_projects_title", "Chưa có dự án nào", "No projects yet", "尚無任何專案")
 add("rm_no_projects_body",
-    "Hãy tạo dự án và gắn file PDF cho bài báo ở Mục 2: Thư viện trước khi đọc và lập bảng tổng hợp.",
-    "Create a project and attach PDF files to your papers in Section 2: Library before reading and building synthesis tables.",
-    "請先在「第 2 節：文獻庫」建立專案並為論文附加 PDF 檔案，再開始閱讀與建立綜合矩陣表。")
+    "Hãy tạo dự án và gắn file PDF cho bài báo ở Thư viện trước khi đọc và lập bảng tổng hợp.",
+    "Create a project and attach PDF files to your papers in Library before reading and building synthesis tables.",
+    "請先在「文獻庫」建立專案並為論文附加 PDF 檔案，再開始閱讀與建立綜合矩陣表。")
 add("rm_no_pdf_title", "Dự án chưa có PDF", "No PDFs in this project", "此專案尚無 PDF")
 add("rm_no_pdf_body",
-    "Dự án này chưa có bài báo nào kèm file PDF. Hãy tải hoặc thêm PDF ở Mục 2: Thư viện.",
-    "This project has no papers with an attached PDF yet. Download or attach PDFs in Section 2: Library.",
-    "此專案尚無附帶 PDF 檔案的論文。請前往「第 2 節：文獻庫」下載或新增 PDF。")
-add("rm_go_library", "Mở Mục 2: Thư viện →", "Open Section 2: Library →", "開啟第 2 節：文獻庫 →")
+    "Dự án này chưa có bài báo nào kèm file PDF. Hãy tải hoặc thêm PDF ở Thư viện.",
+    "This project has no papers with an attached PDF yet. Download or attach PDFs in Library.",
+    "此專案尚無附帶 PDF 檔案的論文。請前往「文獻庫」下載或新增 PDF。")
+add("rm_go_library", "Mở Thư viện →", "Open Library →", "開啟文獻庫 →")
 
 # Fixed 4 columns + custom column presets
 add("rm_fixed_1", "1. STT", "1. No.", "1. 序號")
@@ -1581,9 +1581,9 @@ add("sc_fallback_without_openalex",
     "Vẫn gửi được truy vấn OpenAlex cơ bản miễn phí, trong giới hạn của dịch vụ.",
     "Basic OpenAlex queries remain free within service limits.", "在服務限制內仍可免費使用 OpenAlex 基本查詢。")
 add("sc_fallback_option_openalex",
-    "Nếu dịch vụ thay đổi, nhập PDF, DOI hoặc BibTeX vào Mục 2 để tiếp tục đọc và tổng hợp.",
-    "If access changes, import PDFs, DOIs or BibTeX into Step 2 to continue reading and synthesis.",
-    "若服務存取方式改變，可將 PDF、DOI 或 BibTeX 匯入步驟 2，繼續閱讀與綜整。")
+    "Nếu dịch vụ thay đổi, nhập PDF, DOI hoặc BibTeX vào Thư viện để tiếp tục đọc và tổng hợp.",
+    "If access changes, import PDFs, DOIs or BibTeX into Library to continue reading and synthesis.",
+    "若服務存取方式改變，可將 PDF、DOI 或 BibTeX 匯入文獻庫，繼續閱讀與綜整。")
 add("sc_fallback_without_tavily", "MiMi bỏ qua tối đa ba liên kết web ngoài lề.",
     "MiMi skips up to three supplementary web links.", "MiMi 會略過最多三個補充網頁連結。")
 add("sc_fallback_option_tavily", "Tìm bài học thuật vẫn chạy qua OpenAlex.",

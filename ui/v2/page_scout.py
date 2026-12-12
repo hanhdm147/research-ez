@@ -1470,6 +1470,7 @@ def open_history(thread_id: str) -> None:
 
 
 def _new_search() -> None:
+    st.session_state.pop("b5_idea_criteria", None)   # a new conversation asks the search settings again
     for k in (THREAD_KEY, "sc_values", HIST_KEY, POP_KEY):
         st.session_state.pop(k, None)
 

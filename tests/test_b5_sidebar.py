@@ -28,3 +28,15 @@ def test_sidebar_follows_open_page_and_has_no_footer(empty_db, language):
         assert "next_step_btn" not in {button.key for button in at.button}
         assert labels[NAV_KEYS[page]].split(". ", 1)[1] in _texts(at)
         assert all(phrase not in _texts(at) for phrase in ("Section 3", "Mục 3"))
+
+
+def test_no_section_numbers_in_ui_text():
+    """N-01: screens are called by their step name, not "Mục 2" / "Section 2"."""
+    import re
+
+    from ui.v2 import common  # noqa: F401 - merges every translation table into V2_TEXT
+    from ui.v2.i18n import V2_TEXT
+
+    old = re.compile(r"Mục [1-4]\b|Section [1-4]\b|第 ?[1-4] ?節")
+    hits = [(lang, key) for lang, table in V2_TEXT.items() for key, text in table.items() if old.search(str(text))]
+    assert not hits
