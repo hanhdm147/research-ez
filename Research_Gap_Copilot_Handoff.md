@@ -12,7 +12,7 @@ Local Streamlit app on Windows (`C:\Users\hanhd\research-gap-copilot`, `.venv`, 
 
 Since the 04/12 pivot the product is **Research EZ**: a broad management / IS topic becomes a top-journal reading list and a page-verified Motivation / RQ / Hypotheses matrix, using a LangGraph scout agent with human approval. Core flow: Scout & Shortlist → Library → Key Paper Reader → Lit Review & Gaps. The older relationship pipeline (X → Y extraction, normalization, knowledge graph, gap agent, research model) is kept on hidden pages.
 
-**Last full check (12/12, `main` after Duet batch 4):** `python -m pytest tests eval -q -p no:cacheprovider` returned 1481 passed. No real API was called.
+**Last full check (12/12, on `codex/b5-scout-sidebar`):** `python -m pytest tests eval -q -p no:cacheprovider` returned 1494 passed, 1 failed (two spellings of the step 4 name); fixed, the related tests then passed, the full suite was not run again. No real API was called.
 **License:** AGPL-3.0 (PyMuPDF); free app, no commercial plans.
 
 ---
@@ -56,7 +56,7 @@ Since the 04/12 pivot the product is **Research EZ**: a broad management / IS to
 
 ## 5. Interface
 
-- Sidebar: Scout (sub-pages: idea chat, field search, history, locked), Library (`/scout-library`), Reader, Lit Review, Settings; VI | EN | 繁體 switch at the bottom of the sidebar.
+- Sidebar: four named steps (only the open step shows its sub-pages; a Start badge on a fresh database), then Settings; VI | EN | 繁體 switch at the bottom of the sidebar.
 - Hidden pages, reachable by link: classic library, fix, evidence, model, review, normalize, map, gaps.
 - Target viewport for layout checks: 1366 × 768.
 - Long AI jobs run in a background thread (`core/bg_jobs.py`); tests set `bg_jobs.SYNC = True`.
@@ -84,7 +84,9 @@ Product rules shared by all agents are in `AGENTS.md`. Further decisions:
 
 **Matrix Studio redesign from Claude Duet (11/12):** batch 1 (one toolbar, check chips and column, empty states) batch 2 (M-05 Edit tools dialog with preview, M-06 Export dialog) and batch 3 (N-07 global top padding, English singulars, Apply above a capped preview) are merged into `main` (`afce40e`, `9974c21`, `cd6bc14`). Walked on a temporary DB at 1366 × 768 (VI / EN / 繁體, light / dark). The first Matrix Studio row is at y 306 px with 13 rows (the spec asked 14; 13 is accepted because the stepper is kept). Branch `rename/research-ez` (product renamed to Research EZ; logo in `assets/brand/`, text outlined) is merged into `main` (`432ee79`), not pushed. Still open: `feat/post15-batch1` will conflict in `ui/v2/page_matrix_studio.py` and `core/matrix_export.py`.
 
-**Duet batch 4 (12/12, merged into `main`, not pushed):** Reader one-row header, C1..Cn column numbers (also in Matrix Studio), assign row, one-line notes toolbar, three empty states; PDF margin tags, text pager, 232 px reading map; Library one-row header, status chips, 50 px rows, empty state. New text in `ui/v2/i18n_b4.py`, new CSS in `ui/v2/style_b4.css`. Walked on a temporary DB at 1366 x 768 (VI / EN / zh-TW, light / dark, zoom 75-150% emulated by viewport size). Not tried: highlighting and assigning with the mouse, real API calls. Open: C-tags cover text at 150% with the reading map open; the row menu dots touch the chevron; switching Papers / Expand citations clears the selection. Duet batches for Scout and the sidebar are advised after Dec 15 (not decided).
+**Duet batch 4 (12/12, merged into `main`, not pushed):** Reader one-row header, C1..Cn column numbers (also in Matrix Studio), assign row, one-line notes toolbar, three empty states; PDF margin tags, text pager, 232 px reading map; Library one-row header, status chips, 50 px rows, empty state. New text in `ui/v2/i18n_b4.py`, new CSS in `ui/v2/style_b4.css`. Walked on a temporary DB at 1366 x 768 (VI / EN / zh-TW, light / dark, zoom 75-150% emulated by viewport size). Not tried: highlighting and assigning with the mouse, real API calls. Open: C-tags cover text at 150% with the reading map open; the row menu dots touch the chevron; switching Papers / Expand citations clears the selection.
+
+**Batch 5, Scout & Shortlist and sidebar (12/12, branch `codex/b5-scout-sidebar`, built by Codex, checked by Claude, not pushed):** Scout mode switch with sidebar sub-links, free-mode button, Save on top, 12-row table with a Picked column, one-row filters, saved screen with Open Library, first-use cards, one step name everywhere, no Next-step footers. Search settings are asked again only in a new conversation. The four-pill step bar is kept (spec item N-01 asked to remove it). Walked on a temporary DB with mocked search at 1366 x 768 (VI / EN / zh-TW, light / dark). Not tried: real OpenAlex / AI / Tavily / Zotero calls, the Reader with a PDF, a field scan through to results. Known, also on the earlier build: Field scan opens scrolled to the bottom; the Library shows "Chờ phân loại" where the sidebar says "Chưa xếp dự án". The Settings caption about the review scope still says "screen 1".
 
 **Post-15 batch 1 (11/12, prompts in `exports/codex/post15/`):** Codex works in `rez-codex` on `feat/post15-batch1`: add by DOI or title (FB-180), save into a project (FB-181), LaTeX and Obsidian export (part of FB-177). Antigravity reviews. Not verified yet; do not merge before the Dec 15 demo without a Claude check.
 

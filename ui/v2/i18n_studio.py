@@ -4,7 +4,7 @@ from ui.v2.i18n import EN, VI, ZH
 
 _LABELS = {
     "step_short_matrix_studio": ("Xuất", "Export", "匯出"),
-    "nav_matrix_studio": ("4. Tinh chỉnh & Xuất", "4. Refine & export", "4. 整理與匯出"),
+    "nav_matrix_studio": ("4. Tinh chỉnh & Xuất", "4. Refine & Export", "4. 整理與匯出"),
     "ms_caption": ("Kiểm tra ma trận, chuẩn hóa giá trị và xuất bằng chứng.", "Review your matrix, standardize values, and export your evidence.", "檢查矩陣、統一值並匯出證據。"),
     "ms_choose": ("Chọn", "Choose", "選擇"),
     "ms_project": ("Dự án", "Project", "專案"),
@@ -39,7 +39,7 @@ _LABELS = {
     "ms_prompt_rule": ("chỉ tổng hợp từ dữ liệu dưới đây và giữ nguyên các mã [Author, Year, p.X]", "synthesise only from the data below and keep the [Author, Year, p.X] codes", "僅根據以下資料綜整，並保留 [Author, Year, p.X] 代碼"),
     "help_page_matrix_studio": (
         "**4. Tinh chỉnh & Xuất**\n\n- Chọn dự án và bảng, lọc theo tình trạng ô, chọn cột cần xuất.\n- **Công cụ sửa**: tìm và thay thế hoặc chuẩn hóa giá trị; luôn Xem trước rồi mới Áp dụng.\n- Xuất XLSX, CSV, Markdown, gói prompt, BibTeX, RIS, JSON. Không dùng AI.",
-        "**4. Refine & export**\n\n- Pick a project and table, filter by cell health, choose the columns to export.\n- **Edit tools**: find and replace or harmonize values; Preview first, then Apply.\n- Export XLSX, CSV, Markdown, Prompt Pack, BibTeX, RIS, JSON. No AI is used.",
+        "**4. Refine & Export**\n\n- Pick a project and table, filter by cell health, choose the columns to export.\n- **Edit tools**: find and replace or harmonize values; Preview first, then Apply.\n- Export XLSX, CSV, Markdown, Prompt Pack, BibTeX, RIS, JSON. No AI is used.",
         "**4. 整理與匯出**\n\n- 選擇專案和表格，依儲存格狀態篩選，挑選要匯出的欄位。\n- **編輯工具**：尋找與取代或統一值；請先預覽再套用。\n- 可匯出 XLSX、CSV、Markdown、提示套件、BibTeX、RIS、JSON。不使用 AI。"),
     "ms_page_refs": ("Trang tham chiếu", "Page refs", "參照頁碼"),
     "ms_inline": ("Trong ô (p.X)", "Inline (p.X)", "行內 (p.X)"),
