@@ -22,7 +22,7 @@ def _keys(block):
 @pytest.mark.parametrize("language", LANG_NAMES)
 def test_library_dashboard_header_holds_the_step_bar_once(library_ui, language):      # FB-137
     at = _open(language)
-    assert [k for k in _keys(at.get_by_key("page_head_tools")) if k.startswith("stepper_")] == STEPS
+    assert [k for k in _keys(at.get_by_key("b7_workspace_steps")) if k.startswith("stepper_")] == STEPS
     assert [k for k in _keys(at) if k.startswith("stepper_")] == STEPS
 
 

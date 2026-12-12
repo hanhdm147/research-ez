@@ -261,7 +261,8 @@ def test_sidebar_from_scout_opens_the_library(tmp_db):
 @pytest.mark.parametrize("lang_name", LANG_NAMES)
 def test_screen4_is_step_four(lang_name, tmp_db):
     at = _open(lang_name, "matrix-studio")
-    assert escape(translate(lang_name, "step_badge").format(n=4, total=4)) in _html(at)
+    title = translate(lang_name, "nav_matrix_studio").split(". ", 1)[-1]      # B7: header card, no step badge
+    assert f'<h1 class="rez-b7-title">{escape(title)}</h1>' in _html(at)
     assert at.button(key="stepper_matrix_studio").proto.type == "primary"
     assert at.button(key="stepper_reader").proto.type == "tertiary"
 

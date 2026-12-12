@@ -1,5 +1,6 @@
 """Regression coverage for the remaining Spark UI work."""
 
+from html import escape
 import pytest
 
 from core.scout_search import MAX_QUERIES
@@ -106,7 +107,8 @@ def test_first_use_has_one_primary_action_and_free_mode_details(tmp_db, language
     label = V2_TEXT[language]["sc_hub_locked"]
     assert at.button(key="sc_locked_settings_popover_ai")
     at.button(key="sc_local_notice_open").click().run()
-    assert label in [item.value for item in at.subheader]
+    html = " ".join(item.proto.body for item in at.get("html"))
+    assert f'<h1 class="rez-b7-title">{escape(label)}</h1>' in html      # B7: the title is in the header card
 
 
 @pytest.mark.parametrize("language", LANG_NAMES)
