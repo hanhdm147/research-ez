@@ -245,13 +245,14 @@ def test_step_bar_has_four_steps_like_the_sidebar(lang_name, tmp_db):
         assert short != f"step_short_{page}"
         assert button.label == f"**{number}** {short}"
         assert translate(lang_name, f"nav_{page}").startswith(f"{number}.")
-    assert escape(translate(lang_name, "step_badge").format(n=1, total=4)) in _html(at)
+    assert steps[0].proto.help == translate(lang_name, "step_badge", n=1, total=4)
 
 
-def test_next_step_from_scout_opens_the_library(tmp_db):
+def test_sidebar_from_scout_opens_the_library(tmp_db):
     at = _open(EN)
-    button = at.button(key="next_step_btn")
-    assert V2_TEXT[EN]["nav_scout_library"] in button.label
+    assert "next_step_btn" not in {button.key for button in at.button}
+    button = at.sidebar.button(key="sb_step_scout_library")
+    assert V2_TEXT[EN]["nav_scout_library"] == button.label
     button.click().run()
     assert not at.exception, [e.value for e in at.exception]
     assert any(b.key and b.key.startswith("ls_") for b in at.button)

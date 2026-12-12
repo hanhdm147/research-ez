@@ -13,19 +13,17 @@ def test_locked_without_keys(tmp_db, monkeypatch, missing):
     monkeypatch.setattr(page_scout, "_tavily_key", lambda: "" if missing in ("all", "tavily") else "test")
     monkeypatch.setattr(page_scout.jt, "sjr_status", lambda: None if missing in ("all", "sjr") else {"rows": 1})
     at = _app().run()
-    at.button(key="sc_hub_open_scout_locked").click().run()
+    at.button(key="sc_local_notice_open").click().run()
     assert not at.exception
     for key in ("ai", "openalex", "tavily", "sjr"):
-        assert at.button(key=f"sc_locked_settings_{key}")
+        assert at.button(key=f"sc_locked_settings_page_{key}")
     assert at.table
-    at.button(key="sc_hub_back_locked").click().run()
-    at.button(key="sc_hub_open_scout_idea").click().run()
+    at.sidebar.button(key="sb_go_scout_idea").click().run()
     assert not at.exception
     assert not at.button(key="sc_run").disabled
-    if missing != "openalex":
-        at.button(key="sc_local_notice_open").click().run()
-        assert not at.exception
-        assert at.button(key="sc_hub_back_locked")
+    at.button(key="sc_local_notice_open").click().run()
+    assert not at.exception
+    assert at.session_state["_nav_current_page"] == "scout_locked"
 
 
 def test_milestone_strings_are_translated():

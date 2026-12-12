@@ -33,7 +33,7 @@ def _stylesheet(path: Path) -> str:
 
 
 from ui.v2.common import (
-    LANG_KEY, NAV_KEYS, WORKFLOW, WORKFLOW_ICONS, apply_pending_nav, lang, next_step_button, open_view,
+    LANG_KEY, NAV_KEYS, WORKFLOW, WORKFLOW_ICONS, apply_pending_nav, lang, load_b5_css, open_view,
     register_pages, t,
 )
 from ui.v2.i18n import LANG_NAMES, LANG_SHORT, ZH
@@ -44,6 +44,7 @@ if st.session_state.get(LANG_KEY) not in LANG_NAMES:
 st.html(f"<style>{_stylesheet(BASE_CSS_FILE)}</style>")
 
 import core.db as db
+from core import library_storage, scout_store
 from ui.v2.jobs import job_monitor
 from ui.v2.bg_ui import sidebar as scout_jobs_sidebar
 from ui.v2.pending_ui import track_page
@@ -230,8 +231,8 @@ if _target in pages and pages[_target] is not nav:
 # Child ID, translation key, Material icon, destination page, neutral view state.
 _SIDEBAR_CHILDREN = {
     "scout": (
-        ("scout_idea", "sc_nav_idea", "forum", "scout_idea", {}),
-        ("scout_field", "sc_nav_field", "radar", "scout_field", {}),
+        ("scout_idea", "b5_idea", "forum", "scout_idea", {}),
+        ("scout_field", "b5_field", "radar", "scout_field", {}),
         ("scout_history", "nav_scout_history", "history", "scout_history", {}),
         ("scout_locked", "sc_nav_locked", "tune", "scout_locked", {}),
     ),
@@ -268,23 +269,17 @@ def _active_child(step):
     return None
 
 
-def _sidebar_step(step, active_step, active_child):
-    is_open = st.session_state.get("sidebar_open_step") == step
-    suffix = "_active" if step == active_step else ""
+def _sidebar_step(step, active_step, active_child, fresh):
+    is_open = step == active_step
+    suffix = "_active" if is_open else ""
     with st.container(horizontal=True, vertical_alignment="center", wrap=False, gap=None,
                       key=f"sb_step_row_{step}{suffix}"):
         if st.button(t(NAV_KEYS[step]), key=f"sb_step_{step}", type="tertiary",
                      icon=WORKFLOW_ICONS[step], width="stretch"):
             open_view(step, {"ls_scope": "dashboard"} if step == "scout_library" else None)
-        if step not in _SIDEBAR_CHILDREN:
-            return
-        toggle_label = t("nav_collapse_step" if is_open else "nav_expand_step")
-        if st.button(toggle_label, key=f"sb_toggle_{step}", type="tertiary", width="content",
-                     icon=":material/expand_more:" if is_open else ":material/chevron_right:",
-                     help=toggle_label):
-            st.session_state["sidebar_open_step"] = None if is_open else step
-            st.rerun()
-    if is_open:
+        if fresh and step == "scout":
+            st.badge(t("b5_start"), color="green")
+    if is_open and step in _SIDEBAR_CHILDREN:
         with st.container(key=f"sb_children_{step}", gap=None):
             for child, label, icon, page, views in _SIDEBAR_CHILDREN[step]:
                 suffix = "_active" if child == active_child else ""
@@ -295,9 +290,11 @@ def _sidebar_step(step, active_step, active_child):
 
 
 active_step = "scout" if _current.startswith("scout_") and _current != "scout_library" else _current
-if st.session_state.get("_nav_last_step") != active_step:
-    st.session_state["_nav_last_step"] = active_step
-    st.session_state["sidebar_open_step"] = active_step if active_step in WORKFLOW else None
+
+fresh = not library_storage.list_projects() and not scout_store.list_shortlist() and not any(
+    run["status"] == "done" for run in scout_store.list_runs()
+)
+load_b5_css("scout" if active_step == "scout" else active_step)
 
 with st.sidebar:
     with st.container(key="sb_layout", gap=None):
@@ -305,7 +302,7 @@ with st.sidebar:
             st.caption(t("nav_section_workspace"))
             active_child = _active_child(active_step)
             for step in WORKFLOW:
-                _sidebar_step(step, active_step, active_child)
+                _sidebar_step(step, active_step, active_child, fresh)
             st.caption(t("nav_section_system"))
             with st.container(key="sb_step_row_settings", gap=None):
                 if st.button(t("nav_settings"), key="sb_step_settings", type="tertiary", width="stretch",
@@ -319,8 +316,4 @@ with st.sidebar:
 
 track_page(nav.url_path)   # an open dialog closes when the user goes to another screen
 nav.run()
-# FB-54: one "Next step ->" button at the bottom of screens 1-3 (never locked)
-if _current in WORKFLOW:
-    next_step_button(_current)
-
 page_scroll_controls(t("scroll_to_top"), t("scroll_to_bottom"))

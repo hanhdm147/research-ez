@@ -49,7 +49,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 
 /* ---------- 2. page frame ---------- */
 @media (min-width: 900px) {
-  [data-testid="stSidebar"] { min-width: 260px; max-width: 260px; }
+  [data-testid="stSidebar"]:not([data-collapsed="true"]) { min-width: 260px; max-width: 260px; }
 }
 /* N-07: the page_head card starts 12px below Streamlit's top bar (stHeader, 3.75rem = 60px tall in 1.67, opaque
    while it holds the main menu), so nothing is hidden under it; 24px at the sides instead of 1rem / 5rem. */

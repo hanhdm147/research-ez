@@ -215,11 +215,13 @@ def test_workspace_limits(tmp_db, monkeypatch, missing):
     at.run()
     assert not at.exception
     if missing:
-        assert any(V2_TEXT[EN]["sc_hub_limit_" + missing] in c.value for c in at.caption)
-        at.button(key="sc_hub_limit_link").click().run()
-        assert at.button(key="sc_hub_back_locked")
+        assert V2_TEXT[EN]["b5_free_notice"] in [warning.value for warning in at.warning]
+        assert at.button(key=f"sc_locked_settings_popover_{missing}")
+        at.button(key="sc_local_notice_open").click().run()
+        assert at.button(key=f"sc_locked_settings_page_{missing}")
     else:
-        assert sum(V2_TEXT[EN]["sc_hub_ready"] in entry.value for entry in at.markdown) == 2
+        assert not at.warning
+        assert not any("Free mode ·" in str(item.proto) for item in at.get("popover"))
 
 
 @pytest.mark.parametrize("language", LANG_NAMES)

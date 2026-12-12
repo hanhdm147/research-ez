@@ -96,7 +96,7 @@ def test_settings_optional_blocks_default_to_collapsed(tmp_db, language):
 
 
 @pytest.mark.parametrize("language", LANG_NAMES)
-def test_hub_has_one_primary_action_and_free_mode_card(tmp_db, language):
+def test_first_use_has_one_primary_action_and_free_mode_details(tmp_db, language):
     at = _app()
     at.session_state["v2_lang"] = language
     at.run()
@@ -104,8 +104,8 @@ def test_hub_has_one_primary_action_and_free_mode_card(tmp_db, language):
     hub = at.get_by_key("sc_hub_grid")
     assert [button.key for button in hub.button if button.proto.type == "primary"] == ["sc_hub_open_scout_idea"]
     label = V2_TEXT[language]["sc_hub_locked"]
-    assert f":material/power: **{label}**" in [item.value for item in hub.markdown]
-    at.button(key="sc_hub_open_scout_locked").click().run()
+    assert at.button(key="sc_locked_settings_popover_ai")
+    at.button(key="sc_local_notice_open").click().run()
     assert label in [item.value for item in at.subheader]
 
 

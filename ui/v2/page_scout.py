@@ -38,14 +38,14 @@ from core import scout_store as store
 from core import scout_trends as trends
 from ui.v2 import bg_ui
 from ui.v2 import scout_chat as chat
-from ui.v2.common import go, lang, open_view, page_header, section_title, t
+from ui.v2.common import PENDING_KEY, go, help_tip, lang, open_view, section_title, stepper, t
 from ui.v2.i18n import VI, ZH, translate
 
 THREAD_KEY = "sc_thread"
 JOB_KEY = "sc_job"            # the running Scout job (search or save + snowball)
 DRAFT_JOB_KEY = "sc_draft_job"  # the running batch draft retry
 TIER_OPTIONS = (1, 2, 3, 0)
-TOP_N = 10                    # rows shown first in the review table (UX review 04/12)
+TOP_N = 12                    # rows shown first in the review table (UX review 04/12)
 HIST_KEY = "sc_hist_thread"   # FB-100: the finished run reopened from the chat history (read-only review)
 POP_KEY = "sc_pop"            # FB-109: {"thread", "rnd", "iid"} of the paper shown in the popup
 MOTIVATION_LANG = {VI: "Vietnamese", ZH: "Traditional Chinese (Taiwan)"}
@@ -299,6 +299,10 @@ def apply_filters(rows: List[Dict], f: Dict) -> List[Dict]:
             continue
         if f.get("tier") and not jt.passes(int(r.get("tier_tier") or r.get("tier") or 0), int(f["tier"])):
             continue
+        if f.get("pdf") and not r.get("oa_pdf_url"):
+            continue
+        if f.get("title", "").strip().casefold() not in (r.get("title") or "").casefold():
+            continue
         out.append(r)
     return out
 
@@ -320,7 +324,8 @@ def _filters(thread_id: str, rnd: int, shown: List[Dict]) -> Dict:
 
 
 def _reset_filters(thread_id: str, rnd: int) -> None:
-    for n in ("years", "seminal", "recent", "review", "abstract", "on_topic", "tier"):
+    for n in ("years", "seminal", "recent", "review", "abstract", "on_topic", "tier", "pdf", "title",
+              "field", "journal", "exact_tier", "group"):
         st.session_state.pop(_fkey(thread_id, rnd, n), None)
 
 
@@ -346,25 +351,59 @@ def _tier_picker(key: str, name: str, default: int, label_key: str, help_key: st
     return cur
 
 
-def _filter_box(thread_id: str, rnd: int, shown: List[Dict], n: int) -> None:
-    years = [r["year"] for r in shown if isinstance(r.get("year"), int)]
-    with st.popover(t("sc_filter_title"), key=f"sc_filter_pop_{thread_id}_{rnd}",
-                    icon=":material/filter_list:"):
-        if years and min(years) < max(years):
-            st.slider(t("sc_f_years"), min(years), max(years), (min(years), max(years)),
-                      key=_fkey(thread_id, rnd, "years"))
-        _tier_picker(_fkey(thread_id, rnd, "tier"), f"f_{thread_id}_{rnd}", 0, "sc_f_tier", "sc_min_tier_help")
-        row = st.container(horizontal=True, key=f"sc_filter_row_{thread_id}_{rnd}")
-        row.checkbox(t("sc_badge_seminal"), key=_fkey(thread_id, rnd, "seminal"))
-        row.checkbox(t("sc_badge_recent"), key=_fkey(thread_id, rnd, "recent"))
-        row.checkbox(t("sc_badge_review"), key=_fkey(thread_id, rnd, "review"))
-        row.checkbox(t("sc_f_abstract"), key=_fkey(thread_id, rnd, "abstract"))
-        if any(r.get("on_topic") is False for r in shown):
-            row.checkbox(t("sc_f_on_topic"), key=_fkey(thread_id, rnd, "on_topic"))
-        bar = st.container(horizontal=True, vertical_alignment="center", key=f"sc_filter_bar_{thread_id}_{rnd}")
-        bar.caption(t("sc_f_count", n=n, total=len(shown)))
-        bar.button(t("sc_f_reset"), key=f"sc_f_reset_{thread_id}_{rnd}", type="tertiary",
-                   on_click=_reset_filters, args=(thread_id, rnd))
+def _inline_filters(thread_id, rnd, shown, values):
+    def key(name):
+        return _fkey(thread_id, rnd, name)
+
+    years = sorted({r["year"] for r in shown if isinstance(r.get("year"), int)})
+    tiers = (0, 1, 2, 3)
+    tier_counts = {n: len(apply_filters(shown, {"tier": n})) for n in tiers}
+    labels = {n: f"{'T' + str(n) if n else t('sc_f_all')} {tier_counts[n]}" for n in tiers}
+    queries = values.get("queries") or []
+    counts = values.get("counts") or {}
+    field_criteria = values.get("field_criteria") or {}
+    grouped = False
+    with st.container(key="b5_filters", horizontal=True, vertical_alignment="center", gap="small"):
+        st.pills(t("sc_f_tier"), tiers, default=0, format_func=labels.__getitem__,
+                 key=key("tier"), label_visibility="collapsed", help=t("sc_min_tier_help"))
+        if len(years) > 1:
+            a, b = st.session_state.get(key("years"), (years[0], years[-1]))
+            st.select_slider(t("b5_year", a=a, b=b), options=years, value=(years[0], years[-1]),
+                             key=key("years"), width=130)
+        st.toggle(t("b5_pdf"), key=key("pdf"))
+        st.text_input(t("b5_title_filter"), key=key("title"), placeholder=t("b5_title_filter"),
+                      label_visibility="collapsed", width=146)
+        filters = _filters(thread_id, rnd, shown)
+        filters.update(pdf=st.session_state[key("pdf")], title=st.session_state[key("title")])
+        count_slot = st.empty()
+        with st.popover(t("b5_queries", n=len(queries)), key=f"sc_queries_{thread_id}_{rnd}"):
+            if field_criteria:
+                field_filters, grouped = _field_toolbar(thread_id, rnd, shown, field_criteria.get("fields") or [])
+                filters.update(field_filters)
+            filtered = apply_filters(shown, filters)
+            more = bool(field_criteria) or len(filtered) <= TOP_N or st.toggle(
+                t("sc_show_more", n=len(filtered) - TOP_N), key=f"sc_more_{thread_id}_{rnd}")
+            if counts:
+                st.caption(t("sc_counter", shown=len(filtered), after=counts.get("after_tier", 0),
+                             unique=counts.get("unique", 0),
+                             tier=tier_span_label(int(values.get("min_tier") or 0)),
+                             seconds=counts.get("seconds") or "?",
+                             cost=f"{float(counts.get('cost_usd') or 0):.4f}"))
+                if counts.get("from_cache"):
+                    st.info(t("sc_from_cache"))
+            for query in queries:
+                st.markdown("- " + _md_escape(query))
+            if not field_criteria:
+                for name, label in (("seminal", "sc_badge_seminal"), ("recent", "sc_badge_recent"),
+                                    ("review", "sc_badge_review"), ("abstract", "sc_f_abstract"),
+                                    ("on_topic", "sc_f_on_topic")):
+                    if name != "on_topic" or any(r.get("on_topic") is False for r in shown):
+                        st.checkbox(t(label), key=key(name))
+            st.button(t("sc_f_reset"), key=f"sc_f_reset_{thread_id}_{rnd}", type="tertiary",
+                      on_click=_reset_filters, args=(thread_id, rnd))
+        count_slot.caption(t("b5_result_one" if len(shown) == 1 else "sc_f_count",
+                             n=len(filtered), total=len(shown)), width="content")
+    return filtered, grouped, more
 
 
 def _field_toolbar(thread_id, rnd, shown, selected_fields):
@@ -498,8 +537,8 @@ def _render_hover(rows):
 
 # UX-3 (item 5): the review table is built from st.columns (not st.dataframe): long titles and journal names wrap
 # instead of being cut off, there is no horizontal scrollbar, and a row click is an explicit button press.
-TABLE_COLS = (0.14, 0.07, 0.44, 0.26, 0.09)    # topic match | year | title | journal | tier
-TABLE_HEAD = ("sc_col_match", "sc_col_year", "sc_col_title", "sc_col_journal", "sc_col_tier")
+TABLE_COLS = (0.13, 0.065, 0.405, 0.22, 0.09, 0.09)    # topic fit | year | title | journal | tier | picked
+TABLE_HEAD = ("b5_match", "sc_col_year", "sc_col_title", "sc_col_journal", "sc_col_tier", "b5_picked")
 TIER_CHIP = {1: ("yellow", "★"), 2: ("blue", "◆"), 3: ("gray", "●")}
 
 
@@ -537,7 +576,7 @@ def _topic_scored() -> bool:
 
 def _rows_table(rows: List[Dict], kept: Dict[str, bool], disc: Dict[str, bool], thread_id: str, rnd: int,
                 radar_mode: str = "") -> None:
-    """Topic match · Year · Title · Journal · Tier. The title is the button that opens the popup. A kept row is
+    """The title opens the details. The Picked column displays the review decision. A kept row is
     faded and starts with "✓ "; a discarded row is faded, struck through (CSS text-decoration) and starts with "✕ "."""
     scored = _topic_scored()
     for r in rows:
@@ -550,7 +589,7 @@ def _rows_table(rows: List[Dict], kept: Dict[str, bool], disc: Dict[str, bool], 
             if radar_mode:
                 c[0].markdown(str(r.get("radar_metric", "—")))
             elif not scored:
-                c[0].caption(t("sc_not_scored"))
+                c[0].markdown("—")
             else:
                 c[0].markdown(f"{round(100 * float(tm))}%" if tm is not None else "—")
             c[1].markdown(str(r.get("year") or "—"))
@@ -558,6 +597,7 @@ def _rows_table(rows: List[Dict], kept: Dict[str, bool], disc: Dict[str, bool], 
                         type="tertiary", width="stretch", on_click=_open_pop, args=(thread_id, rnd, iid))
             c[3].markdown(_md_escape(r.get("journal") or "?"))
             c[4].markdown(_tier_chip(r))
+            c[5].markdown("✓ " + t("sc_keep_btn") if state == "keep" else "—")
 
 
 def _keep_click(thread_id: str, rnd: int, iid: str, history: bool, row: Dict) -> None:
@@ -939,7 +979,14 @@ def _llm_banner(values: Dict, thread_id: str) -> None:
         st.rerun()
 
 
-def _review_topic(values: Dict, thread_id: str) -> None:
+def _edit_queries_button(values: Dict) -> None:
+    if st.button(t("sc_edit_queries"), key="sc_edit_queries", type="tertiary"):
+        _launch(values["idea"], values.get("year_from"), values.get("year_to"),
+                values.get("min_tier", jt.DEFAULT_MIN_TIER), values.get("queries"))
+        st.rerun()
+
+
+def _review_topic(values: Dict, thread_id: str, actions=None) -> None:
     top = st.container(horizontal=True, horizontal_alignment="distribute", vertical_alignment="center",
                        key="sc_topic_row")
     criteria = values.get("field_criteria") or {}
@@ -952,6 +999,11 @@ def _review_topic(values: Dict, thread_id: str) -> None:
     if top.button(t("sc_chat_replay"), key="sc_chat_replay", icon=":material/forum:", type="tertiary"):
         _open_chat("replay", thread_id, values.get("idea") or "")
         st.rerun()
+    if actions is not None:
+        with top:
+            if values.get("keywords_done") and not criteria:
+                _edit_queries_button(values)
+            actions()
 
 
 def _review(values: Dict, thread_id: str, history: bool = False) -> None:
@@ -969,7 +1021,6 @@ def _review(values: Dict, thread_id: str, history: bool = False) -> None:
             r["badges"] = [badge for badge in r.get("badges", []) if badge != "no_abstract"]
         if motivation := motivations.get(_motivation_key(r)):
             r["motivation"] = motivation
-    counts = values.get("counts") or {}
     radar_mode = (values.get("field_criteria") or {}).get("scan_mode", "")
     if radar_mode:
         if values.get("field_estimated"):
@@ -987,10 +1038,6 @@ def _review(values: Dict, thread_id: str, history: bool = False) -> None:
         _llm_banner(values, thread_id)
     if rnd == 2:
         st.caption(t("sc_snow_help"))
-    if not shown:
-        if not history:
-            _review_topic(values, thread_id)
-        st.info(t("sc_nothing_shown"))
     known = store.known_ids()
     kept, disc = _kept(thread_id, rnd), _discarded(thread_id, rnd)
     if history:   # a finished run: the shortlist and the stored discards are the truth
@@ -1000,27 +1047,31 @@ def _review(values: Dict, thread_id: str, history: bool = False) -> None:
             iid = r["openalex_id"]
             kept[iid] = iid in active
             disc[iid] = iid in stored and iid not in active
-    filtered = apply_filters(shown, _filters(thread_id, rnd, shown))
+
+    def save_actions():
+        shown_ids = {r["openalex_id"] for r in shown}
+        keep = {iid: {} for iid, on in kept.items() if on and iid in shown_ids}
+        discard = [iid for iid, on in disc.items() if on and iid in shown_ids and iid not in keep]
+        n = len(keep)
+        label = t("b5_save_one") if n == 1 else t("b5_save", n=n, arrow=" →" if n else "")
+        bar = st.container(horizontal=True, vertical_alignment="center", key=f"sc_savebar_{thread_id}_{rnd}")
+        bar.button(t("b5_new_search"), key="sc_new_search", on_click=_new_search)
+        if bar.button(label, key=f"sc_save_{thread_id}_{rnd}", type="primary",
+                      disabled=not keep, help=None if keep else t("sc_save_none_help")):
+            _start_job(sa.resume, thread_id, 3, "coordinator", thread_id, keep, False, discard=discard)
+            st.rerun()
+
+    if not history or (shown and radar_mode):
+        _review_topic(values, thread_id, None if history else save_actions)
+    if not shown:
+        st.info(t("sc_nothing_shown"))
     more_key = f"sc_more_{thread_id}_{rnd}"
     sel_key = f"sc_sel_{thread_id}_{rnd}"
     rows = []
     if shown:
-        with st.container(height=430, key=f"sc_rtable_{thread_id}_{rnd}", gap=None):
+        filtered, grouped, more = _inline_filters(thread_id, rnd, shown, values)
+        with st.container(height=580, key=f"sc_rtable_{thread_id}_{rnd}", gap=None):
             with st.container(key="sc_table_sticky", gap=None):
-                if not history or radar_mode:
-                    _review_topic(values, thread_id)
-                if radar_mode:
-                    filters, grouped = _field_toolbar(thread_id, rnd, shown, values["field_criteria"].get("fields") or [])
-                    filtered = apply_filters(shown, filters)
-                    st.caption(t("sc_f_count", n=len(filtered), total=len(shown)))
-                    more = True
-                else:
-                    with st.container(key="sc_table_toolbar", horizontal=True, vertical_alignment="center"):
-                        _filter_box(thread_id, rnd, shown, len(filtered))
-                        more = len(filtered) > TOP_N and st.toggle(
-                            t("sc_show_more", n=len(filtered) - TOP_N), key=more_key)
-                if not history:
-                    st.caption(t("sc_table_pick_hint"))
                 with st.container(key="sc_table_header", gap=None):
                     head = st.columns(TABLE_COLS, vertical_alignment="center")
                     headings = TABLE_HEAD
@@ -1028,7 +1079,9 @@ def _review(values: Dict, thread_id: str, history: bool = False) -> None:
                         metric = "sc_field_velocity" if radar_mode == "rising" else "sc_field_citations"
                         headings = (metric, *TABLE_HEAD[1:])
                     for col, key in zip(head, headings):
-                        col.markdown(f"**{t(key)}**")
+                        help_text = {"b5_match": t("b5_match_help") if not _topic_scored() else None,
+                                     "sc_col_title": t("b5_title_help")}.get(key)
+                        col.markdown(f"**{t(key)}**", help=help_text)
             rows = filtered if more else filtered[:TOP_N]
             if rows and radar_mode and grouped:
                 for journal, papers in group_journals(rows, radar_mode):
@@ -1044,16 +1097,6 @@ def _review(values: Dict, thread_id: str, history: bool = False) -> None:
                 st.info(t("sc_f_empty"))
     if rows:
         _render_hover(rows)
-    if rnd == 1 and counts:
-        st.caption(t("sc_counter", shown=len(rows), after=counts.get("after_tier", 0), unique=counts.get("unique", 0),
-                     tier=tier_span_label(int(values.get("min_tier") or 0)), seconds=counts.get("seconds") or "?",
-                     cost=f"{float(counts.get('cost_usd') or 0):.4f}"))
-        if counts.get("from_cache"):
-            st.info(t("sc_from_cache"))
-        queries = values.get("queries") or []
-        if queries:
-            with st.expander(t("sc_queries_used", n=len(queries)), key=f"sc_queries_{thread_id}_{rnd}"):
-                st.markdown("\n".join(f"- `{q}`" for q in queries))
     if not history and (dj := st.session_state.get(DRAFT_JOB_KEY)):
         job = bg_ui.monitor(dj, "draft")
         if job and job["status"] != "running":
@@ -1062,29 +1105,16 @@ def _review(values: Dict, thread_id: str, history: bool = False) -> None:
     if rnd == 2 and rows:      # full width under the table
         _citation_map(values, shown, thread_id, sel_key, more_key)
     _popup({r["openalex_id"]: r for r in shown}, thread_id, rnd, history, known, bool(radar_mode))
-    if history:
-        return
-    # FB-111: no curiosity note any more (the column stays for older notes)
-    shown_ids = {r["openalex_id"] for r in shown}
-    keep = {iid: {} for iid, on in kept.items() if on and iid in shown_ids}
-    discard = [iid for iid, on in disc.items() if on and iid in shown_ids and iid not in keep]
-    # UX-3 (item 9): the snowball switch is gone from Screen 1 (core code kept for the Library screen); Save always
-    # resumes human_review -> persist_library
-    bar = st.container(horizontal=True, vertical_alignment="center", key=f"sc_savebar_{thread_id}_{rnd}")
-    save = bar.button(t("sc_save_picks", n=len(keep)), key=f"sc_save_{thread_id}_{rnd}", type="primary" if keep else "secondary",
-                      disabled=not keep, help=None if keep else t("sc_save_none_help"))
-    bar.button(t("sc_new_search"), key="sc_new_search", on_click=_new_search)
-    if save:
-        _start_job(sa.resume, thread_id, 3, "coordinator", thread_id, keep, False, discard=discard)
-        st.rerun()
 
 
-def _done(values: Dict) -> None:
+def _done(values: Dict, thread_id: str) -> None:
     run = store.get_run(values.get("run_id") or "") or {}
-    st.success(t("sc_done", kept=(run.get("n_kept") or 0) + (run.get("n_snow_kept") or 0),
-                 total=len(store.list_shortlist())))
-    if st.button(t("sc_go_library_after_save"), key="sc_go_library_after_save", type="primary"):
-        open_view("scout_library", {"ls_scope": "inbox"})
+    n = (run.get("n_kept") or 0) + (run.get("n_snow_kept") or 0)
+    bar = st.container(horizontal=True, vertical_alignment="center", key="b5_saved")
+    bar.success(t("b5_saved_one") if n == 1 else t("b5_saved", n=n))
+    if bar.button(t("b5_open_library"), key="sc_go_library_after_save", type="primary"):
+        open_view("scout_library", {"ls_scope": "inbox", "ls_tab_target": "documents"})
+    bar.button(t("b5_keep_picking"), key="sc_keep_picking", on_click=open_history, args=(thread_id,))
 
 
 # ------------------------------------------------------------------ chat dialog (FB-96)
@@ -1387,9 +1417,10 @@ def _form() -> None:
             st.caption(t("sc_no_llm_idea"))
         row = st.container(horizontal=True, vertical_alignment="center", key="sc_run_row")
         run_clicked = row.button(t("sc_run"), key="sc_run", type="primary")
-        with row.popover(t("sc_options"), icon=":material/tune:", key="sc_options_pop"):
-            st.slider(t("sc_years"), 1990, this_year, (2015, this_year), key="sc_years")
-            _tier_picker("sc_min_tier", "sc_min_tier", jt.DEFAULT_MIN_TIER, "sc_min_tier", "sc_min_tier_help")
+        if "b5_idea_criteria" not in st.session_state:
+            with row.popover(t("sc_options"), icon=":material/tune:", key="sc_options_pop"):
+                st.slider(t("sc_years"), 1990, this_year, (2015, this_year), key="sc_years")
+                _tier_picker("sc_min_tier", "sc_min_tier", jt.DEFAULT_MIN_TIER, "sc_min_tier", "sc_min_tier_help")
         st.caption(t("sc_team_title"))
         chat.render_team()
         if run_clicked:
@@ -1400,9 +1431,12 @@ def _form() -> None:
             if over:
                 st.warning(t("sc_idea_too_long", max=sa.IDEA_MAX_CHARS))
                 return
-            y0, y1 = st.session_state.get("sc_years", (2015, this_year))
-            tier = st.session_state.get("sc_min_tier")
-            _launch(idea, y0, y1, tier if tier in TIER_OPTIONS else jt.DEFAULT_MIN_TIER)
+            if "b5_idea_criteria" not in st.session_state:
+                y0, y1 = st.session_state.get("sc_years", (2015, this_year))
+                tier = st.session_state.get("sc_min_tier")
+                st.session_state["b5_idea_criteria"] = (
+                    y0, y1, tier if tier in TIER_OPTIONS else jt.DEFAULT_MIN_TIER)
+            _launch(idea, *st.session_state["b5_idea_criteria"])
             st.rerun()
 
 
@@ -1472,15 +1506,7 @@ def _follow_job(mode: str = "idea") -> bool:
 
 
 def render_idea() -> None:
-    _hub_back("idea")
-    page_header("", "nav_scout", "sc_caption", step=1, help_page="scout", show_kpi=False)   # UX-3: KPI cards move to Library
-    config = _configuration()
-    missing = [t("sc_connection_" + name) for name in ("ai", "tavily", "sjr") if not config[name]]
-    if missing:
-        bar = st.container(horizontal=True, vertical_alignment="center", key="sc_local_notice")
-        bar.caption(t("sc_local_notice", sources=" · ".join(missing)))
-        if bar.button(t("sc_hub_locked"), key="sc_local_notice_open", type="tertiary"):
-            go("scout_locked")
+    _scout_header("scout_idea")
     _render_run("idea")
 
 
@@ -1558,10 +1584,8 @@ def _render_run(mode: str) -> None:
                 _launch(values["idea"], values.get("year_from"), values.get("year_to"),
                         values.get("min_tier", jt.DEFAULT_MIN_TIER), wider)
                 st.rerun()
-        if st.button(t("sc_edit_queries"), key="sc_edit_queries"):
-            _launch(values["idea"], values.get("year_from"), values.get("year_to"),
-                    values.get("min_tier", jt.DEFAULT_MIN_TIER), values.get("queries"))
-            st.rerun()
+        if (values.get("__pending__") or {}).get("kind") != "review":
+            _edit_queries_button(values)
     if thread and values and values.get("__pending__"):
         pend = values.get("__pending__") or {}
         if pend.get("kind") == "keywords":
@@ -1584,8 +1608,9 @@ def _render_run(mode: str) -> None:
                 st.info(t("pf_hist_missing"))
             st.button(t("sc_hist_back"), key="sc_hist_back", on_click=_new_search, icon=":material/arrow_back:")
             return
-        _done(values)
+        _done(values, thread)
         st.button(t("sc_new_search"), key="sc_new_search2", on_click=_new_search)
+        return
     if owner := _running_elsewhere(mode):
         _busy_notice(owner)
     elif mode == "field_radar":
@@ -1599,15 +1624,9 @@ def render_history() -> None:
     """Sidebar sub-item "Chat history": date filter, earlier runs, "Reopen" (back to Screen 1 with that run's table)
     and the "Check new papers" section, full width."""
     from ui.v2 import pending_ui
-    _hub_back("history")
-    page_header("", "nav_scout_history", "sc_hist_page_caption", step=1, show_kpi=False)
+    _scout_header("scout_history")
     pending_ui.history_page()
 
-
-
-def _hub_back(view: str) -> None:
-    if st.button(t("sc_hub_back"), key=f"sc_hub_back_{view}", icon=":material/arrow_back:"):
-        go("scout")
 
 
 def _configuration() -> Dict:
@@ -1616,47 +1635,63 @@ def _configuration() -> Dict:
             "sjr": bool(jt.sjr_status())}
 
 
+def _scout_header(route: str, saved: int | None = None) -> None:
+    from ui.v2 import pending_ui
+
+    if saved is None:
+        saved = len(pending_ui.history_runs())
+    config = _configuration()
+    with st.container(horizontal=True, vertical_alignment="center", gap="small", key="b5_scout_top"):
+        stepper(1)
+        help_tip("help_page_scout", "page_scout")
+    labels = {"scout_idea": t("b5_idea"), "scout_field": t("b5_field"),
+              "scout_history": t("b5_history", n=saved)}
+    title = t("nav_scout").split(". ", 1)[-1]
+    with st.container(horizontal=True, horizontal_alignment="distribute", vertical_alignment="center",
+                      key="b5_scout_toolbar"):
+        st.html(f'<h1 class="rez-title">{escape(title)}</h1>', width="content")
+        st.session_state["b5_scout_mode"] = route if route in labels else None
+        st.segmented_control(t("b5_mode"), labels, key="b5_scout_mode",
+                                    format_func=labels.__getitem__, label_visibility="collapsed",
+                                    on_change=_choose_scout_mode)
+        if not all(config.values()):
+            with st.popover(t("b5_free", n=sum(config.values())), key="b5_free"):
+                _connections(config, "popover")
+    if not all(config.values()):
+        with st.container(horizontal=True, vertical_alignment="center", gap="small", key="b5_notice"):
+            st.warning(t("b5_free_notice"))
+            if st.button(t("b5_details"), key="sc_local_notice_open", type="tertiary"):
+                go("scout_locked")
+
+
+def _choose_scout_mode() -> None:
+    if route := st.session_state.get("b5_scout_mode"):
+        st.session_state[PENDING_KEY] = {"page": route}
+
+
 def render() -> None:
     from ui.v2 import pending_ui
-    page_header("", "nav_scout", "sc_hub_caption", step=1, show_kpi=False)
-    config = _configuration()
+
     saved = len(pending_ui.history_runs())
-    missing = [name for name, ready in config.items() if not ready]
-    if missing:
-        with st.container(key="sc_hub_limits", gap=None):
-            summary, details = st.columns((4.2, 1), vertical_alignment="center", gap="small")
-            summary.caption(" · ".join(t("sc_hub_limit_" + name) for name in missing))
-            if details.button(t("sc_hub_limit_link"), key="sc_hub_limit_link", type="tertiary"):
-                go("scout_locked")
-    status = t("sc_hub_ready" if not missing else "sc_hub_partial" if config["ai"] else "sc_hub_local")
-    cards = (
-        ("scout_idea", "sc_hub_idea", "sc_hub_idea_help", "forum", status, "sc_hub_action_idea"),
-        ("scout_field", "sc_hub_field_search", "sc_hub_field_help", "radar", status, "sc_hub_action_field"),
-        ("scout_history", "nav_scout_history", "sc_hub_history_help", "history",
-         t("sc_hub_saved", n=saved), "sc_hub_action_history"),
-        ("scout_locked", "sc_hub_locked", "sc_hub_locked_help", "power",
-         t("sc_hub_connections", n=sum(config.values())), "sc_hub_action_locked"),
-    )
+    if saved or st.session_state.get(THREAD_KEY) or bg_jobs.active("scout"):
+        go("scout_idea")
+        return
+    _scout_header("scout", saved)
     with st.container(key="sc_hub_grid", gap="small"):
-        for offset in (0, 2):
-            for column, (route, title, description, icon, badge, action) in zip(st.columns(2), cards[offset:offset + 2]):
-                search = route in ("scout_idea", "scout_field")
-                with column.container(border=True, key=f"sc_hub_card_{route}", gap="xsmall"):
-                    with st.container(horizontal=True, horizontal_alignment="distribute", vertical_alignment="center",
-                                      gap="xsmall"):
-                        st.markdown(f":material/{icon}: **{t(title)}**")
-                        st.badge(badge, color=("green" if not missing else "orange") if search else "blue")
-                    st.caption(t(description))
-                    if search and missing:
-                        st.caption(t("sc_hub_card_limit", sources=", ".join(t("sc_connection_" + name) for name in missing)))
-                    button_type = "primary" if route == "scout_idea" else "secondary"
-                    if st.button(t(action, n=saved), key=f"sc_hub_open_{route}", type=button_type):
-                        go(route)
+        cards = (("scout_idea", "b5_idea", "sc_hub_idea_help", "b5_start_chat"),
+                 ("scout_field", "b5_field", "sc_hub_field_help", "b5_start_field"))
+        for column, (route, title, description, action) in zip(st.columns(2), cards):
+            with column.container(border=True, key=f"sc_hub_card_{route}", gap="xsmall"):
+                st.markdown(f"**{t(title)}**")
+                st.caption(t(description))
+                if st.button(t(action), key=f"sc_hub_open_{route}",
+                             type="primary" if route == "scout_idea" else "secondary"):
+                    go(route)
+        st.caption(t("b5_empty"))
 
 
 def render_field() -> None:
-    _hub_back("field")
-    page_header("", "sc_hub_field_search", "sc_hub_field_help", step=1, show_kpi=False)
+    _scout_header("scout_field")
     _render_run("field_radar")
 
 
@@ -1708,10 +1743,13 @@ def _field_form() -> None:
 
 
 def render_locked() -> None:
-    _hub_back("locked")
+    _scout_header("scout_locked")
+    _connections(_configuration(), "page")
+
+
+def _connections(config: Dict, location: str) -> None:
     st.subheader(t("sc_hub_locked"))
-    config = _configuration()
-    with st.container(border=True, key="sc_locked_status", gap="xsmall"):
+    with st.container(border=True, key=f"sc_locked_status_{location}", gap="xsmall"):
         st.markdown(f"**{t('sc_connection_heading')}**")
         for column, name in zip(st.columns(4), config):
             column.markdown(f"**{t('sc_connection_' + name)}**")
@@ -1720,7 +1758,7 @@ def render_locked() -> None:
             column.badge(t(status), color="green" if config[name] else "gray")
             if name == "openalex":
                 column.caption(t("sc_connection_oa_key" if config[name] else "sc_connection_oa_free"))
-            if column.button(t("nav_settings"), key=f"sc_locked_settings_{name}", type="tertiary"):
+            if column.button(t("nav_settings"), key=f"sc_locked_settings_{location}_{name}", type="tertiary"):
                 go("settings")
     st.markdown(f"**{t('sc_fallback_heading')}**")
     st.caption(t("sc_fallback_intro"))

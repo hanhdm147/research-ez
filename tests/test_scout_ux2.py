@@ -129,8 +129,8 @@ def test_t7_t8_history_drawer_open_and_keep(scout):
     at.button(key=f"pf_hist_open_{run_id}").click().run()
     assert not at.exception, [e.value for e in at.exception]
     assert at.session_state["sc_thread"] == thread and not at.dataframe
-    sticky = at.get_by_key("sc_table_sticky")
-    assert sticky.button(key="sc_chat_replay").label == V2_TEXT[EN]["sc_chat_replay"]
+    session = at.get_by_key("sc_topic_row")
+    assert session.button(key="sc_chat_replay").label == V2_TEXT[EN]["sc_chat_replay"]
     assert any((k or "").startswith("sc_open_") for k in _keys(at))          # st.switch_page landed on Screen 1
     _goto(at, "scout-idea")  # Keep subsequent AppTest interactions on the idea subpage
     # a pending run reopens its normal review; Keep there ticks the row
@@ -197,7 +197,7 @@ def test_t10_t11_popup_no_k_n_no_curiosity(scout, lang):
     assert not any((k or "").startswith("sc_snow_") for k in _keys(at, "toggle"))      # UX-3 (item 9): no snowball toggle
     assert not at.dataframe                                                            # UX-3 (item 5): st.columns table
     flat_table = _all_text(at)
-    for col_k in ("sc_col_match", "sc_col_year", "sc_col_title", "sc_col_journal", "sc_col_tier"):
+    for col_k in ("b5_match", "sc_col_year", "sc_col_title", "sc_col_journal", "sc_col_tier", "b5_picked"):
         assert V2_TEXT[lang][col_k] in flat_table
     first = at.session_state["sc_values"]["shown"][0]
     at.button(key=f"sc_open_{first['openalex_id']}").click().run()
@@ -258,13 +258,14 @@ def _row_buttons(at):
     return [b for b in at.button if (b.key or "").startswith("sc_open_")]
 
 
-def test_t12_filter_box_in_app(scout):
+def test_t12_inline_filters_in_app(scout):
     at = scout()
     thread = at.session_state["sc_thread"]
-    assert any(V2_TEXT[EN]["sc_filter_title"] in str(p.proto) for p in at.get("popover"))
+    assert at.get_by_key("b5_filters")
+    assert any("Queries (" in str(p.proto) for p in at.get("popover"))
     bar = at.get_by_key(f"sc_savebar_{thread}_1")
-    assert [button.key for button in bar.button] == [f"sc_save_{thread}_1", "sc_new_search"]
-    assert bar.button(key="sc_new_search").label == "Start new conversation"
+    assert [button.key for button in bar.button] == ["sc_new_search", f"sc_save_{thread}_1"]
+    assert bar.button(key="sc_new_search").label == "New conversation"
     assert V2_TEXT[EN]["sc_review_title_main"] not in _all_text(at)
     assert not any((key or "").startswith("sc_draft_more_") for key in _keys(at))
     n = len(_row_buttons(at))
@@ -410,7 +411,7 @@ def test_p3_popup_explains_topic_match(scout, monkeypatch):
     row.update(topic_match=1.0, matched_terms=["algorithm aversion"], on_topic=True)
     at.run()
     assert "algorithm aversion" in _all_text(at) and "Topic match 100%" in _all_text(at)
-    assert not at.warning
+    assert [w.value for w in at.warning] == [V2_TEXT[EN]["b5_free_notice"]]
 
 
 @pytest.mark.parametrize("lang", LANG_NAMES)
@@ -424,7 +425,8 @@ def test_no_ai_key_says_not_scored_instead_of_a_percentage(scout, monkeypatch, l
     _open_pop(at, thread, row["openalex_id"])
     assert not at.exception, [e.value for e in at.exception]
     text, label = _all_text(at), V2_TEXT[lang]["sc_not_scored"]
-    assert label in [c.value for c in at.caption]                                    # the table cell
+    assert any(m.value == "—" for m in at.markdown)
+    assert any(m.proto.help == V2_TEXT[lang]["b5_match_help"] for m in at.markdown)
     assert any(label in c.value and "(" in c.value for c in at.caption)
     assert V2_TEXT[lang]["sc_topic_match"].format(p=0) not in text
     assert V2_TEXT[lang]["sc_off_topic_note"] not in [w.value for w in at.warning]

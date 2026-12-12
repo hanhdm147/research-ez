@@ -463,14 +463,14 @@ def test_language_switch_keeps_the_view(full_db):
         assert at.session_state["v2_review_paper"] == "Beta_2022"
 
 
-def test_stepper_and_next_step_button(full_db):
-    """Research EZ: Scout opens first; "Next step" and the stepper move between the 4 screens;
+def test_stepper_and_sidebar_navigation(full_db):
+    """Research EZ: Scout opens first; the sidebar and stepper move between the 4 screens;
     the four screens of redesign step 7 are hidden pages that still open by their links."""
     at = _app().run()
     at.session_state["v2_lang"] = EN
     at.run()
-    assert V2_TEXT[EN]["sc_hub_caption"] in _texts(at)
-    at.button(key="next_step_btn").click().run()                   # -> 2. Library
+    assert "Scout & Shortlist" in _texts(at)
+    at.sidebar.button(key="sb_step_scout_library").click().run()                   # -> 2. Library
     assert not at.exception, [e.value for e in at.exception]
     assert any(b.key and b.key.startswith("ls_") for b in at.button)
     _goto(at, "scout")
@@ -570,20 +570,17 @@ def _sidebar_children(at):
     return {button.key for button in at.sidebar.button if button.key.startswith("sb_go_")}
 
 
-def test_sidebar_accordion_keeps_manual_peek_and_syncs_when_step_changes(empty_db):
+def test_sidebar_children_follow_the_current_step(empty_db):
     at = _app().run()
     scout_children = {"sb_go_" + child for child in ("scout_idea", "scout_field", "scout_history", "scout_locked")}
     assert _sidebar_children(at) == scout_children
     at.sidebar.button(key="sb_go_scout_idea").click().run()
     assert at.session_state["_nav_current_page"] == "scout_idea"
     assert _sidebar_children(at) == scout_children
-    at.sidebar.button(key="sb_toggle_reader").click().run()
+    at.sidebar.button(key="sb_step_reader").click().run()
+    assert at.session_state["_nav_current_page"] == "reader"
     assert _sidebar_children(at) == {"sb_go_rd_read", "sb_go_rd_matrix"}
-    assert at.session_state["_nav_current_page"] == "scout_idea"
-    at.run()
-    assert _sidebar_children(at) == {"sb_go_rd_read", "sb_go_rd_matrix"}
-    at.sidebar.button(key="sb_toggle_reader").click().run()
-    assert not _sidebar_children(at)
+    assert not any((button.key or "").startswith("sb_toggle_") for button in at.sidebar.button)
     at.sidebar.button(key="sb_step_matrix_studio").click().run()
     assert at.session_state["_nav_current_page"] == "matrix_studio"
     assert not _sidebar_children(at)

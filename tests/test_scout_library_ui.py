@@ -187,7 +187,7 @@ def test_library_dashboard_actions_and_unsorted_row(library_ui, language):
     assert primary_actions() == ["ls_classify_now"]
     at.button(key="ls_classify_now").click().run()
     assert at.button(key=f"ls_details_{iid}").label == labels["ls_move_to_project"]
-    assert [b.key for b in at.button if b.key in ("next_step_btn", "ls_read_ready")] == ["next_step_btn"]
+    assert [b.key for b in at.button if b.key in ("next_step_btn", "ls_read_ready")] == []
     at.button(key=f"ls_details_{iid}").click().run()
     assert at.selectbox(key=f"ls_edit_project_{iid}").value is None
     storage.assign_papers_to_project([iid], second["id"])

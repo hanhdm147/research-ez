@@ -385,7 +385,7 @@ add("px_title", "Truy cập qua thư viện (tùy chọn)", "Library access (opt
 add("px_body",
     "Dán tiền tố proxy của thư viện trường (EZproxy), vd. `https://ezproxy.truong.edu.vn/login?url=`. Nút **Mở qua thư viện** ở màn 3 sẽ mở DOI qua proxy với tài khoản trường của bạn.",
     "Paste your university library's proxy prefix (EZproxy), e.g. `https://ezproxy.university.edu/login?url=`. The **Open via library** button on screen 3 then opens the DOI through it with your own campus login.",
-    "貼上學校圖書館的代理前綴（EZproxy），例如 `https://ezproxy.university.edu/login?url=`。第 3 頁的**透過圖書館開啟**按鈕會以您的校園帳號透過代理開啟 DOI。")
+    "貼上學校圖書館的代理前綴（EZproxy），例如 `https://ezproxy.university.edu/login?url=`。精讀關鍵論文的**透過圖書館開啟**按鈕會以您的校園帳號透過代理開啟 DOI。")
 add("px_label", "Tiền tố proxy", "Proxy prefix", "代理前綴")
 add("px_save", "Lưu", "Save", "儲存")
 add("px_saved", "Đã lưu tiền tố proxy.", "Proxy prefix saved.", "已儲存代理前綴。")
@@ -867,7 +867,7 @@ add("sc_f_years", "Năm xuất bản", "Publication year", "出版年份")
 add("sc_f_tier", "Hạng tạp chí tối thiểu", "Minimum journal tier", "最低期刊等級")
 add("sc_f_abstract", "Có tóm tắt", "Has a paper summary", "有摘要")
 add("sc_f_on_topic", "Chỉ bài đúng chủ đề", "On-topic only", "僅限符合主題")
-add("sc_f_count", "Đang hiện {n} / {total} bài sau khi lọc", "Showing {n} / {total} papers after filtering", "篩選後顯示 {n} / {total} 篇")
+add("sc_f_count", "{n}/{total} bài", "{n}/{total} papers", "{n}/{total} 篇")
 add("sc_f_reset", "Bỏ lọc", "Clear filters", "清除篩選")
 add("sc_f_empty", "Không còn bài nào khớp bộ lọc.", "No paper matches the filters.", "沒有符合篩選的論文。")
 add("sc_hist_view", "Đang xem lại **{name}**. Lượt này đã xong: bấm Giữ sẽ thêm bài thẳng vào danh sách đã chọn.",
@@ -1118,9 +1118,9 @@ add("ls_unranked", "Chưa xếp hạng", "Unranked", "未分區")
 add("ls_sjr", "Hạng SJR (Q1 → Q4)", "SJR rank (Q1 → Q4)", "SJR 分區（Q1 → Q4）")
 add("ls_star_heading", "⭐ Chính", "⭐ Key", "⭐ 核心")
 add("ls_author_et_al", "{author} et al.", "{author} et al.", "{author} et al.")
-add("ls_read_ready_help", "Cần gắn ⭐ bài chính và có file PDF để mở ở Mục 3",
-    "Star a key paper and attach its PDF to open it in Section 3",
-    "請將論文標為 ⭐ 核心並附加 PDF，即可在第 3 節開啟")
+add("ls_read_ready_help", "Cần gắn ⭐ bài chính và có file PDF để mở trong Đọc bài chính",
+    "Star a key paper and attach its PDF to open it in Key Paper Reader",
+    "請將論文標為 ⭐ 核心並附加 PDF，即可在精讀關鍵論文開啟")
 add("ls_no_projects", "Chưa có dự án. Tạo dự án đầu tiên để sắp xếp tài liệu.",
     "Create your first project to organize your papers.",
     "建立第一個專案以整理您的文獻。")
@@ -1216,9 +1216,9 @@ add("ls_paper_updated", "Đã cập nhật bài.", "Paper updated.", "已更新�
 add("ls_pdf_management", "Lấy / Quản lý PDF", "Get / Manage PDF", "取得／管理 PDF")
 add("ls_open_local_pdf", "Mở file PDF cục bộ", "Open local PDF", "開啟本機 PDF")
 add("ls_replace_pdf", "Thả file PDF thay thế vào đây", "Drop a replacement PDF here", "將替換用的 PDF 拖放到這裡")
-add("ls_read_screen3", "Đọc ở Mục 3 →", "Read in Screen 3 →", "前往第 3 頁閱讀 →")
-add("ls_read_screen3_now", "Đọc ngay ở Mục 3 →", "Read now in Screen 3 →", "立即前往第 3 頁閱讀 →")
-add("ls_read_ready", "Sang Mục 3: Đọc {count} bài sẵn sàng →", "Go to Screen 3: Read {count} ready papers →", "前往第 3 頁：閱讀 {count} 篇已備妥論文 →")
+add("ls_read_screen3", "Đọc bài chính →", "Read key papers →", "精讀關鍵論文 →")
+add("ls_read_screen3_now", "Đọc bài chính ngay →", "Read key papers now →", "立即精讀關鍵論文 →")
+add("ls_read_ready", "Đọc {count} bài sẵn sàng →", "Read {count} ready papers →", "閱讀 {count} 篇已備妥論文 →")
 add("ls_snowball_fallback", "Không tải được bài này? Mở rộng trích dẫn để tìm bài thay thế →", "Can't get this PDF? Explore citations to find alternatives →", "無法取得 PDF？探索引文以尋找替代文獻 →")
 
 add("ls_sb_project", "Chọn dự án", "Choose project", "選擇專案")
@@ -1296,7 +1296,7 @@ add("ls_sb_discarded_short", "× Đã bỏ", "× Discarded", "× 已排除")
 
 # ---------------------------------------------------------------- Package C1: Screen 3 Project Reader & Matrix Tables
 add("rm_project_picker", "Dự án", "Project", "專案")
-add("rm_tab_switcher", "Chế độ Mục 3", "Section 3 view", "第 3 節檢視")
+add("rm_tab_switcher", "Chế độ đọc", "Reader view", "閱讀檢視")
 add("rm_tab_read", "Đọc bài", "Read", "閱讀")
 add("rm_tab_matrix", "Bảng ghi chú ({n})", "Note tables ({n})", "筆記表 ({n})")
 add("rm_help_short",
@@ -1769,7 +1769,7 @@ add("s4_matrix_legacy", "Bảng tổng quan mặc định", "Default overview ta
 add("s4_more_exports", "Xuất khác", "More exports", "其他匯出")
 add("s4_card_deep_check", "Kiểm tra lập luận chuyên sâu (tùy chọn) · {n} mục đã điền",
     "Deep argument check (optional) · {n} filled", "進階論證檢核（選填）· 已填 {n} 項")
-add("lr_no_leads", "Mở Mục 3, chọn bảng ghi chú và điền cột Hạn chế.",
+add("lr_no_leads", "Mở Đọc bài chính, chọn bảng ghi chú và điền cột Hạn chế.",
     "Open Step 3, choose a note table and fill a Limitations column.",
     "請開啟步驟 3，選擇筆記表並填寫「限制」欄位。")
 

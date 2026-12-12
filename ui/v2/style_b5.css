@@ -1,0 +1,43 @@
+:is([data-testid="stApp"], [data-testid="stPopoverBody"], [role="dialog"])
+  button[data-testid^="stBaseButton-"]:disabled {
+  background: var(--rez-btn-disabled-bg);
+  border-color: var(--rez-btn-disabled-border);
+  color: var(--rez-btn-disabled-text);
+  opacity: 1;
+}
+:is([data-testid="stApp"], [data-testid="stPopoverBody"], [role="dialog"])
+  button[data-testid^="stBaseButton-"]:disabled p {
+  color: var(--rez-btn-disabled-text);
+}
+:is([data-testid="stPopoverBody"], [data-testid="stDialog"] [role="dialog"], [role="listbox"], [role="menu"]) {
+  background: var(--rez-card);
+  color: var(--rez-text);
+  border-color: var(--rez-tooltip-border);
+}
+:is([data-testid="stPopoverBody"], [data-testid="stDialog"] [role="dialog"], [role="listbox"], [role="menu"])
+  :is(p, [role="option"], [role="menuitem"]) {
+  color: var(--rez-text);
+}
+.st-key-sb_step_row_scout .stBadge, .st-key-sb_step_row_scout_active .stBadge {
+  white-space: nowrap;
+  margin-inline-end: var(--rez-sp-2);
+}
+
+/* === page: scout === */
+.st-key-b5_scout_toolbar .rez-title { margin: 0; padding: 0; font-size: 1.3rem; }
+.st-key-b5_filters [data-testid="stToggle"] { width: max-content; }
+.st-key-b5_filters [data-testid="stSlider"] { align-self: center; }
+.st-key-b5_notice [data-testid="stAlert"] { align-self: center; }
+.st-key-b5_notice p { margin: 0; }
+[class*="st-key-sc_rtable_"] [class*="st-key-sc_row_"] {
+  min-height: 30px;
+  padding-block: 1px;
+}
+.st-key-b5_filters [data-testid="stSliderTickBar"] { display: none; }
+.st-key-b5_notice [data-testid="stAlertContainer"] { padding-block: var(--rez-sp-1); min-height: 28px; }
+.st-key-b5_notice [data-testid="stAlert"] { width: auto; }
+[data-testid="stPopoverBody"]:has(.st-key-sc_locked_status_popover) {
+  width: min(700px, 85vw);
+  max-height: 75dvh;
+  overflow: auto;
+}

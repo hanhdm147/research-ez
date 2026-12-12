@@ -10,17 +10,15 @@ def test_workspace_routes(tmp_db, language):
     at.session_state["v2_lang"] = language
     at.run()
     assert not at.exception
-    routes = {"scout_idea": "idea", "scout_field": "field",
-              "scout_history": "history", "scout_locked": "locked"}
+    routes = ("scout_idea", "scout_field", "scout_history", "scout_locked")
     assert {b.key for b in at.button if b.key and b.key.startswith("sc_hub_open_")} == {
-        f"sc_hub_open_{route}" for route in routes}
+        f"sc_hub_open_{route}" for route in routes[:2]}
     strings = V2_TEXT[language]
-    keys = ("sc_nav_idea", "sc_nav_field", "nav_scout_history", "sc_nav_locked")
+    keys = ("b5_idea", "b5_field", "nav_scout_history", "sc_nav_locked")
     children = [b.label for b in at.sidebar.button if b.key.startswith("sb_go_")]
     assert children == [strings[key] for key in keys]
     assert strings["nav_scout_zotero"] not in children
-    for route, view in routes.items():
-        at.button(key=f"sc_hub_open_{route}").click().run()
+    for route in routes:
+        at.sidebar.button(key=f"sb_go_{route}").click().run()
         assert not at.exception
-        at.button(key=f"sc_hub_back_{view}").click().run()
-        assert not at.exception
+        assert at.session_state["_nav_current_page"] == route

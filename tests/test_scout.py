@@ -392,7 +392,7 @@ def scout_review(tmp_db, monkeypatch):
     return at
 
 def test_scout_results_hint(scout_review):
-    assert "Click a paper title to read it and choose Keep, then Save" in _all_text(scout_review)
+    assert any(e.proto.help == "Click a title to view and Keep" for e in scout_review.markdown)
 
 
 def test_scout_search_handoff_names_leo(scout_review):
@@ -405,7 +405,8 @@ def test_scout_search_handoff_names_leo(scout_review):
 def scout_kept(scout_review):
     at = scout_review
     thread = at.session_state["sc_thread"]
-    assert at.button(key=f"sc_save_{thread}_1").proto.type == "secondary"
+    assert at.button(key=f"sc_save_{thread}_1").proto.type == "primary"
+    assert at.button(key=f"sc_save_{thread}_1").disabled
     # FB-109 (05/12): a click on a row opens a popup with Keep and Close; Keep closes it and greys the row
     first = at.session_state["sc_values"]["shown"][0]["openalex_id"]
     assert not at.button(key=f"sc_open_{first}").disabled
@@ -438,7 +439,7 @@ def test_scout_screen_review_and_save(scout_kept):
     items = store.list_shortlist()
     assert [i["item_id"] for i in items] == [first]
     library = at.button(key="sc_go_library_after_save")
-    assert library.label == "Sort & add PDFs in Library"
+    assert library.label == "Open Library →"
     assert library.proto.type == "primary"
     library.click().run()
     assert not at.exception

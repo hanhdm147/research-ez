@@ -16,6 +16,7 @@ import streamlit as st
 
 from ui.v2.i18n import DEFAULT_LANG, LANG_NAMES, V2_TEXT, translate
 from ui.v2.i18n_b4 import B4_TEXT
+from ui.v2.i18n_b5 import B5_TEXT
 from ui.v2.i18n_studio import STUDIO_TEXT
 
 # Matrix Studio translations.
@@ -23,6 +24,8 @@ for _lang, _table in STUDIO_TEXT.items():
     V2_TEXT[_lang].update(_table)
 # Batch 4 translations (Reader, PDF component, Library), merged the same way.
 for _lang, _table in B4_TEXT.items():
+    V2_TEXT[_lang].update(_table)
+for _lang, _table in B5_TEXT.items():
     V2_TEXT[_lang].update(_table)
 
 # Batch 4: new CSS lives in style_b4.css. A section that starts with "/* === page: <name> === */" is served
@@ -106,6 +109,13 @@ def load_b4_css(*pages: str) -> None:
         css = B4_CSS_FILE.read_text(encoding="utf-8")
     except OSError:
         return
+    parts = _B4_SECTION.split(css)
+    kept = [parts[0]] + [body for name, body in zip(parts[1::2], parts[2::2]) if name in pages]
+    st.html("<style>" + "".join(kept) + "</style>")
+
+
+def load_b5_css(*pages: str) -> None:
+    css = B4_CSS_FILE.with_name("style_b5.css").read_text(encoding="utf-8")
     parts = _B4_SECTION.split(css)
     kept = [parts[0]] + [body for name, body in zip(parts[1::2], parts[2::2]) if name in pages]
     st.html("<style>" + "".join(kept) + "</style>")

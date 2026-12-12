@@ -84,7 +84,7 @@ def test_reader_empty_project_create_button_and_template_cards(matrix_env, langu
     at.run()
     at.selectbox(key="rm_project_select").set_value(empty).run()
     assert not at.exception
-    assert at.button(key="next_step_btn").proto.type == "secondary"
+    assert "next_step_btn" not in {button.key for button in at.button}
     create = at.button(key=f"rm_c2_go_matrix_{empty}")
     # batch 4 R-08: "+ Create note table" (the "+" is in the label, so the button has no icon)
     assert create.label == V2_TEXT[language]["b4_create_note_table"]
@@ -99,7 +99,7 @@ def test_reader_empty_project_create_button_and_template_cards(matrix_env, langu
         assert V2_TEXT[language][f"rm_tpl_{template}_title"] in card.markdown[0].value
 
 
-def test_reader_next_step_tracks_selected_project_cells_and_read_papers(matrix_env):
+def test_reader_has_no_footer_across_project_states(matrix_env):
     from core import reader_matrix_store as matrix, scout_store as store
 
     at, iid = _reader()
@@ -109,17 +109,17 @@ def test_reader_next_step_tracks_selected_project_cells_and_read_papers(matrix_e
     library.assign_papers_to_project([other_paper], other)
     store.set_item(other_paper, read_at="2026-12-10")
     at.run()
-    assert at.button(key="next_step_btn").proto.type == "secondary"
+    assert "next_step_btn" not in {button.key for button in at.button}
 
     [table] = matrix.list_matrix_tables(original)
     tid = table["id"]
     [column] = matrix.get_matrix_table(tid)["columns"]
     matrix.upsert_matrix_cell(tid, column["id"], iid, "Review note")
     at.run()
-    assert at.button(key="next_step_btn").proto.type == "primary"
+    assert "next_step_btn" not in {button.key for button in at.button}
     at.selectbox(key="rm_project_select").set_value(other).run()
     assert not at.exception
-    assert at.button(key="next_step_btn").proto.type == "primary"
+    assert "next_step_btn" not in {button.key for button in at.button}
 
 
 def test_reader_hides_empty_legacy_evidence_and_uses_theme_colors(matrix_env):

@@ -56,6 +56,10 @@ The Lit Review & Gaps Thematic map tab reaches `core/thematic_map.py` through it
 |---|---|
 | services/reader_team_graph | AI chat removed from Screen 3 on 10/12 (users should read themselves); LangGraph stays in core/scout_agent.py. Its tests (`tests/test_reader_team_graph.py`) are kept. |
 
+Batch 5 (N-01) — **FROZEN**: adding a visible Reader title and four-step pill row to the
+populated Reader is outside the approved Reader file scope. The localized Reader name is
+wired in the sidebar, browser page title, and Reader empty state.
+
 ## Wired only through the hidden classic pages
 
 Modules reached only through `APP.py` or the hidden pages (Library, Fix, Evidence, Model, Review,
