@@ -79,7 +79,6 @@ def _proxy_box() -> None:
 
 
 def _view_prefs() -> None:
-    st.caption(t("set_scope_moved"))   # FB-54: the scope fields are on Screen 1 now
     _export_box()
     with st.container(border=True, key="set_lang_box"):
         st.markdown(f"**{t('set_lang_title')}**")

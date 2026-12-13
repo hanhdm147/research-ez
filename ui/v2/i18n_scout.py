@@ -114,7 +114,7 @@ add("sc_nothing_shown", "Không có bài nào đạt hạng tối thiểu. Hãy 
 add("sc_keep", "Giữ bài này", "Keep this paper", "保留此論文")
 add("sc_cites", "{n} trích dẫn", "{n} citations", "{n} 次引用")
 add("sc_score", "điểm {s}", "score {s}", "分數 {s}")
-add("sc_in_shortlist", "đã có trong danh sách", "already in shortlist", "已在候選清單中")
+add("sc_in_shortlist", "đã có trong Thư viện", "already in Library", "已在文獻庫中")
 add("sc_signals", "Tín hiệu hạng: {signals}", "Tier signals: {signals}", "等級指標：{signals}")
 add("sc_unranked", "Chưa xếp hạng (không có trong danh sách đã nạp)", "Unranked (not in loaded lists)",
     "未分級（不在已載入名單中）")
