@@ -480,9 +480,9 @@ def test_batch3_english_singular_for_one_cell_change_and_paper(matrix_db, langua
                           (1, 1, "ms_export_warn_both_one_m_one"), (2, 2, "ms_export_warn_both")):
             assert page._count_text("ms_export_warn_both", n, m=m) == text[key].format(n=n, m=m)
         if language == EN:
-            assert page._count_text("ms_row_count", 1, n=1, total=1) == "1 of 1 paper"
+            assert page._count_text("ms_row_count", 1, n=1, total=1) == "1/1 paper"
             assert page._count_text("ms_export_warn_both", 1, m=1) == (
-                "1 cell is empty and 1 has no page number. You can still export.")
+                "1 cell is empty and 1 cell is missing a page number. You can still export.")
             assert page._count_text("ms_apply_n", 2) == "Apply 2 changes"
     # VI and zh-TW have no plural: every new singular text is the same as its plural text
     for key, value in text.items():

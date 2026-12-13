@@ -34,7 +34,7 @@ add("sb_line",
     "📄 {papers} papers · 🧪 {extracted} extracted · ⚑ {flags} rows to check · ✅ {active} rows active · 🕓 {provisional} with unconfirmed variables · 🙈 {hidden} hidden",
     "📄 {papers} 篇論文 · 🧪 {extracted} 已分析 · ⚑ {flags} 列待檢查 · ✅ {active} 列使用中 · 🕓 {provisional} 使用未確認變數 · 🙈 {hidden} 隱藏")
 add("sb_rejected", "{n} dòng bạn đã loại (không tính).", "{n} rows you rejected (not counted).",
-    "{n} 列已被您排除（不計入）。")
+    "您已排除 {n} 列（不計入統計）。")
 add("prov_badge", "🕓 biến chưa xác nhận", "🕓 unconfirmed variable", "🕓 變數未確認")
 
 # ---------------------------------------------------------------- B4 (FB-15, FB-19, FB-33): gap cards
@@ -312,11 +312,11 @@ for _flow, _node, _vi, _en, _zh in (
     add(f"flow_{_flow}_{_node}", _vi, _en, _zh)
 
 # ---------------------------------------------------------------- FB-40 / FB-42: exports
-add("dl_title", "Nhật ký quyết định và xuất dữ liệu", "Decision log and exports", "決策紀錄與匯出")
+add("dl_title", "Nhật ký quyết định và xuất dữ liệu", "Decision log & data exports", "決策紀錄與資料匯出")
 add("dl_body",
     "Mọi quyết định của bạn (duyệt dòng, xác nhận biến, đổi nhãn hỗ trợ, duyệt gap) trong một bảng, để ghi vào phần phương pháp. Kèm file .bib của cả thư viện.",
-    "Every decision you made (rows approved, variables confirmed, support labels changed, gaps approved) in one table, for your methods section. Plus a .bib of the whole library.",
-    "您做過的所有決定（核准資料列、確認變數、更改支援標籤、核准缺口）彙整成一張表，可用於方法章節。另附整個文獻庫的 .bib。")
+    "All your decisions (approved rows, confirmed variables, support label edits, approved gaps) in one table for your methods section, plus a .bib file of the entire library.",
+    "將您所有的審核決策（核准資料列、確認變數、修改支持標籤、核准缺口）彙整於單一表格，方便撰寫研究方法，另附整個文獻庫的 .bib 檔。")
 add("dl_csv", "⬇️ Nhật ký CSV", "⬇️ Log CSV", "⬇️ 紀錄 CSV")
 add("dl_json", "⬇️ Nhật ký JSON", "⬇️ Log JSON", "⬇️ 紀錄 JSON")
 add("dl_bib", "⬇️ Thư viện .bib", "⬇️ Library .bib", "⬇️ 文獻庫 .bib")
@@ -335,8 +335,8 @@ add("help_page_evidence",
     "**證據與缺口**：由 Python 畫出論文檢定過的內容並找出缺口（不用 AI）。\n\n- 「文獻庫目前足以支援」一行說明以現有論文數，哪些缺口類型可信。\n- **地圖**、**缺口**（候選＋代理對話，由您逐一核准）、**TCCM 表**（理論、情境、特徵、方法）。")
 add("help_page_model",
     "**Mô hình nghiên cứu**\n\n- **Xưởng mô hình**: chọn DV và lý thuyết, sửa bảng (mỗi dòng một giả thuyết); sơ đồ tô màu theo bằng chứng, phiếu ✔ ủng hộ / ✘ ngược / ns, biến kiểm soát, nguồn thang đo; tải Excel, Word, .bib.\n- **Từ gap đã duyệt**: AI viết câu giả thuyết cho một gap bạn đã duyệt, bạn duyệt lại trước khi lưu.",
-    "**Research model**\n\n- **Model studio**: pick the DV and a theory, edit the table (one row = one hypothesis); the diagram is coloured by evidence, with ✔ support / ✘ contrast / ns votes, controls and measurement sources; download Excel, Word, .bib.\n- **From an approved gap**: the AI writes the hypotheses for a gap you approved, and you review them before saving.",
-    "**研究模型**\n\n- **模型工作室**：選擇 DV 與理論並編輯表格（每列一個假設）；圖依證據上色，附 ✔ 支持 / ✘ 相反 / ns 票數、控制變數與量表來源；可下載 Excel、Word、.bib。\n- **從已核准缺口**：AI 為您核准的缺口撰寫假設，儲存前由您審核。")
+    "**Research Model**\n\n- **Model Studio**: select the DV and theory, edit the table (one row per hypothesis); diagram colored by evidence with ✔ support / ✘ contrary / ns counts, control variables, and scale sources; download Excel, Word, and .bib.\n- **From approved gap**: AI drafts hypotheses for an approved gap for you to review before saving.",
+    "**研究模型**\n\n- **模型工作室**：選擇依變數（DV）與理論並編輯假設表（每列一項假設）；模型圖依實證證據上色，附 ✔ 支持 / ✘ 相反 / ns 票數、控制變數與量表出處，可匯出 Excel、Word 與 .bib。\n- **從已核准缺口建立**：由 AI 依已核准缺口草擬假設，經您審核後儲存。")
 
 # ---------------------------------------------------------------- redesign batch 1 (FB-57, FB-58, FB-59; 2026-12-04)
 add("fix_view_check", "⚑ Cần xem ({n})", "⚑ To check ({n})", "⚑ 待查（{n}）")
@@ -380,12 +380,12 @@ add("rv_edit_saved", "Đã lưu {n} thay đổi · kiểm tra lại {m} câu tr�
 add("rv_edit_nothing", "Không có gì thay đổi.", "Nothing changed.", "沒有變更。")
 add("sb_line",
     "📄 {papers} bài · 🧪 {extracted} đã phân tích · ⚑ {flags} dòng cần xem · ✅ {active} dòng đang dùng (🤖 {auto} tự động) · 🕓 {provisional} dùng biến chưa xác nhận · 🙈 {hidden} bị ẩn",
-    "📄 {papers} papers · 🧪 {extracted} extracted · ⚑ {flags} rows to check · ✅ {active} rows active (🤖 {auto} auto) · 🕓 {provisional} with unconfirmed variables · 🙈 {hidden} hidden",
-    "📄 {papers} 篇論文 · 🧪 {extracted} 已分析 · ⚑ {flags} 列待查 · ✅ {active} 列使用中（🤖 {auto} 自動）· 🕓 {provisional} 使用未確認變數 · 🙈 {hidden} 隱藏")
+    "📄 {papers} papers · 🧪 {extracted} analyzed · ⚑ {flags} rows to review · ✅ {active} active rows (🤖 {auto} auto) · 🕓 {provisional} with unconfirmed variables · 🙈 {hidden} hidden",
+    "📄 {papers} 篇論文 · 🧪 {extracted} 篇已分析 · ⚑ {flags} 列待審核 · ✅ {active} 列使用中（🤖 {auto} 自動）· 🕓 {provisional} 列含未確認變數 · 🙈 {hidden} 列隱藏")
 add("help_page_fix",
     "**Cần kiểm tra** chỉ hiện những gì cần bạn quyết định.\n\n- **⚑ Cần xem**: dòng có câu trích chưa tìm thấy trong PDF, trang bị sửa với độ khớp thấp, hoặc câu tóm tắt thiếu số liệu từ bảng. Các dòng khác được duyệt tự động (🤖).\n- **🎲 Kiểm ngẫu nhiên**: 5 dòng được duyệt tự động, để bạn tự kiểm.\n- **Mọi dòng** / **Bảng đầy đủ**: xem và sửa mọi dòng của một bài.\n- **Gom biến**: xác nhận biến thuộc khái niệm (construct) nào. Biến chưa xác nhận vẫn được tính tạm (🕓).\n- Sửa X, Y, kết quả, vai trò ngay trên thẻ (✏️ Sửa dòng này).",
-    "**Fix flags** shows only what needs your decision.\n\n- **⚑ To check**: rows whose quote was not found in the PDF, whose page was corrected with a low match, or summary sentences without a table value. Every other row is approved automatically (🤖).\n- **🎲 Spot-check**: 5 auto-approved rows for your own check.\n- **All rows** / **Full table**: see and edit every row of a paper.\n- **Group variables**: confirm which construct each variable belongs to. Unconfirmed variables still count provisionally (🕓).\n- Edit X, Y, result and role right on the card (✏️ Edit this row).",
-    "**修正待查** 只列出需要您決定的項目。\n\n- **⚑ 待查**：引文未在 PDF 中找到、頁碼被更正且吻合度低，或缺少表格數值的摘要句。其他資料列自動核准（🤖）。\n- **🎲 隨機抽查**：抽出 5 列自動核准的資料列供您自行檢查。\n- **全部資料列** / **完整表格**：查看並編輯一篇論文的所有資料列。\n- **歸併變數**：確認每個變數屬於哪個構念。未確認的變數仍暫時計入（🕓）。\n- 直接在卡片上編輯 X、Y、結果與角色（✏️ 編輯此列）。")
+    "**Audit & Harmonize** shows only what needs your decision.\n\n- **⚑ To review**: rows whose quote was not found in the PDF, whose page was adjusted with low match confidence, or summary rows missing table figures. All other rows are auto-approved (🤖).\n- **🎲 Spot-check**: 5 auto-approved rows sampled for your verification.\n- **All rows** / **Full table**: view and edit every row of a paper.\n- **Group variables**: confirm which construct each variable belongs to. Unconfirmed variables still count provisionally (🕓).\n- Edit X, Y, outcome, and role directly on the card (✏️ Edit this row).",
+    "**稽核與統整**僅列出需要您親自確認的項目。\n\n- **⚑ 待查核**：引文未在 PDF 找到、頁碼修正後吻合度偏低，或缺少表格數值的摘要列；其餘列則自動核准（🤖）。\n- **🎲 隨機抽查**：隨機抽出 5 列自動核准項目供您複查。\n- **全部資料列** / **完整表格**：檢視並編輯單篇論文的所有資料列。\n- **歸併變數**：確認各變數所屬構念；未確認變數仍暫時計入（🕓）。\n- 可直接在卡片上編輯 X、Y、結果與角色（✏️ 編輯此列）。")
 # ---------------------------------------------------------------- redesign batch 2 (steps 4-6: FB-55, FB-12)
 add("ev_view_table", "Bảng nghiên cứu", "Study table", "研究總表")
 add("stt_intro",
@@ -533,5 +533,5 @@ add("gp_alias_family", "≈ Nhóm “{fam}” gộp bí danh khác lý thuyết 
     "≈ 家族「{fam}」包含跨理論別名（{pairs}）：其計數依賴該別名連結。")
 add("help_page_evidence",
     "**Bảng nghiên cứu & khoảng trống**: Python lập bảng và tìm khoảng trống (không dùng AI).\n\n- **Bảng nghiên cứu**: 15 cột, mỗi bài một dòng; chọn một dòng để xem đường dẫn và mở PDF; tải Excel (bảng + đường dẫn) và .bib.\n- **Bản đồ** (khái niệm gốc hoặc nhóm), **Khoảng trống** (ứng viên + chat với agent, bạn duyệt từng thẻ), **Bảng TCCM**.\n- Dòng “Thư viện hiện đủ cho” cho biết loại gap nào đáng tin với số bài hiện có.",
-    "**Study table & gaps**: Python builds the table and finds gaps (no AI).\n\n- **Study table**: 15 columns, one row per paper; select a row to see its paths and open the PDF; download Excel (table + paths) and .bib.\n- **Map** (native constructs or families), **Gaps** (candidates + the agent chat, you approve each card), **TCCM table**.\n- The “Your library supports now” line says which gap kinds are trustworthy with the papers you have.",
-    "**研究總表與缺口**：由 Python 建表並找出缺口（不用 AI）。\n\n- **研究總表**：15 欄，每篇論文一列；選取一列可查看路徑並開啟 PDF；可下載 Excel（總表＋路徑）與 .bib。\n- **地圖**（原始構念或家族）、**缺口**（候選＋代理對話，由您逐一核准）、**TCCM 表**。\n- 「文獻庫目前足以支援」一行說明以現有論文數，哪些缺口類型可信。")
+    "**Lit Review Table & Gaps**: Python builds tables and finds gaps (no AI).\n\n- **Study table**: 15 columns, one row per paper; click a row to inspect paths and open the PDF; download Excel (table + paths) and .bib.\n- **Map** (native constructs or families), **Gaps** (candidates + agent chat; you approve each card), **TCCM table**.\n- The “Your library supports” line indicates which gap types are reliable for your current paper count.",
+    "**文獻總表與缺口**：由 Python 產生表格並偵測研究缺口（不使用 AI）。\n\n- **研究總表**：15 欄、每篇一列；點選任一列可檢視路徑並開啟 PDF，支援下載 Excel（含路徑）與 .bib。\n- **地圖**（原始構念或上層群組）、**研究缺口**（候選缺口＋代理對話，逐卡審核）、**TCCM 表**。\n- 「目前文獻庫足以支援」會提示現有論文數可信賴的缺口類型。")

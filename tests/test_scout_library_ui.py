@@ -114,9 +114,9 @@ def test_chip_counts_and_match():                                      # batch 4
 def test_library_b2_strings_preserve_localized_characters():
     expected = {
         "ls_rank_option": ("Hạng: {value}", "Rank: {value}", "分區：{value}"),
-        "ls_star_heading": ("⭐ Chính", "⭐ Key", "⭐ 核心"),
-        "ls_scout": ("B1: Tìm và chọn bài", "B1: Find and select papers", "B1: 尋找與選擇論文"),
-        "ls_manual": ("Tải lên", "Upload", "上傳"),
+        "ls_star_heading": ("⭐ Chính", "⭐ Key", "⭐ 關鍵"),
+        "ls_scout": ("B1: Tìm & chọn bài", "Step 1: Scout & Shortlist", "步驟 1：搜尋與篩選"),
+        "ls_manual": ("Tải lên", "Uploaded", "手動上傳"),
     }
     for key, values in expected.items():
         assert tuple(V2_TEXT[locale][key] for locale in LANG_NAMES) == values
@@ -159,7 +159,7 @@ def test_document_rank_filter_and_sort_are_independent(library_ui):
     at.selectbox(key="ls_order").select("year").run()
     assert displayed() == ["W2", "W1"]
     assert any("Romeo et al." in el.proto.body and "1,840 citations" in el.proto.body
-               and '>SJR Q1</span>' in el.proto.body and "B1: Find and select papers" in el.proto.body
+               and '>SJR Q1</span>' in el.proto.body and "Step 1: Scout &amp; Shortlist" in el.proto.body
                for el in at.get("html"))
     for option, ids in (("Q2", ["W3"]), ("q34", ["W4", "W5"]), ("unranked", ["W6"])):
         at.selectbox(key="ls_rank").select(option).run()
@@ -336,7 +336,7 @@ def test_upload_duplicate_missing_file_and_project_deletion(library_ui):
     assert any("SHA-256" in warning.value for warning in at.warning)
     path.unlink()
     at.button(key=f"ls_details_{first}").click().run()
-    assert any(caption.value == "PDF file missing." for caption in at.caption)
+    assert any(caption.value == "PDF file is missing." for caption in at.caption)
     uploader, = at.file_uploader
     uploader.upload("replacement.pdf", PDF, "application/pdf").run()
     assert path.is_file()
@@ -378,7 +378,7 @@ def test_selection_toolbar_and_snowball_transfer(library_ui):
     at.checkbox(key="ls_select_all").check().run()
     transfer = at.button(key="ls_sb_transfer")
     assert transfer.proto.disabled
-    assert transfer.proto.help == "Select up to 5 seed papers."
+    assert transfer.proto.help == "Up to 5 seed papers."
     at.checkbox(key=f"ls_pick_{ids[-1]}").uncheck().run()
     assert not at.checkbox(key="ls_select_all").value
     at.button(key="ls_sb_transfer").click().run()
@@ -457,7 +457,7 @@ def test_dialog_oa_note_reader_and_snowball_handoffs(library_ui, monkeypatch):
     at._page_hash = calc_hash("scout-library")
     at.run()
     _pick(at, "dashboard")
-    assert any("PDF: 2/3 · ⭐ Key: 0 · Read: 1" in c.value for c in at.caption)
+    assert any("PDF: 2/3 · ⭐ Key papers: 0 · Read: 1" in c.value for c in at.caption)
     at.button(key=f"ls_open_project_{project['id']}").click().run()
     assert "Useful methodology" in at.button(key="ls_title_W42").proto.help   # batch 4 L-04: one meta line
     at.button(key="ls_star_W42").click().run()
@@ -550,7 +550,7 @@ def test_citation_explorer_project_filters_and_paper_actions(library_ui, monkeyp
     at.button(key="ls_sb_discard").click().run()
     assert at.button(key=row_key).label.startswith("× Core study")
     at.button(key=row_key).click().run()
-    assert at.button(key="ls_sb_discard").label == "Undo discard"
+    assert at.button(key="ls_sb_discard").label == "Undo"
     at.button(key="ls_sb_discard").click().run()
     assert at.button(key=row_key).label.startswith("Core study")
     before = storage.get_library_kpis()

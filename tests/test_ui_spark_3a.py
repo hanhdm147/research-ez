@@ -24,8 +24,8 @@ CSS = re.sub(r"/\*.*?\*/", "", (ROOT / "ui" / "v2" / "style_v2.css").read_text(e
 
 # A6: the title says what the agent does in core/scout_agent.py (AGENT_OF)
 ROLES = {"alvin": ("Hiểu ý tưởng", "Understand idea", "理解構想"),
-         "mimi": ("Xem xu hướng", "Check trend", "檢視趨勢"),
-         "leo": ("Tìm bài", "Search papers", "搜尋文獻"),
+         "mimi": ("Xem xu hướng", "Check trends", "檢視趨勢"),
+         "leo": ("Tìm bài", "Find papers", "搜尋論文"),
          "bella": ("Tóm tắt & xếp hạng", "Summarize & rank", "摘要與排序")}
 
 

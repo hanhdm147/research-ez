@@ -18,10 +18,10 @@ def add(key: str, vi: str, en: str, zh: str) -> None:
 # ---------------------------------------------------------------- step 7 (FB-54): four linear screens
 add("nav_library", "1. Bài báo", "1. Papers", "1. 論文")
 add("nav_fix", "2. Kiểm tra & hài hòa", "2. Audit & Harmonize", "2. 稽核與統整")
-add("nav_evidence", "3. Bảng tổng quan & gap", "3. Lit Review Table & Gaps", "3. 文獻總表與缺口")
+add("nav_evidence", "3. Bảng tổng quan & gap", "3. Review Table & Gaps", "3. 文獻總表與缺口")
 add("nav_model", "4. Model Studio", "4. Model Studio", "4. 模型工作室")
 add("next_step_hint", "Bạn có thể sang bước sau bất cứ lúc nào; không có bước nào bị khóa.",
-    "You can move on at any time; no step is locked.", "您隨時可以前往下一步；沒有任何步驟被鎖定。")
+    "You can jump to the next step anytime; no step is locked.", "您隨時可以前往下一步，沒有任何步驟受鎖定。")
 add("next_step_btn", "Bước tiếp theo → {step}", "Next step → {step}", "下一步 → {step}")
 add("lib_view_more", "⋯ Thêm", "⋯ More", "⋯ 更多")
 add("lib_more_find", "Tìm bài báo (OpenAlex)", "Find papers (OpenAlex)", "尋找論文（OpenAlex）")
@@ -30,8 +30,8 @@ add("set_scope_moved", "Phạm vi tổng quan (chủ đề, biến phụ thuộc
     "文獻回顧範圍（主題、主要依變數）現在位於第 1 個畫面「論文」。")
 add("help_page_library",
     "**Bài báo**\n\n- **Phạm vi**: chủ đề tổng quan và biến phụ thuộc chính (dùng cho tìm kiếm OpenAlex và câu hỏi về khoảng trống).\n- **Danh sách**: tiến độ từng bài; bài chưa phân tích có kết quả **kiểm tra nhanh thiết kế** ✓ / ⚠ / ✗ từ trang 1 (không dùng AI).\n- **Nhập PDF**, **Phân tích AI** (kiểm tra nhanh hiện trước, bạn có thể sửa bằng một cú nhấp; không chặn gì).\n- **⋯ Thêm**: tìm bài báo bằng OpenAlex.\n- Thanh bước ở trên và nút **Bước tiếp theo** ở dưới: đi tới bất kỳ bước nào.",
-    "**Papers**\n\n- **Scope**: review topic and focal outcome (used by the OpenAlex search and the gap questions).\n- **List**: progress of every paper; papers not analyzed yet show the **design pre-check** ✓ / ⚠ / ✗ read from page 1 (no AI).\n- **Import PDF**, **AI analysis** (the pre-check comes first, change it with one click; nothing is blocked).\n- **⋯ More**: find papers with OpenAlex.\n- The stepper on top and the **Next step** button at the bottom: go to any step.",
-    "**論文**\n\n- **範圍**：回顧主題與主要結果變數（用於 OpenAlex 搜尋與缺口問題）。\n- **清單**：每篇論文的進度；尚未分析的論文顯示從第 1 頁讀出的**設計快速檢查** ✓ / ⚠ / ✗（不用 AI）。\n- **匯入 PDF**、**AI 分析**（先顯示快速檢查，一鍵即可修改；不會阻擋任何事）。\n- **⋯ 更多**：用 OpenAlex 尋找論文。\n- 上方的步驟列與下方的**下一步**按鈕：可前往任何步驟。")
+    "**Papers**\n\n- **Scope**: review topic and focal dependent variable (used for OpenAlex searches and gap questions).\n- **List**: progress per paper; unanalyzed papers show a **design pre-check** ✓ / ⚠ / ✗ from page 1 (no AI).\n- **Import PDF**, **AI analysis** (pre-check runs first and can be edited in one click; nothing is blocked).\n- **⋯ More**: search papers via OpenAlex.\n- Use the top stepper or bottom **Next step** button to move to any step.",
+    "**論文**\n\n- **範圍**：文獻回顧主題與主要依變數（供 OpenAlex 搜尋與缺口分析使用）。\n- **清單**：每篇論文的處理進度；尚未分析的論文會顯示第 1 頁的**研究設計快檢** ✓ / ⚠ / ✗（不使用 AI）。\n- **匯入 PDF**、**AI 分析**（先顯示快檢結果，一鍵即可修改，不會阻擋流程）。\n- **⋯ 更多**：透過 OpenAlex 搜尋論文。\n- 可透過上方步驟列或下方**下一步**按鈕前往任何步驟。")
 
 # ---------------------------------------------------------------- step 9b: page-1 design pre-check
 add("pc_good", "Phù hợp", "Fits", "適合")

@@ -392,12 +392,12 @@ def scout_review(tmp_db, monkeypatch):
     return at
 
 def test_scout_results_hint(scout_review):
-    assert any(e.proto.help == "Click a title to view and Keep" for e in scout_review.markdown)
+    assert any(e.proto.help == "Click a title to preview and click Keep" for e in scout_review.markdown)
 
 
 def test_scout_search_handoff_names_leo(scout_review):
     html = " ".join(str(e.proto) for e in scout_review.get("html"))
-    assert "Leo, search papers with these " in html
+    assert "Leo, please search papers with these " in html
     assert "MiMi, search for papers" not in html
 
 
