@@ -72,7 +72,7 @@ YEARS = {"P1_2020": 2020, "P2_2023": 2023, "P3_2024": 2024}
 
 
 def test_build():
-    # strict mode (classic APP.py map): rows with unconfirmed variables are skipped and counted
+    # strict mode (classic ui/classic_tools.py map): rows with unconfirmed variables are skipped and counted
     tests, skipped = gr.build_tests(RELS, VMAP, YEARS, include_provisional=False)
     # FB-11 default: the same row enters as a provisional test (suggested construct or raw name)
     prov, none_left = gr.build_tests(RELS, VMAP, YEARS)
@@ -153,11 +153,11 @@ def test_app():
     from streamlit.testing.v1 import AppTest
     db.DB_PATH = str(Path(tempfile.mkdtemp()) / "app.db")
     db.init_db()
-    at = AppTest.from_file(str(ROOT / "APP.py"), default_timeout=90).run()
+    at = AppTest.from_file(str(ROOT / "ui/classic_tools.py"), default_timeout=90).run()
     check("3a. no data -> clear message", any("Chưa có kiểm định nào" in i.value for i in at.info) and not at.exception,
           str([e.value for e in at.exception]))
     add_data()
-    at = AppTest.from_file(str(ROOT / "APP.py"), default_timeout=90).run()
+    at = AppTest.from_file(str(ROOT / "ui/classic_tools.py"), default_timeout=90).run()
     summ = [m.value for m in at.markdown if "kiểm định ·" in m.value]
     check("3b. summary: 4 counted tests, 3 pairs, 4 constructs, 1 gap, 1 skipped",
           summ and summ[0].startswith("**4** kiểm định · **3** cặp") and "**4** khái niệm" in summ[0]

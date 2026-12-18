@@ -30,7 +30,7 @@ raw(a) x raw(b) = true(a x b) x pol(X) x pol(Y), the same factor as raw(c), so t
 
 Labels: v1 keys {effect_type, mediator, source_method, confidence, needs_review, context,
 reason_code, cues, classifier_version} + {decision (tier-3 step), scores, guards, dual_mention}.
-reason_code is an event code; APP.py translates "ev_effreason_<code>" (docs/effect_patterns_v2.md
+reason_code is an event code; ui/classic_tools.py translates "ev_effreason_<code>" (docs/effect_patterns_v2.md
 lists the new codes in three languages). No UI text here.
 """
 

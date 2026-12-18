@@ -10,8 +10,8 @@ Do not touch the repo tree until `feat/ux-f-sidebar` is merged into `main`. New 
 - "Chữ của trang này" = `_page_text_card()` (`rd_drawer` expander, `rd_paste`, `rd_add`) in `page_reader.py`. Safe to delete together with its i18n keys `rd_drawer*`, `rd_pick_sentence`, `rd_paste`, `rd_add_to`, `rd_add*` if nothing else uses them.
 - Back-to-project: `_open_library_for_project()` already exists. Library hooks exist: `ls_snowball_request = (scope, [item ids])`, `ls_tab_target in ("documents","snowball")`, `ls_detail_id`. Gemini's `open_view(..., {"ls_tab_target":...})` is not how `ls_tab_target` is read (it is popped from `session_state` in `page_scout_library.render`). Use `st.session_state[...] = ...` then `go("scout_library")`.
 - Export code to reuse for Screen 4: `core/study_table.py` (`to_xlsx`, `to_bib`), `core/lit_export.py`, `core/framing.py` (`to_xlsx`, `to_bib`, `to_markdown_zip`), `core/md_export.py`. RIS exists in `core/lit_export.py` (check before writing a new one).
-- Old Screen 4 = `ui/v2/page_litreview.py` (+ `page_thematic.py`, `core/thematic_map.py`). Hide by `visibility="hidden"` in `APP_v2.py`, keep code and tests.
-- LangGraph: still used by `core/scout_agent.py` (Screen 1 Scout team, human-in-the-loop interrupts) and `smoke_test_langgraph.py`. Removing the Reader team does NOT remove the course's LangGraph requirement. Side effect: `services/reader_team_graph.py` becomes unreachable, so it must be listed as FROZEN (with reason) in `docs/feature_wiring.md`, or `tests/test_feature_wiring.py` fails. Keep `tests/test_reader_team_graph.py`.
+- Old Screen 4 = `ui/v2/page_litreview.py` (+ `page_thematic.py`, `core/thematic_map.py`). Hide by `visibility="hidden"` in `streamlit_app.py`, keep code and tests.
+- LangGraph: still used by `core/scout_agent.py` (Screen 1 Scout team, human-in-the-loop interrupts) and `scripts/smoke_test_langgraph.py`. Removing the Reader team does NOT remove the course's LangGraph requirement. Side effect: `services/reader_team_graph.py` becomes unreachable, so it must be listed as FROZEN (with reason) in `docs/feature_wiring.md`, or `tests/test_feature_wiring.py` fails. Keep `tests/test_reader_team_graph.py`.
 
 ## 1. Corrections to Gemini's spec
 
@@ -61,12 +61,12 @@ Level 2: merge/split columns, rename/reorder, row tags, export presets, DOCX (AP
 
 | Batch | Branch | Files allowed | Notes |
 |---|---|---|---|
-| R1 | `feat/r1-reader-clean` | `ui/v2/page_reader.py`, `ui/v2/i18n*.py`, `ui/v2/style_v2.css`, `docs/feature_wiring.md`, `APP_v2.py` (nav wording), `tests/test_reader*`, `tests/test_feature_wiring.py` | removal + back button + 2-row bar |
+| R1 | `feat/r1-reader-clean` | `ui/v2/page_reader.py`, `ui/v2/i18n*.py`, `ui/v2/style_v2.css`, `docs/feature_wiring.md`, `streamlit_app.py` (nav wording), `tests/test_reader*`, `tests/test_feature_wiring.py` | removal + back button + 2-row bar |
 | R2 | `feat/r2-annotator-menu` | `components/pdf_annotator/**`, `ui/v2/page_reader.py` (event handler), `core/reader_matrix_store.py` / `services/reader_matrix_store.py`, new `core/pdf_text_clean.py` | right-click, hotkeys, cleanup |
 | R3 | `feat/r3-reading-map` | `components/pdf_annotator/**`, `page_reader.py` | left panel |
-| M4 | `feat/m4-studio` | new `ui/v2/page_matrix_studio.py`, `ui/v2/i18n_studio.py`, new `core/matrix_export.py`, `APP_v2.py`, `ui/v2/common.py` | new screen 4 |
+| M4 | `feat/m4-studio` | new `ui/v2/page_matrix_studio.py`, `ui/v2/i18n_studio.py`, new `core/matrix_export.py`, `streamlit_app.py`, `ui/v2/common.py` | new screen 4 |
 | R4 | `feat/r4-polish` | CSS + component | warmth, micro-feedback |
-Order: R1, M4 can run in parallel only if different agents write different folders (R1 in `ui/v2/page_reader.py`; M4 in new files, but both touch `APP_v2.py`/`common.py`/i18n, so run sequentially). After the last batch: walk the real app (VI/EN/zh-TW, 1366x768, light/dark) as a first-time user.
+Order: R1, M4 can run in parallel only if different agents write different folders (R1 in `ui/v2/page_reader.py`; M4 in new files, but both touch `streamlit_app.py`/`common.py`/i18n, so run sequentially). After the last batch: walk the real app (VI/EN/zh-TW, 1366x768, light/dark) as a first-time user.
 
 ## 6. Acceptance (summary)
 - No AI call remains reachable on Screen 3; `rm_team_*` keys absent from the UI; LangGraph still demonstrable on Screen 1.

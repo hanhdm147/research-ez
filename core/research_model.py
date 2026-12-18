@@ -530,7 +530,7 @@ def resume(graph, thread_id: str, answer: dict) -> dict:
     return result(graph, thread_id)
 
 
-# ------------------------------------------------------------------ export (labels come from APP.py)
+# ------------------------------------------------------------------ export (labels come from ui/classic_tools.py)
 BAD_CHARS = re.compile("[\x00-\x08\x0b\x0c\x0e-\x1f￾￿]")
 
 

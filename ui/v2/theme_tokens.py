@@ -6,7 +6,7 @@ One place for every colour of the light and dark themes:
   (tests/test_ui_theme.py checks they match);
 - css_vars() turns the extra tokens (card, sidebar, forest, lime, featured card...) into CSS variables
   that ui/v2/style_v2.css uses, for the theme that is active in the browser;
-- APP.py paints its sticky bars with page_background().
+- ui/classic_tools.py paints its sticky bars with page_background().
 
 Palette: Spark Admin v1.0.0 (MIT, Spark Admin Dev / ThemeWagon), look only, rebuilt here; captions and
 badge texts darkened where the template's colours fell below WCAG 4.5:1. No text here.

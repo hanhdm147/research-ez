@@ -1,4 +1,4 @@
-"""Tests for the unified interface (APP_v2.py + ui/v2/). No API call, no real database.
+"""Tests for the unified interface (streamlit_app.py + ui/v2/). No API call, no real database.
 
 Checks:
   1. i18n: the 3 languages have the same keys, the same {params}, no empty text; every key used
@@ -7,7 +7,7 @@ Checks:
   3. AppTest: every page runs without an exception and without a missing-text marker, on an
      EMPTY and on a POPULATED made-up database, in all 3 languages; empty states show; the
      approve tick and "approve all verified" are saved; the evidence dialog opens; every view
-     that embeds a section of the classic APP.py runs; deep links and the job monitor open the
+     that embeds a section of the classic ui/classic_tools.py runs; deep links and the job monitor open the
      right screen and view.
 
 Run from the project root:  python -m pytest tests/test_app_v2.py -q
@@ -30,7 +30,8 @@ os.chdir(ROOT)
 import core.db as db  # noqa: E402
 from core.normalize import var_key  # noqa: E402
 from ui.v2 import progress  # noqa: E402
-from ui.v2.i18n import EN, LANG_NAMES, MISSING, V2_TEXT, VI, ZH, translate  # noqa: E402
+from ui.v2.common import V2_TEXT  # noqa: E402  (includes the page translations used at runtime)
+from ui.v2.i18n import EN, LANG_NAMES, MISSING, VI, ZH, translate  # noqa: E402
 
 PAGES = ("library", "fix", "evidence", "model", "review", "normalize", "map", "gaps", "settings")
 # every view of every multi-view screen: (page, view key, views)
@@ -129,7 +130,7 @@ def test_languages_have_same_keys_and_params():
 def _used_keys():
     """Keys passed as string constants to t(...), and title/body/label keys of empty_state(...)."""
     keys = set()
-    for path in list((ROOT / "ui" / "v2").glob("*.py")) + [ROOT / "APP_v2.py"]:
+    for path in list((ROOT / "ui" / "v2").glob("*.py")) + [ROOT / "streamlit_app.py"]:
         tree = ast.parse(path.read_text(encoding="utf-8"))
         for node in ast.walk(tree):
             if not isinstance(node, ast.Call):
@@ -226,7 +227,7 @@ def test_no_hard_coded_ui_text():
     """A string literal with words, given straight to a Streamlit call, would not be translated."""
     bad = []
     for path in list((ROOT / "ui" / "v2").glob("page_*.py")) + [ROOT / "ui" / "v2" / "components.py",
-                                                                 ROOT / "APP_v2.py"]:
+                                                                 ROOT / "streamlit_app.py"]:
         for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
             if isinstance(node, ast.Call) and getattr(node.func, "attr", "") in TEXT_CALLS and node.args:
                 a = node.args[0]
@@ -290,7 +291,7 @@ def test_gap_line_has_a_template_for_every_reason():
 # ------------------------------------------------------------------ 3. AppTest
 def _app():
     from streamlit.testing.v1 import AppTest
-    return AppTest.from_file(str(ROOT / "APP_v2.py"), default_timeout=60)
+    return AppTest.from_file(str(ROOT / "streamlit_app.py"), default_timeout=60)
 
 
 def _goto(at, url_path):
@@ -484,7 +485,7 @@ def test_stepper_and_sidebar_navigation(full_db):
 
 def test_pending_navigation_opens_page_and_view(full_db):
     """A callback (e.g. "ask the agent about this gap" in the classic graph section) cannot switch
-    pages: it leaves a request that APP_v2.py applies on the next run."""
+    pages: it leaves a request that streamlit_app.py applies on the next run."""
     at = _app().run()
     at.session_state["v2_lang"] = EN
     at.session_state["_pending_nav"] = {"page": "gaps", "views": {"v2_gapwork_view": "chat"}}

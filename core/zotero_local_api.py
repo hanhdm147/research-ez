@@ -32,7 +32,7 @@ from core.zotero_models import (NEVER_ITEMS, ZoteroAttachment, ZoteroCollection,
 DEFAULT_BASE_URL = "http://127.0.0.1:23119"
 PAGE = 100
 
-# connection states (event codes for APP.py; no UI text here)
+# connection states (event codes for ui/classic_tools.py; no UI text here)
 READY_BBT = "zotero_ready_bbt"           # Zotero + Better BibTeX ready
 READY_NO_BBT = "zotero_ready_no_bbt"     # Zotero ready, no Better BibTeX
 FORBIDDEN = "zotero_forbidden"           # Zotero runs but the local API setting is off (403)

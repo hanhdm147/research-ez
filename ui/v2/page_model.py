@@ -1,7 +1,7 @@
 """Screen 4 - Research model (B2 / B3, FB-17 / FB-18): from an approved gap | model studio.
 
 From a gap: an approved gap -> a research model with evidence per hypothesis, review, Word / Excel
-download, drawn from the classic APP.py section "model" (ui/classic_embed.py).
+download, drawn from the classic ui/classic_tools.py section "model" (ui/classic_embed.py).
 Model studio: start from a focal outcome (DV) and a theory; one row of the edge table = one
 hypothesis (st.data_editor); the diagram, the library votes (support / contrast / ns), the
 controls of the corpus and the measurement sources follow every edit (core/model_studio.py).

@@ -5,7 +5,7 @@ Run from the project root:
 Checks:
   1. core/review.py: changed cells are found correctly; the quote is marked on the page
   2. core/db.py: edits and approvals are saved; quote/page edits are checked again
-  3. APP.py (Streamlit AppTest): the tab is there in 3 languages, shows the right summary,
+  3. ui/classic_tools.py (Streamlit AppTest): the tab is there in 3 languages, shows the right summary,
      and the re-analysis pop-up warns about approved rows
 """
 
@@ -141,12 +141,12 @@ def test_db():
     check("2j. get_page_text", db.get_page_text("Fake_2020", 3) == PAGES[3] and db.get_page_text("Fake_2020", 9) is None)
 
 
-# ------------------------------------------------------------------ 3. APP.py
+# ------------------------------------------------------------------ 3. ui/classic_tools.py
 def test_app():
     from streamlit.testing.v1 import AppTest
     make_db()
     db.approve_verified("Fake_2020")  # 3 approved rows
-    at = AppTest.from_file(str(ROOT / "APP.py"), default_timeout=90).run()
+    at = AppTest.from_file(str(ROOT / "ui/classic_tools.py"), default_timeout=90).run()
     check("3a. app runs without error", not at.exception, str([e.value for e in at.exception]))
     labels = [t.label for t in at.tabs]
     check("3b. review tab is the 4th tab", len(labels) >= 4 and labels[3] == "✅ Duyệt quan hệ", str(labels))
@@ -160,7 +160,7 @@ def test_app():
     at.radio[0].set_value(list(at.radio[0].options)[0]).run()
     # re-analysis pop-up: needs a key to get past the "no key" message (nothing is sent)
     os.environ["OPENROUTER_API_KEY"] = "test-key-not-real"
-    at = AppTest.from_file(str(ROOT / "APP.py"), default_timeout=90).run()
+    at = AppTest.from_file(str(ROOT / "ui/classic_tools.py"), default_timeout=90).run()
     at.text_input(key="an_typed").input("Fake_2020").run()
     btn = [b for b in at.button if b.label.startswith("🚀") or "phân tích" in b.label.lower()]
     if btn:

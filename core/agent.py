@@ -15,7 +15,7 @@ copied from core/gaps.py by Python. Nothing is saved without a reviewer decision
 A node that calls interrupt() runs again from its start when resumed, so clarify and approval do
 nothing else: no LLM call, no write. The state holds plain dicts / lists / strings only, because the
 SQLite checkpointer stores it (a pending review survives an app restart).
-No UI text here: codes and numbers only, APP.py translates them.
+No UI text here: codes and numbers only, ui/classic_tools.py translates them.
 """
 
 import re

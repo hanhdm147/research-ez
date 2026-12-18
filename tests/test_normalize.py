@@ -7,7 +7,7 @@ Checks:
   2. the prompt; suggest_constructs (batches, dictionary spelling, polarity, bad answers)
   3. core/llm.ask_json: OpenRouter answer, JSON mode refused, retry, fallback to Gemini, all fail
   4. database: variables saved / updated, dictionary filled on confirm, rename and merge
-  5. APP.py (AppTest): empty state, AI suggestions saved, "confirm all", dictionary shown
+  5. ui/classic_tools.py (AppTest): empty state, AI suggestions saved, "confirm all", dictionary shown
 """
 
 import json
@@ -231,7 +231,7 @@ def test_app():
     from streamlit.testing.v1 import AppTest
     db.DB_PATH = str(Path(tempfile.mkdtemp()) / "app.db")
     db.init_db()
-    at = AppTest.from_file(str(ROOT / "APP.py"), default_timeout=90).run()
+    at = AppTest.from_file(str(ROOT / "ui/classic_tools.py"), default_timeout=90).run()
     check("5a. no approved relationships -> clear message",
           any("Chưa có quan hệ nào được duyệt" in i.value for i in at.info) and not at.exception,
           str([e.value for e in at.exception]))
@@ -246,7 +246,7 @@ def test_app():
                  "source": "ai", "ai_definition": "how fast"} for v in variables], ["FakeAI · m"]
     nm.suggest_constructs = fake_suggest
     try:
-        at = AppTest.from_file(str(ROOT / "APP.py"), default_timeout=90).run()
+        at = AppTest.from_file(str(ROOT / "ui/classic_tools.py"), default_timeout=90).run()
         summ = [m.value for m in at.markdown if "biến từ" in m.value]
         check("5b. summary: 6 variables, 6 without suggestion", summ and summ[0].startswith("**6** biến từ 3")
               and "⚪ 6" in summ[0], str(summ))

@@ -373,7 +373,7 @@ def test_screen3_apptest_matrix_workflow_and_zero_ai(matrix_env, lang):
     library.attach_pdf(p2, _make_pdf_bytes("Second paper PDF text"))
     library.set_key_paper(p1, True)
 
-    at = AppTest.from_file(str(ROOT / "APP_v2.py"), default_timeout=60)
+    at = AppTest.from_file(str(ROOT / "streamlit_app.py"), default_timeout=60)
     at.session_state["v2_lang"] = lang
     at._page_hash = calc_hash("reader")
     at.run()
@@ -584,7 +584,7 @@ def test_c2_apptest_full_width_pdf_columns_menu_and_deduped_events(matrix_env, m
     library.attach_pdf(p1, _make_pdf_bytes("Full width reader PDF text on page 1."))
 
     # 1. When project has 0 tables, Columns menu shows the notice and `+ Create table now` button & 100%-width PDF component
-    at = AppTest.from_file(str(ROOT / "APP_v2.py"), default_timeout=60)
+    at = AppTest.from_file(str(ROOT / "streamlit_app.py"), default_timeout=60)
     at.session_state["v2_lang"] = VI
     at._page_hash = calc_hash("reader")
     at.run()

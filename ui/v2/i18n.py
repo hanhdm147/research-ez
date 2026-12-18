@@ -1,7 +1,7 @@
-"""UI text of the new interface (APP_v2.py + ui/v2/) in the 3 languages of APP.py.
+"""UI text of the new interface (streamlit_app.py + ui/v2/) in the 3 languages of ui/classic_tools.py.
 
-Same convention as APP.py: one dict per language, same keys in all three, str.format params.
-The language names are the keys of APP.py's LANGUAGES, so a later merge is a dict update.
+Same convention as ui/classic_tools.py: one dict per language, same keys in all three, str.format params.
+The language names are the keys of ui/classic_tools.py's LANGUAGES, so a later merge is a dict update.
 Processing code still sends codes only; the codes of core/evidence.py (ev_evcard_*, evverdict_*,
 evstrength_*) and core/gaps.py (gaptype_*, gapr_*, gpne_*) are translated here.
 tests/test_app_v2.py checks that every language has every key with the same params.
@@ -459,12 +459,10 @@ V2_TEXT: Dict[str, Dict[str, str]] = {
         "rv_view_table": "Bảng đầy đủ",
         "set_busy": "Một tác vụ AI đang chạy: chỉ đổi API key và model sau khi tác vụ xong.",
         "set_caption": "API key, model và các tùy chọn của ứng dụng.",
-        "set_classic_body": "Mọi công cụ đã nằm trong giao diện này. Nếu vẫn cần giao diện cũ, chạy lệnh dưới đây trong thư mục dự án.",
-        "set_classic_title": "Giao diện cũ 7 tab",
         "set_data_body": "Mọi thứ được lưu trên máy này. API key nằm trong file .env (không bao giờ hiện ra hay đưa lên Git).",
         "set_data_db": "Database: `{path}` · {mb} MB · {papers} bài",
         "set_data_title": "Dữ liệu",
-        "set_lang_body": "Đổi ở nút [VI | EN | 繁體] cuối thanh bên. Giao diện cũ (APP.py) dùng chung lựa chọn này.",
+        "set_lang_body": "Đổi ở nút [VI | EN | 繁體] cuối thanh bên.",
         "set_lang_title": "Ngôn ngữ giao diện",
         "set_view": "Chế độ xem",
         "set_view_api": "API & model",
@@ -958,12 +956,10 @@ V2_TEXT: Dict[str, Dict[str, str]] = {
         "rv_view_table": "Full table",
         "set_busy": "An AI task is running: change API keys and models after it finishes.",
         "set_caption": "API keys, models, and app preferences.",
-        "set_classic_body": "All tools are now in this interface. If you still need the classic interface, run the command below in the project folder.",
-        "set_classic_title": "Classic 7-tab interface",
         "set_data_body": "Everything is saved locally on this computer. API keys are stored in the .env file (never displayed or pushed to Git).",
         "set_data_db": "Database: `{path}` · {mb} MB · {papers} papers",
         "set_data_title": "Data",
-        "set_lang_body": "Switch using [VI | EN | 繁體] at the bottom of the sidebar. The classic interface (APP.py) shares this setting.",
+        "set_lang_body": "Switch using [VI | EN | 繁體] at the bottom of the sidebar.",
         "set_lang_title": "Interface language",
         "set_view": "View",
         "set_view_api": "API & models",
@@ -1457,12 +1453,10 @@ V2_TEXT: Dict[str, Dict[str, str]] = {
         "rv_view_table": "完整表格",
         "set_busy": "有 AI 任務正在執行：請待任務完成後再變更 API key 與模型。",
         "set_caption": "API key、模型與應用程式偏好設定。",
-        "set_classic_body": "所有工具皆已整合於此介面。若仍需使用舊版介面，請在專案資料夾中執行以下指令。",
-        "set_classic_title": "經典 7 分頁介面",
         "set_data_body": "所有資料皆儲存於這台電腦上。API key 存放於 .env 檔（絕不顯示，也不會上傳至 Git）。",
         "set_data_db": "資料庫：`{path}` · {mb} MB · {papers} 篇論文",
         "set_data_title": "資料",
-        "set_lang_body": "請在側邊欄底部的 [VI | EN | 繁體] 按鈕切換，舊版介面（APP.py）共用此設定。",
+        "set_lang_body": "請在側邊欄底部的 [VI | EN | 繁體] 按鈕切換。",
         "set_lang_title": "介面語言",
         "set_view": "檢視",
         "set_view_api": "API 與模型",

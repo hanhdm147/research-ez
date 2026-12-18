@@ -283,7 +283,7 @@ def app(data, monkeypatch):
 
     def go():
         from streamlit.testing.v1 import AppTest
-        at = AppTest.from_file(str(ROOT / "APP.py"), default_timeout=90).run()
+        at = AppTest.from_file(str(ROOT / "ui/classic_tools.py"), default_timeout=90).run()
         assert not at.exception, [e.value for e in at.exception]
         return at
     return go, ask

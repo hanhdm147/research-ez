@@ -23,7 +23,7 @@ from ui.v2.progress import verify_key
 
 SIGN_ICON = {"+": "➕", "-": "➖", "0": "⭕", "~": "〰️"}
 FORM_SIGN = {"linear_positive": "+", "linear_negative": "-", "not_significant": "0", "nonlinear": "~"}
-PAPERS_DIR = Path("data/papers")   # same folder as APP.py
+PAPERS_DIR = Path("data/papers")   # same folder as ui/classic_tools.py
 CHIP_MAX = 16                      # label budget: citekey cut with … after 16 characters
 
 

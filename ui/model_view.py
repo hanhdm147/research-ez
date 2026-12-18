@@ -1,4 +1,4 @@
-"""Research-model drawing shared by the classic review tab (APP.py) and the Verify screen (APP_v2.py).
+"""Research-model drawing shared by the classic review tab (ui/classic_tools.py) and the Verify screen (streamlit_app.py).
 
 The caller passes the texts already translated (both interfaces have their own text tables),
 so this module holds no UI text. The DOT text comes from core/model_diagram.py.

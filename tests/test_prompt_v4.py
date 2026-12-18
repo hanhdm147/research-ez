@@ -152,7 +152,7 @@ def test_extract_to_snapshot_writes_files_and_survives_errors(tmp_path):
 
 # ------------------------------------------------------------ UI strings
 def test_review_labels_in_three_languages():
-    app = (ROOT / "APP.py").read_text(encoding="utf-8")
+    app = (ROOT / "ui/classic_tools.py").read_text(encoding="utf-8")
     for key in ("rev_c_study", "rev_c_cond", "rev_c_sample", "rev_c_effect"):
         assert app.count(f'"{key}":') == 3, key
     for col in ("study_id", "conditions", "sample", "effect_size"):

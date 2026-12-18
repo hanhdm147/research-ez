@@ -1,6 +1,6 @@
 # Gap Card quality v2: evidence packet, citation gate, rubric, golden benchmark
 
-*Added 02/12/2026 (cloud thread, part 3 of the upgrade plan). New files only: APP.py and the
+*Added 02/12/2026 (cloud thread, part 3 of the upgrade plan). New files only: ui/classic_tools.py and the
 existing `core/` files are unchanged. Wiring into the Step 6b agent graph is a local follow-up.*
 
 ## 1. Why
@@ -116,36 +116,36 @@ how real free models behave: that needs the `--live` run.
    the 10-question scorer keep working.
 2. `search_openalex`: wrap `core.discovery.search_keywords` (from 2021, OpenAlex key from `.env`).
 3. Run `--live` once per output language and record the results in the Handoff.
-4. Add the UI strings below to APP.py (3 languages).
+4. Add the UI strings below to ui/classic_tools.py (3 languages).
 
-### UI strings (keys for APP.py)
+### UI strings (keys for ui/classic_tools.py)
 
-| Key | 🇻🇳 Tiếng Việt | 🇬🇧 English | 🇹🇼 繁體中文 |
-|---|---|---|---|
-| `gc_tier_A` | Hạng A – sẵn sàng thành đề cương | Tier A – ready for a proposal | A 級 – 可轉為研究計畫 |
-| `gc_tier_B` | Hạng B – cần thu hẹp hoặc thêm bài | Tier B – needs a narrower angle or more papers | B 級 – 需聚焦或補充文獻 |
-| `gc_tier_C` | Hạng C – tham khảo / trùng ý tưởng | Tier C – reference only / idea already taken | C 級 – 僅供參考／已有研究 |
-| `gc_score` | Điểm: {total}/100 | Score: {total}/100 | 分數：{total}/100 |
-| `gc_auto_fail` | Bị chặn: trích dẫn hoặc dấu tác động sai sau 1 lần sửa | Blocked: wrong citation or effect sign after one repair | 已阻擋：修正一次後引用或效果方向仍錯誤 |
-| `gc_verdict_CONFIRMED_NOVEL` | Mới – chưa thấy bài giải quyết | Novel – no paper solves it yet | 新穎 – 尚無研究解決 |
-| `gc_verdict_PARTIALLY_ADDRESSED` | Đã có bài gần – cần xoay hướng | Partly addressed – pivot needed | 部分已研究 – 需調整切入點 |
-| `gc_verdict_ALREADY_SOLVED` | Đã có bài giải quyết | Already solved | 已有研究解決 |
-| `gc_verdict_UNVERIFIED_MISSING_ABSTRACT` | Chỉ đối chiếu theo tiêu đề – cần kiểm tra thủ công | Title-only check – verify by hand | 僅比對標題 – 需人工確認 |
-| `gc_flag_preliminary` | Bằng chứng sơ khởi (1 bài) | Preliminary evidence (one paper) | 初步證據（單一文獻） |
-| `gc_type_TRUE_CONTRADICTION` | Mâu thuẫn thật | True contradiction | 真實矛盾 |
-| `gc_type_SUPPRESSION_MECHANISM` | Cơ chế triệt tiêu | Suppression mechanism | 抑制機制 |
-| `gc_type_CONTEXT_BOUNDARY` | Điều kiện biên bối cảnh | Context boundary | 情境邊界 |
-| `gc_type_MEASUREMENT_GAP` | Khoảng trống đo lường | Measurement gap | 測量缺口 |
-| `gc_type_MODERATOR_GAP` | Khoảng trống biến điều tiết | Moderator gap | 調節變數缺口 |
-| `gc_type_MEDIATION_BRIDGE` | Cầu nối trung gian | Mediation bridge | 中介橋接 |
-| `gc_type_AUTHOR_STATED_GAP` | Tác giả tự nêu | Author-stated gap | 作者自述缺口 |
-| `gc_rule_CG-01` | Trích dẫn ngoài danh sách cho phép | Citation outside the allowed list | 引用不在允許清單內 |
-| `gc_rule_CG-02` | Mã bằng chứng không khớp bài báo | Evidence id does not match the paper | 證據編號與文獻不符 |
-| `gc_rule_CG-03` | Sai dấu hoặc sai loại hiệu ứng | Wrong sign or effect type | 效果方向或類型錯誤 |
-| `gc_rule_CG-04` | Gọi cơ chế triệt tiêu là mâu thuẫn | Suppression labelled as contradiction | 將抑制效果誤標為矛盾 |
-| `gc_rule_CG-05` | Chung chung, thiếu tên construct | Vague, constructs not named | 過於籠統，未點名構念 |
-| `gc_rule_CG-06` | Thiết kế lặp lại hạn chế cũ (−5) | Design repeats the old limitation (−5) | 設計重複既有限制（−5） |
-| `gc_rule_CG-07` | Áp trần điểm tự động | Automatic score cap | 自動分數上限 |
+| Key | 🇬🇧 English | 🇹🇼 繁體中文 |
+|---|---|---|
+| `gc_tier_A` | Tier A – ready for a proposal | A 級 – 可轉為研究計畫 |
+| `gc_tier_B` | Tier B – needs a narrower angle or more papers | B 級 – 需聚焦或補充文獻 |
+| `gc_tier_C` | Tier C – reference only / idea already taken | C 級 – 僅供參考／已有研究 |
+| `gc_score` | Score: {total}/100 | 分數：{total}/100 |
+| `gc_auto_fail` | Blocked: wrong citation or effect sign after one repair | 已阻擋：修正一次後引用或效果方向仍錯誤 |
+| `gc_verdict_CONFIRMED_NOVEL` | Novel – no paper solves it yet | 新穎 – 尚無研究解決 |
+| `gc_verdict_PARTIALLY_ADDRESSED` | Partly addressed – pivot needed | 部分已研究 – 需調整切入點 |
+| `gc_verdict_ALREADY_SOLVED` | Already solved | 已有研究解決 |
+| `gc_verdict_UNVERIFIED_MISSING_ABSTRACT` | Title-only check – verify by hand | 僅比對標題 – 需人工確認 |
+| `gc_flag_preliminary` | Preliminary evidence (one paper) | 初步證據（單一文獻） |
+| `gc_type_TRUE_CONTRADICTION` | True contradiction | 真實矛盾 |
+| `gc_type_SUPPRESSION_MECHANISM` | Suppression mechanism | 抑制機制 |
+| `gc_type_CONTEXT_BOUNDARY` | Context boundary | 情境邊界 |
+| `gc_type_MEASUREMENT_GAP` | Measurement gap | 測量缺口 |
+| `gc_type_MODERATOR_GAP` | Moderator gap | 調節變數缺口 |
+| `gc_type_MEDIATION_BRIDGE` | Mediation bridge | 中介橋接 |
+| `gc_type_AUTHOR_STATED_GAP` | Author-stated gap | 作者自述缺口 |
+| `gc_rule_CG-01` | Citation outside the allowed list | 引用不在允許清單內 |
+| `gc_rule_CG-02` | Evidence id does not match the paper | 證據編號與文獻不符 |
+| `gc_rule_CG-03` | Wrong sign or effect type | 效果方向或類型錯誤 |
+| `gc_rule_CG-04` | Suppression labelled as contradiction | 將抑制效果誤標為矛盾 |
+| `gc_rule_CG-05` | Vague, constructs not named | 過於籠統，未點名構念 |
+| `gc_rule_CG-06` | Design repeats the old limitation (−5) | 設計重複既有限制（−5） |
+| `gc_rule_CG-07` | Automatic score cap | 自動分數上限 |
 
 ## 8. Limits
 

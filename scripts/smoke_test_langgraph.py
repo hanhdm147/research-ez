@@ -3,7 +3,7 @@
 No API key and no GPU needed. The "LLM" is a fake function, so this checks only
 the orchestration part of Research EZ (formerly Research Gap Copilot).
 
-Run:  pip install langgraph   then   python smoke_test_langgraph.py
+Run:  pip install langgraph   then   python scripts/smoke_test_langgraph.py
 """
 from typing import TypedDict
 

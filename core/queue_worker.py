@@ -12,7 +12,7 @@ and a simulated clock:
 - auditor:    (job dict, list of chunk outputs) -> list of targeted-retry chunk specs
               (table_auditor; each spec needs a 'table_ref'; at most one retry per table)
 
-Wiring into APP.py, the real chunker (pdf_sectioner / table_extractor / chunk_filter), the
+Wiring into ui/classic_tools.py, the real chunker (pdf_sectioner / table_extractor / chunk_filter), the
 real committer and table_auditor are local follow-ups.
 """
 

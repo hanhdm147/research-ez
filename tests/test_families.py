@@ -218,7 +218,7 @@ def test_app():
     db.DB_PATH = str(Path(tempfile.mkdtemp()) / "app.db")
     db.init_db()
     add_data()
-    at = AppTest.from_file(str(ROOT / "APP.py"), default_timeout=120).run()
+    at = AppTest.from_file(str(ROOT / "ui/classic_tools.py"), default_timeout=120).run()
     check("5a. app runs", not at.exception, str([e.value for e in at.exception]))
     summ = [m.value for m in at.markdown if "đã xác nhận nhóm" in m.value]
     check("5b. family summary: 6 constructs, 6 suggested (one is a merge), 0 families in use",
@@ -284,7 +284,7 @@ def test_ai_jobs():
         return json.dumps({"items": items})
     try:
         llm._gemini_generate = broken
-        at = AppTest.from_file(str(ROOT / "APP.py"), default_timeout=120).run()
+        at = AppTest.from_file(str(ROOT / "ui/classic_tools.py"), default_timeout=120).run()
         at.button(key="nm_suggest").click().run()
         check("6a. AI error -> error message, nothing saved, page unlocked",
               any("quota gone" in e.value for e in at.error) and db.list_variables() == {}

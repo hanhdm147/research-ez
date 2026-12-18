@@ -336,7 +336,7 @@ def test_framing_table_leads_cards_exports(tmp_db):
 # ------------------------------------------------------------------ 6. AppTest
 def _app():
     from streamlit.testing.v1 import AppTest
-    return AppTest.from_file(str(ROOT / "APP_v2.py"), default_timeout=60)
+    return AppTest.from_file(str(ROOT / "streamlit_app.py"), default_timeout=60)
 
 
 def _goto(at, url_path):

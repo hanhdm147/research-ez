@@ -3,7 +3,7 @@
 API & models: the same block as the classic sidebar (ui/api_settings.py): OpenRouter free models,
 Gemini backup, OpenAlex key, each checked before it is saved to .env (values are never shown).
 Preferences: decision log and .bib exports, interface language (the switch at the top of the sidebar),
-where the data lives, and how to start the classic 7-tab interface on its own. The review scope
+and local data storage. The review scope
 (topic, focal DV) moved to Screen 1 in redesign step 7.
 """
 
@@ -89,9 +89,6 @@ def _view_prefs() -> None:
         st.markdown(t("set_data_db", path=os.path.abspath(db.DB_PATH), mb=f"{size:.1f}",
                       papers=len(db.list_papers())))
         st.caption(t("set_data_body"))
-    with st.expander(t("set_optional_classic"), expanded=False, key="set_classic_box"):
-        st.caption(t("set_classic_body"))
-        st.code("streamlit run APP.py", language=None)
 
 
 def render() -> None:

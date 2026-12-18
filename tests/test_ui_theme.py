@@ -94,7 +94,7 @@ def test_style_block_has_vars():                                    # AC8
 def test_css_injected_in_app():                                     # AC8
     from streamlit.testing.v1 import AppTest
 
-    at = AppTest.from_file(str(ROOT / "APP_v2.py"), default_timeout=60).run()
+    at = AppTest.from_file(str(ROOT / "streamlit_app.py"), default_timeout=60).run()
     assert not at.exception
     assert any("--rez-card" in (getattr(h, "proto", None) and h.proto.body or "") for h in at.get("html"))
 
@@ -135,7 +135,7 @@ def test_logo_files():                                              # AC14
     for name in ("research_ez_logo.svg", "research_ez_logo_dark.svg"):
         root = ET.parse(ROOT / "assets" / name).getroot()
         assert root.tag.endswith("svg")
-    assert "st.logo(" in (ROOT / "APP_v2.py").read_text(encoding="utf-8")
+    assert "st.logo(" in (ROOT / "streamlit_app.py").read_text(encoding="utf-8")
 
 
 def test_brand_files_and_page_title():
@@ -144,7 +144,7 @@ def test_brand_files_and_page_title():
     names = [f"{kind}_{tone}.svg" for kind in ("lockup", "mark", "favicon16", "favicon32") for tone in ("light", "dark")]
     for name in names:
         assert ET.parse(ROOT / "assets" / "brand" / name).getroot().tag.endswith("svg")
-    app = (ROOT / "APP_v2.py").read_text(encoding="utf-8")
+    app = (ROOT / "streamlit_app.py").read_text(encoding="utf-8")
     assert 'page_title="Research EZ",' in app
     assert 'st.logo(str(_BRAND / "lockup_dark.svg"), size="large"' in app
 
@@ -165,7 +165,7 @@ def test_header_and_kpis_in_app(lang_name, tmp_path, monkeypatch):   # AC10, AC1
     import core.db as db
 
     monkeypatch.setattr(db, "DB_PATH", str(tmp_path / "t.db"))
-    at = AppTest.from_file(str(ROOT / "APP_v2.py"), default_timeout=60)
+    at = AppTest.from_file(str(ROOT / "streamlit_app.py"), default_timeout=60)
     at.session_state["v2_lang"] = lang_name
     at.run()
     assert not at.exception
@@ -270,7 +270,7 @@ def test_library_navigation_and_disabled_theme_in_app(lang_name, tmp_path, monke
     monkeypatch.setattr(db, "DB_PATH", str(tmp_path / "t.db"))
     monkeypatch.setattr(library_storage, "_root", lambda base_dir: tmp_path / "Projects")
     project = library_storage.create_project("Thesis")
-    at = AppTest.from_file(str(ROOT / "APP_v2.py"), default_timeout=60)
+    at = AppTest.from_file(str(ROOT / "streamlit_app.py"), default_timeout=60)
     at.session_state["v2_lang"] = lang_name
     at._page_hash = calc_hash("scout-library")
     at.run()

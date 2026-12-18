@@ -89,11 +89,7 @@ def test_settings_optional_blocks_default_to_collapsed(tmp_db, language):
     _goto(at, "settings")
     assert not at.exception
     assert at.segmented_control(key="v2_settings_view").value == "prefs"
-    labels = [exp.label for exp in at.get("expander")]
-    assert strings["set_optional_classic"] in labels
-    classic = next(exp for exp in at.get("expander") if exp.label == strings["set_optional_classic"])
-    assert not classic.proto.expanded
-    assert classic.get("code")[0].value == "streamlit run APP.py"
+    assert not any(code.value.startswith("streamlit run ") for code in at.get("code"))
 
 
 @pytest.mark.parametrize("language", LANG_NAMES)

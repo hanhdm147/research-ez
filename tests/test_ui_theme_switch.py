@@ -36,7 +36,7 @@ def test_app_marks_body_with_the_theme(tmp_path, monkeypatch):
     import core.db as db
 
     monkeypatch.setattr(db, "DB_PATH", str(tmp_path / "t.db"))
-    at = AppTest.from_file(str(ROOT / "APP_v2.py"), default_timeout=60)
+    at = AppTest.from_file(str(ROOT / "streamlit_app.py"), default_timeout=60)
     at.run()
     assert not at.exception
     script = next(h.proto.body for h in at.get("html") if 'id="rez-page-scroll"' in h.proto.body)

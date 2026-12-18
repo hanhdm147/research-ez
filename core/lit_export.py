@@ -1,7 +1,7 @@
 """Literature-review exports: a concept matrix for Excel, and citations as RIS and BibTeX.
 
 Pure functions plus one thin DB loader. No AI, no Streamlit, no UI text: the sheet titles and
-column headers below are English defaults that the caller may replace with `labels=` (APP.py can
+column headers below are English defaults that the caller may replace with `labels=` (ui/classic_tools.py can
 pass its VI / EN / zh-TW strings), and progress is reported only as event codes with `emit()`.
 
 Data rules (same as the graph, core/graph.py):
@@ -47,7 +47,7 @@ from core.graph import COUNTED_ROLES, build_tests
 
 StatusFn = Optional[Callable[[str, Dict], None]]
 
-# Event codes sent with emit(); APP.py translates them as ev_<code>.
+# Event codes sent with emit(); ui/classic_tools.py translates them as ev_<code>.
 EVENT_CODES = ("export_no_data", "export_matrix_ready", "export_citations_ready")
 
 SIGN_TEXT = {"+": "+", "-": "-", "0": "ns", "~": "~"}

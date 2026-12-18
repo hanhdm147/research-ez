@@ -15,7 +15,7 @@ def _open(lang=EN, **state):
     from streamlit.testing.v1 import AppTest
     from streamlit.util import calc_hash
 
-    at = AppTest.from_file(str(ROOT / "APP_v2.py"), default_timeout=60)
+    at = AppTest.from_file(str(ROOT / "streamlit_app.py"), default_timeout=60)
     at.session_state["v2_lang"] = lang
     for k, v in state.items():
         at.session_state[k] = v

@@ -1,6 +1,6 @@
 """Inject ui/style.css into the Streamlit page.
 
-Wiring in APP.py (one line, right after st.set_page_config(...)):
+Wiring in ui/classic_tools.py (one line, right after st.set_page_config(...)):
 
     from ui.style import apply_style; apply_style()
 

@@ -31,7 +31,7 @@ Labels (effect_type):
 
 Each label: {effect_type, mediator, source_method (QUOTE_RULE | ROLE | TRIANGLE_GRAPH | COMBINED),
 confidence (0..1, confidence in the label itself), needs_review (bool), context, reason_code,
-cues: [matched cue names]}. reason_code is an event code (no UI text in core/): APP.py
+cues: [matched cue names]}. reason_code is an event code (no UI text in core/): ui/classic_tools.py
 translates "ev_effreason_<reason_code>".
 
 The patterns are plain Python constants so they can be edited without touching the logic;

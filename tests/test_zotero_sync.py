@@ -46,7 +46,7 @@ def env(tmp_path, monkeypatch):
 
 
 def add_main_paper(citekey, doi="", title="", author="", year=None, pdf_text=None, tmp=None):
-    """A paper uploaded by hand before Zotero was connected (same steps as APP.py)."""
+    """A paper uploaded by hand before Zotero was connected (same steps as ui/classic_tools.py)."""
     from core.ingest import ingest_pdf
     pdf = make_pdf(tmp / "manual" / f"{citekey}_upload.pdf", pdf_text or f"manual {citekey}")
     ingest_pdf(str(pdf), citekey)

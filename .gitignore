@@ -30,3 +30,13 @@ exports/
 # search cache and agent checkpoints stay on this computer
 data/sjr/
 data/scout_cache/
+
+# Local editors, agent tools, test caches and database copies
+.vscode/
+.claude/
+.agents/
+skills-lock.json
+.pytest*/
+*.bak*
+*.sqlite*
+.idea/

@@ -1,6 +1,6 @@
 # Direct / indirect / total effect separation
 
-Status: core modules + tests (cloud PR). Not yet wired into `APP.py` or `core/gap_map.py`; see "Local follow-up".
+Status: core modules + tests (cloud PR). Not yet wired into `ui/classic_tools.py` or `core/gap_map.py`; see "Local follow-up".
 
 ## Problem
 
@@ -52,7 +52,7 @@ Cell status (first rule that applies): `TRUE_CONTRADICTION` → `SUPPRESSION_MEC
 | ≥ 90% accuracy on ~30 hand-labelled quotes | **Not checked**: needs Hân's labels on the real papers (`eval/effect_labels/README.md`); scorer tested on fake labels only |
 | Whole gap map for 500 relations < 1 s | Tested on fake data (Linux cloud container); not timed on the Windows machine |
 
-## Local follow-up (needs `APP.py` / existing `core/` files)
+## Local follow-up (needs `ui/classic_tools.py` / existing `core/` files)
 
 1. Gap map: build cells with `effect_contradictions.analyze_db()` (or `analyze_cells(tests, labels, variables)`)
    and show the separated counts / status; keep `core/gap_map.py` colours, add a symbol for suppression.
@@ -71,46 +71,46 @@ Cell status (first rule that applies): `TRUE_CONTRADICTION` → `SUPPRESSION_MEC
 Parameters in braces. `{status}`, `{pattern}` are codes: translate with `effstatus_<status>` and
 `effpattern_<pattern>`. `{layer}` is `direct`, `total` or `indirect:<M>`.
 
-| Code | 🇬🇧 English | 🇻🇳 Tiếng Việt | 🇹🇼 繁體中文 |
-|---|---|---|---|
-| `effsep_status` | {x} → {y}: {status} | {x} → {y}: {status} | {x} → {y}：{status} |
-| `effsep_layer_counts` | {layer}: {n} tests in {n_papers} papers (+{pos} / −{neg} / ns {ns} / nonlinear {nonlinear}) | {layer}: {n} kiểm định trong {n_papers} bài (+{pos} / −{neg} / ns {ns} / phi tuyến {nonlinear}) | {layer}：{n_papers} 篇論文共 {n} 項檢定（+{pos} / −{neg} / 不顯著 {ns} / 非線性 {nonlinear}） |
-| `effsep_indirect_counts` | Indirect via {mediator}: {n} tests in {n_papers} papers (+{pos} / −{neg} / ns {ns}) | Gián tiếp qua {mediator}: {n} kiểm định trong {n_papers} bài (+{pos} / −{neg} / ns {ns}) | 經由 {mediator} 的間接效果：{n_papers} 篇論文共 {n} 項檢定（+{pos} / −{neg} / 不顯著 {ns}） |
-| `effsep_contradiction` | Real contradiction in {layer}: positive in {papers_pos}, negative in {papers_neg} | Mâu thuẫn thật ở {layer}: dương trong {papers_pos}, âm trong {papers_neg} | {layer} 存在真正矛盾：{papers_pos} 為正，{papers_neg} 為負 |
-| `effsep_suppression` | Suppression (competitive mediation) via {mediator} ({scope}, {citekey}) | Cơ chế triệt tiêu (mediation cạnh tranh) qua {mediator} ({scope}, {citekey}) | 經由 {mediator} 的抑制效果（競爭性中介）（{scope}，{citekey}） |
-| `effsep_mediator_divergence` | Indirect effects differ by mediator: positive via {mediators_pos}, negative via {mediators_neg} | Hiệu ứng gián tiếp khác nhau theo biến trung gian: dương qua {mediators_pos}, âm qua {mediators_neg} | 間接效果依中介變數而異：經由 {mediators_pos} 為正，經由 {mediators_neg} 為負 |
-| `effsep_cross_layer` | {layer_a} is {sign_a} but {layer_b} is {sign_b} (different papers) | {layer_a} mang dấu {sign_a} nhưng {layer_b} mang dấu {sign_b} (khác bài) | {layer_a} 為 {sign_a}，但 {layer_b} 為 {sign_b}（不同論文） |
-| `effsep_needs_review` | {n_rows} rows need an effect-type check | {n_rows} dòng cần kiểm tra loại tác động | {n_rows} 筆需確認效果類型 |
-| `effsep_naive_changed` | Shown as "{naive_status}" before; with effects separated: {status} | Trước đây hiện là "{naive_status}"; sau khi tách tác động: {status} | 先前顯示為「{naive_status}」；區分效果後：{status} |
-| `effstatus_TRUE_CONTRADICTION` | Real contradiction | Mâu thuẫn thật | 真正矛盾 |
-| `effstatus_SUPPRESSION_MECHANISM` | Suppression / competitive mediation | Triệt tiêu / mediation cạnh tranh | 抑制效果／競爭性中介 |
-| `effstatus_MEDIATOR_DIVERGENCE` | Differs by mediator | Khác nhau theo biến trung gian | 依中介變數而異 |
-| `effstatus_MIXED` | Mixed (significant and not significant) | Lẫn lộn (có và không có ý nghĩa) | 混合（顯著與不顯著） |
-| `effstatus_CONSISTENT` | Consistent | Nhất quán | 一致 |
-| `effstatus_INSUFFICIENT_DATA` | Not enough data | Chưa đủ dữ liệu | 資料不足 |
-| `effpattern_COMPLEMENTARY` | Complementary mediation | Mediation bổ sung | 互補性中介 |
-| `effpattern_COMPETITIVE` | Competitive mediation | Mediation cạnh tranh | 競爭性中介 |
-| `effpattern_INDIRECT_ONLY` | Indirect-only (full) mediation | Chỉ gián tiếp (mediation toàn phần) | 僅間接（完全中介） |
-| `effpattern_DIRECT_ONLY` | Direct only, no mediation | Chỉ trực tiếp, không có mediation | 僅直接效果，無中介 |
-| `effpattern_NO_EFFECT` | No effect | Không có tác động | 無效果 |
-| `effpattern_INCONCLUSIVE` | Inconclusive | Chưa kết luận được | 無法判定 |
+| Code | 🇬🇧 English | 🇹🇼 繁體中文 |
+|---|---|---|
+| `effsep_status` | {x} → {y}: {status} | {x} → {y}：{status} |
+| `effsep_layer_counts` | {layer}: {n} tests in {n_papers} papers (+{pos} / −{neg} / ns {ns} / nonlinear {nonlinear}) | {layer}：{n_papers} 篇論文共 {n} 項檢定（+{pos} / −{neg} / 不顯著 {ns} / 非線性 {nonlinear}） |
+| `effsep_indirect_counts` | Indirect via {mediator}: {n} tests in {n_papers} papers (+{pos} / −{neg} / ns {ns}) | 經由 {mediator} 的間接效果：{n_papers} 篇論文共 {n} 項檢定（+{pos} / −{neg} / 不顯著 {ns}） |
+| `effsep_contradiction` | Real contradiction in {layer}: positive in {papers_pos}, negative in {papers_neg} | {layer} 存在真正矛盾：{papers_pos} 為正，{papers_neg} 為負 |
+| `effsep_suppression` | Suppression (competitive mediation) via {mediator} ({scope}, {citekey}) | 經由 {mediator} 的抑制效果（競爭性中介）（{scope}，{citekey}） |
+| `effsep_mediator_divergence` | Indirect effects differ by mediator: positive via {mediators_pos}, negative via {mediators_neg} | 間接效果依中介變數而異：經由 {mediators_pos} 為正，經由 {mediators_neg} 為負 |
+| `effsep_cross_layer` | {layer_a} is {sign_a} but {layer_b} is {sign_b} (different papers) | {layer_a} 為 {sign_a}，但 {layer_b} 為 {sign_b}（不同論文） |
+| `effsep_needs_review` | {n_rows} rows need an effect-type check | {n_rows} 筆需確認效果類型 |
+| `effsep_naive_changed` | Shown as "{naive_status}" before; with effects separated: {status} | 先前顯示為「{naive_status}」；區分效果後：{status} |
+| `effstatus_TRUE_CONTRADICTION` | Real contradiction | 真正矛盾 |
+| `effstatus_SUPPRESSION_MECHANISM` | Suppression / competitive mediation | 抑制效果／競爭性中介 |
+| `effstatus_MEDIATOR_DIVERGENCE` | Differs by mediator | 依中介變數而異 |
+| `effstatus_MIXED` | Mixed (significant and not significant) | 混合（顯著與不顯著） |
+| `effstatus_CONSISTENT` | Consistent | 一致 |
+| `effstatus_INSUFFICIENT_DATA` | Not enough data | 資料不足 |
+| `effpattern_COMPLEMENTARY` | Complementary mediation | 互補性中介 |
+| `effpattern_COMPETITIVE` | Competitive mediation | 競爭性中介 |
+| `effpattern_INDIRECT_ONLY` | Indirect-only (full) mediation | 僅間接（完全中介） |
+| `effpattern_DIRECT_ONLY` | Direct only, no mediation | 僅直接效果，無中介 |
+| `effpattern_NO_EFFECT` | No effect | 無效果 |
+| `effpattern_INCONCLUSIVE` | Inconclusive | 無法判定 |
 
 Classifier reason codes (`ev_effreason_<code>`, shown next to a label in the Review tab):
 
-| Code | 🇬🇧 English | 🇻🇳 Tiếng Việt | 🇹🇼 繁體中文 |
-|---|---|---|---|
-| `plain_effect` | Plain effect, no mediator in this paper | Tác động thường, bài không có biến trung gian | 一般效果，本文無中介變數 |
-| `c_or_c_prime` | Total or direct effect? The paper also tests a mediator | Tổng hay trực tiếp? Bài cũng kiểm định biến trung gian | 總效果或直接效果？本文亦檢定中介變數 |
-| `quote_direct` | Quote names the direct effect | Câu trích nêu tác động trực tiếp | 引文指出直接效果 |
-| `quote_total` | Quote names the total effect | Câu trích nêu tác động tổng | 引文指出總效果 |
-| `quote_overall` | Quote names the overall effect | Câu trích nêu tác động tổng thể | 引文指出整體效果 |
-| `mediation_row` | Mediation row | Dòng mediation | 中介分析列 |
-| `mediation_row_indirect_cue` | Mediation row, quote names the indirect effect | Dòng mediation, câu trích nêu tác động gián tiếp | 中介分析列，引文指出間接效果 |
-| `mediation_row_quotes_direct` | Mediation row, but the quote reports the direct effect | Dòng mediation nhưng câu trích nêu tác động trực tiếp | 中介分析列，但引文報告直接效果 |
-| `mediation_row_quotes_total` | Mediation row, but the quote reports the total effect | Dòng mediation nhưng câu trích nêu tác động tổng | 中介分析列，但引文報告總效果 |
-| `mediation_row_no_mediator` | Mediation row without a mediator name | Dòng mediation thiếu tên biến trung gian | 中介分析列缺少中介變數名稱 |
-| `direct_row_quotes_indirect` | Direct row, but the quote reports an indirect effect | Dòng trực tiếp nhưng câu trích nêu tác động gián tiếp | 直接效果列，但引文報告間接效果 |
-| `quote_direct_and_indirect` | Quote names both the direct and the indirect effect | Câu trích nêu cả tác động trực tiếp và gián tiếp | 引文同時提及直接與間接效果 |
-| `quote_conflicting_cues` | Quote names several effect types | Câu trích nêu nhiều loại tác động | 引文提及多種效果類型 |
-| `generic_mediation_cue` | Quote mentions mediation without naming the effect | Câu trích nhắc mediation nhưng không nêu loại tác động | 引文提及中介但未指明效果 |
-| `moderation_row` | Moderation row (not counted) | Dòng moderation (không tính) | 調節效果列（不計入） |
+| Code | 🇬🇧 English | 🇹🇼 繁體中文 |
+|---|---|---|
+| `plain_effect` | Plain effect, no mediator in this paper | 一般效果，本文無中介變數 |
+| `c_or_c_prime` | Total or direct effect? The paper also tests a mediator | 總效果或直接效果？本文亦檢定中介變數 |
+| `quote_direct` | Quote names the direct effect | 引文指出直接效果 |
+| `quote_total` | Quote names the total effect | 引文指出總效果 |
+| `quote_overall` | Quote names the overall effect | 引文指出整體效果 |
+| `mediation_row` | Mediation row | 中介分析列 |
+| `mediation_row_indirect_cue` | Mediation row, quote names the indirect effect | 中介分析列，引文指出間接效果 |
+| `mediation_row_quotes_direct` | Mediation row, but the quote reports the direct effect | 中介分析列，但引文報告直接效果 |
+| `mediation_row_quotes_total` | Mediation row, but the quote reports the total effect | 中介分析列，但引文報告總效果 |
+| `mediation_row_no_mediator` | Mediation row without a mediator name | 中介分析列缺少中介變數名稱 |
+| `direct_row_quotes_indirect` | Direct row, but the quote reports an indirect effect | 直接效果列，但引文報告間接效果 |
+| `quote_direct_and_indirect` | Quote names both the direct and the indirect effect | 引文同時提及直接與間接效果 |
+| `quote_conflicting_cues` | Quote names several effect types | 引文提及多種效果類型 |
+| `generic_mediation_cue` | Quote mentions mediation without naming the effect | 引文提及中介但未指明效果 |
+| `moderation_row` | Moderation row (not counted) | 調節效果列（不計入） |

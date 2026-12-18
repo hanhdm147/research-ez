@@ -1,4 +1,4 @@
-"""Tests for step 6b-2 (💬 Chat for Gaps tab in APP.py): Streamlit AppTest with a fake LLM and a
+"""Tests for step 6b-2 (💬 Chat for Gaps tab in ui/classic_tools.py): Streamlit AppTest with a fake LLM and a
 temporary DB. No network.
 
 Run from the project root:
@@ -74,7 +74,7 @@ def app(tmp_path, monkeypatch):
 
     def run():
         from streamlit.testing.v1 import AppTest
-        at = AppTest.from_file(str(ROOT / "APP.py"), default_timeout=90).run()
+        at = AppTest.from_file(str(ROOT / "ui/classic_tools.py"), default_timeout=90).run()
         assert not at.exception, [e.value for e in at.exception]
         return at
     return run, fake
@@ -241,7 +241,7 @@ def test_other_languages(app, lang):
 
 
 def test_every_string_exists_in_three_languages():
-    source = (ROOT / "APP.py").read_text(encoding="utf-8")
+    source = (ROOT / "ui/classic_tools.py").read_text(encoding="utf-8")
     texts = ast.literal_eval(re.search(r"^AGENT_TEXT = (\{.*?^\})", source, re.S | re.M).group(1))
     assert len(texts) == 3
     keys = [set(t) for t in texts.values()]

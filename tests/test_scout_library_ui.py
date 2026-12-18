@@ -23,7 +23,7 @@ def library_ui(tmp_path, monkeypatch):
 
 
 def _open(language=EN, page="scout-library"):
-    at = AppTest.from_file(str(ROOT / "APP_v2.py"), default_timeout=30)
+    at = AppTest.from_file(str(ROOT / "streamlit_app.py"), default_timeout=30)
     at.session_state["v2_lang"] = language
     at._page_hash = calc_hash(page)
     at.run()

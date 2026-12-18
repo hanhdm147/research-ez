@@ -94,7 +94,7 @@ def test_empty():
     assert n == 0 and dot.startswith("digraph")
 
 
-# ------------------------------------------------------------ APP.py and APP_v2.py
+# ------------------------------------------------------------ ui/classic_tools.py and streamlit_app.py
 def _texts(at):
     return [m.value for m in at.markdown]
 
@@ -105,7 +105,7 @@ def test_classic_review_tab_draws_the_model():
     import test_review_tab as rt
     rt.make_db()
     try:
-        at = AppTest.from_file(str(ROOT / "APP.py"), default_timeout=90).run()
+        at = AppTest.from_file(str(ROOT / "ui/classic_tools.py"), default_timeout=90).run()
         assert not at.exception, [e.value for e in at.exception]
         assert any("Research model" in v for v in _texts(at))
         assert len(at.get("graphviz_chart")) == 1
@@ -127,7 +127,7 @@ def test_classic_bar_starts_from_the_new_interface_language():
     from ui.v2.i18n import EN
     rt.make_db()
     try:
-        at = AppTest.from_file(str(ROOT / "APP.py"), default_timeout=90)
+        at = AppTest.from_file(str(ROOT / "ui/classic_tools.py"), default_timeout=90)
         at.session_state["v2_lang"] = EN
         at.run()
         assert not at.exception and at.radio(key="classic_lang").value == EN

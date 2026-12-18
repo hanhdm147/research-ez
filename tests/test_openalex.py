@@ -9,7 +9,7 @@ Checks:
   4. score: keyword relevance, influence, recency; order
   5. snowball() end to end with a fake OpenAlex
   6. database: reading list saved, refreshed, matched with the library by DOI, deleted
-  7. APP.py (AppTest): normalization box gone, OpenAlex block in the sidebar, search shows results
+  7. ui/classic_tools.py (AppTest): normalization box gone, OpenAlex block in the sidebar, search shows results
 """
 
 import json
@@ -256,13 +256,13 @@ def test_db():
     check("6f. library_dois lower case", db.library_dois() == {"10.1000/p2"})
 
 
-# ------------------------------------------------------------------ 7. APP.py
+# ------------------------------------------------------------------ 7. ui/classic_tools.py
 def test_app():
     from streamlit.testing.v1 import AppTest
     db.DB_PATH = str(Path(tempfile.mkdtemp()) / "app.db")
     db.init_db()
     os.environ.pop("OPENALEX_API_KEY", None)
-    at = AppTest.from_file(str(ROOT / "APP.py"), default_timeout=90).run()
+    at = AppTest.from_file(str(ROOT / "ui/classic_tools.py"), default_timeout=90).run()
     check("7a. app runs without error", not at.exception, str([e.value for e in at.exception]))
     labels = [c.label for c in at.checkbox]
     check("7b. normalization box is gone from Analyze", not any("khái niệm chuẩn" in (l or "") for l in labels), str(labels))
@@ -277,7 +277,7 @@ def test_app():
         urlparse(url).path, dict(params or {})) if "/rate-limit" not in url else FakeResponse(
         200, {"rate_limit": {"daily_budget_usd": 1, "daily_remaining_usd": 0.9}})
     try:
-        at = AppTest.from_file(str(ROOT / "APP.py"), default_timeout=90).run()
+        at = AppTest.from_file(str(ROOT / "ui/classic_tools.py"), default_timeout=90).run()
         check("7e. budget shown in the sidebar", any("$0.9000 / $1.00" in c.value for c in at.sidebar.caption),
               str([c.value for c in at.sidebar.caption]))
         at.text_input(key="sb_doi").input("10.1000/P1").run()
@@ -294,7 +294,7 @@ def test_app():
         check("7i. bad DOI -> clear message", any("không phải DOI hợp lệ" in e.value for e in at.error),
               str([e.value for e in at.error]))
         db.save_candidates(res["candidates"][:2], seed_doi="10.1000/p1")
-        at = AppTest.from_file(str(ROOT / "APP.py"), default_timeout=90).run()
+        at = AppTest.from_file(str(ROOT / "ui/classic_tools.py"), default_timeout=90).run()
         check("7j. reading list summary shown", any(c.value.startswith("2 bài") for c in at.caption),
               str([c.value for c in at.caption][:8]))
     finally:

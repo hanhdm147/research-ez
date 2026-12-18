@@ -1466,8 +1466,8 @@ AGENT_TEXT = {
     },
 }
 
-from ui.v2.i18n_ab import AB_TEXT  # noqa: E402  (batches A / B: strings shared with APP_v2.py)
-from ui.v2.i18n_b3 import B3_TEXT  # noqa: E402  (redesign batch 3: strings shared with APP_v2.py)
+from ui.v2.i18n_ab import AB_TEXT  # noqa: E402  (batches A / B: strings shared with streamlit_app.py)
+from ui.v2.i18n_b3 import B3_TEXT  # noqa: E402  (redesign batch 3: strings shared with streamlit_app.py)
 
 for _extra in (UPLOAD_TEXT, REVIEW_TEXT, OPENALEX_TEXT, DOI_TEXT, EDIT_TEXT, NORM_TEXT, GRAPH_TEXT,
                AGENT_TEXT, API_TEXT, AB_TEXT, B3_TEXT):
@@ -1496,14 +1496,14 @@ st.html(f"""<style>
 }}
 </style>""")
 
-# One language for both interfaces: APP_v2.py keeps its choice in st.session_state["v2_lang"]
+# One language for both interfaces: streamlit_app.py keeps its choice in st.session_state["v2_lang"]
 # (same language names as LANGUAGES). The classic bar starts from it and writes back to it.
 def _classic_lang_changed():
     st.session_state["v2_lang"] = st.session_state["classic_lang"]
 
 
 # EMBED: the section code ("ingest", "find", "analyze", "review", "normalize", "graph", "chat")
-# when APP_v2.py shows ONE section of this script inside one of its screens (ui/classic_embed.py).
+# when streamlit_app.py shows ONE section of this script inside one of its screens (ui/classic_embed.py).
 # Then there is no language bar, no title, no sidebar and no tab bar: the new interface has them.
 EMBED = st.session_state.get("_classic_embed")
 
@@ -1537,7 +1537,7 @@ NM_AREAS = {}   # where the normalization tab shows the progress of its AI jobs 
 
 
 # ============================================================ sidebar
-# API keys and models: shared with the Settings screen of APP_v2.py (ui/api_settings.py).
+# API keys and models: shared with the Settings screen of streamlit_app.py (ui/api_settings.py).
 if EMBED:   # keys and models are edited on the Settings screen; here they are only read
     _api = current_api_settings()
 else:
@@ -2229,7 +2229,7 @@ def follow_analysis(job):
 
 
 # ---- AI jobs of the normalization tab (same pattern as the analysis: thread + queue + BUSY)
-# run_norm_worker: core/norm_jobs.py (shared with the Normalize screen of APP_v2.py)
+# run_norm_worker: core/norm_jobs.py (shared with the Normalize screen of streamlit_app.py)
 
 
 def start_norm(kind, items, dictionary):
@@ -2372,7 +2372,7 @@ def ask_agent_about(question, level):
     st.session_state.ag_q = question
     st.session_state.ag_level = level
     st.session_state.ag_thread = None
-    if EMBED:   # a callback cannot switch pages: APP_v2.py opens Gaps > Gap chat on the next run
+    if EMBED:   # a callback cannot switch pages: streamlit_app.py opens Gaps > Gap chat on the next run
         st.session_state["_pending_nav"] = {"page": "gaps", "views": {"v2_gapwork_view": "chat"}}
     else:
         st.session_state.main_tab = text["tab_chat"]

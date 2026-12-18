@@ -46,7 +46,7 @@ Tokens of §1.1 to §1.3, shared CSS (buttons, cards, inputs, motion, no hex lit
 the four-step bar. Everything else in §2 to §6 belongs to phases 3 and 4.
 
 Allowed files: `.streamlit/config.toml`, `ui/v2/theme_tokens.py`, `ui/v2/style_v2.css`, `ui/v2/style_v2.py`,
-`ui/style.css`, `ui/v2/common.py` (header, stepper, KPI row, next step, empty state), `APP_v2.py` (sidebar,
+`ui/style.css`, `ui/v2/common.py` (header, stepper, KPI row, next step, empty state), `streamlit_app.py` (sidebar,
 page icons, workflow), `assets/research_ez_logo*.svg`, `ui/v2/i18n*.py`, and in `ui/v2/page_reader.py` only
 the two step-pill lines. `ui/v2/page_litreview.py` is never edited: `common.py` must show it as step 4.
 
@@ -352,22 +352,22 @@ Native `st.info` / `st.warning` / `st.error` / `st.success` have **no** `dismiss
 
 ### 4.2 Writing Rules for Button Labels
 1. **Formula:** `Verb + short noun` (1–3 words in `vi`/`en`; 2–4 chars in `zh-TW`). Sentence case only (never `ALL CAPS` on buttons).
-2. **Counts:** Use compact parentheses: `Lưu (3)` / `Save (3)` / `儲存 (3)`.
+2. **Counts:** Use compact parentheses: `Save (3)` / `儲存 (3)`.
 3. **Slot Budgets (`1366 px`):** Primary CTA (`18 vi / 16 en / 6 zh-TW`), Table Row Action (`10 / 10 / 4`), Toolbar (`12 / 12 / 5`), Segmented Option (`11 / 11 / 4`), Sidebar Nav (`20 / 18 / 8`), Dialog Footer (`15 / 14 / 6`).
 
-| Context | `vi` | `en` | `zh-TW` |
-|---|---|---|---|
-| Scout hub: Idea CTA | `Tìm từ ý tưởng` | `Start idea chat` | `探索研究點子` |
-| Scout hub: Field CTA | `Quét lĩnh vực` | `Scan by field` | `依領域搜尋` |
-| Scout hub: Next step | `Sang 2. Thư viện` | `Next: 2. Library` | `前往 2. 文獻庫` |
-| Idea chat submit | `Tạo truy vấn` | `Build queries` | `產生查詢` |
-| Review table save | `Lưu (0)` / `Lưu 3 bài` | `Save (0)` / `Save 3` | `儲存 (0)` / `儲存 3 篇` |
-| Library row: open PDF | `Đọc bài` | `Read` | `閱讀` |
-| Library row: no PDF | `Thêm PDF` | `Add PDF` | `加入 PDF` |
-| Library bulk read | `Đọc bài đã chọn (0)` | `Read selected (0)` | `閱讀已選 (0)` |
-| Reader: highlight / translate | `Gán cột` / `Dịch` | `Assign` / `Translate` | `標註欄位` / `翻譯` |
-| Reader: AI team | `Đội ngũ AI` | `AI Team` | `AI 團隊` |
-| Settings: verify key | `Kiểm tra` | `Verify key` | `驗證金鑰` |
+| Context | `en` | `zh-TW` |
+|---|---|---|
+| Scout hub: Idea CTA | `Start idea chat` | `探索研究點子` |
+| Scout hub: Field CTA | `Scan by field` | `依領域搜尋` |
+| Scout hub: Next step | `Next: 2. Library` | `前往 2. 文獻庫` |
+| Idea chat submit | `Build queries` | `產生查詢` |
+| Review table save | `Save (0)` / `Save 3` | `儲存 (0)` / `儲存 3 篇` |
+| Library row: open PDF | `Read` | `閱讀` |
+| Library row: no PDF | `Add PDF` | `加入 PDF` |
+| Library bulk read | `Read selected (0)` | `閱讀已選 (0)` |
+| Reader: highlight / translate | `Assign` / `Translate` | `標註欄位` / `翻譯` |
+| Reader: AI team | `AI Team` | `AI 團隊` |
+| Settings: verify key | `Verify key` | `驗證金鑰` |
 
 ---
 
@@ -427,7 +427,7 @@ Effort: **S** (≤ 0.5 d), **M** (1–2 d), **L** (3+ d).
 - [ ] `[Screenshot]` **Read Paper (`1366 × 768`, `vi`/`en`/`zh-TW`):** ≤ 2 control rows (`≤ 106 px`) above PDF; PDF starts at `y ≤ 175 px`; step pill reads `3/4`; bottom `Previous` / `Next` page buttons visible after scrolling to page bottom (FB-135, FB-137).
 - [ ] `[Screenshot]` **REZC Team Dialog (`width=860`):** Single native `×` close button (FB-146).
 - [ ] `[AppTest]` **No-key REZC Team:** Never marks fallback as `Verified`; empty cell skip does not say `"Already filled by hand"` (FB-148).
-- [ ] `[Screenshot]` **Synthesis Table:** `1. No.` before `2. Paper title`; no `"Package C2"` / `"Gói C2"`; hint matches `AI Team` (FB-149).
+- [ ] `[Screenshot]` **Synthesis Table:** `1. No.` before `2. Paper title`; no `"Package C2"`; hint matches `AI Team` (FB-149).
 
 ### Settings
 - [ ] `[Screenshot / AppTest]` Unified `.st-key-page_head`, high-contrast tabs, privacy callout, and Primary AI Key card fit above fold; `Verify key`, `Save`, and `Remove` disabled when input is empty (FB-141, FB-151).

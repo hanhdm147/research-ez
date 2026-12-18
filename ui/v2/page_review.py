@@ -2,7 +2,7 @@
 
 Focus (ui/v2/page_extract.py): one paper at a time, its research model, the list of rows and the
 evidence card of the selected row with "Approve & next".
-Table: the review table of the classic APP.py (edit every value, re-check quotes, quote viewer),
+Table: the review table of the classic ui/classic_tools.py (edit every value, re-check quotes, quote viewer),
 drawn inside this screen by ui/classic_embed.py, so nothing is copied.
 """
 

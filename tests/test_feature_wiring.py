@@ -9,7 +9,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 DOC = ROOT / "docs" / "feature_wiring.md"
-ROOTS = ("APP_v2.py", "APP.py")   # APP.py runs inside APP_v2 through ui/classic_embed.py (runpy)
+ROOTS = ("streamlit_app.py", "ui/classic_tools.py")   # ui/classic_tools.py runs inside streamlit_app through ui/classic_embed.py (runpy)
 SCOUT_ROOTS = ("ui/v2/page_scout.py", "ui/v2/page_reader.py", "ui/v2/page_litreview.py",
                "ui/v2/page_settings.py", "ui/v2/common.py", "ui/v2/page_matrix_studio.py")
 

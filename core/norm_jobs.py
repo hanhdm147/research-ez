@@ -1,4 +1,4 @@
-"""Background worker of the AI normalization jobs, shared by APP.py and the Normalize screen.
+"""Background worker of the AI normalization jobs, shared by ui/classic_tools.py and the Normalize screen.
 
 kind "norm": construct + polarity for variables (core.normalize.suggest_constructs);
 kind "fam": families (and synonym hints) for constructs (core.normalize.suggest_families).

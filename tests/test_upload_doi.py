@@ -6,7 +6,7 @@ Run from the project root:
 Checks:
   1. core/paper_id.find_doi_by_title: sure match, unsure match, nothing found, errors
   2. APP.check_pending_dois logic (✅ / ❌ / ⚠️), DOI cleaned
-  3. APP.py (AppTest): tab order, save blocked without DOI, saved with a clean DOI,
+  3. ui/classic_tools.py (AppTest): tab order, save blocked without DOI, saved with a clean DOI,
      duplicate DOI blocked, "Find DOI from title" fills the DOI, seed paper picked from the library
 """
 
@@ -102,7 +102,7 @@ def pending_row(name, doi, data):
 
 def app_with_pending(rows, bytes_by_hash):
     from streamlit.testing.v1 import AppTest
-    at = AppTest.from_file(str(ROOT / "APP.py"), default_timeout=90)
+    at = AppTest.from_file(str(ROOT / "ui/classic_tools.py"), default_timeout=90)
     at.session_state["pending"] = rows
     at.session_state["pending_bytes"] = bytes_by_hash
     at.session_state["pending_originals"] = {}
@@ -120,7 +120,7 @@ def test_app():
     papers_dir.mkdir(parents=True, exist_ok=True)
 
     fresh_db()
-    at = AppTest.from_file(str(ROOT / "APP.py"), default_timeout=90).run()
+    at = AppTest.from_file(str(ROOT / "ui/classic_tools.py"), default_timeout=90).run()
     labels = [t.label for t in at.tabs]
     check("3a. app runs; Find Papers is the 2nd tab", not at.exception and labels[1] == "🔎 Tìm tài liệu", str(labels))
     check("3b. Manage Papers tab no longer holds the search box",
@@ -182,7 +182,7 @@ def test_app():
     requests.Session.get = lambda self, url, params=None, timeout=None: FakeResp(
         200, {"rate_limit": {"daily_budget_usd": 1, "daily_remaining_usd": 1}})
     try:
-        at = AppTest.from_file(str(ROOT / "APP.py"), default_timeout=90).run()
+        at = AppTest.from_file(str(ROOT / "ui/classic_tools.py"), default_timeout=90).run()
         sel = at.selectbox(key="sb_lib")
         check("3k. seed picker lists library papers with a DOI", "Old_2020" in sel.options[1], str(sel.options))
         sel.select_index(1).run()

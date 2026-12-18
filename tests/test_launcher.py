@@ -48,8 +48,7 @@ def test_configured_port():
 def test_streamlit_command_is_local_and_headless():
     cmd = launcher.streamlit_command(8765, python="py")
     assert cmd[:4] == ["py", "-m", "streamlit", "run"]
-    assert cmd[4].endswith("APP_v2.py")   # the new interface (it includes APP.py as a page)
-    assert launcher.streamlit_command(8765, python="py", app=launcher.CLASSIC_FILE)[4].endswith("APP.py")
+    assert cmd[4].endswith("streamlit_app.py")
     flags = dict(zip(cmd[5::2], cmd[6::2]))
     assert flags["--server.headless"] == "true"
     assert flags["--server.port"] == "8765"
@@ -169,7 +168,7 @@ def test_config_toml_has_only_known_streamlit_options():
     assert keys
     unknown = [k for k in keys if k not in config._config_options_template]
     assert unknown == []
-    # APP.py paints the sticky bars with page_background() of ui/v2/theme_tokens.py (FB-89):
+    # ui/classic_tools.py paints the sticky bars with page_background() of ui/v2/theme_tokens.py (FB-89):
     # it must be the page colour of config.toml in both themes
     from ui.v2.theme_tokens import page_background
     assert data["theme"]["light"]["backgroundColor"] == page_background("light")

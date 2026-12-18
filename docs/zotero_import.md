@@ -3,7 +3,7 @@
 Import a Zotero collection (metadata, DOI, Better BibTeX citekey, local PDF paths) into Research EZ
 and keep it in sync without ever deleting reviewed work. Back-end only: the 📑 Manage Papers UI
 (connection badge, collection picker, preview dialog, decision buttons) and the `ev_zotero_*`
-strings are a local follow-up in `APP.py`.
+strings are a local follow-up in `ui/classic_tools.py`.
 
 ## Files (all new)
 
@@ -118,7 +118,7 @@ relationship row.
   `is_manual_override` and note) → 4 map row `SYNCED`, intent closed. `resume_open_renames()` finishes an
   interrupted rename (call it at app start). Step 5 (notes on old Gap Cards): there is no stored
   Gap Card history yet; `renamed_citekeys()` returns `{old: new}` for it.
-* **Events for APP.py** (`on_status(code, params)`): `zotero_items_read(n, skipped)`,
+* **Events for ui/classic_tools.py** (`on_status(code, params)`): `zotero_items_read(n, skipped)`,
   `zotero_item_planned(i, n)`, `zotero_item_applied(i, n)`, `zotero_sync_done(status, items_*)`.
 
 ## Completion criteria and results (fake data, Linux, Python 3.13)
@@ -136,7 +136,7 @@ relationship row.
 
 Full suite: `python -m pytest tests eval -q` → **219 passed** (195 before + 24 new).
 
-## Local follow-up (needs APP.py, run on Windows)
+## Local follow-up (needs ui/classic_tools.py, run on Windows)
 
 1. 📑 Manage Papers: "Import from Zotero" box — status badge from `zotero_source`/`status()`, the
    403 guide (Settings → Advanced → "Allow other applications on this computer to communicate with

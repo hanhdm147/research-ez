@@ -29,7 +29,7 @@ def _reader(pdf_bytes=None, fields=None, **state):
     if fields:
         store.save_reader(paper["item_id"], fields)
     mstore.create_matrix_table(project["id"], "Table 1", [{"name": "Theory"}])
-    at = AppTest.from_file(str(ROOT / "APP_v2.py"), default_timeout=30)
+    at = AppTest.from_file(str(ROOT / "streamlit_app.py"), default_timeout=30)
     at.session_state["v2_lang"] = EN
     for key, value in state.items():
         at.session_state[key] = value

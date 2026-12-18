@@ -1,7 +1,7 @@
 # Research EZ (Research Gap Copilot) – Project Handoff
 
-*Current state only, updated 12/12/2026. Keep this file under 20 KB: put batch details in `docs/handoff_history.md` and change only the lines here that are no longer true.*
-*Dated build notes (all former sections, including 2b–2u) are in `docs/handoff_history.md`; design in `Research_Gap_Copilot_Guidebook.md`.*
+*Current state only, updated 17/12/2026. Keep this file under 20 KB: put batch details in `docs/handoff_history.md` and change only the lines here that are no longer true.*
+*Dated build notes (all former sections, including 2b–2u) are in `docs/handoff_history.md`; design in `docs/guidebook.md`.*
 *Order of trust: **code > handoff > guidebook > proposal**.*
 
 ---
@@ -10,17 +10,18 @@
 
 Local Streamlit app on Windows (`C:\Users\hanhd\research-gap-copilot`, `.venv`, Python 3.14, Streamlit 1.67) for PhD students doing a literature review. Course project (AIoT), demo on **Dec 15**. Pilot topic: algorithm aversion / human-algorithm collaboration. GitHub (private): `hanhdm147/research-ez`.
 
-Since the 04/12 pivot the product is **Research EZ**: a broad management / IS topic becomes a top-journal reading list and a page-verified Motivation / RQ / Hypotheses matrix, using a LangGraph scout agent with human approval. Core flow: Scout & Shortlist → Library → Key Paper Reader → Lit Review & Gaps. The older relationship pipeline (X → Y extraction, normalization, knowledge graph, gap agent, research model) is kept on hidden pages.
+Since the 04/12 pivot the product is **Research EZ**: a broad management / IS topic becomes a top-journal reading list and a page-verified Motivation / RQ / Hypotheses matrix, using a LangGraph scout agent with human approval. Core flow: Scout & Shortlist → Library → Key Paper Reader → Refine & Export (Matrix Studio). The older relationship pipeline (X → Y extraction, normalization, knowledge graph, gap agent, research model) is kept on hidden pages.
 
 **Last full check (12-13/12):** 1506 passed on `codex/b8-i18n` (run by Codex); after the merge, only touched-area tests were run. No real API was called. `main` is 14 commits ahead of `origin/main`, not pushed.
+**Cleanup baseline (17/12, main at 1284ac1):** 27 guard tests and 1,510 full-suite tests passed. See [changes](CHANGES.md) for verification.
 **License:** AGPL-3.0 (PyMuPDF); free app, no commercial plans.
 
 ---
 
 ## 2. Code map
 
-- **Entry:** `APP_v2.py` (`launcher.py` / `Research EZ v2.bat`). `APP.py` holds the classic 7-tab tools, embedded through `ui/classic_embed.py`.
-- **Workspace:** `ui/v2/page_scout.py`, `page_scout_library.py`, `page_reader.py`, and `page_litreview.py`. `ui/v2/common.py` defines workflow order and step links.
+- **Entry:** `streamlit_app.py` (`launcher.py` / `Research EZ v2.bat`). `ui/classic_tools.py` holds the classic 7-tab tools, embedded through `ui/classic_embed.py`.
+- **Workspace:** `ui/v2/page_scout.py`, `page_scout_library.py`, `page_reader.py`, and `page_matrix_studio.py`. Additional tools are in `page_litreview.py`. `ui/v2/common.py` defines workflow order and step links.
 - **Settings and appearance:** `ui/v2/page_settings.py` uses `ui/api_settings.py` for API keys and models. UI text is in `ui/v2/i18n*.py`. Theme files are `ui/v2/theme_tokens.py`, `ui/v2/style_v2.css`, and `.streamlit/config.toml`.
 - **Scout:** `core/scout_agent.py` (LangGraph), `scout_search.py`, `scout_relevance.py`, `scout_field.py` (criteria parsing, journal radar), `scout_trends.py`, `scout_store.py`, `journal_tiers.py`, `journal_rank.py`, `abstract_enricher.py`, `bg_jobs.py`.
 - **Library:** `core/library_storage.py`, `library_snowball.py`, `library_topic_map.py`, `ui/v2/page_scout_library.py`.
@@ -48,7 +49,7 @@ Since the 04/12 pivot the product is **Research EZ**: a broad management / IS to
 
 - Providers: OpenRouter (`:free` models first), then Gemini. Models are chosen in Settings and saved to `.env`; names are never hard-coded. Model names, limits and prices change: check the official documentation.
 - `core/llm.py` `ask_json()`: strict JSON when the model supports it, Pydantic check, one retry. `llm_speed_guard.py`: 30-second budget with a backup model and a zero-token fallback.
-- Reader: one call per paper with sentence ids; Python puts in the exact sentence and page, results cached by PDF hash, prompt version and model.
+- Manual Reader by default. The frozen Reader team uses one call per paper with sentence ids; Python puts in the exact sentence and page, results cached by PDF hash, prompt version and model.
 - Relationship extraction: prompt **v5.2** (`PROMPT_VERSION` in `core/extract_common.py`), self-check in `extract_check.py`. Harness results and earlier prompt versions: history, section 4.
 - OpenAlex needs a free key and has a daily budget; `data/scout_cache/` is the fallback.
 
@@ -74,11 +75,15 @@ Product rules shared by all agents are in `AGENTS.md`. Further decisions:
 - "Missing is better than wrong"; improve the prompt rather than ask the user to fix things by hand.
 - Quality is measured with the harness and the test questions.
 
-**Targets committed in the proposal:** on 10 test questions ≥ 80% top-3 accuracy, ≥ 90% citation accuracy, 100% complete Gap Card fields; compared with a Vector RAG baseline; answers written before running, based on gaps stated by the papers' own authors.
+**Targets committed in the proposal:** on 10 test questions ≥ 80% top-3 accuracy, ≥ 90% citation accuracy, 100% complete Gap Card fields; compared with a TF-IDF retrieval baseline; answers written before running, based on gaps stated by the papers' own authors.
 
 ---
 
 ## 7. Next steps (in order)
+
+**Now (18/12):** repo tidy, new screenshots (paper text blurred) and README are pushed to `main` as one commit (no demo video; entry `streamlit_app.py`). The small commits are kept only locally in `backup/pre-squash-1812`; do not push that branch or `chore/repo-tidy` (they hold the unblurred images). Next: check the GitHub page and submit the link; make sure the graders can open the repository. Course ends 22/12.
+
+**17 December.** See [repository changes](CHANGES.md) for the single entry point, file moves and verification. Use [the README](../README.md) for setup. Paths in code spans are relative to the repository root. The older batch notes below describe earlier builds.
 
 **Merged (11/12):** Screen 3 R1–R4 and Matrix Studio are in `main` (`bd2236a`, pushed); the "not pushed or merged" notes about them below are out of date.
 
@@ -114,14 +119,14 @@ Product rules shared by all agents are in `AGENTS.md`. Further decisions:
 
 **FB-148 / FB-151:** Wired in Reader and Settings with AppTest coverage. Reader labels local fallback excerpts as unverified and records skipping an empty cell as a skip. Settings disables key actions for blank inputs.
 
-1. **UI follow-up.** Spark sync is implemented across Scout, Library, Reader, Settings, and the sidebar. The four-step navigation, grouped query picker, two-row Reader controls, bottom PDF paging, and Settings refresh have AppTest coverage. Open items are in [the feedback backlog](docs/feedback_backlog.md):
+1. **UI follow-up.** Spark sync is implemented across Scout, Library, Reader, Settings, and the sidebar. The four-step navigation, grouped query picker, two-row Reader controls, bottom PDF paging, and Settings refresh have AppTest coverage. Open items are in [the feedback backlog](feedback_backlog.md):
    - **FB-134:** Compare the original failure notice with Hân's screenshot.
    - **FB-137:** Recheck visual consistency and the Library handoff after the step bar moved into its header.
    - **FB-150:** English file-uploader defaults still appear in Vietnamese and Traditional Chinese.
    - **FB-156:** Field search scan mode and minimum journal tier values can retain the previous language.
    - **FB-157:** Vietnamese export buttons can overlap the Lit Review table heading.
 2. Open checks: sector radar labels and two-column fit at 1366 × 768 (FB-133); a real Tavily key; "Send to Zotero" with a real write key on a test collection; `pip install pysbd` (not installed on 08/12, a regex splitter is used).
-3. Evaluation (FB-16): Hân writes the 10 questions and the answer key first (reference: `eval/reference/thesis_table_2_1.csv`), then run them with the Vector RAG baseline. The "Time Machine" was dropped for this library (03/12).
+3. Evaluation (FB-16): Hân writes the 10 questions and the answer key first (reference: `eval/reference/thesis_table_2_1.csv`), then run them with the TF-IDF retrieval baseline. The "Time Machine" was dropped for this library (03/12).
 4. Step 6b-3 (real-LLM run file for `eval/score_questions.py`): not done; ask before spending calls.
 5. Demo video.
 6. Later: Launch group FB-23 to FB-29; ideas after Dec 15 in `docs/roadmap_multidomain.md`.

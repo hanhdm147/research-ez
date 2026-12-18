@@ -36,7 +36,7 @@ type 1 keeps it with strength "low".
                           papers with approved rows. Whether a later paper did it is NOT checked
                           here (Step 6c): status not_checked / possibly_addressed / unlinked.
 
-Every gap is a plain dict (no UI text: codes and numbers only, APP.py translates):
+Every gap is a plain dict (no UI text: codes and numbers only, ui/classic_tools.py translates):
   {"gap_id", "type", "type_code", "reason_code", "x", "y", "params": {...}, "strength",
    "n_tests", "n_papers", "score", "evidence": [{"citekey", "page", "quote", ...}, ...]}
 gap_id is stable between runs (type 8: a hash of citekey + page + sentence), so Step 6b can

@@ -5,7 +5,7 @@ Everything is computed in Python from APPROVED relationships and CONFIRMED varia
 - Gap map (split [1.5, 1]): click a cell -> its evidence card on the right (direct / mediated /
   moderation counts kept apart by core.evidence), every quote is an evidence chip.
 - Knowledge graph: the construct network of core.gap_map.network_figure.
-- Explore: the "Graph & gap map" tab of the classic APP.py (filters, tables, exports), drawn here
+- Explore: the "Graph & gap map" tab of the classic ui/classic_tools.py (filters, tables, exports), drawn here
   by ui/classic_embed.py.
 view_gaps() (the deterministic gap candidates of core.gaps, each with its evidence chips) is
 shown by the Gaps screen (page_gapwork.py).
@@ -232,7 +232,7 @@ def render(embedded: bool = False, keep=None) -> None:
         st.session_state["v2_gaps_view"] = "map"
     view = st.segmented_control(t("gp_view"), VIEWS, key="v2_gaps_view", label_visibility="collapsed",
                                 format_func=lambda v: t("gp_view_" + v)) or "map"
-    if view == "explore":   # the Graph & gap map tab of the classic APP.py (filters, tables, export)
+    if view == "explore":   # the Graph & gap map tab of the classic ui/classic_tools.py (filters, tables, export)
         embed_classic("graph")
         return
     if no_tests_state():

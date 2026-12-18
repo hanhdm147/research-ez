@@ -35,7 +35,7 @@ Rules kept from the contract:
     only sets PRIMARY_PDF_CHANGED (no API call, old results kept); a new supplement on an extracted
     paper sets SUPPLEMENT_ADDED with extracted_flag = false; a file missing on disk sets
     FILE_MISSING_ON_DISK and keeps everything.
-Processing code only emits event codes + numbers (APP.py translates them).
+Processing code only emits event codes + numbers (ui/classic_tools.py translates them).
 """
 
 import hashlib
@@ -374,7 +374,7 @@ def plan_sync(source, mode: str, collection_key: str, include_subcollections: bo
 
 # ====================================================================== apply
 def _import_pdf(citekey: str, item: ZoteroItem, primary, sha: str, papers_dir: Path) -> None:
-    """Same steps as a manual upload in APP.py: copy -> ingest pages -> save metadata."""
+    """Same steps as a manual upload in ui/classic_tools.py: copy -> ingest pages -> save metadata."""
     papers_dir.mkdir(parents=True, exist_ok=True)
     dest = papers_dir / f"{citekey}.pdf"
     shutil.copyfile(primary.path, dest)            # the Zotero file is only read

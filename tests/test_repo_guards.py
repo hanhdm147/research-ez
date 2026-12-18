@@ -52,13 +52,13 @@ def anchored(names: list[str], *anchors: str) -> list[str]:
 
 def text_files() -> list[str]:
     names = [n for n in repo_files() if Path(n).suffix.lower() in TEXT_SUFFIXES]
-    return anchored(names, "AGENTS.md", "APP_v2.py", "core/db.py", "docs/handoff_history.md",
+    return anchored(names, "AGENTS.md", "streamlit_app.py", "core/db.py", "docs/handoff_history.md",
                     "ui/v2/style_v2.css", "tests/test_repo_guards.py")
 
 
 def py_files() -> list[str]:
     return anchored([n for n in repo_files() if n.endswith(".py")],
-                    "APP.py", "core/db.py", "ui/v2/common.py", "tests/test_repo_guards.py")
+                    "ui/classic_tools.py", "core/db.py", "ui/v2/common.py", "tests/test_repo_guards.py")
 
 
 def processing_files() -> list[str]:
@@ -78,7 +78,7 @@ FORBIDDEN = re.compile(
 
 
 @pytest.mark.parametrize("name", [".env", "sub/.ENV", ".env.local", "a/Paper.PDF", "research.DB", "x.db-WAL",
-                                  "research_gap.db.bak_before_x", "APP.py.BAK16", "Exports/shot.png",
+                                  "research_gap.db.bak_before_x", "ui/classic_tools.py.BAK16", "Exports/shot.png",
                                   "data/SJR/rank.csv", "Data/Papers/a.txt"])
 def test_forbidden_pattern_catches(name):
     assert FORBIDDEN.search(name)
@@ -174,7 +174,7 @@ def test_text_io_names_its_encoding():
 
 
 # ------------------------------------------------------------------ 5. layering
-UI_MODULES = {"streamlit", "ui", "APP", "APP_v2"}
+UI_MODULES = {"streamlit", "ui", "classic_tools", "streamlit_app"}
 UI_IMPORT_DEBT = {("core/journal_tiers.py", "streamlit.cache_resource")}
 
 
@@ -237,9 +237,9 @@ def test_status_calls_send_codes_not_sentences():
     assert not bad, f"send an event code and numbers, translate in the UI: {bad}"
 
 
-# ------------------------------------------------------------------ 7. APP.py i18n
+# ------------------------------------------------------------------ 7. ui/classic_tools.py i18n
 def _app_languages() -> dict:
-    """Run only the string tables of APP.py (LANGUAGES, *_TEXT and the merge loop)."""
+    """Run only the string tables of ui/classic_tools.py (LANGUAGES, *_TEXT and the merge loop)."""
     def is_table(node) -> bool:
         if isinstance(node, ast.ImportFrom):   # tables kept in ui/ modules
             return any(a.name.endswith("_TEXT") for a in node.names)
@@ -253,9 +253,9 @@ def _app_languages() -> dict:
                 isinstance(n, ast.Attribute) and n.attr == "update" for n in ast.walk(node))
         return False
 
-    module = ast.Module(body=[n for n in tree("APP.py").body if is_table(n)], type_ignores=[])
+    module = ast.Module(body=[n for n in tree("ui/classic_tools.py").body if is_table(n)], type_ignores=[])
     space: dict = {}
-    exec(compile(module, "APP.py", "exec"), space)   # our own source, string tables only
+    exec(compile(module, "ui/classic_tools.py", "exec"), space)   # our own source, string tables only
     return space["LANGUAGES"]
 
 
@@ -263,7 +263,7 @@ def test_app_py_languages_have_the_same_keys():
     tables = _app_languages()
     assert len(tables) == 3, list(tables)
     every = set().union(*tables.values())
-    assert len(every) > 200, "the string tables of APP.py were not collected"
+    assert len(every) > 200, "the string tables of ui/classic_tools.py were not collected"
     missing = {lang: sorted(every - set(t)) for lang, t in tables.items() if every - set(t)}
     assert not missing, missing
 

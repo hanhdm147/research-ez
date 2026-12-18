@@ -39,7 +39,7 @@ RETRY_STATUS = (429, 500, 502, 503, 504)
 
 class OpenAlexError(Exception):
     """A problem the user should see (bad key, budget used up, DOI not found, ...).
-    `code` is a short machine code that APP.py translates."""
+    `code` is a short machine code that ui/classic_tools.py translates."""
 
     def __init__(self, code: str, detail: str = ""):
         super().__init__(f"{code}: {detail}" if detail else code)

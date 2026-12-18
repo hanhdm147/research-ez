@@ -6,9 +6,9 @@ Redesign step 7 (FB-54): the first of four linear screens (Home was removed).
   the box is not shown once there are papers.
 - List & progress: filter pills with counts, search, a table with a progress column and the
   page-1 design pre-check of papers not analyzed yet (step 9b), and a detail panel.
-- Import and Analyze are the Upload and Analyze tabs of the classic APP.py (ui/classic_embed.py);
+- Import and Analyze are the Upload and Analyze tabs of the classic ui/classic_tools.py (ui/classic_embed.py);
   Analyze shows the design pre-check first (✓ / ⚠ / ✗, one-click override, logged). Nothing is locked.
-- More: Find papers (OpenAlex snowballing, classic APP.py) and the coming Zotero import.
+- More: Find papers (OpenAlex snowballing, classic ui/classic_tools.py) and the coming Zotero import.
 """
 
 from __future__ import annotations
@@ -209,7 +209,7 @@ def _view_more() -> None:
         z1.markdown(f"**🔗 {t('start_zotero_title')}** · {t('start_zotero_body')}")
         z2.button(t("btn_coming_soon"), key="lib_zotero_btn", disabled=True, width="stretch")
     st.markdown(f"#### 🔎 {t('lib_more_find')}")
-    embed_classic("find")          # OpenAlex search, DOI snowballing, reading list (classic APP.py)
+    embed_classic("find")          # OpenAlex search, DOI snowballing, reading list (classic ui/classic_tools.py)
 
 
 def render() -> None:
@@ -223,7 +223,7 @@ def render() -> None:
     view = st.segmented_control(t("lib_view"), VIEWS, key="v2_lib_view", label_visibility="collapsed",
                                 format_func=lambda v: t("lib_view_" + v)) or "list"
     if view == "import":
-        embed_classic("ingest")    # upload, local folder, metadata table, edit / delete (classic APP.py)
+        embed_classic("ingest")    # upload, local folder, metadata table, edit / delete (classic ui/classic_tools.py)
     elif view == "more":
         _view_more()
     elif view == "analyze":

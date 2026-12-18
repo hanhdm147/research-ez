@@ -1,8 +1,7 @@
-"""Show ONE section of the classic APP.py inside a screen of the new interface (APP_v2.py).
+"""Show ONE section of the classic ui/classic_tools.py inside a screen of the new interface (streamlit_app.py).
 
-APP.py stays one script (it still runs alone with `streamlit run APP.py`). When
-st.session_state["_classic_embed"] holds a section code, APP.py draws only that section, with no
-language bar, title, sidebar or tab bar (see EMBED in APP.py). So every tool of the classic view
+When st.session_state["_classic_embed"] holds a section code, ui/classic_tools.py draws only that section, with no
+language bar, title, sidebar or tab bar (see EMBED in ui/classic_tools.py). So every tool of the classic view
 is available in the new screens without copying its code.
 """
 
@@ -13,12 +12,12 @@ from pathlib import Path
 
 import streamlit as st
 
-APP_FILE = Path(__file__).resolve().parent.parent / "APP.py"
+APP_FILE = Path(__file__).resolve().parent / "classic_tools.py"
 SECTIONS = ("ingest", "find", "analyze", "review", "normalize", "graph", "chat", "model")
 
 
 def embed_classic(section: str) -> None:
-    """Run APP.py for one section. st.rerun / st.stop inside it work as usual."""
+    """Run ui/classic_tools.py for one section. st.rerun / st.stop inside it work as usual."""
     if section not in SECTIONS:
         raise ValueError(section)
     st.session_state["_classic_embed"] = section

@@ -2,7 +2,7 @@
 
 The Markdown is plain CommonMark + GitHub tables + one Mermaid code block, so it opens in
 Obsidian and imports into Notion without a plugin. No AI, no Streamlit, no UI text: the headings
-and field names below are English defaults that the caller may replace with `labels=` (APP.py can
+and field names below are English defaults that the caller may replace with `labels=` (ui/classic_tools.py can
 pass its VI / EN / zh-TW strings), and progress is reported only as event codes with `emit()`.
 
 Inputs (same shapes as the step 6b-6d code; nothing is recomputed here):
@@ -43,7 +43,7 @@ from typing import Callable, Dict, Iterable, List, Optional, Tuple
 
 StatusFn = Optional[Callable[[str, Dict], None]]
 
-# Event codes sent with emit(); APP.py translates them as ev_<code>.
+# Event codes sent with emit(); ui/classic_tools.py translates them as ev_<code>.
 EVENT_CODES = ("mdexport_no_data", "mdexport_ready", "mdexport_incomplete", "mdexport_missing_meta")
 
 # Guidebook 8.2 / eval/score_questions.py (PR #3): fields a complete Gap Card must have.

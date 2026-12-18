@@ -1,7 +1,7 @@
 # Effect-type rules v2 (`config/effect_patterns.yaml`)
 
 Status: core module + rules file + tests + eval script (cloud PR). Builds on PR #10
-(`docs/effect_separation.md`); v1 files are not changed. Not yet wired into `APP.py`; see "Local follow-up".
+(`docs/effect_separation.md`); v1 files are not changed. Not yet wired into `ui/classic_tools.py`; see "Local follow-up".
 
 ## Why
 
@@ -85,7 +85,7 @@ NO_EFFECT → NO_EFFECT, INCONCLUSIVE → INCONCLUSIVE.
 | 500 relations < 500 ms | ~30 ms on the Linux cloud container (test limit 1 s); not timed on Windows |
 | ≥ 90% accuracy on ~30 real hand-labelled quotes | **Not checked**: needs Hân's `eval/effect_labels/labels.json`; run `eval/compare_effect_classifiers.py`. The 22 made-up trap + clear quotes score 100%, but they were written together with the rules, so they are not an independent measure. |
 
-## Local follow-up (needs `APP.py` / existing `core/` files)
+## Local follow-up (needs `ui/classic_tools.py` / existing `core/` files)
 
 1. `core/effect_store.py`: let `sync()` take a `classifier` argument (default v1) and pass `classify_rows_v2`, so
    v2 labels are stored and shown in the Review tab (two-line change).
@@ -98,24 +98,24 @@ NO_EFFECT → NO_EFFECT, INCONCLUSIVE → INCONCLUSIVE.
 
 Reason codes (`ev_effreason_<code>`; v1 codes keep their strings from `docs/effect_separation.md`):
 
-| Code | 🇬🇧 English | 🇻🇳 Tiếng Việt | 🇹🇼 繁體中文 |
-|---|---|---|---|
-| `manual_override` | Set by you | Do bạn đặt | 由您設定 |
-| `guard_blocked` | "Total" / "direct" here does not mean an effect type (e.g. total sample) | Chữ "total" / "direct" ở đây không chỉ loại tác động (ví dụ total sample) | 此處的 "total" / "direct" 並非效果類型（如 total sample） |
-| `negated_mediation` | The quote says there is no mediation | Câu trích nói không có mediation | 引文指出沒有中介效果 |
-| `dual_mention` | Quote names both the direct and the indirect effect: check which one this row is | Câu trích nêu cả tác động trực tiếp và gián tiếp: kiểm tra dòng này là loại nào | 引文同時提及直接與間接效果：請確認本列屬於哪一種 |
-| `triangle_indirect` | Paper has X → M → Y; this row's sign matches a × b, so it is likely the indirect effect | Bài có X → M → Y; dấu của dòng này trùng a × b nên có thể là tác động gián tiếp | 本文有 X → M → Y；本列符號與 a × b 相同，可能為間接效果 |
-| `triangle_direct` | Paper has X → M → Y; this row's sign differs from a × b, so it is likely the direct effect | Bài có X → M → Y; dấu của dòng này khác a × b nên có thể là tác động trực tiếp | 本文有 X → M → Y；本列符號與 a × b 不同，可能為直接效果 |
-| `quote_vs_structure` | Quote and paper structure disagree | Câu trích và cấu trúc bài không khớp | 引文與論文結構不一致 |
-| `weak_quote` | Weak cue in the quote | Dấu hiệu trong câu trích còn yếu | 引文線索較弱 |
+| Code | 🇬🇧 English | 🇹🇼 繁體中文 |
+|---|---|---|
+| `manual_override` | Set by you | 由您設定 |
+| `guard_blocked` | "Total" / "direct" here does not mean an effect type (e.g. total sample) | 此處的 "total" / "direct" 並非效果類型（如 total sample） |
+| `negated_mediation` | The quote says there is no mediation | 引文指出沒有中介效果 |
+| `dual_mention` | Quote names both the direct and the indirect effect: check which one this row is | 引文同時提及直接與間接效果：請確認本列屬於哪一種 |
+| `triangle_indirect` | Paper has X → M → Y; this row's sign matches a × b, so it is likely the indirect effect | 本文有 X → M → Y；本列符號與 a × b 相同，可能為間接效果 |
+| `triangle_direct` | Paper has X → M → Y; this row's sign differs from a × b, so it is likely the direct effect | 本文有 X → M → Y；本列符號與 a × b 不同，可能為直接效果 |
+| `quote_vs_structure` | Quote and paper structure disagree | 引文與論文結構不一致 |
+| `weak_quote` | Weak cue in the quote | 引文線索較弱 |
 
 Gap-map signals (`effsignal_<code>`):
 
-| Code | 🇬🇧 English | 🇻🇳 Tiếng Việt | 🇹🇼 繁體中文 |
-|---|---|---|---|
-| `SUPPRESSION_MECHANISM` | Suppression mechanism | Cơ chế triệt tiêu | 抑制機制 |
-| `CONSISTENT_MEDIATION` | Consistent mediation | Mediation nhất quán | 一致的中介效果 |
-| `FULL_MEDIATION` | Full mediation | Mediation toàn phần | 完全中介 |
-| `NO_MEDIATION_DIRECT_ONLY` | Direct effect only, no mediation | Chỉ có tác động trực tiếp, không có mediation | 僅直接效果，無中介 |
-| `NO_EFFECT` | No effect | Không có tác động | 無效果 |
-| `INCONCLUSIVE` | Inconclusive | Chưa kết luận được | 無法判定 |
+| Code | 🇬🇧 English | 🇹🇼 繁體中文 |
+|---|---|---|
+| `SUPPRESSION_MECHANISM` | Suppression mechanism | 抑制機制 |
+| `CONSISTENT_MEDIATION` | Consistent mediation | 一致的中介效果 |
+| `FULL_MEDIATION` | Full mediation | 完全中介 |
+| `NO_MEDIATION_DIRECT_ONLY` | Direct effect only, no mediation | 僅直接效果，無中介 |
+| `NO_EFFECT` | No effect | 無效果 |
+| `INCONCLUSIVE` | Inconclusive | 無法判定 |

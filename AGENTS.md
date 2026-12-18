@@ -2,7 +2,7 @@
 
 The one rule file for every coding agent. Local Streamlit app on Windows (`.venv`, Python 3.14) for PhD
 students doing a literature review. Course project: working and measurable beats perfect.
-Before working, read `Research_Gap_Copilot_Handoff.md` (section 7 = next steps).
+Before working, read `docs/handoff.md` (section 7 = next steps).
 Order of trust: code > handoff > guidebook > proposal.
 Only when needed: `docs/handoff_history.md`, `docs/feedback_archive.md` (finished work).
 
@@ -14,13 +14,13 @@ cd C:\Users\hanhd\research-gap-copilot
 python -m pytest tests/test_repo_guards.py -q   # repo rules, seconds
 python -m pytest tests eval -q                  # all tests; green before handing over
 python eval/run_eval.py                         # extraction accuracy against eval/gold/
-python smoke_test_langgraph.py                  # LangGraph interrupt/resume, no API
-streamlit run APP_v2.py                         # APP.py = classic tools, embedded by APP_v2
+python scripts/smoke_test_langgraph.py          # LangGraph interrupt/resume, no API
+streamlit run streamlit_app.py                  # embeds ui/classic_tools.py
 ```
 
 ## Product decisions (change only if Hân says so)
 
-- Core workflow has four steps: Scout & Shortlist, Library, Key Paper Reader, and Lit Review & Gaps.
+- Core workflow has four steps: Scout & Shortlist, Library, Key Paper Reader, and Refine & Export.
 - Agent flows use LangGraph; human approval before anything is accepted.
 - Search stays broad; journal tiers rank and badge results (`core/journal_tiers.py`).
 - The official SCImago (SJR) file is never committed or redistributed.

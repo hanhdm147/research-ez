@@ -12,8 +12,7 @@ What it does when you double-click "Research EZ v2.bat" (or the Desktop shortcut
 Everything stays on this computer: the server listens on localhost only.
 
 Usage:
-    python launcher.py                 # start (or re-open) Research EZ (new interface, APP_v2.py)
-    python launcher.py --classic       # start the classic 7-tab interface alone (APP.py)
+    python launcher.py                 # start (or re-open) Research EZ (new interface, streamlit_app.py)
     python launcher.py --browser       # open in a normal browser tab instead of an app window
     python launcher.py --no-window     # start the server only (used by tests)
     python launcher.py --shortcut      # create a "Research EZ" shortcut on the Desktop (Windows)
@@ -40,15 +39,14 @@ from pathlib import Path
 from typing import Callable, Iterable, List, Optional, Sequence
 
 ROOT = Path(__file__).resolve().parent
-APP_FILE = ROOT / "APP_v2.py"        # new interface; it includes APP.py as its "Classic view" page
-CLASSIC_FILE = ROOT / "APP.py"
+APP_FILE = ROOT / "streamlit_app.py"
 ICON_FILE = ROOT / "assets" / "research_ez.ico"
 BAT_FILE = ROOT / "Research EZ v2.bat"
 DEFAULT_PORT = 8765
 HOST = "localhost"
 START_TIMEOUT_S = 90  # first start after a reboot can be slow (imports, antivirus scan)
 
-# Console messages in the three UI languages of the app (same codes as APP.py: vi / en / zh-TW).
+# Console messages in the three UI languages of the app (same codes as ui/classic_tools.py: vi / en / zh-TW).
 LAUNCHER_TEXT = {
     "vi": {
         "starting": "🚀 Đang khởi động Research EZ... (lần đầu có thể mất 10–30 giây)",
@@ -289,13 +287,12 @@ def run(argv: Optional[Sequence[str]] = None) -> int:
     parser.add_argument("--no-window", action="store_true", help="start the server only")
     parser.add_argument("--shortcut", action="store_true", help="create a Desktop shortcut (Windows)")
     parser.add_argument("--port", type=int, default=None, help="port (default: RESEARCH_EZ_PORT or 8765)")
-    parser.add_argument("--classic", action="store_true", help="start the classic interface (APP.py) alone")
     args = parser.parse_args(argv)
 
     lang = detect_lang()
     if args.shortcut:
         return create_shortcut(lang)
-    app = CLASSIC_FILE if args.classic else APP_FILE
+    app = APP_FILE
     if not app.is_file():
         say(lang, "no_app", file=app.name, folder=ROOT)
         return 1

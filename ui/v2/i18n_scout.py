@@ -1777,7 +1777,6 @@ add("set_optional_sjr", "Tùy chọn · Dữ liệu xếp hạng tạp chí SJR 
 add("set_optional_proxy", "Tùy chọn · Liên kết thư viện trường (EZproxy)",
     "Optional · University library link (EZproxy)", "選用 · 學校圖書館代理連結（EZproxy）")
 add("set_optional_zotero", "Tùy chọn · Kết nối Zotero", "Optional · Zotero connection", "選用 · Zotero 連線")
-add("set_optional_classic", "Tùy chọn · Giao diện cũ 7 tab", "Optional · Classic 7-tab interface", "選用 · 舊版 7 分頁介面")
 
 # Screen 3 redesign, batch R1
 add("rm_back_project", "Dự án", "Project", "專案")

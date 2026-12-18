@@ -1,10 +1,10 @@
 # Research Gap Copilot – Guidebook
 
 This guidebook records the original design.
-See the [Project Handoff](Research_Gap_Copilot_Handoff.md) for the current state.
+See the [Project Handoff](handoff.md) for the current state.
 
 *Version 0.2 · 14/11/2026 · based on Gemini's design report, checked and revised*
-*(English translation, 01/12/2026. The project is now called **Research EZ**. For the current state, read `Research_Gap_Copilot_Handoff.md`; when they disagree: code > handoff > guidebook.)*
+*(English translation, 01/12/2026. The project is now called **Research EZ**. For the current state, read `docs/handoff.md`; when they disagree: code > handoff > guidebook.)*
 
 > **Changes from v0.1:** Graphify dropped; 3 creative features added: **Gap map** (Step 5), **Critic agent that checks novelty** and **From gap to research model** (Step 6); **"Time Machine"** added to the evaluation (section 9).
 
@@ -125,7 +125,7 @@ In addition, the **"Time Machine"** (section 9) is used to show that the system 
    ```
 4. Pick **3 papers you have read carefully** and **fill in the table by hand** for them (using the schema in Step 2). This is the "gold answer" for testing.
 
-✅ **Done when:** `smoke_test_langgraph.py` runs; you have 3 PDFs and 3 hand-written answer tables.
+✅ **Done when:** `scripts/smoke_test_langgraph.py` runs; you have 3 PDFs and 3 hand-written answer tables.
 ⚠️ For the first test, don't pick papers that are very long or have rotated regression tables.
 🎓 Environment management, keeping API keys secret, project structure.
 

@@ -5,7 +5,7 @@ Run from the project root:
 Checks:
   1. core/db.py: counts, DOI owner, edit details, rename (pages, relationships, approvals, PDF),
      refused IDs, delete (rows gone, PDF moved, other papers untouched)
-  2. APP.py (AppTest): ✏️ and 🗑️ buttons, delete pop-up counts, edit pop-up values
+  2. ui/classic_tools.py (AppTest): ✏️ and 🗑️ buttons, delete pop-up counts, edit pop-up values
      (clicks inside a pop-up are checked in a real browser: AppTest cannot rerun a pop-up alone)
 The app test uses the made-up IDs Zzedit_1901 / Zzother_1902 and removes its files at the end,
 so it never touches your real papers.
@@ -128,7 +128,7 @@ def test_app():
     add_paper("Zzother_1902", "10.1000/zz2", papers_dir=papers)
     made += [papers / "Zzedit_1901.pdf", papers / "Zzother_1902.pdf", papers / "Zzrenamed_1901.pdf"]
     try:
-        at = AppTest.from_file(str(ROOT / "APP.py"), default_timeout=90).run()
+        at = AppTest.from_file(str(ROOT / "ui/classic_tools.py"), default_timeout=90).run()
         keys = [b.key for b in at.button if b.key]
         check("2a. ✏️ and 🗑️ for each paper", all(k in keys for k in
               ("edit_Zzedit_1901", "del_Zzedit_1901", "edit_Zzother_1902", "del_Zzother_1902")), str(keys))
@@ -140,7 +140,7 @@ def test_app():
         # Clicks INSIDE a pop-up cannot be simulated by AppTest (a pop-up reruns on its own in the
         # browser, AppTest always reruns the whole page). Those clicks were checked in a real
         # browser; here we check that the edit pop-up opens with the paper's current values.
-        at = AppTest.from_file(str(ROOT / "APP.py"), default_timeout=90).run()
+        at = AppTest.from_file(str(ROOT / "ui/classic_tools.py"), default_timeout=90).run()
         at.button(key="edit_Zzedit_1901").click().run()
         check("2c. edit pop-up opens with the current ID, title and DOI",
               at.text_input(key="ed_id_Zzedit_1901").value == "Zzedit_1901"

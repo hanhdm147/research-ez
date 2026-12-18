@@ -9,7 +9,7 @@ The LLM and OpenAlex are injected, so tests and the benchmark run without networ
       stage in {"writer", "repair", "query_builder", "critic"}
   search_openalex(queries: List[str]) -> List[OpenAlex work dict]
 make_llm_caller() wraps core.llm.ask_json for real use (NOT tested with real APIs yet).
-No UI text: results carry codes; APP.py translates (see docs/gap_card_quality.md).
+No UI text: results carry codes; ui/classic_tools.py translates (see docs/gap_card_quality.md).
 """
 
 import hashlib

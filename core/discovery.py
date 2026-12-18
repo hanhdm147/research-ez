@@ -50,7 +50,7 @@ USER_AGENT = "ResearchEZ/1.0 (local literature review tool)"
 
 
 def emit(on_status: StatusFn, code: str, **params) -> None:
-    """Send an event code + numbers to the UI (APP.py translates `code`)."""
+    """Send an event code + numbers to the UI (ui/classic_tools.py translates `code`)."""
     if on_status:
         on_status(code, params)
 

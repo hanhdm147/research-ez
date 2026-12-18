@@ -1,8 +1,8 @@
-"""API keys and model choice: one block used by the classic sidebar (APP.py) and the
-Settings screen of the new interface (APP_v2.py), so both always show and save the same thing.
+"""API keys and model choice: one block used by the classic sidebar (ui/classic_tools.py) and the
+Settings screen of the new interface (streamlit_app.py), so both always show and save the same thing.
 
 Keys and model names are saved to .env (never printed). The texts are in API_TEXT (3 languages);
-APP.py merges them into LANGUAGES, APP_v2.py passes API_TEXT[language] directly.
+ui/classic_tools.py merges them into LANGUAGES, streamlit_app.py passes API_TEXT[language] directly.
 """
 
 from __future__ import annotations

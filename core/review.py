@@ -1,6 +1,6 @@
 """Helpers for the review tab (step 4): find edited cells, show a quote on its page.
 
-Kept outside APP.py so they can be tested without starting Streamlit
+Kept outside ui/classic_tools.py so they can be tested without starting Streamlit
 (see tests/test_review_tab.py).
 """
 

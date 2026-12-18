@@ -21,13 +21,13 @@ to "Reports sought for retrieval". A title/abstract decision on such a record is
 (useful for a long snowballing list); an excluded one is counted as "not sought".
 
 Storage: three NEW tables (screening_records, screening_decisions); no existing table or column
-is changed. Each public function creates them if needed, so APP.py needs no init change.
+is changed. Each public function creates them if needed, so ui/classic_tools.py needs no init change.
 Decisions are never overwritten: a new decision is a new row and the latest one per
 (record, stage) counts, so the full history stays as an audit trail.
 
 No UI text here: progress goes out as emit codes, errors as ScreeningError(code, **params),
 and the diagram's words come from LABELS (English, the official PRISMA wording) or from a
-labels dict that APP.py passes in the user's language (see screening_text.py).
+labels dict that ui/classic_tools.py passes in the user's language (see ui/screening_text.py).
 """
 
 import csv
@@ -49,7 +49,7 @@ DECISIONS = {
     "retrieval": ("retrieved", "not_retrieved"),
     "full_text": ("include", "exclude", "maybe"),
 }
-# Exclusion reasons (codes; APP.py shows them as reason_<code>). "other" needs a free-text reason.
+# Exclusion reasons (codes; ui/classic_tools.py shows them as reason_<code>). "other" needs a free-text reason.
 EXCLUDE_REASONS = ("off_topic", "not_empirical", "wrong_population", "wrong_design", "wrong_outcome",
                    "wrong_publication_type", "language", "duplicate_publication", "other")
 NOT_RETRIEVED_REASONS = ("paywall", "not_found", "other")
@@ -60,13 +60,13 @@ SOURCE_OPENALEX = "openalex"
 SOURCE_CITATIONS = "citation_searching"
 CITATION_DIRECTIONS = {"backward", "forward", "both"}
 
-# Event codes sent with emit() (APP.py translates "ev_<code>").
+# Event codes sent with emit() (ui/classic_tools.py translates "ev_<code>").
 EVENT_CODES = {
     "screen_imported": ("added", "duplicates", "skipped", "no_id"),
     "screen_decided": ("record_id", "stage", "decision"),
     "screen_auto_retrieved": ("n",),
 }
-# Error codes of ScreeningError (APP.py translates "err_<code>").
+# Error codes of ScreeningError (ui/classic_tools.py translates "err_<code>").
 ERROR_CODES = ("screen_unknown_record", "screen_bad_stage", "screen_bad_decision", "screen_reason_required",
                "screen_reason_unknown", "screen_reason_text_required", "screen_order", "screen_inactive",
                "screen_bad_source_type", "screen_bad_removed_reason", "screen_self_duplicate")
@@ -603,7 +603,7 @@ def check_counts(counts: Dict) -> List[str]:
 
 # ============================================================ PRISMA 2020 flow diagram
 # Official wording of the PRISMA 2020 template ("new systematic reviews which included searches
-# of databases, registers and other sources"). APP.py passes translated labels with the same keys.
+# of databases, registers and other sources"). ui/classic_tools.py passes translated labels with the same keys.
 LABELS = {
     "title": "PRISMA 2020 flow diagram",
     "col_databases": "Identification of studies via databases and registers",

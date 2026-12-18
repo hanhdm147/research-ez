@@ -7,7 +7,7 @@ These files only change how it is started and how it looks.
 
 | File | What it does |
 |---|---|
-| `Research EZ v2.bat` | Double-click to start the **new interface** (`APP_v2.py`, which includes the classic 7 tabs as "Classic view"; `launcher.py --classic` starts `APP.py` alone). Uses `.venv`, starts Streamlit in the background on `localhost:8765`, waits until it is ready, then opens the app in its **own window** (Microsoft Edge or Chrome "app mode": no tabs, no address bar). If Research EZ is already running, it only opens the window again. |
+| `Research EZ v2.bat` | Double-click to start the **new interface** (`streamlit_app.py`). Uses `.venv`, starts Streamlit in the background on `localhost:8765`, waits until it is ready, then opens the app in its **own window** (Microsoft Edge or Chrome "app mode": no tabs, no address bar). If Research EZ is already running, it only opens the window again. |
 | `Create Desktop Shortcut.bat` | Run once. Puts a **Research EZ** icon (from `assets/research_ez.ico`) on the Desktop (also a OneDrive Desktop). The shortcut starts the console minimized. |
 | `launcher.py` | The logic behind both files (pure standard library). |
 
@@ -20,7 +20,7 @@ Options (environment variables, all optional):
 - `RESEARCH_EZ_LANG` – `vi`, `en` or `zh` for the console messages (default: the Windows display language).
 - `RESEARCH_EZ_WINDOW=browser` or `Research EZ v2.bat --browser` – open in a normal browser tab instead.
 
-The old way still works: `streamlit run APP.py`.
+From an activated environment run `streamlit run streamlit_app.py`.
 
 ### Why not a real installer (.exe)?
 
@@ -34,12 +34,12 @@ The old way still works: `streamlit run APP.py`.
 | `.streamlit/config.toml` | Light **and** dark theme (blue primary color, softer sidebar, rounded corners), no usage statistics sent to Streamlit, developer menu hidden (`client.toolbarMode = "viewer"`). Active as soon as the file exists – no code change needed. |
 | `ui/style.css` + `ui/style.py` | Extra CSS: pill-style language selector, rounded tabs with a clear active tab, button hover, card shadows, metric cards. Pure CSS, no text (nothing to translate). |
 
-The main background colors stay `#ffffff` (light) and `#0e1117` (dark) because `APP.py` paints the sticky
+The main background colors stay `#ffffff` (light) and `#0e1117` (dark) because `ui/classic_tools.py` paints the sticky
 language bar and tab bar with exactly these colors. The language bar keeps its height (68 px, `LANG_BAR_PX`).
 
-### Local follow-up: wire the CSS into APP.py (one line)
+### Local follow-up: wire the CSS into ui/classic_tools.py (one line)
 
-Add this line directly after `st.set_page_config(page_title="Research EZ", layout="wide")` in `APP.py`:
+Add this line directly after `st.set_page_config(page_title="Research EZ", layout="wide")` in `ui/classic_tools.py`:
 
 ```python
 from ui.style import apply_style; apply_style()
@@ -54,7 +54,7 @@ shows the same icon in the window title bar.
   started on localhost and checked, Edge/Chrome detection with fake Windows paths, app-window command and fallback,
   PowerShell shortcut script quoting, `.bat` files are CRLF + UTF-8, every `config.toml` key exists in Streamlit 1.67,
   `apply_style()` runs in Streamlit AppTest.
-- The real `APP.py` was started on Linux with the theme + CSS and screenshotted (light and dark): all 7 tabs still fit
+- The real `ui/classic_tools.py` was started on Linux with the theme + CSS and screenshotted (light and dark): all 7 tabs still fit
   in one row at 1400 px, language bar height unchanged.
 
 **Not tested (needs Windows):** double-clicking the `.bat` files, the Edge app window, the Desktop shortcut,

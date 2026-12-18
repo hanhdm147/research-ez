@@ -7,7 +7,7 @@ journal_rank, gap card gate) were written as "new files only" and their UI wirin
 from happening again.
 
 How the test works: it follows every `import` (also imports inside functions) starting from
-`APP_v2.py` and `APP.py` (APP.py is run by `ui/classic_embed.py` through `runpy`). Every
+`streamlit_app.py` and `ui/classic_tools.py` (ui/classic_tools.py is run by `ui/classic_embed.py` through `runpy`). Every
 `core/*.py` module must either be reached that way ("wired") or be listed in the FROZEN table
 below with a reason. A new core module that is neither wired nor listed fails the test.
 
@@ -62,7 +62,7 @@ wired in the sidebar, browser page title, and Reader empty state.
 
 ## Wired only through the hidden classic pages
 
-Modules reached only through `APP.py` or the hidden pages (Library, Fix, Evidence, Model, Review,
+Modules reached only through `ui/classic_tools.py` or the hidden pages (Library, Fix, Evidence, Model, Review,
 Normalize, Map, Gaps) count as wired: they still open by their links and are covered by the older
 AppTests. `tests/test_feature_wiring.py::test_scout_screens_reach` lists the modules reached from Scout & Shortlist, Key Paper Reader, Lit Review & Gaps, Settings, and shared navigation.
 The Library is the second workspace step and is included in the full entry-point wiring check.

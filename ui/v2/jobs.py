@@ -1,9 +1,9 @@
 """Background-job monitor of the new interface (sidebar + Home).
 
-A job of the classic code (APP.py) is a thread + queue kept in st.session_state["job"] with a
+A job of the classic code (ui/classic_tools.py) is a thread + queue kept in st.session_state["job"] with a
 "kind": "analysis" (AI extraction of one paper), "norm" (AI construct suggestions), "fam"
 (construct families) or "agent" (gap-finding agent). The screen that owns the job follows it
-(APP.py's follow_* functions, which also save the result and clear the job). Every other screen
+(ui/classic_tools.py's follow_* functions, which also save the result and clear the job). Every other screen
 only shows this small monitor, refreshed every few seconds by a fragment, with a button to the
 owning screen. When the thread has finished, the owner must be opened once to save the result.
 """
@@ -60,7 +60,7 @@ def job_lines(state: Dict) -> Tuple[str, str]:
 
 
 def _goto_owner(kind: str) -> None:
-    # a fragment cannot switch pages itself: ask APP_v2.py (pending navigation) and rerun the app
+    # a fragment cannot switch pages itself: ask streamlit_app.py (pending navigation) and rerun the app
     page, views = JOB_OWNER.get(kind, JOB_OWNER["analysis"])
     st.session_state[PENDING_KEY] = {"page": page, "views": dict(views)}
 
@@ -97,7 +97,7 @@ def job_monitor(where: str = "sidebar") -> None:
 
 # ------------------------------------------------------------ AI normalization jobs (Normalize screen)
 def start_norm_job(kind: str, items: List[Dict], dictionary: List[Dict]) -> None:
-    """Start an AI normalization job ("norm" or "fam") in a thread, in the same format as APP.py
+    """Start an AI normalization job ("norm" or "fam") in a thread, in the same format as ui/classic_tools.py
     (st.session_state["job"]), so the classic follower and follow_norm_job() both understand it."""
     from core.norm_jobs import run_norm_worker
     from ui.api_settings import current_api_settings

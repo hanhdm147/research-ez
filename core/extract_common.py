@@ -402,7 +402,7 @@ def paper_text(citekey: str) -> str:
 
 # ------------------------------------------------------------ progress events
 # Core modules never build user-facing sentences: they send an event CODE plus values,
-# and APP.py turns it into Vietnamese / English / Chinese text. The terminal gets an
+# and ui/classic_tools.py turns it into Vietnamese / English / Chinese text. The terminal gets an
 # English log line for debugging.
 StatusFn = Callable[[str, dict], None]
 

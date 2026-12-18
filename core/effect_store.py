@@ -19,7 +19,7 @@ ORPHAN_KEEP_DAYS days, purge_orphans() deletes older ones) and comes back if the
 Manual override: set_override() writes the user's label; is_manual_override = 1 means the
 automatic classifier never replaces it (the automatic label is still refreshed in auto_* so the
 user can compare, and clear_override() goes back to it). The review-tab button that calls these
-functions needs APP.py and is a local follow-up (docs/effect_separation.md).
+functions needs ui/classic_tools.py and is a local follow-up (docs/effect_separation.md).
 
 Tables (WAL journal, busy_timeout 5000 ms, synchronous NORMAL):
   relation_effects   one row per relationship (label + keys + override + orphan flag)

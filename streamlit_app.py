@@ -8,7 +8,7 @@ The four-step bar links the workspace pages. The first three steps also offer a
 Next step button. The classic tools are embedded through ui/classic_embed.py,
 and hidden routes remain registered for direct links.
 
-Run with: streamlit run APP_v2.py
+Run with: streamlit run streamlit_app.py
 """
 
 from pathlib import Path
@@ -270,23 +270,27 @@ def _active_child(step):
 
 
 def _sidebar_step(step, active_step, active_child, fresh):
+    """Every step keeps the same place in the sidebar: one group with a row and a slot for its sub-links.
+    Without it, Streamlit reuses the old sub-links inside the next step's row while the new page is loading."""
     is_open = step == active_step
     suffix = "_active" if is_open else ""
-    with st.container(horizontal=True, vertical_alignment="center", wrap=False, gap=None,
-                      key=f"sb_step_row_{step}{suffix}"):
-        if st.button(t(NAV_KEYS[step]), key=f"sb_step_{step}", type="tertiary",
-                     icon=WORKFLOW_ICONS[step], width="stretch"):
-            open_view(step, {"ls_scope": "dashboard"} if step == "scout_library" else None)
-        if fresh and step == "scout":
-            st.badge(t("b5_start"), color="green")
-    if is_open and step in _SIDEBAR_CHILDREN:
-        with st.container(key=f"sb_children_{step}", gap=None):
-            for child, label, icon, page, views in _SIDEBAR_CHILDREN[step]:
-                suffix = "_active" if child == active_child else ""
-                with st.container(key=f"sb_child_{child}{suffix}", gap=None):
-                    if st.button(t(label), key=f"sb_go_{child}", type="tertiary",
-                                 icon=f":material/{icon}:", width="stretch"):
-                        open_view(page, views)
+    with st.container(key=f"sb_group_{step}", gap=None):
+        with st.container(horizontal=True, vertical_alignment="center", wrap=False, gap=None,
+                          key=f"sb_step_row_{step}{suffix}"):
+            if st.button(t(NAV_KEYS[step]), key=f"sb_step_{step}", type="tertiary",
+                         icon=WORKFLOW_ICONS[step], width="stretch"):
+                open_view(step, {"ls_scope": "dashboard"} if step == "scout_library" else None)
+            if fresh and step == "scout":
+                st.badge(t("b5_start"), color="green")
+        slot = st.empty()                      # empty when closed: clears old sub-links at once
+        if is_open and step in _SIDEBAR_CHILDREN:
+            with slot.container(key=f"sb_children_{step}", gap=None):
+                for child, label, icon, page, views in _SIDEBAR_CHILDREN[step]:
+                    suffix = "_active" if child == active_child else ""
+                    with st.container(key=f"sb_child_{child}{suffix}", gap=None):
+                        if st.button(t(label), key=f"sb_go_{child}", type="tertiary",
+                                     icon=f":material/{icon}:", width="stretch"):
+                            open_view(page, views)
 
 
 active_step = "scout" if _current.startswith("scout_") and _current != "scout_library" else _current

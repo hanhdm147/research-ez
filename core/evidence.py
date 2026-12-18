@@ -29,7 +29,7 @@ in quality.excluded (citekey, row, page) but never counted or quoted; pass
 include_unverified=True to count them anyway (they stay marked in quotes[].verify_status).
 Rows with no verify status yet (never checked) are treated like UNVERIFIED.
 
-UI text: none. card_events(card) returns (code, params) pairs; APP.py translates each code as
+UI text: none. card_events(card) returns (code, params) pairs; ui/classic_tools.py translates each code as
 LANGUAGES[lang]["ev_" + code] (same convention as emit() in core/extract_common.py).
 EVENT_CODES lists every code with its parameter names.
 """
@@ -304,7 +304,7 @@ def build_all_cards(tests: List[Dict], contexts: Optional[Dict[str, str]] = None
 # ------------------------------------------------------------------ codes for the UI / agent
 def card_events(card: Dict) -> List[Tuple[str, Dict]]:
     """(code, params) lines describing a card, in display order. Codes are in EVENT_CODES;
-    APP.py translates LANGUAGES[lang]["ev_" + code].format(**params)."""
+    ui/classic_tools.py translates LANGUAGES[lang]["ev_" + code].format(**params)."""
     d = card["direct"]
     ev: List[Tuple[str, Dict]] = [("evcard_title", {"x": card["x"], "y": card["y"]})]
     if card["n_tests_total"] == 0 and not card["quality"]["excluded"]:

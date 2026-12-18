@@ -1,6 +1,6 @@
 """Pytest safety net: tests never read or write the real .env and never reach the internet.
 
-Loaded by pytest before the test files (so before APP.py and core/ are imported).
+Loaded by pytest before the test files (so before ui/classic_tools.py and core/ are imported).
 It is NOT used when a test file is run directly, e.g. `python tests/test_families.py`.
 """
 
@@ -52,7 +52,7 @@ def pytest_configure(config):
     for name in ENV_NAMES:
         os.environ.pop(name, None)
     os.environ["NO_PROXY"] = os.environ["no_proxy"] = "*"   # a local proxy would bypass the block
-    for module in (dotenv, dotenv.main):   # APP.py and core/ import these names after this point
+    for module in (dotenv, dotenv.main):   # ui/classic_tools.py and core/ import these names after this point
         module.load_dotenv = lambda *a, **k: False
         module.set_key = lambda path, key, value, *a, **k: (True, key, value)
         module.unset_key = lambda path, key, *a, **k: (True, key)

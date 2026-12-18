@@ -11,7 +11,7 @@ Top: "Quick explanation" popover, a 3-step progress checklist and the ⋯ menu (
   dictionary expander has rename, definitions and a manual merge.
 3 Families (optional): one card per family, members in a multiselect, the direction of each
   member in a popover, confirm one card or all; the Map works without families.
-4 Advanced table: the classic Normalize section of APP.py (embedded).
+4 Advanced table: the classic Normalize section of ui/classic_tools.py (embedded).
 An AI job does not block the page (follow_norm_job is a fragment): only the AI buttons are
 locked while it runs; reviewing cards, merging and the dictionary keep working.
 """

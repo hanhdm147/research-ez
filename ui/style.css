@@ -15,7 +15,7 @@
   letter-spacing: -0.02em;
 }
 
-/* ---------- language bar: compact pills (height unchanged: APP.py's LANG_BAR_PX = 68 relies on it) ---------- */
+/* ---------- language bar: compact pills (height unchanged: ui/classic_tools.py's LANG_BAR_PX = 68 relies on it) ---------- */
 .st-key-lang_bar [data-testid="stRadioOption"] {
   border: 1px solid rgba(128, 140, 160, 0.30);
   border-radius: 999px;

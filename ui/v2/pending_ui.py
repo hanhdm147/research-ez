@@ -49,7 +49,7 @@ def close_dialog(*_args) -> None:
 
 
 def track_page(url_path: str) -> None:
-    """Called by APP_v2.py on every run: a dialog left open on one screen must not pop up on another."""
+    """Called by streamlit_app.py on every run: a dialog left open on one screen must not pop up on another."""
     if st.session_state.get(LAST_PAGE_KEY) != url_path:
         st.session_state[LAST_PAGE_KEY] = url_path
         close_dialog()

@@ -12,7 +12,7 @@ FORMATS = ("xlsx", "csv", "prompt", "markdown", "bib", "ris", "json")
 def test_matrix_studio_workflow(matrix_db):
     project, table, (theory, _) = matrix_db
     scope = f"ms_matrix_{table}"
-    at = AppTest.from_file("../APP_v2.py", default_timeout=30)
+    at = AppTest.from_file("../streamlit_app.py", default_timeout=30)
     at.session_state["v2_lang"] = EN
     at.run()
     at.button(key="stepper_matrix_studio").click().run()
@@ -61,7 +61,7 @@ def test_matrix_studio_workflow(matrix_db):
 def test_filter_choice_survives_a_language_change(matrix_db):
     project, table, _ = matrix_db
     scope = f"ms_matrix_{table}"
-    at = AppTest.from_file("../APP_v2.py", default_timeout=30)
+    at = AppTest.from_file("../streamlit_app.py", default_timeout=30)
     at.session_state["v2_lang"] = EN
     at.run()
     at.button(key="stepper_matrix_studio").click().run()
@@ -76,7 +76,7 @@ def test_filter_choice_survives_a_language_change(matrix_db):
 def test_chips_and_method_survive_a_language_change_and_apply_clears_harmonize(matrix_db):
     project, table, (theory, _) = matrix_db
     scope = f"ms_matrix_{table}"
-    at = AppTest.from_file("../APP_v2.py", default_timeout=30)
+    at = AppTest.from_file("../streamlit_app.py", default_timeout=30)
     at.session_state["v2_lang"] = EN
     at.run()
     at.button(key="stepper_matrix_studio").click().run()
@@ -106,7 +106,7 @@ def test_chips_and_method_survive_a_language_change_and_apply_clears_harmonize(m
 
 def test_grid_shows_only_the_chosen_columns_and_the_page_has_help(matrix_db):
     project, table, (theory, _) = matrix_db
-    at = AppTest.from_file("../APP_v2.py", default_timeout=30)
+    at = AppTest.from_file("../streamlit_app.py", default_timeout=30)
     at.session_state["v2_lang"] = ZH
     at.run()
     at.button(key="stepper_matrix_studio").click().run()
@@ -125,7 +125,7 @@ LANGUAGES = pytest.mark.parametrize("language", [VI, EN, ZH])
 
 
 def _open(project, language):
-    at = AppTest.from_file("../APP_v2.py", default_timeout=30)
+    at = AppTest.from_file("../streamlit_app.py", default_timeout=30)
     at.session_state["v2_lang"] = language
     at.run()
     at.button(key="stepper_matrix_studio").click().run()

@@ -6,7 +6,7 @@ Order of attempts:
   2. Gemini PRIMARY model, then Gemini BACKUP model
 Every provider reads the whole paper in one call, with the same prompt (core/extract_common.py),
 and streams its answer so the app can show real progress. Each step is reported as an event
-(code + values, translated in APP.py) and printed in the terminal.
+(code + values, translated in ui/classic_tools.py) and printed in the terminal.
 """
 
 import os
@@ -142,7 +142,7 @@ def extract_paper_data(
     on_status: StatusFn = no_status,
 ) -> ExtractionResult:
     """Main entry used by the app: OpenRouter first, then Gemini.
-    Progress is reported as events (code + values); APP.py translates them.
+    Progress is reported as events (code + values); ui/classic_tools.py translates them.
     The result carries run_info (prompt version, provider, model, seconds), which is
     saved with the extraction for the eval harness."""
     load_dotenv(override=True)  # pick up keys saved from the sidebar

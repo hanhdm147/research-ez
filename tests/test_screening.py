@@ -23,7 +23,7 @@ sys.path.insert(0, str(ROOT))
 
 import core.db as db  # noqa: E402
 from core import screening as sc  # noqa: E402
-from screening_text import SCREENING_TEXT, prisma_labels  # noqa: E402
+from ui.screening_text import SCREENING_TEXT, prisma_labels  # noqa: E402
 
 
 @pytest.fixture()

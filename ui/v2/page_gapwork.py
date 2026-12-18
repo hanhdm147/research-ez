@@ -2,7 +2,7 @@
 
 Candidates (ui/v2/page_gaps.view_gaps): the deterministic gaps of core.gaps, ranked, with their
 evidence chips; "Pin" makes a gap the anchor of the chat.
-Gap chat: the gap-finding agent of the classic APP.py (LangGraph: Gap Cards, critic, A/B/C
+Gap chat: the gap-finding agent of the classic ui/classic_tools.py (LangGraph: Gap Cards, critic, A/B/C
 ranking, approval with interrupt(), research model), drawn here by ui/classic_embed.py. The
 agent run is followed on this view; the sidebar job monitor shows it on every other screen.
 """

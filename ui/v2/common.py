@@ -1,8 +1,8 @@
 """Shared helpers of the new interface: language, translation, navigation between pages.
 
-The pages are registered by APP_v2.py on every run (register_pages), so a page can send the
-user to another one with go("gaps") without importing APP_v2.py. open_tool("chat") opens the
-screen and view that holds a tool of the classic APP.py (TOOL_ROUTES).
+The pages are registered by streamlit_app.py on every run (register_pages), so a page can send the
+user to another one with go("gaps") without importing streamlit_app.py. open_tool("chat") opens the
+screen and view that holds a tool of the classic ui/classic_tools.py (TOOL_ROUTES).
 """
 
 from __future__ import annotations
@@ -39,7 +39,7 @@ _B4_SECTION = re.compile(r"/\* === page: ([a-z_]+) === \*/")
 LANG_KEY = "v2_lang"
 _PAGES: Dict[str, object] = {}
 
-# Where each tool of the classic APP.py lives in the unified interface: (page, view key, view).
+# Where each tool of the classic ui/classic_tools.py lives in the unified interface: (page, view key, view).
 # The view key is the st.segmented_control of that page.
 # B2 (FB-17): four workspace screens. The earlier screens stay as hidden pages (old links keep
 # working), but go() / open_view() send the user to the screen that now holds them, on that view.
@@ -174,7 +174,7 @@ def open_tool(tool: str) -> None:
 
 
 def apply_pending_nav() -> Optional[str]:
-    """Called by APP_v2.py before the pages run: sets the requested views and returns the page
+    """Called by streamlit_app.py before the pages run: sets the requested views and returns the page
     to switch to when the request came from a callback (which cannot switch pages itself)."""
     req = st.session_state.pop(PENDING_KEY, None)
     if not req:

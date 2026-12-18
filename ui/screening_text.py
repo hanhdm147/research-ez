@@ -1,7 +1,7 @@
-# screening_text.py
+# ui/screening_text.py
 """UI strings for screening + the PRISMA 2020 flow diagram (shortlist item 8), in the 3 UI languages.
 
-Ready for APP.py (a later local step): add SCREENING_TEXT to the tuple of *_TEXT dicts merged into
+Ready for ui/classic_tools.py (a later local step): add SCREENING_TEXT to the tuple of *_TEXT dicts merged into
 LANGUAGES, then pass prisma_labels(text) to core.screening.prisma_svg / prisma_mermaid so that the
 diagram is drawn in the user's language. core/screening.py itself holds no UI text: it sends the
 event codes ev_screen_*, the error codes err_screen_*, and the codes status_* / reason_* / stage_*.

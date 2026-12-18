@@ -13,7 +13,7 @@ Target: >= 80 % of the top 25 (Tier 2+, 2015-2026) hold the anchor or a synonym 
 | `ai_online_sales` | AI in e-commerce | 4 | 47 | 25/25 | **100.0 %** | 15 | $0.006 |
 
 ## spiritual_tourism
-- Idea: tôi muốn tìm hiểu về các hướng nghiên cứu mới trong du lịch tâm linh
+- Idea (translated from Vietnamese): I want to explore new research directions in spiritual tourism.
 - Anchor: `spiritual tourism` · synonyms: ['religious tourism', 'pilgrimage', 'faith-based tourism', 'sacred travel'] · facets: []
 - Queries: ['"spiritual tourism"', '"religious tourism"', 'pilgrimage', '"faith-based tourism"', '"sacred travel"']
 - Top 10 (score, topic match, tier, year, on-topic, title):
@@ -29,7 +29,7 @@ Target: >= 80 % of the top 25 (Tier 2+, 2015-2026) hold the anchor or a synonym 
   - 84.4 · 1.0 · T2 · 2023 · yes · Sociodemographic relationships of motivations, satisfaction, and loyalty in religious tourism: A study of the pilgrimage to the city Mecca
 
 ## ai_travel_delegation
-- Idea: tìm hiểu về AI agent trong lập kế hoạch du lịch, ủy quyền cho AI làm việc đó, nếu có context du lịch tâm linh thì càng tốt
+- Idea (translated from Vietnamese): I want to study delegating travel planning to AI agents, ideally in spiritual tourism.
 - Anchor: `AI agent` · synonyms: ['intelligent agent', 'autonomous agent', 'software agent'] · facets: ['travel planning', 'delegation', 'spiritual tourism']
 - Queries: ['"AI agent"', '"AI agent" "travel planning"', '"AI agent" delegation', '"AI agent" "spiritual tourism"', '"intelligent agent" "travel planning"']
 - Top 10 (score, topic match, tier, year, on-topic, title):
@@ -45,7 +45,7 @@ Target: >= 80 % of the top 25 (Tier 2+, 2015-2026) hold the anchor or a synonym 
   - 76.9 · 0.775 · T1 · 2026 · yes · Uncertainty and trust dynamics in consumer– AI agent interactions
 
 ## online_product_return
-- Idea: Tôi muốn tìm hiểu về hành vi trả sản phẩm của người mua hàng online, đề xuất 10 bài báo liên quan nhất trên các tạp chí marketing uy tín
+- Idea (translated from Vietnamese): I want to study online shoppers’ product returns. Suggest the ten most relevant papers in reputable marketing journals.
 - Anchor: `product return` · synonyms: ['product returns', 'return behavior', 'consumer returns'] · facets: ['online shopping', 'e-commerce', 'consumer behavior']
 - Queries: ['"product return"', '"product return" "online shopping"', '"product return" e-commerce', '"product return" "consumer behavior"', '"product returns" "online shopping"']
 - Top 10 (score, topic match, tier, year, on-topic, title):
@@ -61,7 +61,7 @@ Target: >= 80 % of the top 25 (Tier 2+, 2015-2026) hold the anchor or a synonym 
   - 75.5 · 0.8 · T2 · 2024 · yes · Consumer Search and Product Returns in E-Commerce
 
 ## ai_post_purchase_return
-- Idea: tôi muốn viết bài nghiên cứu khoa học liên quan đến ứng dụng Ai và trả hàng sau mua, hãy gợi ý cho tôi những keywords để tìm đọc bài
+- Idea (translated from Vietnamese): I want to write a paper about AI and post-purchase returns. Suggest keywords to find papers to read.
 - Anchor: `product return` · synonyms: ['return management', 'reverse logistics', 'consumer return', 'product returns'] · facets: ['artificial intelligence', 'machine learning', 'return prediction']
 - Queries: ['"product return"', '"product return" "artificial intelligence"', '"product return" "machine learning"', '"product return" "return prediction"', '"return management" "artificial intelligence"']
 - Top 10 (score, topic match, tier, year, on-topic, title):
@@ -77,7 +77,7 @@ Target: >= 80 % of the top 25 (Tier 2+, 2015-2026) hold the anchor or a synonym 
   - 77.9 · 0.885 · T2 · 2024 · yes · Understanding and predicting online product return behavior: An interpretable machine learning approach
 
 ## ai_short_video_addiction
-- Idea: mình muốn tìm hiểu về hiện tượng mọi người muốn xem phim ngắn do AI tạo ngày càng tăng, như bị nghiện vậy
+- Idea (translated from Vietnamese): More people seem to watch AI-generated short videos compulsively. I want to understand this behaviour.
 - Anchor: `short video addiction` · synonyms: ['short-form video addiction', 'TikTok addiction', 'Reels addiction'] · facets: ['AI-generated content', 'algorithmic recommendation', 'short-form video']
 - Queries: ['"short video addiction"', '"short video addiction" "AI-generated content"', '"short video addiction" "algorithmic recommendation"', '"short video addiction" "short-form video"', '"short-form video addiction" "AI-generated content"']
 - Top 10 (score, topic match, tier, year, on-topic, title):
@@ -93,7 +93,7 @@ Target: >= 80 % of the top 25 (Tier 2+, 2015-2026) hold the anchor or a synonym 
   - 74.2 · 0.7 · T2 · 2025 · yes · Temporal focus, dual-system self-control, and college students’ short-video addiction: a variable-centered and person-centered approach
 
 ## quiet_quitting
-- Idea: Tôi thấy hiện nay có một số người trẻ họ không tích cực làm việc nhưng cũng không nghỉ việc, tôi muốn tìm hiểu sâu hơn về động lực của họ.
+- Idea (translated from Vietnamese): Some young people put little effort into their jobs but stay employed. I want to understand their motivation.
 - Anchor: `quiet quitting` · synonyms: ['work disengagement', 'employee disengagement', 'psychological withdrawal', 'job disengagement'] · facets: ['young workers', 'motivation']
 - Queries: ['"quiet quitting"', '"quiet quitting" "young workers"', '"quiet quitting" motivation', '"work disengagement" "young workers"', '"work disengagement"']
 - Top 10 (score, topic match, tier, year, on-topic, title):
@@ -109,7 +109,7 @@ Target: >= 80 % of the top 25 (Tier 2+, 2015-2026) hold the anchor or a synonym 
   - 79.8 · 0.7 · T1 · 2025 · yes · Expanding Our Understanding of Quiet Quitting: Antecedents, Correlates, and Consequences
 
 ## ai_online_sales
-- Idea: Tôi quan tâm đến việc áp dụng AI cho bán hàng online.
+- Idea (translated from Vietnamese): I am interested in applying AI to online sales.
 - Anchor: `AI in e-commerce` · synonyms: ['artificial intelligence in e-commerce', 'AI-driven e-commerce', 'machine learning in e-commerce'] · facets: []
 - Queries: ['"AI in e-commerce"', '"artificial intelligence in e-commerce"', '"AI-driven e-commerce"', '"machine learning in e-commerce"']
 - Top 10 (score, topic match, tier, year, on-topic, title):

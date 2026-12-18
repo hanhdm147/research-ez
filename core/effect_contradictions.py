@@ -35,7 +35,7 @@ Mediation pattern per paper, X, M, Y (Zhao, Lynch & Chen 2010 typology):
   With only a total effect c (or a c-or-c' row): opposite sign to a*b still means COMPETITIVE,
   because c' = c - a*b keeps the sign of c.
 
-UI text: none. effect_events(cell) returns (code, params); APP.py translates "ev_" + code.
+UI text: none. effect_events(cell) returns (code, params); ui/classic_tools.py translates "ev_" + code.
 EVENT_CODES lists them; docs/effect_separation.md has the suggested VI / EN / zh-TW strings.
 """
 
@@ -374,7 +374,7 @@ def agent_context(cell: Dict, max_quotes: int = 6) -> Dict:
 
 
 def effect_events(cell: Dict) -> List[Tuple[str, Dict]]:
-    """(code, params) pairs describing one cell; APP.py translates 'ev_' + code."""
+    """(code, params) pairs describing one cell; ui/classic_tools.py translates 'ev_' + code."""
     ev: List[Tuple[str, Dict]] = [("effsep_status", {"x": cell["x"], "y": cell["y"], "status": cell["status"]})]
     for layer in ("direct", "total"):
         cnt = cell[layer]

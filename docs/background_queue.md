@@ -52,5 +52,5 @@ documented by OpenRouter (checked 2026-12-02). `x-openrouter-error-origin` and t
 - `committer(job, outputs)`: writes research_gap.db in ONE transaction, runs effect_classifier,
   restores manual labels by relation_fingerprint after FULL_REEXTRACT.
 - `auditor(job, outputs) -> [targeted retry spec with table_ref]`: table_auditor.
-- APP.py: queue table with progress, "Queue", "Retry failed", PAUSE/STOP/RESUME buttons,
+- ui/classic_tools.py: queue table with progress, "Queue", "Retry failed", PAUSE/STOP/RESUME buttons,
   3-language strings; a launcher for the worker process (`PidLock` + `SleepGuard`).

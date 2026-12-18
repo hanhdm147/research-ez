@@ -1,6 +1,6 @@
 """UI text of redesign batch 3 (steps 7-9: FB-54, FB-56, FB-60, FB-61, pre-check), in the 3 languages.
 
-Merged into V2_TEXT by ui/v2/i18n.py and into the classic APP.py texts (same keys in every language,
+Merged into V2_TEXT by ui/v2/i18n.py and into the classic ui/classic_tools.py texts (same keys in every language,
 same str.format params).
 """
 
