@@ -140,15 +140,30 @@ The table can be exported to Excel, CSV, Markdown, BibTeX, RIS, JSON or a prompt
 
 ## Quick start (Windows)
 
-1. Install [Python](https://www.python.org/downloads/) 3.14, the tested version.
-2. On the GitHub page choose **Code → Download ZIP**, then extract the ZIP.
+1. Install Python 3.14 (the tested version):
+   - Open [Python downloads for Windows](https://www.python.org/downloads/windows/), find the newest **Python 3.14** release and choose **Windows installer (64-bit)**. The large download button at the top of python.org may offer a newer version, so pick 3.14 from the list.
+   - Run the installer, tick **Add python.exe to PATH** at the bottom of the first window, then choose **Install Now**.
+2. On the GitHub page choose **Code → Download ZIP**. In your Downloads folder, right-click the ZIP and choose **Extract All**. Git is not needed for this.
 3. Double-click **Install Research EZ.bat**. It creates `.venv`, installs the packages and opens the app. If Windows shows "Windows protected your PC", choose **More info → Run anyway**.
 
 No API key is needed to open the app. Add keys later in **Settings** to use live search and AI assistance. If PowerShell blocks a script during manual setup, use the `Set-ExecutionPolicy` line below.
 
 ## Manual setup
 
-Install Python 3.14 and Git, then open PowerShell.
+Use these steps if you prefer typing commands.
+
+1. Install Python 3.14 as in step 1 of the Quick start.
+2. Get the code, in one of two ways:
+   - **With Git:** install [Git for Windows](https://git-scm.com/install/windows), keeping the default options. The `git clone` command below downloads the code.
+   - **Without Git:** download and extract the ZIP as in the Quick start, and skip the `git clone` and `cd` lines.
+3. Open PowerShell. With the ZIP, open the extracted folder (the one that contains `requirements.txt`) in File Explorer, click the address bar, type `powershell` and press Enter. With Git, press the Windows key, type `PowerShell` and press Enter.
+4. Check Python with the command below. It should print `Python 3.14` followed by a number. If it does not, close PowerShell and open it again, or run the Python installer again and tick **Add python.exe to PATH**.
+
+```powershell
+python --version
+```
+
+5. Run these lines one at a time:
 
 ```powershell
 git clone https://github.com/hanhdm147/research-ez.git

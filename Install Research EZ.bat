@@ -28,7 +28,7 @@ exit /b
 
 :try
 if defined PY exit /b
-%* -c "import sys; sys.exit(0 if sys.version_info >= (3, 13) else 1)" >nul 2>&1
+%* -c "import sys; sys.exit(0 if (3, 13) <= sys.version_info[:2] <= (3, 14) else 1)" >nul 2>&1
 if not errorlevel 1 set "PY=%*"
 exit /b
 
