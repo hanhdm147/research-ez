@@ -1,5 +1,0 @@
-﻿label,citekey,model,prompt,n_pred,verified,page_fixed,unverified,hyp_quotes,broken,unverified_why,gold,gold_core,gold_optional,matched_core,matched_optional,missed_core,extra,swapped,sign_wrong,recall_core,precision,sign_acc,found_core_ids
-live,Kim_2023,?,?,8,4,2,2,0,0,stitched=1 table_numbers=1,reviewed,10,14,6,2,4,0,0,1,0.6,1.0,0.875,M01 M03 M09 M10 M16 M17
-live,Knight_2026,?,?,27,15,11,1,0,0,page_break=1,reviewed,22,26,22,5,0,0,0,0,1.0,1.0,1.0,K01 K02 K03 K04 K09 K10 K13 K14 K16 K17 K22 K23 K24 K25 K26 K27 K37 K38 K39 K40 K41 K42
-live,Lalicic_2021,?,?,7,7,0,0,0,0,,-,,,,,,,,,,,,
-live,Park_2019,nvidia/nemotron-3-ultra-550b-a55b:free,v3.1,6,1,5,0,0,0,,-,,,,,,,,,,,,

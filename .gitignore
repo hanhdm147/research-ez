@@ -45,3 +45,6 @@ skills-lock.json
 eval/reference/thesis_table_2_1.csv
 eval/results/*table21*.json
 eval/results/*dual*.json
+
+# Written by the app on each computer
+data/run_times.json

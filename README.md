@@ -251,19 +251,15 @@ Research EZ/
 ├── core/                        Search, storage, extraction and gap analysis
 ├── data/                        Journal ranks and local runtime data
 ├── docs/                        Handoff, guidebook and change log
-│   ├── archive/                 Earlier documents
 │   ├── images/                  Demo screenshots
 │   ├── proposal/                Course slides
-│   ├── research/                Research notes
-│   ├── specs/                   Feature specifications
-│   └── ux/                      Usability notes
+│   └── specs/                   Feature specifications
 ├── eval/                        Evaluation scripts
 │   ├── answer_keys/             Reference answers
 │   ├── discovery/               Search evaluation inputs
 │   ├── effect_labels/           Effect classification checks
 │   ├── gap_benchmark/           Gap evaluation
 │   ├── gold/                    Relationship answer keys
-│   ├── output/                  Extraction snapshots
 │   ├── questions/               Evaluation questions
 │   ├── reference/               Reference tables
 │   └── results/                 Saved reports

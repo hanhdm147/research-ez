@@ -12,7 +12,7 @@ Finished items are in [feedback_archive.md](feedback_archive.md).
 
 ### UI Spark sync and UX walk (2026-12-08): screens 1-3, Settings, sidebar
 
-Plan: [archive/ui_spark_sync.md](archive/ui_spark_sync.md). Flow map and test matrix: [ux/flow_map.md](ux/flow_map.md).
+Plan: `ui_spark_sync.md` (removed; see Git history). Flow map and test matrix: `flow_map.md` (removed; see Git history).
 Screen 4 "Review & gaps" is out of scope. Items are open unless marked otherwise. "Walk" = reproduced in the real app
 or in AppTest on a throw-away database with a fake OpenAlex client and no API keys; "code" = read in the
 code only. Priority: **P0** breaks or blocks the demo, **P1** wrong behaviour, **P2** polish.
