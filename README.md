@@ -14,11 +14,11 @@ A local literature review assistant that helps PhD students shortlist papers, re
 | Student | Huynh Dang Minh Han 黃鄧明欣, ID 115481602 |
 | Programme | PhD student in Business Administration, National Central University |
 | Assignment | Individual Assignment - AI Application Project |
-| Proposal | [Download the proposal slides](docs/proposal/Research_Gap_Copilot_Proposal-Huynh_Dang_Minh_Han.pptx) |
+| Proposal | [Download the proposal slides](docs/proposal/Research_EZ_Proposal-Huynh_Dang_Minh_Han.pptx) |
 
 ## What it does and why
 
-A search for *algorithm aversion* can return papers that use different terms for the same behaviour. Research EZ helps a student refine the search, check the ranked results and save a shortlist to a project. In the Reader, the student selects evidence from each PDF and assigns it to a table column with a page reference. Matrix Studio brings those notes together so the student can spot missing evidence, compare findings and export a table for discussion with an advisor.
+A PhD student may notice that many young employees in hybrid work do only what the job requires, yet do not resign. A search for *quiet quitting* alone can miss studies that describe this behaviour in other words, such as work withdrawal or disengagement. Research EZ turns the idea into search queries, lets the student choose the keywords and review the ranked papers, and saves the shortlist to a project. In the Reader, the student selects evidence from each PDF and assigns it to a table column with a page reference. Matrix Studio brings those notes together so the student can spot missing evidence, compare findings and export a table for discussion with an advisor.
 
 ## AI in the app
 
@@ -88,7 +88,7 @@ The table can be exported to Excel, CSV, Markdown, BibTeX, RIS, JSON or a prompt
 
 | Resource | What to look for |
 |---|---|
-| Proposal | [Course proposal (.pptx)](docs/proposal/Research_Gap_Copilot_Proposal-Huynh_Dang_Minh_Han.pptx) |
+| Proposal | [Course proposal (.pptx)](docs/proposal/Research_EZ_Proposal-Huynh_Dang_Minh_Han.pptx) |
 | [Evaluation reports](eval/results/) | In the [December Scout check](eval/results/scout_relevance_2026-12-05.md), all 25 top results for each of seven topics contained the anchor or a synonym in the title or OpenAlex abstract. This measures term coverage. |
 
 ## Setup and run on Windows
