@@ -1736,7 +1736,7 @@ if _show("ingest"):
         # Way B: browser upload (drag and drop). The browser hides the folder, so we search for it.
         with st.expander(text["up_browser"]):
             dirs_value = st.text_input(text["src_dirs"],
-                                       value=os.getenv("PAPER_SOURCE_DIRS", ";".join(default_source_dirs())),
+                                       value=os.getenv("PAPER_SOURCE_DIRS") or ";".join(default_source_dirs()),
                                        help=text["src_dirs_help"], disabled=BUSY)
             if dirs_value != os.getenv("PAPER_SOURCE_DIRS", ""):
                 set_key(ENV_PATH, "PAPER_SOURCE_DIRS", dirs_value)

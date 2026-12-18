@@ -14,7 +14,7 @@ from typing import Dict
 VI, EN, ZH = "🇻🇳 Tiếng Việt", "🇬🇧 English", "🇹🇼 繁體中文"
 LANG_NAMES = [VI, EN, ZH]
 LANG_SHORT = {VI: "VI", EN: "EN", ZH: "繁體"}   # labels of the [VI | EN | 繁體] switch (same in every language)
-DEFAULT_LANG = VI
+DEFAULT_LANG = EN
 MISSING = "⟦{key}⟧"   # shown instead of a missing key, so a gap in the table is easy to spot
 
 V2_TEXT: Dict[str, Dict[str, str]] = {

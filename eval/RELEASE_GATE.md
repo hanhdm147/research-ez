@@ -7,7 +7,7 @@
 No AI call: scoring costs 0 API requests, and the same inputs and seed give the same report.
 
 ```powershell
-cd C:\Users\hanhd\research-gap-copilot
+cd research-ez   # the repository root
 .\.venv\Scripts\Activate.ps1
 python eval/schema_validator.py                         # answer keys OK?
 python eval/release_gate.py --compare v3 live           # A = snapshot eval/output/v3, B = current DB

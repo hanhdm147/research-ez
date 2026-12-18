@@ -136,7 +136,7 @@ def test_streamlit_server_starts_and_answers_health(tmp_path, monkeypatch):
 
 
 # ----------------------------------------------------------------- Windows files as text
-@pytest.mark.parametrize("name", ["Research EZ v2.bat", "Create Desktop Shortcut.bat"])
+@pytest.mark.parametrize("name", ["Install Research EZ.bat", "Research EZ v2.bat", "Create Desktop Shortcut.bat"])
 def test_bat_files_use_crlf_and_the_venv(name):
     raw = (ROOT / name).read_bytes()
     assert b"\r\n" in raw and raw.count(b"\n") == raw.count(b"\r\n"), "cmd.exe needs CRLF"

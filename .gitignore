@@ -40,3 +40,8 @@ skills-lock.json
 *.bak*
 *.sqlite*
 .idea/
+
+# Unpublished thesis table and its comparison outputs
+eval/reference/thesis_table_2_1.csv
+eval/results/*table21*.json
+eval/results/*dual*.json

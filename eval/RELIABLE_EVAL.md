@@ -5,7 +5,7 @@ inputs (`eval/gold/*.json`, snapshots in `eval/output/<label>/`, or `live` from 
 makes the numbers easier to trust when only 2–4 papers have an answer key.
 
 ```powershell
-cd C:\Users\hanhd\research-gap-copilot
+cd research-ez   # the repository root
 .\.venv\Scripts\Activate.ps1
 python eval/reliable_keys.py                               # check answer keys + metadata
 python eval/run_reliable_eval.py live                      # one run

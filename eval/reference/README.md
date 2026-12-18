@@ -2,6 +2,9 @@
 
 ## thesis_table_2_1.csv
 
+Not distributed: the file is unpublished thesis material and stays on the author's computer.
+`eval/compare_table_2_1.py` needs a local copy.
+
 Hân's own coding of the library papers: Table 2.1 "The review of selected studies on AI applications in
 tourism" of her thesis (copied 2026-12-03 with her consent; the thesis itself is not in the repository).
 One row per paper, 19 rows, columns: `citekey` (added, the app's paper ID), `thesis_study` (as cited in

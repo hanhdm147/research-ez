@@ -6,7 +6,7 @@ The old keys in `eval/gold/<citekey>.json` keep working; when both exist for one
 the stratified key is used. `python eval/stratified_keys.py list` shows which one is used.
 
 ```powershell
-cd C:\Users\hanhd\research-gap-copilot
+cd research-ez   # the repository root
 .\.venv\Scripts\Activate.ps1
 python eval/schema_validator.py                     # check every key here (run before scoring)
 python eval/stratified_keys.py convert Kim_2023     # draft from the old key -> drafts/Kim_2023.yaml

@@ -46,7 +46,7 @@ One row per module: `| module | reason |`. The test reads the first column.
 
 Unfrozen on 2026-12-04 (pending-features batch, `docs/specs/archive/pending-features.md`): `screening` (PRISMA 2020
 diagram in Lit Review, FB-71, via `core/scout_prisma.py`), `zotero_local_api`,
-`zotero_snapshot`, `zotero_models`, `zotero_dedup` ("Import from Zotero" on Screen 1, FB-72).
+`zotero_snapshot`, `zotero_models`, `zotero_dedup` ("Import from Zotero" in the Library, FB-72).
 
 The Lit Review & Gaps Thematic map tab reaches `core/thematic_map.py` through its matrix controls.
 

@@ -89,7 +89,7 @@ end of the list, never dropped (`rank_cards`).
 ## 6. Golden benchmark
 
 ```powershell
-cd C:\Users\hanhd\research-gap-copilot
+cd research-ez   # the repository root
 .\.venv\Scripts\Activate.ps1
 python eval/gap_benchmark/run_gap_eval.py --outputs reference_v2
 python eval/gap_benchmark/run_gap_eval.py --compare reference_v2 naive_v1

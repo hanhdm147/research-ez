@@ -15,7 +15,7 @@ Inputs: [../ux/flow_map.md](../ux/flow_map.md), FB-134 to FB-154 in [../feedback
 - Checks before every merge:
 
 ```powershell
-cd C:\Users\hanhd\research-gap-copilot
+cd research-ez   # the repository root
 .\.venv\Scripts\Activate.ps1
 python -m pytest tests/test_repo_guards.py tests/test_ui_theme.py tests/test_ui_spark.py -q
 python -m pytest tests eval -q

@@ -14,7 +14,7 @@
 
 ## 1. Summary
 
-A Streamlit web app that runs locally on Windows (`C:\Users\hanhd\research-gap-copilot`, with `.venv`, Python 3.14, Streamlit 1.67). It helps PhD students do a literature review and find research gaps. Project name: **Research EZ** (earlier names: Research Gap Copilot, Research IZ; the folder keeps the name `research-gap-copilot`).
+A Streamlit web app that runs locally on Windows (`the repository root`, with `.venv`, Python 3.14, Streamlit 1.67). It helps PhD students do a literature review and find research gaps. Project name: **Research EZ** (earlier names: Research Gap Copilot, Research IZ; the folder keeps the name `research-gap-copilot`).
 
 Main flow: find papers (OpenAlex) → upload PDFs (a DOI is required) → AI extracts the "tested relationships" X → Y (**prompt v3.1**) → automatic quote check (rapidfuzz) → the user **reviews** → **variable normalization** into standard constructs (with polarity and construct families) → **knowledge graph** (NetworkX) + **gap map** (Plotly) → **gap-finding chat agent** (step 6b) with a novelty check (6c) → **research model** (6d).
 
@@ -473,7 +473,7 @@ Verification: all 87 focused tests passed. The full suite passed 1,032 tests and
 - Before coding: say what the step does and its completion criteria, then wait for approval. After each step: update the handoff (in English).
 - Test with fake data or a copy of the DB (pytest, AppTest for Streamlit); say clearly what could not be tested with the real API.
 - Never guess model names, prices or API usage: read the official documentation first.
-- PowerShell commands must start with `cd C:\Users\hanhd\research-gap-copilot` (a new PowerShell window opens in `C:\WINDOWS\system32`), then activate `.venv`.
+- PowerShell commands must start with `cd research-ez   # the repository root` (a new PowerShell window opens in `C:\WINDOWS\system32`), then activate `.venv`.
 - `google-genai` must be installed directly (the code has `from google.genai import ...`); before, it was only installed indirectly.
 - Downloading a file from the browser into a folder that already has a file with the same name gives `db-1.py`: delete the old file first, then rename.
 - The Gemini client must be kept in a variable while calling the API.

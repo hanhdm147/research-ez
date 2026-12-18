@@ -1,5 +1,7 @@
 # Repository changes
 
+> Internal working notes; parts may be out of date. The [README](../README.md) is the source of truth.
+
 Local cleanup based on main at 1284ac1 (17 December 2026).
 
 ## 1. Local files

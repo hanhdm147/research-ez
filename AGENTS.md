@@ -9,7 +9,7 @@ Only when needed: `docs/handoff_history.md`, `docs/feedback_archive.md` (finishe
 ## Run (PowerShell)
 
 ```powershell
-cd C:\Users\hanhd\research-gap-copilot
+cd research-ez   # the repository root
 .\.venv\Scripts\Activate.ps1
 python -m pytest tests/test_repo_guards.py -q   # repo rules, seconds
 python -m pytest tests eval -q                  # all tests; green before handing over

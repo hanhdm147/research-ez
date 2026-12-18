@@ -1,5 +1,7 @@
 # Research EZ (Research Gap Copilot) – Project Handoff
 
+> Internal working notes; parts may be out of date. The [README](../README.md) is the source of truth.
+
 *Current state only, updated 17/12/2026. Keep this file under 20 KB: put batch details in `docs/handoff_history.md` and change only the lines here that are no longer true.*
 *Dated build notes (all former sections, including 2b–2u) are in `docs/handoff_history.md`; design in `docs/guidebook.md`.*
 *Order of trust: **code > handoff > guidebook > proposal**.*
@@ -8,11 +10,11 @@
 
 ## 1. Summary
 
-Local Streamlit app on Windows (`C:\Users\hanhd\research-gap-copilot`, `.venv`, Python 3.14, Streamlit 1.67) for PhD students doing a literature review. Course project (AIoT), demo on **Dec 15**. Pilot topic: algorithm aversion / human-algorithm collaboration. GitHub (private): `hanhdm147/research-ez`.
+Local Streamlit app on Windows (run from the repository root, `.venv`, Python 3.14, Streamlit 1.67) for PhD students doing a literature review. Course project (AIoT), submission as a GitHub link, course ends **22/12**. Pilot topic: algorithm aversion / human-algorithm collaboration. GitHub (public): `hanhdm147/research-ez`.
 
 Since the 04/12 pivot the product is **Research EZ**: a broad management / IS topic becomes a top-journal reading list and a page-verified Motivation / RQ / Hypotheses matrix, using a LangGraph scout agent with human approval. Core flow: Scout & Shortlist → Library → Key Paper Reader → Refine & Export (Matrix Studio). The older relationship pipeline (X → Y extraction, normalization, knowledge graph, gap agent, research model) is kept on hidden pages.
 
-**Last full check (12-13/12):** 1506 passed on `codex/b8-i18n` (run by Codex); after the merge, only touched-area tests were run. No real API was called. `main` is 14 commits ahead of `origin/main`, not pushed.
+**Last full check (12-13/12):** 1506 passed on `codex/b8-i18n` (run by Codex); after the merge, only touched-area tests were run. No real API was called. At that time `main` was 14 commits ahead of `origin/main`, not pushed.
 **Cleanup baseline (17/12, main at 1284ac1):** 27 guard tests and 1,510 full-suite tests passed. See [changes](CHANGES.md) for verification.
 **License:** AGPL-3.0 (PyMuPDF); free app, no commercial plans.
 
@@ -135,7 +137,7 @@ Product rules shared by all agents are in `AGENTS.md`. Further decisions:
 
 ## 8. Working lessons
 
-- PowerShell commands start with `cd C:\Users\hanhd\research-gap-copilot`, then activate `.venv`.
+- PowerShell commands start with `cd research-ez   # the repository root`, then activate `.venv`.
 - `google-genai` must be installed directly; keep the Gemini client in a variable while calling the API.
 - A widget without a `key` loses its value when the language changes; `st.rerun()` returns to the first tab if `st.tabs` has no `key`; keep the layout stable while a loop is running.
 - A dialog is a fragment: close or switch it with `st.rerun()` inside the button branch.

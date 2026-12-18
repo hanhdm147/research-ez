@@ -15,6 +15,12 @@ import pytest
 ENV_NAMES = ("OPENROUTER_API_KEY", "OPENROUTER_MODELS", "GEMINI_API_KEY", "GOOGLE_API_KEY", "GEMINI_USE_VERTEX",
              "GEMINI_MODEL", "GEMINI_FALLBACK_MODEL", "OPENALEX_API_KEY", "PAPER_SOURCE_DIRS", "ZOTERO_USER_ID",
              "ZOTERO_API_KEY")
+# The app opens in English. Most AppTests were written against the Vietnamese strings, so they start there.
+from ui.v2 import i18n  # noqa: E402
+
+i18n.SHIPPED_DEFAULT_LANG = i18n.DEFAULT_LANG
+i18n.DEFAULT_LANG = i18n.VI
+
 LOCAL_HOSTS = {"localhost", "127.0.0.1", "::1"}
 BLOCKED = Counter()   # (test, host) -> number of blocked connections
 REAL = {}             # original functions, put back at the end of the session

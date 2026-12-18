@@ -4,7 +4,7 @@
 no "Classic view" to switch to any more (unified-interface plan: `docs/archive/ui_unified_plan.md`).
 
 ```powershell
-cd C:\Users\hanhd\research-gap-copilot
+cd research-ez   # the repository root
 .\.venv\Scripts\Activate.ps1
 streamlit run APP_v2.py
 ```

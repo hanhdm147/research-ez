@@ -1,7 +1,7 @@
 """Research EZ Streamlit entry point.
 
 The Workspace sidebar lists the four steps in order: Scout & Shortlist, Library,
-Key Paper Reader, and Lit Review & Gaps. Each step expands to its own views. Settings is under System, and the
+Key Paper Reader, and Refine & Export. Each step expands to its own views. Settings is under System, and the
 language switch is at the bottom of the sidebar.
 
 The four-step bar links the workspace pages. The first three steps also offer a
@@ -36,10 +36,10 @@ from ui.v2.common import (
     LANG_KEY, NAV_KEYS, WORKFLOW, WORKFLOW_ICONS, apply_pending_nav, lang, load_b5_css, load_b7_css, open_view,
     register_pages, t,
 )
-from ui.v2.i18n import LANG_NAMES, LANG_SHORT, ZH
+from ui.v2.i18n import DEFAULT_LANG, LANG_NAMES, LANG_SHORT, ZH
 
 if st.session_state.get(LANG_KEY) not in LANG_NAMES:
-    st.session_state[LANG_KEY] = LANG_NAMES[0]
+    st.session_state[LANG_KEY] = DEFAULT_LANG
 
 st.html(f"<style>{_stylesheet(BASE_CSS_FILE)}</style>")
 

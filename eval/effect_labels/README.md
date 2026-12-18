@@ -15,7 +15,7 @@ Answer key for `eval/score_effect_classifier.py`, which scores `core/effect_clas
 4. Run (the main database is opened read-only):
 
 ```powershell
-cd C:\Users\hanhd\research-gap-copilot
+cd research-ez   # the repository root
 .\.venv\Scripts\Activate.ps1
 python eval/score_effect_classifier.py eval/effect_labels/labels.json --db research_gap.db
 ```

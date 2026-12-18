@@ -14,7 +14,7 @@ A local literature review assistant that helps PhD students shortlist papers, re
 | Student | Huynh Dang Minh Han 黃鄧明欣, ID 115481602 |
 | Programme | PhD student in Business Administration, National Central University |
 | Assignment | Individual Assignment - AI Application Project |
-| Proposal | [Download the proposal slides](docs/proposal/Research_EZ_Proposal-Huynh_Dang_Minh_Han.pptx) |
+| Proposal | [Original proposal (Nov 2026)](docs/proposal/Research_Gap_Copilot_Proposal-Huynh_Dang_Minh_Han.pptx), [updated slides (18 Dec 2026)](docs/proposal/Research_EZ_Proposal-Huynh_Dang_Minh_Han.pptx) |
 
 ## What it does and why
 
@@ -24,12 +24,12 @@ A PhD student may notice that many young employees in hybrid work do only what t
 
 | Part | Model or service | What it does |
 |---|---|---|
-| Human approval | LangGraph and SQLite | [Scout](core/scout_agent.py) pauses at query selection and shortlist review with `interrupt()`. Checkpoints let the workflow resume. The [gap agent](core/agent.py) and [research model](core/research_model.py) also request approval. The [Reader team graph](services/reader_team_graph.py) is [frozen](docs/feature_wiring.md). The current Reader is manual. |
-| Language models | Gemini or OpenRouter | The [provider layer](core/llm.py) supports query refinement and structured extraction. Choose models in Settings or `.env`. Backup options include OpenAI, Anthropic, Groq and a custom endpoint. |
+| Human approval | LangGraph and SQLite | [Scout](core/scout_agent.py) pauses at keyword selection and shortlist review with `interrupt()`. Checkpoints let the workflow resume. |
+| Language models | Gemini or OpenRouter | The [provider layer](core/llm.py) supports query refinement, short paper summaries and, in the older pipeline, structured extraction. Choose models in Settings or `.env`. Backup options include OpenAI, Anthropic, Groq and a custom endpoint. |
 | Discovery | OpenAlex and Semantic Scholar | [Search](core/scout_search.py) retrieves candidates using services including [OpenAlex](core/openalex.py). [Journal tiers](core/journal_tiers.py) rank and label results. |
-| Missing abstracts | Crossref, Semantic Scholar, Europe PMC and optional Tavily | The [enrichment service](core/abstract_enricher.py) checks alternative sources and distinguishes excerpts from abstracts. |
-| PDF evidence | Language models and Python | The [relationship extraction tools](core/extract.py) draft structured rows. [Quote checks](core/verify.py) and [grounding](core/grounding.py) help verify the text and PDF page before approval. |
-| Research gaps | Python and NetworkX | The [graph](core/graph.py) and [gap tools](core/gaps.py) use approved relationships and confirmed variables. The student decides whether a pattern justifies a research question. |
+| Missing abstracts | Crossref, Semantic Scholar, Europe PMC, publisher page metadata and optional Tavily | The [enrichment service](core/abstract_enricher.py) checks alternative sources and distinguishes excerpts from abstracts. |
+| Key Paper Reader | No language model | The student selects each passage and assigns it to a column. The [Reader team graph](services/reader_team_graph.py) is [frozen](docs/feature_wiring.md). |
+| Older pipeline (hidden pages `/review`, `/gaps`, `/model`) | Language models, Python and NetworkX | [Relationship extraction](core/extract.py) with [quote checks](core/verify.py), [gap tools](core/gaps.py), and a [gap agent](core/agent.py) and [research model](core/research_model.py) that also ask for approval. Not part of the four steps. |
 | Evaluation | Python and TF-IDF | The [harness](eval/run_eval.py) compares extractions with [answer keys](eval/gold/) (one of the three is still a draft). The [retrieval baseline](eval/baseline_rag.py) scores text in pure Python without a vector database. It has not been run against a real API for this comparison. |
 
 ## Architecture
@@ -53,6 +53,24 @@ flowchart TB
     D --> M
 ```
 
+## Scout agent graph (LangGraph)
+
+```mermaid
+flowchart TB
+    START((start)) --> intake
+    intake --> K{{"confirm_keywords<br/>student approval 1"}}
+    K --> C{{coordinator}}
+    C <--> T[trend_finder]
+    C <--> O[search_openalex]
+    C <--> B[score_and_draft]
+    C <--> H["human_review<br/>student approval 2"]
+    C <--> N[snowball]
+    C --> P[persist_library]
+    P --> END((end))
+```
+
+The coordinator routes with plain Python, not the language model. Both approval nodes pause the graph with `interrupt()` and resume with `Command(resume=...)`. A SQLite checkpointer keeps a pending review after the app is closed ([code](core/scout_agent.py), [tests](tests/test_scout.py)). Without a Gemini or OpenRouter key the first approval is skipped, because there are no suggested keywords to choose from.
+
 ## Evidence
 
 ### 1. Scout & Shortlist
@@ -61,7 +79,7 @@ The student describes a research idea in plain words.
 
 ![Idea chat input with the four agents](docs/images/scout-chat.png)
 
-The agents then work through the LangGraph steps and report each one. The student chooses the keywords and later the papers (two human approval points).
+The agents then work through the LangGraph steps and report each one. The student chooses the keywords and later the papers (two human approval points). The chat screenshots follow the quiet quitting example; the ranked list and later screenshots use a second topic, purchase intention.
 
 ![The agent team chat showing each LangGraph step](docs/images/scout-agents.png)
 
@@ -89,29 +107,64 @@ The table can be exported to Excel, CSV, Markdown, BibTeX, RIS, JSON or a prompt
 
 ![Export dialog with formats and columns](docs/images/export.png)
 
+### Proposal vs delivery
+
+| Original proposal | What was delivered |
+|---|---|
+| Chat copilot returning the top 3 gaps | Four-step review workflow. The gap agent remains on a hidden page. |
+| Knowledge graph built with Graphify | NetworkX over approved rows |
+| Orchestrator with Intake, Gap and Evidence agents | Scout coordinator with intake, trend, search, drafting, review and snowball nodes |
+| Citation check with up to two retries | Kept in the older gap agent only |
+| EXTRACTED and INFERRED edge labels, weakest-link rule | Not built |
+| LangChain and pyvis | Not used; the app calls the model APIs directly |
+| 6 to 10 preloaded papers | Live OpenAlex search and a personal library |
+| Reviewer approves a gap note | The student approves keywords, papers and evidence |
+| Demo video | Not made |
+
+### Evaluation status
+
+| Check | Status |
+|---|---|
+| 10 test questions (targets: top-3 gap accuracy 80%, citation accuracy 90%, all card fields filled) | Not written or run, so the targets are unmeasured |
+| Extraction answer keys | Three papers; two reviewed, one draft |
+| TF-IDF retrieval baseline | Not run against a real API |
+| Automated tests | Offline; real API calls are not exercised |
+| Scout relevance check | Measures coverage of the search terms, not expert judgement |
+
 ### Proposal and evaluation
 
 | Resource | What to look for |
 |---|---|
-| Proposal | [Course proposal (.pptx)](docs/proposal/Research_EZ_Proposal-Huynh_Dang_Minh_Han.pptx) |
+| Proposal | [Original proposal (Nov 2026)](docs/proposal/Research_Gap_Copilot_Proposal-Huynh_Dang_Minh_Han.pptx), [updated slides (18 Dec 2026)](docs/proposal/Research_EZ_Proposal-Huynh_Dang_Minh_Han.pptx) |
 | [Evaluation reports](eval/results/) | In the [December Scout check](eval/results/scout_relevance_2026-12-05.md), all 25 top results for each of seven topics contained the anchor or a synonym in the title or OpenAlex abstract. This measures term coverage. |
 
-## Setup and run on Windows
+## Quick start (Windows)
 
-Open PowerShell in the repository root with Python 3.14 installed.
+1. Install [Python](https://www.python.org/downloads/) 3.14, the tested version.
+2. On the GitHub page choose **Code → Download ZIP**, then extract the ZIP.
+3. Double-click **Install Research EZ.bat**. It creates `.venv`, installs the packages and opens the app. If Windows shows "Windows protected your PC", choose **More info → Run anyway**.
+
+No API key is needed to open the app. Add keys later in **Settings** to use live search and AI assistance. If PowerShell blocks a script during manual setup, use the `Set-ExecutionPolicy` line below.
+
+## Manual setup
+
+Install Python 3.14 and Git, then open PowerShell.
 
 ```powershell
+git clone https://github.com/hanhdm147/research-ez.git
+cd research-ez
 python -m venv .venv
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 streamlit run streamlit_app.py
 ```
 
-After installing dependencies, you can also double-click **Research EZ v2.bat**. Run **Create Desktop Shortcut.bat** once if you want a desktop icon. Use the sidebar language switch to select English, Vietnamese or Traditional Chinese.
+After installing dependencies, you can also double-click **Research EZ v2.bat**. Run **Create Desktop Shortcut.bat** once if you want a desktop icon. The app opens in English; the sidebar language switch selects Vietnamese or Traditional Chinese. The `Set-ExecutionPolicy` line applies to that PowerShell window only and lets it run the activation script.
 
 Open **Settings → API & models** to enter keys. The app saves them to a local `.env`. Keep this file private.
 
-- Use an OpenAlex key for live paper searches and citation expansion.
+- Step 1 needs a free OpenAlex API key ([how to get one](https://help.openalex.org/api/authentication/)). Without it, live search and citation expansion stop.
 - Use a Gemini or OpenRouter key for AI assistance. You can read a local PDF and fill the matrix manually without an LLM key.
 - Tavily and Semantic Scholar keys are optional. Zotero web access requires a user ID and API key with permissions for the requested action.
 
@@ -154,7 +207,7 @@ python scripts/smoke_test_langgraph.py
 python eval/run_eval.py
 ```
 
-The first two commands check repository rules and run the full offline suite, including Streamlit AppTests. The smoke test uses a fake model to exercise rejection, revision and approval. The last command needs matching extracted papers and page text in the local database. It compares relationship rows with JSON answer keys in [eval/gold](eval/gold/), which also contains review CSVs. It reports core recall, precision, effect sign agreement and quote verification. These checks cannot establish whether a proposed gap is novel across the wider literature.
+The first two commands check repository rules and run the full offline suite, including Streamlit AppTests. The smoke test builds a small standalone LangGraph graph with a fake model to exercise rejection, revision and approval. The last command needs matching extracted papers and page text in the local database. It compares relationship rows with JSON answer keys in [eval/gold](eval/gold/), which also contains review CSVs. It reports core recall, precision, effect sign agreement and quote verification. These checks cannot establish whether a proposed gap is novel across the wider literature.
 
 ## Folder structure
 
@@ -162,6 +215,7 @@ The first two commands check repository rules and run the full offline suite, in
 Research EZ/
 ├── streamlit_app.py             Streamlit entry point
 ├── launcher.py                  Windows startup and shortcuts
+├── Install Research EZ.bat      First-time install and start
 ├── Research EZ v2.bat           Start the app
 ├── Create Desktop Shortcut.bat  Install the shortcut
 ├── requirements.txt             Python dependencies
@@ -224,13 +278,16 @@ Research EZ/
 
 ## How I used AI coding assistants
 
-I used AI assistants for design, implementation and review. [AGENTS.md](AGENTS.md) defines their roles. The answer keys in `eval/gold/` were drafted with AI from the PDF text; two are marked as reviewed and one is still a draft.
+I used AI assistants for design, implementation and review. I chose the features, approved the specifications and test lists, and checked the app. [AGENTS.md](AGENTS.md) defines their roles. The answer keys in `eval/gold/` were drafted with AI from the PDF text; two are marked as reviewed and one is still a draft.
 
 ## Known limitations
 
 - PDF.js loads from a CDN, so opening a PDF for the first time needs internet access.
 - A missing first author can produce a generic BibTeX citation key.
 - Some controls can retain the previous language after a language switch.
+- Search quality depends on OpenAlex coverage.
+- The 10 test questions have not been run, so accuracy is not measured.
+- Fonts load from Google Fonts, so offline screens use fallback fonts.
 
 See the [handoff](docs/handoff.md) for current checks and the [wiring inventory](docs/feature_wiring.md) for inactive features.
 
