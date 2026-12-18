@@ -35,19 +35,22 @@ A PhD student may notice that many young employees in hybrid work do only what t
 ## Architecture
 
 ```mermaid
-flowchart LR
-    S["1. Scout & Shortlist"] --> L["2. Library"] --> R["3. Key Paper Reader"] --> M["4. Refine & Export"]
-    M -.-> G["Additional tools: Lit Review & Gaps"]
-    S <--> C["SQLite: scout_checkpoints.db"]
-    L <--> D["SQLite: research_gap.db"]
-    R --> D
+flowchart TB
+    W["OpenAlex, LLM providers,<br/>Crossref, Semantic Scholar,<br/>Europe PMC, Tavily"] <--> S
+    C[("scout_checkpoints.db<br/>agent state")] <--> S
+
+    S["1. Scout & Shortlist"] --> L["2. Library"]
+    L --> R["3. Key Paper Reader"]
+    R --> M["4. Refine & Export"]
+    M --> X["Excel, CSV, Markdown,<br/>BibTeX, RIS, JSON,<br/>prompt pack"]
+
+    Z["Zotero (optional),<br/>OpenAlex citations"] <--> L
+    P["PDF files<br/>(upload or open access)"] --> R
+
+    S --> D[("research_gap.db<br/>shortlist, projects, notes")]
+    L <--> D
+    R <--> D
     D --> M
-    D --> G
-    L --> P["Local PDFs"] --> R
-    S <--> A["OpenAlex"]
-    S <--> E["Crossref, Semantic Scholar, Europe PMC"]
-    S <--> B["LLM providers"]
-    L <--> Z["Optional Zotero"]
 ```
 
 ## Evidence
@@ -58,7 +61,9 @@ The student describes a research idea in plain words.
 
 ![Idea chat input with the four agents](docs/images/scout-chat.png)
 
-The agents then work through the LangGraph steps and report each one. The student chooses the keywords and later the papers (two human approval points). The image at the top of this page shows this chat.
+The agents then work through the LangGraph steps and report each one. The student chooses the keywords and later the papers (two human approval points).
+
+![The agent team chat showing each LangGraph step](docs/images/scout-agents.png)
 
 ![Ranked papers with journal tiers and the Keep selection](docs/images/scout.png)
 
