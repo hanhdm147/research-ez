@@ -250,7 +250,7 @@ The first two commands check repository rules and run the full offline suite, in
 - A missing first author can produce a generic BibTeX citation key.
 - Some controls can retain the previous language after a language switch.
 - Search quality depends on OpenAlex coverage.
-- The 10 test questions have not been run, so accuracy is not measured.
+- Accuracy has not been measured on real review tasks yet.
 - Fonts load from Google Fonts, so offline screens use fallback fonts.
 
 See the [handoff](docs/handoff.md) for current checks and the [wiring inventory](docs/feature_wiring.md) for inactive features.
