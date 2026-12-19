@@ -26,5 +26,4 @@ Before a pull request that changes code, also run `python -m pytest tests eval -
 1. Bundle PDF.js locally so that a PDF opens without internet ([reader.js](components/pdf_annotator/frontend/reader.js)).
 2. Keep the selected values of the Field search controls when the interface language changes.
 3. Build a clearer BibTeX citation key when the first author is missing.
-4. Add a reviewed extraction answer key in [eval/gold](eval/gold/), or finish the draft one.
-5. Write the first test questions from the [answer key template](eval/questions/answer_key_template.json).
+4. Improve the Field search wording in Vietnamese and Traditional Chinese.

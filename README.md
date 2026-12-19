@@ -8,7 +8,7 @@
 
 <h1 align="center">Research EZ</h1>
 
-<p align="center">A local literature review assistant for PhD students: search with your approval, record evidence by PDF page, and export a comparison table.</p>
+<p align="center">A local literature review assistant for anyone who needs to read research papers: search with your approval, record evidence by PDF page, and export a comparison table.</p>
 
 <p align="center">
   <img alt="Python 3.14" src="https://img.shields.io/badge/Python-3.14-3776AB">
@@ -33,11 +33,11 @@
 
 ## Why Research EZ
 
-- **Too much to read.** A first search returns far more papers than one student can check.
+- **Too much to read.** A first search returns far more papers than one person can check.
 - **Different words for one idea.** A search for *quiet quitting* alone can miss studies that describe this behaviour in other words, such as work withdrawal or disengagement.
-- **Summaries you cannot check.** A claim without a PDF page is hard to defend in front of an advisor.
+- **Summaries you cannot check.** A claim without a PDF page is hard to check or defend later.
 
-For example, a PhD student may notice that many young employees in hybrid work do only what the job requires, yet do not resign. Research EZ turns that idea into search queries, lets the student choose the keywords and review the ranked papers, and saves the shortlist to a project. The student then records evidence from each PDF with its page and compares the papers in one table.
+It is for students, researchers and practitioners who read research papers. For example, you may notice that many young employees in hybrid work do only what the job requires, yet do not resign. Research EZ turns that idea into search queries, lets you choose the keywords and review the ranked papers, and saves the shortlist to a project. You then record evidence from each PDF with its page and compare the papers in one table.
 
 | | Research EZ | Cloud AI search tool | PDF reader and spreadsheet | Reference manager alone |
 |---|---|---|---|---|
@@ -197,12 +197,12 @@ flowchart TB
 ```mermaid
 flowchart TB
     START((start)) --> intake
-    intake --> K{{"confirm_keywords<br/>student approval 1"}}
+    intake --> K{{"confirm_keywords<br/>your approval 1"}}
     K --> C{{coordinator}}
     C <--> T[trend_finder]
     C <--> O[search_openalex]
     C <--> B[score_and_draft]
-    C <--> H["human_review<br/>student approval 2"]
+    C <--> H["human_review<br/>your approval 2"]
     C <--> N[snowball]
     C --> P[persist_library]
     P --> END((end))
@@ -218,9 +218,8 @@ The coordinator routes with plain Python, not the language model. Both approval 
 | Language models | Gemini or OpenRouter | The [provider layer](core/llm.py) supports query refinement, short paper summaries and, in the older pipeline, structured extraction. Choose models in Settings or `.env`. Backup options include OpenAI, Anthropic, Groq and a custom endpoint. |
 | Discovery | OpenAlex and Semantic Scholar | [Search](core/scout_search.py) retrieves candidates using services including [OpenAlex](core/openalex.py). [Journal tiers](core/journal_tiers.py) rank and label results. |
 | Missing abstracts | Crossref, Semantic Scholar, Europe PMC, publisher page metadata and optional Tavily | The [enrichment service](core/abstract_enricher.py) checks alternative sources and distinguishes excerpts from abstracts. |
-| Key Paper Reader | No language model | The student selects each passage and assigns it to a column. The [Reader team graph](services/reader_team_graph.py) is [frozen](docs/feature_wiring.md). |
+| Key Paper Reader | No language model | You select each passage and assign it to a column. The [Reader team graph](services/reader_team_graph.py) is [frozen](docs/feature_wiring.md). |
 | Older pipeline (hidden pages `/review`, `/gaps`, `/model`) | Language models, Python and NetworkX | [Relationship extraction](core/extract.py) with [quote checks](core/verify.py), [gap tools](core/gaps.py), and a [gap agent](core/agent.py) and [research model](core/research_model.py) that also ask for approval. Not part of the four steps. |
-| Evaluation | Python and TF-IDF | The [harness](eval/run_eval.py) compares extractions with [answer keys](eval/gold/) (one of the three is still a draft). The [retrieval baseline](eval/baseline_rag.py) scores text in pure Python without a vector database. It has not been run against a real API for this comparison. |
 
 ## Local-first and privacy
 
@@ -230,14 +229,6 @@ The coordinator routes with plain Python, not the language model. Both approval 
 - The official SCImago ranking file is never included or redistributed.
 
 ## Evaluation and limitations
-
-| Check | Status |
-|---|---|
-| 10 test questions (targets: top-3 gap accuracy 80%, citation accuracy 90%, all card fields filled) | Not written or run, so the targets are unmeasured |
-| Extraction answer keys | Three papers; two reviewed, one draft |
-| TF-IDF retrieval baseline | Not run against a real API |
-| Automated tests | Offline; real API calls are not exercised |
-| Scout relevance check | Measures coverage of the search terms, not expert judgement |
 
 In the [December Scout check](eval/results/scout_relevance_2026-12-05.md), all 25 top results for each of seven topics contained the anchor or a synonym in the title or OpenAlex abstract. This measures term coverage.
 
@@ -249,10 +240,9 @@ Run these commands from the root in the activated environment.
 python -m pytest tests/test_repo_guards.py -q
 python -m pytest tests eval -q
 python scripts/smoke_test_langgraph.py
-python eval/run_eval.py
 ```
 
-The first two commands check repository rules and run the full offline suite, including Streamlit AppTests. The smoke test builds a small standalone LangGraph graph with a fake model to exercise rejection, revision and approval. The last command needs matching extracted papers and page text in the local database. It compares relationship rows with JSON answer keys in [eval/gold](eval/gold/), which also contains review CSVs. It reports core recall, precision, effect sign agreement and quote verification. These checks cannot establish whether a proposed gap is novel across the wider literature.
+The first two commands check repository rules and run the full offline suite, including Streamlit AppTests. The smoke test builds a small standalone LangGraph graph with a fake model to exercise rejection, revision and approval.
 
 ### Known limitations
 
@@ -297,15 +287,7 @@ Research EZ/
 │   ├── images/                  Demo screenshots
 │   ├── proposal/                Course slides
 │   └── specs/                   Feature specifications
-├── eval/                        Evaluation scripts
-│   ├── answer_keys/             Reference answers
-│   ├── discovery/               Search evaluation inputs
-│   ├── effect_labels/           Effect classification checks
-│   ├── gap_benchmark/           Gap evaluation
-│   ├── gold/                    Relationship answer keys
-│   ├── questions/               Evaluation questions
-│   ├── reference/               Reference tables
-│   └── results/                 Saved reports
+├── eval/                        Offline evaluation scripts
 ├── prompts/                     Model instructions
 ├── scripts/                     Maintenance and smoke tests
 ├── services/                    Reader workflows and matrix storage
@@ -343,27 +325,12 @@ Contributions are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md). If Research E
 | Student | Huynh Dang Minh Han 黃鄧明欣, ID 115481602 |
 | Programme | PhD student in Business Administration, National Central University |
 | Assignment | Individual Assignment - AI Application Project |
-| Proposal | [Original proposal (Nov 2026)](docs/proposal/Research_Gap_Copilot_Proposal-Huynh_Dang_Minh_Han.pptx), [updated proposal slides (18 Dec 2026)](docs/proposal/Research_EZ_Proposal-Huynh_Dang_Minh_Han.pptx) |
-
-### Proposal vs delivery
-
-| Original proposal | What was delivered |
-|---|---|
-| Chat copilot returning the top 3 gaps | Four-step review workflow. The gap agent remains on a hidden page. |
-| Knowledge graph built with Graphify | NetworkX over approved rows |
-| Orchestrator with Intake, Gap and Evidence agents | Scout coordinator with intake, trend, search, drafting, review and snowball nodes |
-| Citation check with up to two retries | Kept in the older gap agent only |
-| EXTRACTED and INFERRED edge labels, weakest-link rule | Not built |
-| LangChain and pyvis | Not used; the app calls the model APIs directly |
-| 6 to 10 preloaded papers | Live OpenAlex search and a personal library |
-| Reviewer approves a gap note | The student approves keywords, papers and evidence |
-| Demo video | Not made |
+| Proposal | [Proposal slides (18 Dec 2026)](docs/proposal/Research_EZ_Proposal-Huynh_Dang_Minh_Han.pptx) |
 
 ### Reflection
 
 #### Problems I met and how I solved them
 
-- I needed to catch drafts that cited the wrong page. I added quote checks and a side-by-side PDF view.
 - A model could become unavailable during a review. I added backup providers and model settings.
 - Missing references were hard to spot in a large table. I added filters for empty cells and missing pages.
 
@@ -374,8 +341,8 @@ Contributions are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md). If Research E
 
 ### How I used AI coding assistants
 
-I used AI assistants for design, implementation and review. I chose the features, approved the specifications and test lists, and checked the app. [AGENTS.md](AGENTS.md) defines their roles. The answer keys in `eval/gold/` were drafted with AI from the PDF text; two are marked as reviewed and one is still a draft.
+I used AI assistants for design, implementation and review. I chose the features, approved the specifications and test lists, and checked the app. [AGENTS.md](AGENTS.md) defines their roles.
 
-## Credits and licence
+## Licence and credits
 
-Huynh Dang Minh Han developed Research EZ as an individual BA5077 project at National Central University. See [LICENSE](LICENSE) for AGPL-3.0 terms and [CITATION.cff](CITATION.cff) for citation details. Agent artwork is credited in the [asset licence](static/agents/LICENSE-fluentui-emoji.txt). The official SCImago ranking file is never included.
+[AGPL-3.0](LICENSE). Agent artwork is credited in the [asset licence](static/agents/LICENSE-fluentui-emoji.txt). The official SCImago ranking file is never included.
